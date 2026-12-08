@@ -1513,8 +1513,9 @@ function updateUI(v, s, dt) {
 }
 const txtCache = {};
 function setText(id, t) { if (txtCache[id] !== t) { txtCache[id] = t; $(id).textContent = t; } }
-function choosePick(k) { const s = Game.s; if (!s || s.over) return; const v = s.p[Game.me]; if (!v.pk.of || k > v.pk.of.length || Game.pickSig) return; Game.pkPress = k; Game.pickSig = JSON.stringify(v.pk.of) + pkCount(v) + '|' + v.pk.rr; Game.pickAt = performance.now(); }
-function chooseReroll() { const s = Game.s; if (!s || s.over) return; const v = s.p[Game.me]; if (!v.pk.of || !v.pk.of.length || v.pk.rr <= 0 || pkFirst(v) === 'job' || Game.pickSig) return; Game.rrPress = true; Game.pickSig = JSON.stringify(v.pk.of) + pkCount(v) + '|' + v.pk.rr; Game.pickAt = performance.now(); }
+function pickBusy(v) { const sig = JSON.stringify(v.pk.of) + pkCount(v) + '|' + v.pk.rr; const busy = Game.pickSig === sig && performance.now() - Game.pickAt < 1000; return busy ? null : sig; }
+function choosePick(k) { const s = Game.s; if (!s || s.over) return; const v = s.p[Game.me]; if (!v.pk.of || k > v.pk.of.length) return; const sig = pickBusy(v); if (!sig) return; Game.pkPress = k; Game.pickSig = sig; Game.pickAt = performance.now(); }
+function chooseReroll() { const s = Game.s; if (!s || s.over) return; const v = s.p[Game.me]; if (!v.pk.of || !v.pk.of.length || v.pk.rr <= 0 || pkFirst(v) === 'job') return; const sig = pickBusy(v); if (!sig) return; Game.rrPress = true; Game.pickSig = sig; Game.pickAt = performance.now(); }
 
 function resize() {
   VW = innerWidth; VH = innerHeight;
