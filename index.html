@@ -329,8 +329,8 @@ const Net = {
   },
   bind(c) {
     if (this.conn && this.conn !== c) { try { this.conn.close(); } catch (e) {} }
-    this.conn = c;
-    c.on('open', () => this.onOpen && this.onOpen());
+    this.conn = c; this.fast = null;
+    c.on('open', () => { this.openFast(c); this.onOpen && this.onOpen(); });
     c.on('data', d => { if (c !== this.conn) return; this.lag ? setTimeout(() => this.onData(d), this.lag / 2) : this.onData(d); });
     c.on('close', () => { if (c === this.conn) this.onClose && this.onClose(); });
     c.on('error', () => {});
@@ -339,6 +339,22 @@ const Net = {
     const c = this.conn; if (!c || !c.open) return;
     this.lag ? setTimeout(() => { if (c.open) c.send(d); }, this.lag / 2) : c.send(d);
   },
+  // 빠른 통로: 위치·입력처럼 늦게 오면 필요 없는 것. 순서를 안 지키고 잃어버린 것은 다시 보내지 않는다
+  openFast(c) {
+    const pc = c.peerConnection; if (!pc) return;
+    try {
+      const ch = pc.createDataChannel('fast', { negotiated: true, id: 101, ordered: false, maxRetransmits: 0 });
+      ch.onmessage = e => { if (c !== this.conn) return; let d; try { d = JSON.parse(e.data); } catch (er) { return; } this.lag ? setTimeout(() => this.onData(d), this.lag / 2) : this.onData(d); };
+      this.fast = ch;
+    } catch (e) { this.fast = null; }
+  },
+  sendFast(d) {
+    const ch = this.fast;
+    if (!ch || ch.readyState !== 'open') return this.send(d);
+    const m = JSON.stringify(d);
+    this.lag ? setTimeout(() => { if (ch.readyState === 'open') ch.send(m); }, this.lag / 2) : ch.send(m);
+  },
+  fastOn() { return !!(this.fast && this.fast.readyState === 'open'); },
   async linkType() {
     const pc = this.conn && this.conn.peerConnection; if (!pc) return '';
     try {
@@ -362,7 +378,8 @@ const Game = {
   guestQ: [], keys: {}, joy: { id: null, ox: 0, oy: 0, x: 0, y: 0 }, firePress: false, dashPress: false,
   seq: 0, hist: [], pred: null, offX: 0, offY: 0, snaps: [], opp: null, fx: [], view: null,
   rtt: 0, oppRtt: 0, recv: 0, recvRate: 0, lastMsg: 0, corr: 0, link: '', reconnTimer: null,
-  gid: Math.random().toString(36).slice(2, 10), guestId: '', mr: {}, lvFlash: 0
+  gid: Math.random().toString(36).slice(2, 10), guestId: '', mr: {}, lvFlash: 0,
+  lastQ: 0, snapN: 0, lastN: 0, predCast: null, fireCd: 0
 };
 let cv = $('cv'), cx = cv.getContext('2d'), scale = 1, offX = 0, offY = 0;
 
@@ -405,7 +422,9 @@ function startHost() {
   };
 }
 function hostRecv(d) {
-  if (d.t === 'i') { if (Game.guestQ.length < 30) Game.guestQ.push(d); }
+  if (d.t === 'i') {
+    for (const i of d.l) if (i.seq > Game.lastQ) { Game.lastQ = i.seq; if (Game.guestQ.length < 30) Game.guestQ.push(i); }
+  }
   else if (d.t === 'hello') Game.guestId = d.gid;
   else if (d.t === 'ping') Net.send({ t: 'pong', c: d.c });
   else if (d.t === 'rtt') Game.oppRtt = d.v;
@@ -439,6 +458,7 @@ function guestRecv(d) {
 }
 function guestSnap(d) {
   const s = Game.s; if (!s) return;
+  if (d.n <= Game.lastN) return; Game.lastN = d.n;
   const now = performance.now();
   const mine = unpack(d.p[1]), other = unpack(d.p[0]);
   s.p[0] = other; s.p[1] = mine; s.pr = d.pr.map(a => ({ id: a[0], o: a[1], x: a[2], y: a[3], vx: a[4], vy: a[5], at: now }));
@@ -457,6 +477,7 @@ function guestSnap(d) {
     Game.corr = Game.corr * 0.9 + e * 0.1;
   }
   Game.pred = p;
+  if (mine.cast || d.pr.some(a => a[1] === 1)) Game.predCast = null;
   if (s.over) showOver();
   else if (!$('banner').hidden && $('bannerText').dataset.k === 'over') hideBanner();
 }
@@ -526,7 +547,10 @@ function tick() {
       const g = s.p[1]; let n = 0;
       while (Game.guestQ.length && n < 4) {
         const i = Game.guestQ.shift(); stepMove(g, i, DT);
-        startCast(g, i, ...(i.ax !== undefined ? [i.ax, i.ay] : aim(g, me))); g.seq = i.seq; n++;
+        const had = g.cast;
+        startCast(g, i, ...(i.ax !== undefined ? [i.ax, i.ay] : aim(g, me)));
+        if (g.cast && !had) g.cast.t = Math.max(0.15, CAST_T - Math.min(0.15, Game.oppRtt / 2000));  // 손님 화면 예고와 발사 시점을 맞춘다
+        g.seq = i.seq; n++;
       }
     }
     const ev = []; stepWorld(s, ev); for (const e of ev) addFx(e);
@@ -535,17 +559,23 @@ function tick() {
   } else if (Game.role === 'guest') {
     if (performance.now() - Game.lastMsg > 3000 && !Game.reconnTimer && Game.s && !Game.s.over) guestLost();
     if (s.over || Game.reconnTimer) return;
-    const inp = localInput(); inp.seq = ++Game.seq; inp.t = 'i';
-    if (inp.fire && Game.pred) { const a = aim(Game.pred, oppView()); inp.ax = +a[0].toFixed(3); inp.ay = +a[1].toFixed(3); }
+    const inp = localInput(); inp.seq = ++Game.seq;
+    Game.fireCd = Math.max(0, Game.fireCd - DT);
+    if (Game.predCast) { Game.predCast.t -= DT; if (Game.predCast.t <= -0.2) Game.predCast = null; }
+    if (inp.fire && Game.pred) {
+      const a = aim(Game.pred, oppView()); inp.ax = +a[0].toFixed(3); inp.ay = +a[1].toFixed(3);
+      const sp = s.p[1];
+      if (Game.fireCd <= 0 && sp.cd1 <= 0.1 && !sp.cast && sp.hp > 0) { Game.predCast = { t: CAST_T, dx: a[0], dy: a[1] }; Game.fireCd = FIRE_CD; }
+    }
     if (Game.pred) stepMove(Game.pred, inp, DT);
     Game.hist.push(inp); if (Game.hist.length > 120) Game.hist.shift();
-    Net.send(inp);
+    Net.sendFast({ t: 'i', l: Game.hist.slice(-4) });
   }
 }
 function sendSnap(ev) {
   if (Game.role !== 'host' || !Net.conn || !Net.conn.open) return;
   const s = Game.s;
-  Net.send({ t: 's', k: s.tick, tm: Math.round(s.time * 10) / 10, t2: s.t.map(t => Math.round(t.hp)), m: s.m.map(m => [m.id, m.tm, m.ty, Math.round(m.x), Math.round(m.y), Math.round(m.hp), Math.round(m.mhp)]), p: [pack(s.p[0]), pack(s.p[1])], pr: s.pr.map(q => [q.id, q.o, Math.round(q.x), Math.round(q.y), Math.round(q.vx), Math.round(q.vy)]), ev, over: s.over, w: s.winner, why: s.why });
+  Net.sendFast({ t: 's', n: ++Game.snapN, k: s.tick, tm: Math.round(s.time * 10) / 10, t2: s.t.map(t => Math.round(t.hp)), m: s.m.map(m => [m.id, m.tm, m.ty, Math.round(m.x), Math.round(m.y), Math.round(m.hp), Math.round(m.mhp)]), p: [pack(s.p[0]), pack(s.p[1])], pr: s.pr.map(q => [q.id, q.o, Math.round(q.x), Math.round(q.y), Math.round(q.vx), Math.round(q.vy)]), ev, over: s.over, w: s.winner, why: s.why });
 }
 function endGame(w, why) { const s = Game.s; if (!s || s.over) return; s.over = true; s.winner = w; s.why = why; sendSnap([]); showOver(); }
 function restart() {
@@ -583,7 +613,7 @@ function updateHud() {
   $('hPing').innerHTML = Game.role === 'bot' ? '핑 -' : '핑 <b class="' + pc + '">' + (ping || '-') + 'ms</b>' + (Net.lag ? ' (가짜 +' + Net.lag + ')' : '');
   const lk = Game.link === 'relay' ? '<b class="warn">TURN 중계</b>' : Game.link ? '<b class="ok">직접 연결</b> (' + Game.link + ')' : '-';
   $('hLink').innerHTML = Game.role === 'bot' ? '연결 없음' : '연결 ' + lk;
-  $('hRate').textContent = Game.role === 'bot' ? '봇과 연습' : '받음 ' + Game.recvRate + '/초' + (Game.role === 'guest' ? ' · 보정 ' + Game.corr.toFixed(1) : '') + (Game.drops ? ' · 끊김 ' + Game.drops + '번' : '');
+  $('hRate').textContent = Game.role === 'bot' ? '봇과 연습' : '받음 ' + Game.recvRate + '/초' + (Game.role === 'guest' ? ' · 보정 ' + Game.corr.toFixed(1) : '') + (Net.fastOn() ? ' · 빠른 통로' : ' · 기본 통로') + (Game.drops ? ' · 끊김 ' + Game.drops + '번' : '');
 }
 
 // ---------- 화면 (그리기만, 판정 없음) ----------
@@ -650,7 +680,7 @@ function draw(now) {
     }
     for (const id in Game.mr) if (!seen[id]) delete Game.mr[id];
     const views = [0, 1].map(i => i === me && Game.role === 'guest' && Game.pred
-      ? Object.assign({}, s.p[i], Game.pred, { hp: s.p[i].hp, mhp: s.p[i].mhp, lv: s.p[i].lv, exp: s.p[i].exp, cast: s.p[i].cast, cd1: s.p[i].cd1, x: Game.pred.x + Game.offX, y: Game.pred.y + Game.offY })
+      ? Object.assign({}, s.p[i], Game.pred, { hp: s.p[i].hp, mhp: s.p[i].mhp, lv: s.p[i].lv, exp: s.p[i].exp, cast: s.p[i].cast || (Game.predCast && Game.predCast.t > 0 ? Game.predCast : null), cd1: Math.max(s.p[i].cd1, Game.fireCd - 0.3), x: Game.pred.x + Game.offX, y: Game.pred.y + Game.offY })
       : i !== me ? oppView() : s.p[i]);
     // 화염구 예고 (바닥 표시)
     for (const p of views) if (p.cast) {
