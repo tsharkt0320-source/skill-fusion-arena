@@ -13,6 +13,7 @@
    LAYOUT: 화면 전체가 경기장, 위에 작은 정보 줄, 아래 왼쪽 조이스틱 오른쪽 버튼 */
 :root{--bg:#0f1a14;--ink:#eef3ee;--blue:#3d8bff;--red:#ff4d5e;--fire:#ff9a2e;--panel:rgba(10,16,13,.82)}
 *{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+[hidden]{display:none!important}
 html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);font:15px/1.5 "Noto Sans KR",system-ui,sans-serif;overflow:hidden;touch-action:none;user-select:none;-webkit-user-select:none}
 canvas{position:fixed;inset:0;width:100%;height:100%;display:block}
 .hud{position:fixed;top:max(6px,env(safe-area-inset-top));left:max(8px,env(safe-area-inset-left));right:max(8px,env(safe-area-inset-right));display:flex;gap:8px;flex-wrap:wrap;align-items:center;pointer-events:none;font-size:13px}
