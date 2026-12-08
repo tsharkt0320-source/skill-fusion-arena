@@ -182,18 +182,18 @@ function elMult(a, d) { if (!a || !d) return 1; if (BEATS[a] === d) return 1.3; 
 
 // 스킬 (시험값). d = 기본 피해, cd = 쿨타임(초)
 const SK = {
-  stone:  { n: '돌팔매', job: 'none', cd: 3, d: 12, kind: 'proj', v: 720, life: 0.7, r: 12, desc: '돌을 던진다' },
-  swing:  { n: '휘두르기', job: 'none', cd: 3, d: 15, kind: 'arc', rng: 115, ang: 1.1, desc: '앞을 크게 벤다' },
+  stone:  { n: '돌팔매', job: 'none', cd: 3, d: 12, kind: 'proj', v: 520, life: 0.95, r: 12, desc: '돌을 던진다' },
+  swing:  { n: '휘두르기', job: 'none', cd: 3, d: 15, kind: 'arc', rng: 115, ang: 1.1, wind: 0.2, desc: '앞을 크게 벤다' },
   roll:   { n: '구르기', job: 'none', cd: 5, kind: 'dash', v: 1400, t: 0.16, desc: '짧게 굴러 피한다' },
   focus:  { n: '기 모으기', job: 'none', cd: 8, kind: 'buff', desc: '체력 5% 회복, 다음 스킬 +50%' },
-  spin:   { n: '회전베기', job: 'knight', cd: 4, d: 17, kind: 'spin', rng: 135, desc: '주위를 한 바퀴 벤다' },
+  spin:   { n: '회전베기', job: 'knight', cd: 4, d: 17, kind: 'spin', rng: 135, wind: 0.25, desc: '주위를 한 바퀴 벤다' },
   charge: { n: '돌진 베기', job: 'knight', cd: 6, d: 16, kind: 'dash', v: 1250, t: 0.24, desc: '앞으로 돌진하며 벤다' },
   shield: { n: '방패 막기', job: 'knight', cd: 9, kind: 'shield', t: 1.5, desc: '1.5초 피해 -70%, 일부 반사' },
   cleave: { n: '대지 가르기', job: 'knight', cd: 6, d: 18, kind: 'line', len: 340, w: 70, delay: 0.3, rng: 340, desc: '앞으로 뻗는 충격파' },
-  bolt:   { n: '마력탄', job: 'mage', cd: 1.6, d: 15, kind: 'proj', v: 900, life: 0.6, r: 12, desc: '빠른 마법 탄' },
+  bolt:   { n: '마력탄', job: 'mage', cd: 1.6, d: 15, kind: 'proj', v: 650, life: 0.8, r: 12, desc: '빠른 마법 탄' },
   blink:  { n: '순간이동', job: 'mage', cd: 7, d: 14, kind: 'blink', dist: 210, rng: 90, desc: '짧게 이동, 도착 지점 폭발' },
   orbs:   { n: '마력 구슬', job: 'mage', cd: 10, d: 8, kind: 'orbs', t: 5, desc: '구슬 2개가 돌며 탄을 막는다' },
-  frost:  { n: '서리 파동', job: 'mage', cd: 7, d: 14, kind: 'nova', rng: 170, desc: '주위 적 피해와 둔화' },
+  frost:  { n: '서리 파동', job: 'mage', cd: 7, d: 14, kind: 'nova', rng: 170, wind: 0.3, desc: '주위 적 피해와 둔화' },
   quake:  { n: '대지 붕괴', job: 'knight', cd: 40, d: 40, kind: 'ult', el: 'earth', rng: 230, desc: '주위 땅을 무너뜨려 기절' },
   meteor: { n: '유성우', job: 'mage', cd: 40, d: 14, kind: 'ult', el: 'fire', rng: 150, desc: '유성 5개를 떨어뜨린다' }
 };
@@ -204,7 +204,7 @@ const JOB = {
   mage: { n: '마법사', rng: 200, evo: ['focus', 'bolt'], list: ['blink', 'orbs', 'frost'], ult: 'meteor', hp: 0, pas: '마나 순환: 쿨타임 -10%' }
 };
 const JOBI = ['none', 'knight', 'mage'];
-const ZK = ['line', 'quake', 'met'];
+const ZK = ['line', 'quake', 'met', 'arc', 'spin', 'nova'];   // arc·spin·nova = 근접 기술 선딜레이(바닥 예고 뒤 판정)
 const ULT_LV = 8, PICK_MAX = 3, REROLLS = 2, SK_MAX = 5;
 const BASE_SK = ['stone', 'swing', 'roll', 'focus'];
 
@@ -425,9 +425,8 @@ function useSkill(s, i, inp, ev) {
   ev.push(evCast(i, p, sl, ax, ay));
   switch (D.kind) {
     case 'proj': s.pr.push({ id: s.nid++, o: i, x: p.x + ax * 26, y: p.y + ay * 26, vx: ax * D.v, vy: ay * D.v, life: D.life, dmg, el, r: D.r, sk: sl.id }); break;
-    case 'arc': for (const t of foesIn(s, i, p.x, p.y, D.rng)) { const d = dirTo(p, t); if (d[0] * ax + d[1] * ay >= Math.cos(D.ang) || dist(p, t) < 34) hit(s, i, t, dmg, el, ev); } break;
-    case 'spin': for (const t of foesIn(s, i, p.x, p.y, D.rng)) hit(s, i, t, dmg, el, ev); break;
-    case 'nova': for (const t of foesIn(s, i, p.x, p.y, D.rng)) { hit(s, i, t, dmg, el, ev); if (!(t.slow > 0)) t.slowK = 0.3; t.slow = Math.max(t.slow || 0, 1.5); } break;
+    // 근접 기술: 누른 자리에 바닥 예고가 잠깐 뜨고, 끝날 때 판정한다 (보고 피할 틈)
+    case 'arc': case 'spin': case 'nova': s.zn.push({ id: s.nid++, o: i, k: D.kind, x: p.x, y: p.y, dx: ax, dy: ay, r: D.rng, t: D.wind, t0: D.wind, dmg, el }); break;
     case 'buff': p.focus = 5; p.hp = Math.min(p.mhp, p.hp + p.mhp * 0.05); break;
     case 'shield': p.shield = D.t; break;
     case 'orbs': p.orb = D.t; p.orbN = 2; p.orbD = dmg; p.orbEl = el; p.orbTk = 0.2; break;
@@ -580,14 +579,21 @@ function stepWorld(s, ev) {
   for (const z of s.zn) {
     z.t -= DT; if (z.t > 0 || s.over) continue;
     z.done = 1;
+    const melee = z.k === 'arc' || z.k === 'spin' || z.k === 'nova', cp = s.p[z.o];
+    if (melee && (cp.hp <= 0 || cp.stun > 0)) continue;           // 시전 중 쓰러지거나 기절하면 취소
     let ts;
-    if (z.k === 'line') ts = foesIn(s, z.o, z.x, z.y, z.r + 40).filter(t => {
+    if (z.k === 'arc') ts = foesIn(s, z.o, z.x, z.y, z.r).filter(t => { const d = dirTo(z, t); return d[0] * z.dx + d[1] * z.dy >= Math.cos(SK.swing.ang) || dist(z, t) < 34; });
+    else if (z.k === 'line') ts = foesIn(s, z.o, z.x, z.y, z.r + 40).filter(t => {
       const ux = t.x - z.x, uy = t.y - z.y, al = ux * z.dx + uy * z.dy, pp = Math.abs(-ux * z.dy + uy * z.dx), rr = t.ty ? MT[t.ty].r : R;
       return al >= -20 && al <= z.r + rr && pp <= z.w / 2 + rr;
     });
     else ts = foesIn(s, z.o, z.x, z.y, z.r);
-    for (const t of ts) { hit(s, z.o, t, z.dmg, z.el, ev); if (z.k === 'quake') t.stun = Math.max(t.stun || 0, 0.6); }
-    ev.push({ k: 'zb', z: ZK.indexOf(z.k), x: Math.round(z.x), y: Math.round(z.y), dx: +(z.dx || 0).toFixed(2), dy: +(z.dy || 0).toFixed(2), r: z.r, w: z.w || 0, el: ELS.indexOf(z.el) });
+    for (const t of ts) {
+      hit(s, z.o, t, z.dmg, z.el, ev);
+      if (z.k === 'quake') t.stun = Math.max(t.stun || 0, 0.6);
+      if (z.k === 'nova') { if (!(t.slow > 0)) t.slowK = 0.3; t.slow = Math.max(t.slow || 0, 1.5); }
+    }
+    ev.push({ k: 'zb', a: z.o, z: ZK.indexOf(z.k), x: Math.round(z.x), y: Math.round(z.y), dx: +(z.dx || 0).toFixed(2), dy: +(z.dy || 0).toFixed(2), r: z.r, w: z.w || 0, el: ELS.indexOf(z.el) });
   }
   s.zn = s.zn.filter(z => !z.done && !s.over);
   stepMinions(s, ev);
@@ -970,7 +976,7 @@ function init3D() {
   v3 = new T3.Vector3();
   Object.assign(G, {
     part: new T3.BoxGeometry(.16, .16, .16), orb: new T3.IcosahedronGeometry(.28, 0), ring: new T3.RingGeometry(.86, 1, 48), thin: new T3.RingGeometry(.96, 1, 64),
-    disc: new T3.CircleGeometry(1, 36), blob: new T3.CircleGeometry(.62, 16), seg: new T3.BoxGeometry(1, 1, 1), plane: new T3.PlaneGeometry(1, 1),
+    disc: new T3.CircleGeometry(1, 36), sector: new T3.CircleGeometry(1, 24, -SK.swing.ang, SK.swing.ang * 2), blob: new T3.CircleGeometry(.62, 16), seg: new T3.BoxGeometry(1, 1, 1), plane: new T3.PlaneGeometry(1, 1),
     arc: new T3.RingGeometry(1.1, 1.7, 18, 1, -1, 2), pillar: new T3.CylinderGeometry(1, 1, 6, 16, 1, true).translate(0, 3, 0),
     spike: new T3.ConeGeometry(.24, 1, 5).translate(0, .5, 0), crystal: new T3.ConeGeometry(.2, 1, 6).translate(0, .5, 0),
     oct: new T3.OctahedronGeometry(.26, 0), dod: new T3.DodecahedronGeometry(.3, 0), sph: new T3.SphereGeometry(.27, 10, 8), core: new T3.IcosahedronGeometry(.16, 0),
@@ -1371,6 +1377,11 @@ function syncZones(s, now, dt) {
         for (const m of [base, fill]) { m.rotation.x = -PI / 2; g.add(m); }
         base.scale.set(z.r / U, z.w / U, 1); base.position.x = z.r / U / 2;
         g.position.set(X(z.x), .07, Z(z.y)); g.rotation.y = Math.atan2(-z.dy, z.dx); v = { g, fill, len: z.r / U };
+      } else if (z.k === 'arc') {
+        const base = new T3.Mesh(G.sector, fmat(0xff3b30, .25)), fill = new T3.Mesh(G.sector, fmat(c, .45));
+        for (const m of [base, fill]) { m.rotation.x = -PI / 2; g.add(m); }
+        base.scale.setScalar(z.r / U); fill.position.y = .01;
+        g.position.set(X(z.x), .07, Z(z.y)); g.rotation.y = Math.atan2(-z.dy, z.dx); v = { g, fill, r: z.r / U };
       } else {
         const base = new T3.Mesh(G.disc, fmat(0xff3b30, .2)), edge = new T3.Mesh(G.ring, fmat(0xff3b30, .8)), fill = new T3.Mesh(G.disc, fmat(c, .35));
         for (const m of [base, edge, fill]) { m.rotation.x = -PI / 2; g.add(m); }
@@ -1381,7 +1392,7 @@ function syncZones(s, now, dt) {
     }
     seen.add(z.id);
     if (z.k === 'line') { v.fill.scale.set(v.len * k, z.w / U, 1); v.fill.position.x = v.len * k / 2; }
-    else { v.fill.scale.setScalar(Math.max(.01, v.r * k)); v.edge.material.opacity = .5 + .4 * Math.sin(now / 50); }
+    else { v.fill.scale.setScalar(Math.max(.01, v.r * k)); if (v.edge) v.edge.material.opacity = .5 + .4 * Math.sin(now / 50); }
     if (z.k === 'met' && left < .5) {
       if (!v.met) { v.met = mesh(G.meteor, mat(0x5a3020, { emissive: 0xff5a2a, emissiveIntensity: .8 })); scene.add(v.met); }
       const h = Math.max(0, left) / .5; v.met.position.set(X(z.x) - h * 3, .6 + h * 11, Z(z.y)); v.met.rotation.x += dt * 6;
@@ -1434,8 +1445,7 @@ function castFx(e) {
   switch (id) {
     case 'stone': vring(x + e.dx * .8, 1.1, z + e.dy * .8, face, c, .8, .18); emit(x + e.dx * .6, 1.1, z + e.dy * .6, 'plain', 4, 2, 1, 0xa09a8a); break;
     case 'bolt': vring(x + e.dx * .9, 1.1, z + e.dy * .9, face, c, 1.1, .2); emit(x + e.dx, 1.1, z + e.dy, el, 6, 3, 1); break;
-    case 'swing': slashFx(x, z, face, .3, c, 1.1); emit(x + e.dx * 1.5, 1, z + e.dy * 1.5, el, 8, 3, 1.5); break;
-    case 'spin': spinFx(x, z, face, SK.spin.rng / U, c); emit(x, 1, z, el, 14, 6, 1.2); ringFx(x, z, SK.spin.rng / U, c, .3); break;
+    case 'swing': case 'spin': if (h) h.swing = .08; emit(x, 1.2, z, el, 5, 1, 2); break;   // 선딜레이: 기 모으는 모습만, 베기는 판정 때
     case 'roll': emit(X(e.ox), .2, Z(e.oy), 'plain', 8, 2, 1, 0xcfc6b0); break;
     case 'charge': streak(X(e.ox), Z(e.oy), X(e.ox) + e.dx * SK.charge.v * SK.charge.t / U, Z(e.oy) + e.dy * SK.charge.v * SK.charge.t / U, c, .8, .5); later(() => { const hh = heroAt(e.a); slashFx(X(hh.x), Z(hh.y), face, -.4, c, 1.2); }, .2); break;
     case 'shield': ringFx(x, z, 1.4, 0xcfeaff, .3); emit(x, 1.1, z, 'plain', 8, 2, 2, 0xcfeaff); break;
@@ -1443,14 +1453,18 @@ function castFx(e) {
     case 'blink': emit(X(e.ox), .8, Z(e.oy), 'dark', 12, 2, 1); impact(x, z, SK.blink.rng / U, el, 0); ringFx(x, z, SK.blink.rng / U, c, .3); break;
     case 'focus': ringFx(x, z, 1.8, 0xffd166, .45); emit(x, .3, z, 'light', 14, 1.5, 5); break;
     case 'orbs': ringFx(x, z, 1.4, c, .35); emit(x, 1.1, z, el, 8, 2, 1); break;
-    case 'frost': for (let k = 0; k < 3; k++) later(() => ringFx(x, z, SK.frost.rng / U * (.6 + k * .25), c, .45), k * .09); impact(x, z, SK.frost.rng / U * .7, el, 1); break;
+    case 'frost': if (h) h.swing = .08; emit(x, .4, z, el, 8, 1, 3); break;
     case 'quake': flashText('대지 붕괴!', hex(ELC.earth)); emit(x, .3, z, 'earth', 16, 4, 5); shake = Math.max(shake, .2); break;
     case 'meteor': flashText('유성우!', hex(ELC.fire)); emit(x, 2, z, 'fire', 16, 2, 6); break;
   }
 }
 function zoneFx(e) {
-  const k = ZK[e.z], el = ELS[e.el] || 'earth', c = ELC[el], x = X(e.x), z = Z(e.y);
-  if (k === 'line') {
+  const k = ZK[e.z], el = ELS[e.el] || 'earth', c = ELC[el], x = X(e.x), z = Z(e.y), face = Math.atan2(e.dx, e.dy);
+  if ((k === 'arc' || k === 'spin' || k === 'nova') && e.a !== undefined && HV[e.a]) HV[e.a].swing = .22;
+  if (k === 'arc') { slashFx(x, z, face, .3, c, 1.1); emit(x + e.dx * 1.5, 1, z + e.dy * 1.5, el, 8, 3, 1.5); }
+  else if (k === 'spin') { spinFx(x, z, face, e.r / U, c); emit(x, 1, z, el, 14, 6, 1.2); ringFx(x, z, e.r / U, c, .3); }
+  else if (k === 'nova') { for (let i = 0; i < 3; i++) later(() => ringFx(x, z, e.r / U * (.6 + i * .25), c, .45), i * .09); impact(x, z, e.r / U * .7, el, 1); }
+  else if (k === 'line') {
     const L = e.r / U, n = 6;
     for (let i = 0; i < n; i++) { const t = (i + .5) / n * L, px = x + e.dx * t, pz = z + e.dy * t; later(() => { spikes(px, pz, e.w / U * .8, el === 'ice' ? ICE() : c, 5, 1.1, el === 'ice' ? G.crystal : G.spike, .7); emit(px, .3, pz, el, 5, 3, 4); }, i * .035); }
     shake = Math.max(shake, .1);
