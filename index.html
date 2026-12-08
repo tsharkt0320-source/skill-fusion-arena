@@ -1538,10 +1538,10 @@ function frame(now) {
     updateUI(views[me], s, dt);
     Game.offX *= 0.85; Game.offY *= 0.85;
   } else syncTowers(null, null);
-  const tx = Math.max(-8.5, Math.min(8.5, focusX));
+  const tx = Math.max(-7.5, Math.min(7.5, focusX));
   camX += (tx - camX) * Math.min(1, dt * (s ? 5 : 1));
   shake = Math.max(0, shake - dt); const sh = shake * .7;
-  cam.position.set(camX + (rnd() - .5) * sh, 12.5 + (rnd() - .5) * sh, side * 10.5);
+  cam.position.set(camX + (rnd() - .5) * sh, 14.5 + (rnd() - .5) * sh, side * 12);
   cam.lookAt(camX, 0, side * 1.1);
   sun.position.set(camX + 8, 22, 10); sun.target.position.set(camX, 0, 0);
   stepFx(dt); partStep(dt); flashL.intensity *= Math.pow(0.02, dt);
@@ -1608,6 +1608,8 @@ function drawEls() {
   $('elInfo').textContent = ELN[Game.myEl] + ': ' + ELP[Game.myEl] + ' · ' + ELST[Game.myEl] + ' · ' + ELN[BEATS[Game.myEl]] + '에 강하고 ' + ELN[Object.keys(BEATS).find(k => BEATS[k] === Game.myEl)] + '에 약함';
 }
 drawEls();
+// 시험용: 주소 끝에 ?debug 를 붙이면 콘솔에서 경험치를 줄 수 있다 (SFA.exp(0, 100))
+if (/[?&]debug/.test(location.search)) window.SFA = { Game, exp: (i, n) => { const ev = []; gainExp(Game.s, i, n, ev); ev.forEach(onEv); if (Game.role === 'host') sendSnap(ev); } };
 if (!T3) { $('bHost').disabled = $('bJoin').disabled = $('bBot').disabled = true; $('lobbyMsg').textContent = '3D 도구를 불러오지 못했어요. 인터넷 연결을 확인하고 새로고침해 주세요.'; }
 else {
   try { init3D(); requestAnimationFrame(frame); }
