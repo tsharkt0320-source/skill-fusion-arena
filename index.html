@@ -1,0 +1,788 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>스킬 퓨전 온라인 시험</title>
+<meta name="claude:search" content="스킬 퓨전 아레나의 1단계 온라인 시험 화면. PC와 휴대폰, 또는 PC 창 두 개가 방 코드로 연결되어 네모 캐릭터를 움직이고 자동 공격과 화염구, 돌진으로 서로 싸운다. 핑과 직접 연결·중계 여부를 화면에 보여 준다.">
+<style>
+/* VOICE: 친구끼리 하는 시험판, 짧고 분명하게
+   IDEA: 라인전 경기장 한 칸을 위에서 내려다봄
+   PICTURE: 가로로 긴 길, 양 끝 타워, 파랑과 빨강 네모
+   COLOUR and TYPE: 밤의 숲 초록 바탕, 파랑/빨강 진영, 주황 스킬. Noto Sans KR
+   LAYOUT: 화면 전체가 경기장, 위에 작은 정보 줄, 아래 왼쪽 조이스틱 오른쪽 버튼 */
+:root{--bg:#0f1a14;--ink:#eef3ee;--blue:#3d8bff;--red:#ff4d5e;--fire:#ff9a2e;--panel:rgba(10,16,13,.82)}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);font:15px/1.5 "Noto Sans KR",system-ui,sans-serif;overflow:hidden;touch-action:none;user-select:none;-webkit-user-select:none}
+canvas{position:fixed;inset:0;width:100%;height:100%;display:block}
+.hud{position:fixed;top:max(6px,env(safe-area-inset-top));left:max(8px,env(safe-area-inset-left));right:max(8px,env(safe-area-inset-right));display:flex;gap:8px;flex-wrap:wrap;align-items:center;pointer-events:none;font-size:13px}
+.chip{background:var(--panel);padding:3px 10px;border-radius:999px;white-space:nowrap}
+.chip b{font-weight:700}.ok{color:#7be38f}.warn{color:#ffd166}.bad{color:#ff7b7b}
+.hud .sp{flex:1}
+.hud button,.hud select{pointer-events:auto}
+.small{background:var(--panel);color:var(--ink);border:1px solid #ffffff30;border-radius:999px;padding:4px 10px;font:inherit;font-size:13px}
+.btns{position:fixed;right:max(18px,env(safe-area-inset-right));bottom:max(18px,env(safe-area-inset-bottom));display:grid;grid-template-columns:auto auto;gap:14px;align-items:end}
+.sk{position:relative;width:78px;height:78px;border-radius:50%;border:3px solid #ffffff55;color:#fff;font:700 15px/1.1 inherit;display:grid;place-items:center;text-align:center;touch-action:none}
+.sk.fire{background:radial-gradient(circle at 35% 30%,#ffc069,#e0621a);width:90px;height:90px}
+.sk.dash{background:radial-gradient(circle at 35% 30%,#8fd3ff,#2867c7)}
+.sk small{display:block;font-weight:400;font-size:11px;opacity:.8}
+.sk .cd{position:absolute;inset:0;border-radius:50%;background:rgba(0,0,0,.6);display:grid;place-items:center;font-size:20px}
+.sk .cd[hidden]{display:none}
+.overlay{position:fixed;inset:0;display:grid;place-items:center;background:rgba(6,12,9,.88);padding:16px;overflow:auto}
+.overlay[hidden]{display:none}
+.card{width:min(560px,100%);background:#16241c;border:1px solid #ffffff22;border-radius:16px;padding:22px}
+h1{font-size:24px;line-height:1.15;margin:0 0 6px}
+p{margin:6px 0;color:#c8d4cb}
+.row{display:flex;gap:10px;flex-wrap:wrap;margin-top:14px}
+.big{flex:1 1 150px;min-height:48px;border-radius:12px;border:0;font:700 16px inherit;color:#fff;background:#2f7d4f;cursor:pointer}
+.big.alt{background:#2b4a7a}.big.ghost{background:#33403a}
+input.code{flex:1 1 120px;min-height:48px;border-radius:12px;border:1px solid #ffffff33;background:#0d1611;color:#fff;font:700 22px inherit;text-align:center;letter-spacing:.3em}
+.codebig{font-size:52px;font-weight:800;letter-spacing:.2em;text-align:center;margin:10px 0;color:#ffd166}
+.msg{min-height:1.5em;color:#ffd166}
+.keys{font-size:13px;color:#9fb0a4}
+#rotate{z-index:5}
+.center{position:fixed;left:50%;top:38%;transform:translate(-50%,-50%);background:var(--panel);padding:14px 22px;border-radius:14px;text-align:center;font-size:18px}
+.center[hidden]{display:none}
+.center .row{justify-content:center}
+@media (pointer:fine){.btns{opacity:.85}}
+</style>
+</head>
+<body>
+<canvas id="cv"></canvas>
+
+<div class="hud" id="hud" hidden>
+  <span class="chip" id="hRoom">방 -</span>
+  <span class="chip" id="hPing">핑 -</span>
+  <span class="chip" id="hLink">연결 -</span>
+  <span class="chip" id="hRate">받음 -</span>
+  <span class="sp"></span>
+  <select class="small" id="fakeLag" title="가짜 지연 (같은 PC에서 시험할 때)">
+    <option value="0">가짜 지연 없음</option><option value="60">+60ms</option><option value="120">+120ms</option><option value="200">+200ms</option>
+  </select>
+  <button class="small" id="btnGiveUp">항복</button>
+</div>
+
+<div class="btns" id="pad" hidden>
+  <button class="sk dash" id="bDash">돌진<small>W</small><span class="cd" hidden></span></button>
+  <button class="sk fire" id="bFire">화염구<small>Q</small><span class="cd" hidden></span></button>
+</div>
+
+<div class="center" id="banner" hidden><div id="bannerText"></div><div class="row" id="bannerBtns"></div></div>
+
+<div class="overlay" id="lobby">
+  <div class="card">
+    <h1>스킬 퓨전 아레나 · 온라인 시험</h1>
+    <p>폰과 PC, PC 창 두 개, 폰 두 대 어느 조합으로도 1:1로 붙을 수 있어요. 한쪽이 방을 만들고 다른 쪽이 4자리 코드로 들어옵니다.</p>
+    <div class="row">
+      <button class="big" id="bHost">방 만들기</button>
+      <button class="big ghost" id="bBot">혼자 연습 (봇)</button>
+    </div>
+    <div class="row">
+      <input class="code" id="codeIn" inputmode="numeric" maxlength="4" placeholder="0000" autocomplete="off">
+      <button class="big alt" id="bJoin">방 들어가기</button>
+    </div>
+    <p class="msg" id="lobbyMsg"></p>
+    <p class="keys">PC: 방향키 이동 · Q 화염구 · W 돌진 · 기본 공격은 가까우면 자동<br>폰: 화면 왼쪽을 끌어 이동 · 오른쪽 버튼으로 스킬 · 가로로 들고 하기</p>
+  </div>
+</div>
+
+<div class="overlay" id="waitRoom" hidden>
+  <div class="card" style="text-align:center">
+    <p>이 코드를 다른 기기에서 입력하세요</p>
+    <div class="codebig" id="codeOut">----</div>
+    <p class="msg" id="waitMsg">상대를 기다리는 중…</p>
+    <div class="row"><button class="big ghost" id="bCancel">취소</button></div>
+  </div>
+</div>
+
+<div class="overlay" id="rotate" hidden><div class="card" style="text-align:center"><h1>가로로 돌려 주세요</h1><p>라인전은 가로 화면에서 해요.</p></div></div>
+
+<script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
+<script>
+{
+// ---------- 공통 규칙 (판정 코드: 화면과 분리) ----------
+const W = 1400, H = 520, LANE_T = 110, LANE_B = 410;
+const DT = 1 / 30, SPEED = 260, R = 20;
+const DASH_T = 0.15, DASH_SPEED = 1500, DASH_CD = 6;
+const FIRE_CD = 4, CAST_T = 0.4, PROJ_V = 750, PROJ_LIFE = 0.75, PROJ_R = 16, FIRE_DMG = 15;
+const ATK_RANGE = 120, ATK_CD = 0.8, ATK_DMG = 4, BASE_HP = 100, HP_PER_LV = 25, MAX_LV = 18;
+const VS_MINION = 2.5, VS_TOWER = 3, MINION_VS_P = 0.4;              // 플레이어가 미니언·타워에 주는 피해 배수 (시험값)
+const GAME_T = 600, FIRST_WAVE = 15, WAVE_T = 30;
+const TOWER_X = [80, W - 80], TOWER_HP = 1200, TOWER_RANGE = 230, TOWER_CD = 1, TOWER_R = 34;
+const MT = {                                       // 미니언 종류 (시험값)
+  m: { hp: 45, dmg: 5, rng: 42, cd: 1, spd: 95, r: 12, exp: 20 },
+  r: { hp: 30, dmg: 6, rng: 150, cd: 1.3, spd: 95, r: 11, exp: 18 },
+  b: { hp: 120, dmg: 12, rng: 52, cd: 1.4, spd: 80, r: 17, exp: 50 }
+};
+const EXP_NEED = lv => 24 + 7 * lv;               // lv → lv+1에 필요한 경험치
+const lvScale = lv => 1 + (lv - 1) * HP_PER_LV / BASE_HP;
+const PREFIX = 'sfa1-';
+
+function newPlayer(i) {
+  return { x: i ? W - 190 : 190, y: H / 2, fx: i ? -1 : 1, fy: 0, hp: BASE_HP, mhp: BASE_HP, lv: 1, exp: 0, cd1: 0, cd2: 0, atk: 0.4, dashT: 0, dx: 0, dy: 0, cast: null, seq: 0, aggro: 0, calm: 0 };
+}
+function newState() {
+  return { tick: 0, time: 0, wave: 0, next: FIRST_WAVE, p: [newPlayer(0), newPlayer(1)], pr: [], m: [], t: [{ hp: TOWER_HP, cd: 0 }, { hp: TOWER_HP, cd: 0 }], nid: 1, over: false, winner: -1, why: '' };
+}
+
+// 이동과 돌진: 방장과 내 폰(예측)이 똑같이 쓴다
+function stepMove(p, inp, dt) {
+  p.cd2 = Math.max(0, p.cd2 - dt);
+  if (p.dashT > 0) {
+    p.x += p.dx * DASH_SPEED * dt; p.y += p.dy * DASH_SPEED * dt; p.dashT -= dt;
+  } else {
+    let mx = inp.mx, my = inp.my; const m = Math.hypot(mx, my);
+    if (m > 1) { mx /= m; my /= m; }
+    if (inp.dash && p.cd2 <= 0) {
+      let dx = mx, dy = my, d = Math.hypot(dx, dy);
+      if (d < 0.2) { dx = p.fx; dy = p.fy; d = 1; }
+      p.dx = dx / d; p.dy = dy / d; p.dashT = DASH_T; p.cd2 = DASH_CD;
+    } else {
+      p.x += mx * SPEED * dt; p.y += my * SPEED * dt;
+    }
+    if (m > 0.2) { const f = Math.hypot(mx, my); p.fx = mx / f; p.fy = my / f; }
+  }
+  p.x = Math.max(R + 40, Math.min(W - R - 40, p.x));
+  p.y = Math.max(LANE_T + R, Math.min(LANE_B - R, p.y));
+}
+// 화염구는 상대 쪽으로 자동 조준 (ax, ay = 조준 방향)
+function startCast(p, inp, ax, ay) {
+  if (inp.fire && p.cd1 <= 0 && !p.cast && p.hp > 0) { p.cast = { t: CAST_T, dx: ax, dy: ay }; p.cd1 = FIRE_CD; }
+}
+function aim(p, o) { const dx = o.x - p.x, dy = o.y - p.y, d = Math.hypot(dx, dy) || 1; return [dx / d, dy / d]; }
+const dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
+const towerPos = i => ({ x: TOWER_X[i], y: H / 2 });
+
+function gainExp(s, i, e, ev) {
+  const p = s.p[i]; if (p.lv >= MAX_LV) return;
+  p.exp += e;
+  while (p.lv < MAX_LV && p.exp >= EXP_NEED(p.lv)) {
+    p.exp -= EXP_NEED(p.lv); p.lv++; p.mhp += HP_PER_LV; p.hp += HP_PER_LV;
+    ev.push({ k: 'lv', b: i, lv: p.lv });
+  }
+  if (p.lv >= MAX_LV) p.exp = 0;
+}
+function hurtPlayer(s, i, d, ev) { s.p[i].hp -= d; s.p[i].calm = 0; ev.push({ k: 'atk', b: i, d: Math.round(d) }); }
+// 미니언 피해. by = 때린 플레이어 번호(없으면 -1). 막타 100%, 근처 50%
+function hurtMinion(s, m, d, by, ev) {
+  if (m.hp <= 0) return;
+  m.hp -= d;
+  if (m.hp <= 0) {
+    const foe = 1 - m.tm, p = s.p[foe], e = m.exp || MT[m.ty].exp;
+    const got = by === foe ? e : dist(p, m) <= 350 ? Math.round(e / 2) : 0;
+    if (got) gainExp(s, foe, got, ev);
+    ev.push({ k: 'mk', x: Math.round(m.x), y: Math.round(m.y), b: foe, e: got, lh: by === foe ? 1 : 0 });
+  }
+}
+// 타워 피해: 공격하는 쪽 미니언이 타워 옆에 없으면 -70%
+function hurtTower(s, ti, d, attackerTeam, ev) {
+  const tp = towerPos(ti);
+  const escort = s.m.some(m => m.tm === attackerTeam && m.hp > 0 && dist(m, tp) <= 260);
+  const dd = escort ? d : d * 0.3;
+  s.t[ti].hp -= dd;
+  if (s.t[ti].hp <= 0 && !s.over) { s.t[ti].hp = 0; s.over = true; s.winner = 1 - ti; s.why = '타워 파괴'; }
+  return dd;
+}
+function spawnWave(s) {
+  const types = ['m', 'm', 'r', 'r']; if (s.wave % 3 === 2) types.push('b');
+  const k = 1 + s.wave * 0.06;
+  for (let tm = 0; tm < 2; tm++) types.forEach((ty, j) => {
+    const T = MT[ty], dir = tm ? -1 : 1;
+    s.m.push({ id: s.nid++, tm, ty, x: TOWER_X[tm] + dir * (60 + (ty === 'r' ? 0 : 30) + (ty === 'b' ? 20 : 0)), y: H / 2 + (j - (types.length - 1) / 2) * 34,
+      hp: T.hp * k, mhp: T.hp * k, dmg: T.dmg * k, exp: Math.round(T.exp * k), cd: 0.3 * j });
+  });
+  s.wave++;
+}
+function stepMinions(s, ev) {
+  const live = s.m.filter(m => m.hp > 0);
+  for (const m of live) {
+    if (m.hp <= 0) continue;
+    const T = MT[m.ty], foe = 1 - m.tm, dir = m.tm ? -1 : 1;
+    m.cd -= DT;
+    // 대상: 가까운 적 미니언 → 적 타워 → 적 플레이어
+    let tgt = null, best = 170;
+    for (const o of live) if (o.tm !== m.tm && o.hp > 0) { const d = dist(m, o); if (d < best) { best = d; tgt = o; } }
+    const tp = towerPos(foe);
+    if (!tgt && s.t[foe].hp > 0 && dist(m, tp) <= T.rng + TOWER_R + 60) tgt = { tower: foe, x: tp.x, y: tp.y };
+    // 플레이어는 내 편 플레이어를 때렸거나(2초) 주변에 싸울 미니언이 없을 때만 노린다
+    if (!tgt) { const fp = s.p[foe], dp = dist(m, fp); if ((fp.aggro > 0 && dp <= 220) || (dp <= 140 && !live.some(o => o.tm !== m.tm && o.hp > 0 && dist(m, o) < 400))) tgt = { player: foe, x: fp.x, y: fp.y }; }
+    if (tgt) {
+      const reach = T.rng + (tgt.tower !== undefined ? TOWER_R : tgt.player !== undefined ? R : MT[tgt.ty].r);
+      const d = dist(m, tgt) || 0.01;
+      if (d > reach) { m.x += (tgt.x - m.x) / d * T.spd * DT; m.y += (tgt.y - m.y) / d * T.spd * DT; }
+      else if (m.cd <= 0) {
+        m.cd = T.cd;
+        if (tgt.tower !== undefined) hurtTower(s, tgt.tower, m.dmg, m.tm, ev);
+        else if (tgt.player !== undefined) hurtPlayer(s, tgt.player, m.dmg * MINION_VS_P, ev);
+        else hurtMinion(s, tgt, m.dmg, -1, ev);
+        if (m.ty === 'r') ev.push({ k: 'sh', x: Math.round(m.x), y: Math.round(m.y), tx: Math.round(tgt.x), ty: Math.round(tgt.y), tm: m.tm });
+      }
+    } else {
+      m.x += dir * T.spd * DT;
+    }
+    m.y = Math.max(LANE_T + T.r, Math.min(LANE_B - T.r, m.y));
+  }
+  // 서로 겹치지 않게 살짝 밀기
+  for (let a = 0; a < live.length; a++) for (let b = a + 1; b < live.length; b++) {
+    const A = live[a], B = live[b], d = dist(A, B) || 0.01, mn = MT[A.ty].r + MT[B.ty].r;
+    if (d < mn) { const push = (mn - d) / 2, ux = (A.x - B.x) / d, uy = (A.y - B.y) / d; A.x += ux * push; A.y += uy * push; B.x -= ux * push; B.y -= uy * push; }
+  }
+}
+function stepTowers(s, ev) {
+  for (let ti = 0; ti < 2; ti++) {
+    const T = s.t[ti]; if (T.hp <= 0) continue;
+    T.cd -= DT; if (T.cd > 0) continue;
+    const tp = towerPos(ti), foe = 1 - ti, fp = s.p[foe];
+    let tgt = null;
+    const pIn = dist(fp, tp) <= TOWER_RANGE;
+    if (pIn && fp.aggro > 0) tgt = { player: foe };
+    if (!tgt) { let best = TOWER_RANGE; for (const m of s.m) if (m.tm === foe && m.hp > 0) { const d = dist(m, tp); if (d < best) { best = d; tgt = m; } } }
+    if (!tgt && pIn) tgt = { player: foe };
+    if (!tgt) continue;
+    T.cd = TOWER_CD;
+    if (tgt.player !== undefined) { hurtPlayer(s, foe, fp.mhp * 0.08, ev); ev.push({ k: 'tw', tm: ti, tx: Math.round(fp.x), ty: Math.round(fp.y) }); }
+    else { ev.push({ k: 'tw', tm: ti, tx: Math.round(tgt.x), ty: Math.round(tgt.y) }); hurtMinion(s, tgt, tgt.mhp * 0.4, -1, ev); }
+  }
+}
+// 플레이어 자동 공격 대상: 이번 한 방으로 죽는 미니언 → 상대 → 가까운 미니언 → 타워
+function pickTarget(s, i) {
+  const p = s.p[i], foe = 1 - i, dmg = ATK_DMG * lvScale(p.lv) * VS_MINION;
+  const ms = s.m.filter(m => m.tm === foe && m.hp > 0 && dist(p, m) <= ATK_RANGE + MT[m.ty].r);
+  const kill = ms.filter(m => m.hp <= dmg).sort((a, b) => a.hp - b.hp)[0];
+  if (kill) return kill;
+  if (dist(p, s.p[foe]) <= ATK_RANGE && !(s.peace && s.peace[i])) return { player: foe, x: s.p[foe].x, y: s.p[foe].y };
+  if (ms.length) return ms.sort((a, b) => dist(p, a) - dist(p, b))[0];
+  if (s.t[foe].hp > 0 && dist(p, towerPos(foe)) <= ATK_RANGE + TOWER_R) return { tower: foe, x: TOWER_X[foe], y: H / 2 };
+  return null;
+}
+// 방장만 돌리는 한 칸 진행. 이벤트(맞음 등)를 돌려준다
+function stepWorld(s, ev) {
+  s.tick++; s.time += DT;
+  if (s.time >= s.next) { spawnWave(s); s.next += WAVE_T; }
+  for (let i = 0; i < 2; i++) {
+    const p = s.p[i], foe = 1 - i;
+    p.cd1 = Math.max(0, p.cd1 - DT); p.aggro = Math.max(0, p.aggro - DT);
+    p.calm += DT; if (p.calm > 5 && p.hp > 0 && p.hp < p.mhp) p.hp = Math.min(p.mhp, p.hp + p.mhp * 0.01 * DT);  // 5초 동안 안 맞으면 초당 1% 회복
+    if (p.cast) {
+      p.cast.t -= DT;
+      if (p.cast.t <= 0) {
+        s.pr.push({ id: s.nid++, o: i, x: p.x + p.cast.dx * 28, y: p.y + p.cast.dy * 28, vx: p.cast.dx * PROJ_V, vy: p.cast.dy * PROJ_V, life: PROJ_LIFE, dmg: FIRE_DMG * lvScale(p.lv) });
+        p.cast = null;
+      }
+    }
+    p.atk -= DT;
+    if (!s.over && p.atk <= 0) {
+      const t = pickTarget(s, i), base = ATK_DMG * lvScale(p.lv);
+      if (t) {
+        p.atk = ATK_CD;
+        ev.push({ k: 'sw', a: i, tx: Math.round(t.x), ty: Math.round(t.y) });
+        if (t.player !== undefined) { hurtPlayer(s, foe, base, ev); p.aggro = 2; }
+        else if (t.tower !== undefined) { const d = hurtTower(s, foe, base * VS_TOWER, i, ev); ev.push({ k: 'td', b: foe, d: Math.round(d) }); }
+        else hurtMinion(s, t, base * VS_MINION, i, ev);
+      }
+    }
+  }
+  for (const q of s.pr) {
+    q.x += q.vx * DT; q.y += q.vy * DT; q.life -= DT;
+    if (q.life <= 0 || s.over) continue;
+    const foe = 1 - q.o;
+    const hm = s.m.find(m => m.tm === foe && m.hp > 0 && dist(q, m) <= MT[m.ty].r + PROJ_R);
+    if (hm) { hurtMinion(s, hm, q.dmg * VS_MINION, q.o, ev); q.life = 0; ev.push({ k: 'boom', x: Math.round(q.x), y: Math.round(q.y) }); continue; }
+    const t = s.p[foe];
+    if (dist(q, t) <= R + PROJ_R) { hurtPlayer(s, foe, q.dmg, ev); q.life = 0; ev.push({ k: 'boom', x: Math.round(q.x), y: Math.round(q.y), big: 1 }); s.p[q.o].aggro = 2; }
+  }
+  s.pr = s.pr.filter(q => q.life > 0);
+  stepMinions(s, ev);
+  stepTowers(s, ev);
+  s.m = s.m.filter(m => m.hp > 0);
+  if (!s.over) {
+    const d0 = s.p[0].hp <= 0, d1 = s.p[1].hp <= 0;
+    if (d0 || d1) { s.over = true; s.winner = d0 && d1 ? -1 : (d0 ? 1 : 0); s.why = d0 && d1 ? '동시에 쓰러짐 (서든데스 자리)' : '1킬'; }
+    else if (s.time >= GAME_T) {
+      s.over = true; const a = Math.round(s.t[0].hp), b = Math.round(s.t[1].hp);
+      s.winner = a === b ? -1 : a > b ? 0 : 1; s.why = a === b ? '10분 끝, 타워 체력 같음 (서든데스 자리)' : '10분 끝, 타워 체력 비교';
+    }
+  }
+}
+const r1 = v => Math.round(v * 10) / 10;
+function pack(p) { return [r1(p.x), r1(p.y), +p.fx.toFixed(3), +p.fy.toFixed(3), r1(p.hp), +p.cd1.toFixed(2), +p.cd2.toFixed(2), +p.dashT.toFixed(3), +p.dx.toFixed(3), +p.dy.toFixed(3), p.cast ? [+p.cast.t.toFixed(2), +p.cast.dx.toFixed(3), +p.cast.dy.toFixed(3)] : 0, p.seq, p.lv, p.exp, p.mhp]; }
+function unpack(a) { return { x: a[0], y: a[1], fx: a[2], fy: a[3], hp: a[4], cd1: a[5], cd2: a[6], dashT: a[7], dx: a[8], dy: a[9], cast: a[10] ? { t: a[10][0], dx: a[10][1], dy: a[10][2] } : null, seq: a[11], lv: a[12], exp: a[13], mhp: a[14] }; }
+
+// ---------- 연결 담당 (지금은 PeerJS. 나중에 Firebase/서버로 이 부분만 바꾼다) ----------
+const Net = {
+  peer: null, conn: null, lag: 0, onData: null, onOpen: null, onClose: null, onError: null,
+  host(code, cb) {
+    this.peer = new Peer(PREFIX + code, { debug: 0 });
+    this.peer.on('open', () => cb(null));
+    this.peer.on('error', e => (this.onError || cb)(e));
+    this.peer.on('connection', c => this.onIncoming ? this.onIncoming(c) : this.bind(c));
+    this.peer.on('disconnected', () => { try { this.peer.reconnect(); } catch (e) {} });
+  },
+  join(code) {
+    const go = () => this.bind(this.peer.connect(PREFIX + code, { reliable: true, serialization: 'json' }));
+    if (this.peer && this.peer.open && !this.peer.disconnected) return go();
+    if (this.peer) { try { this.peer.destroy(); } catch (e) {} }
+    this.peer = new Peer({ debug: 0 });
+    this.peer.on('open', go);
+    this.peer.on('error', e => this.onError && this.onError(e));
+  },
+  bind(c) {
+    if (this.conn && this.conn !== c) { try { this.conn.close(); } catch (e) {} }
+    this.conn = c;
+    c.on('open', () => this.onOpen && this.onOpen());
+    c.on('data', d => { if (c !== this.conn) return; this.lag ? setTimeout(() => this.onData(d), this.lag / 2) : this.onData(d); });
+    c.on('close', () => { if (c === this.conn) this.onClose && this.onClose(); });
+    c.on('error', () => {});
+  },
+  send(d) {
+    const c = this.conn; if (!c || !c.open) return;
+    this.lag ? setTimeout(() => { if (c.open) c.send(d); }, this.lag / 2) : c.send(d);
+  },
+  async linkType() {
+    const pc = this.conn && this.conn.peerConnection; if (!pc) return '';
+    try {
+      const st = await pc.getStats(); let pair = null; const cands = {};
+      st.forEach(r => {
+        if (r.type === 'transport' && r.selectedCandidatePairId) pair = st.get(r.selectedCandidatePairId);
+        if (r.type === 'local-candidate') cands[r.id] = r;
+      });
+      if (!pair) st.forEach(r => { if (r.type === 'candidate-pair' && r.state === 'succeeded' && (r.nominated || r.selected)) pair = r; });
+      if (!pair) return '';
+      const lc = cands[pair.localCandidateId]; return lc ? lc.candidateType : '';
+    } catch (e) { return ''; }
+  },
+  stop() { try { this.conn && this.conn.close(); } catch (e) {} try { this.peer && this.peer.destroy(); } catch (e) {} this.conn = null; this.peer = null; }
+};
+
+// ---------- 게임 진행 ----------
+const $ = id => document.getElementById(id);
+const Game = {
+  role: '', me: 0, s: null, waiting: false, waitLeft: 0, drops: 0, code: '',
+  guestQ: [], keys: {}, joy: { id: null, ox: 0, oy: 0, x: 0, y: 0 }, firePress: false, dashPress: false,
+  seq: 0, hist: [], pred: null, offX: 0, offY: 0, snaps: [], opp: null, fx: [], view: null,
+  rtt: 0, oppRtt: 0, recv: 0, recvRate: 0, lastMsg: 0, corr: 0, link: '', reconnTimer: null,
+  gid: Math.random().toString(36).slice(2, 10), guestId: '', mr: {}, lvFlash: 0
+};
+let cv = $('cv'), cx = cv.getContext('2d'), scale = 1, offX = 0, offY = 0;
+
+function showLobby(msg) {
+  Net.stop(); Game.role = ''; Game.s = null;
+  $('lobby').hidden = false; $('waitRoom').hidden = true; $('hud').hidden = true; $('pad').hidden = true; $('banner').hidden = true;
+  $('lobbyMsg').textContent = msg || '';
+}
+function enterGame() {
+  $('lobby').hidden = true; $('waitRoom').hidden = true; $('hud').hidden = false; $('pad').hidden = false;
+  $('hRoom').textContent = Game.role === 'bot' ? '혼자 연습' : '방 ' + Game.code + (Game.role === 'host' ? ' (방장)' : '');
+  $('fakeLag').hidden = Game.role !== 'guest'; $('btnGiveUp').hidden = false;
+  checkRotate();
+}
+
+function startHost() {
+  Game.role = 'host'; Game.me = 0;
+  const code = String(1000 + Math.floor(Math.random() * 9000)); Game.code = code;
+  $('lobby').hidden = true; $('waitRoom').hidden = false; $('codeOut').textContent = '····'; $('waitMsg').textContent = '연결 서버에 접속 중…';
+  Net.onError = e => { if (e.type === 'unavailable-id') { Net.stop(); startHost(); } else if (Game.role === 'host' && !Game.s) showLobby('연결 실패: ' + e.type); };
+  Net.host(code, err => {
+    if (err) return;
+    $('codeOut').textContent = code; $('waitMsg').textContent = '상대를 기다리는 중…';
+  });
+  Net.onOpen = () => {
+    Game.lastMsg = performance.now();
+    if (!Game.s) { Game.s = newState(); Game.guestQ = []; enterGame(); }
+    if (Game.waiting) { Game.waiting = false; hideBanner(); }
+    Net.send({ t: 'start', you: 1, code });
+  };
+  Net.onData = d => { Game.lastMsg = performance.now(); Game.recv++; hostRecv(d); };
+  Net.onClose = () => hostLost();
+  // 새 연결: 빈 방이거나 끊긴 상대가 돌아온 것(같은 기기 id)만 받는다
+  Net.onIncoming = c => {
+    if (!Net.conn || !Net.conn.open || Game.waiting) return Net.bind(c);
+    c.on('data', d => {
+      if (d.t === 'hello' && d.gid === Game.guestId) { Net.bind(c); Net.onOpen(); }
+      else { c.send({ t: 'full' }); setTimeout(() => c.close(), 300); }
+    });
+  };
+}
+function hostRecv(d) {
+  if (d.t === 'i') { if (Game.guestQ.length < 30) Game.guestQ.push(d); }
+  else if (d.t === 'hello') Game.guestId = d.gid;
+  else if (d.t === 'ping') Net.send({ t: 'pong', c: d.c });
+  else if (d.t === 'rtt') Game.oppRtt = d.v;
+  else if (d.t === 'give') endGame(0, '상대 항복');
+}
+function hostLost() {
+  if (!Game.s || Game.s.over || Game.waiting) return;
+  Game.waiting = true; Game.waitLeft = 30; Game.drops++;
+  banner('상대 연결 끊김 · 30초 기다리는 중', []);
+}
+function startJoin(code) {
+  if (!/^\d{4}$/.test(code)) { $('lobbyMsg').textContent = '4자리 숫자 코드를 넣어 주세요'; return; }
+  Game.role = 'guest'; Game.me = 1; Game.code = code;
+  $('lobbyMsg').textContent = '연결 중…';
+  Net.onError = e => {
+    if (e.type === 'peer-unavailable') { if (Game.s) return; showLobby('방 ' + code + '을(를) 찾을 수 없어요'); }
+    else if (!Game.s) showLobby('연결 실패: ' + e.type);
+  };
+  Net.onOpen = () => { Game.lastMsg = performance.now(); Net.send({ t: 'hello', gid: Game.gid }); };
+  Net.onData = d => { Game.lastMsg = performance.now(); Game.recv++; guestRecv(d); };
+  Net.onClose = () => guestLost();
+  Net.join(code);
+}
+function guestRecv(d) {
+  if (d.t === 'start') {
+    clearInterval(Game.reconnTimer); Game.reconnTimer = null; hideBanner();
+    if (!Game.s) { Game.s = newState(); Game.pred = newPlayer(1); Game.hist = []; Game.snaps = []; enterGame(); }
+  } else if (d.t === 'full') { showLobby('이미 다른 사람이 들어간 방이에요'); }
+  else if (d.t === 's') guestSnap(d);
+  else if (d.t === 'pong') { Game.rtt = Math.round(performance.now() - d.c); Net.send({ t: 'rtt', v: Game.rtt }); }
+}
+function guestSnap(d) {
+  const s = Game.s; if (!s) return;
+  const now = performance.now();
+  const mine = unpack(d.p[1]), other = unpack(d.p[0]);
+  s.p[0] = other; s.p[1] = mine; s.pr = d.pr.map(a => ({ id: a[0], o: a[1], x: a[2], y: a[3], vx: a[4], vy: a[5], at: now }));
+  s.over = d.over; s.winner = d.w; s.why = d.why; s.time = d.tm; s.t = d.t2.map(hp => ({ hp }));
+  s.m = d.m.map(a => ({ id: a[0], tm: a[1], ty: a[2], x: a[3], y: a[4], hp: a[5], mhp: a[6] }));
+  Game.snaps.push({ at: now, x: other.x, y: other.y }); if (Game.snaps.length > 30) Game.snaps.shift();
+  for (const e of d.ev) addFx(e);
+  // 내 캐릭터 보정: 방장 결과에서 다시 시작해 아직 확인 안 된 입력을 다시 돌린다
+  const before = Game.pred ? { x: Game.pred.x, y: Game.pred.y } : null;
+  const p = Object.assign(newPlayer(1), mine);
+  Game.hist = Game.hist.filter(h => h.seq > mine.seq);
+  for (const h of Game.hist) stepMove(p, h, DT);
+  if (before) {
+    const ex = before.x - p.x, ey = before.y - p.y, e = Math.hypot(ex, ey);
+    if (e > 120) { Game.offX = 0; Game.offY = 0; } else { Game.offX += ex; Game.offY += ey; }
+    Game.corr = Game.corr * 0.9 + e * 0.1;
+  }
+  Game.pred = p;
+  if (s.over) showOver();
+  else if (!$('banner').hidden && $('bannerText').dataset.k === 'over') hideBanner();
+}
+function guestLost() {
+  if (!Game.s || Game.reconnTimer) return;
+  if (Game.s.over) { banner('방장과 연결이 끊겼어요', [['로비로', () => showLobby()]]); return; }
+  let left = 30;
+  banner('연결 끊김 · 다시 연결 중 (30초)', []);
+  Game.reconnTimer = setInterval(() => {
+    left -= 2;
+    if (left <= 0) { clearInterval(Game.reconnTimer); Game.reconnTimer = null; banner('다시 연결하지 못했어요', [['로비로', () => showLobby()]]); return; }
+    $('bannerText').textContent = '연결 끊김 · 다시 연결 중 (' + left + '초)';
+    try { Net.join(Game.code); } catch (e) {}
+  }, 2000);
+}
+function startBot() {
+  Game.role = 'bot'; Game.me = 0; Game.code = ''; Game.s = newState(); Game.botT = 0; enterGame();
+}
+
+// ---------- 입력 ----------
+function localInput() {
+  const k = Game.keys; let mx = 0, my = 0;
+  if (k.ArrowLeft) mx -= 1; if (k.ArrowRight) mx += 1; if (k.ArrowUp) my -= 1; if (k.ArrowDown) my += 1;
+  if (Game.joy.id !== null) {
+    const dx = Game.joy.x - Game.joy.ox, dy = Game.joy.y - Game.joy.oy, d = Math.hypot(dx, dy), max = 60;
+    if (d > 8) { mx = dx / Math.max(d, max); my = dy / Math.max(d, max); }
+  }
+  const m = Math.hypot(mx, my); if (m > 1) { mx /= m; my /= m; }
+  const inp = { mx: +mx.toFixed(3), my: +my.toFixed(3), fire: Game.firePress, dash: Game.dashPress };
+  Game.firePress = false; Game.dashPress = false;
+  return inp;
+}
+// 봇: 자기 미니언 조금 뒤에서 막타를 치고, 체력이 많으면 싸우러 온다
+function botInput() {
+  const s = Game.s, b = s.p[1], me = s.p[0]; Game.botT += DT;
+  const own = s.m.filter(m => m.tm === 1);
+  const front = own.length ? Math.min(...own.map(m => m.x)) : TOWER_X[1] - 220;
+  let tx = front + 80, ty = H / 2 + Math.sin(Game.botT * 0.9) * 60;
+  const d = dist(b, me), hpk = b.hp / b.mhp;
+  // 내 체력 비율이 봇보다 확실히 낮을 때만 싸우러 온다 (연습용으로 순하게)
+  const engage = me.aggro > 0 || (hpk > 0.6 && me.hp / me.mhp < hpk - 0.15);
+  s.peace = [false, !engage];   // 연습 봇은 내가 먼저 때리거나 내가 많이 약할 때만 나를 친다
+  if (engage && hpk > 0.4 && d < 260 && dist(me, towerPos(0)) > TOWER_RANGE + 20) { tx = me.x + 90; ty = me.y; }
+  if (hpk < 0.3) tx = TOWER_X[1] - 120;
+  if (Math.abs(tx - TOWER_X[0]) < TOWER_RANGE + 30 && !s.m.some(m => m.tm === 1 && dist(m, towerPos(0)) < 260)) tx = TOWER_X[0] + TOWER_RANGE + 40;
+  const dx = tx - b.x, dy = ty - b.y, dd = Math.hypot(dx, dy);
+  return { mx: dd > 12 ? dx / dd : 0, my: dd > 12 ? dy / dd : 0, fire: engage && d < 480 && Math.random() < 0.02, dash: false };
+}
+
+// 한 칸(1/30초)마다: 방장은 판정, 손님은 입력 보내기 + 예측
+function tick() {
+  const s = Game.s; if (!s) return;
+  if (Game.role === 'host' || Game.role === 'bot') {
+    if (Game.role === 'host') {
+      if (!Game.waiting && performance.now() - Game.lastMsg > 3000) hostLost();
+      if (Game.waiting) {
+        Game.waitLeft -= DT; $('bannerText').textContent = '상대 연결 끊김 · ' + Math.max(0, Math.ceil(Game.waitLeft)) + '초 기다리는 중';
+        if (Game.waitLeft <= 0) { Game.waiting = false; endGame(0, '상대 연결 끊김'); }
+        return;
+      }
+    }
+    if (s.over) { sendSnap([]); return; }
+    const mine = localInput(); const me = s.p[0];
+    stepMove(me, mine, DT); startCast(me, mine, ...aim(me, s.p[1]));
+    if (Game.role === 'bot') { const bi = botInput(), b = s.p[1]; stepMove(b, bi, DT); startCast(b, bi, ...aim(b, me)); }
+    else {
+      const g = s.p[1]; let n = 0;
+      while (Game.guestQ.length && n < 4) {
+        const i = Game.guestQ.shift(); stepMove(g, i, DT);
+        startCast(g, i, ...(i.ax !== undefined ? [i.ax, i.ay] : aim(g, me))); g.seq = i.seq; n++;
+      }
+    }
+    const ev = []; stepWorld(s, ev); for (const e of ev) addFx(e);
+    sendSnap(ev);
+    if (s.over) showOver();
+  } else if (Game.role === 'guest') {
+    if (performance.now() - Game.lastMsg > 3000 && !Game.reconnTimer && Game.s && !Game.s.over) guestLost();
+    if (s.over || Game.reconnTimer) return;
+    const inp = localInput(); inp.seq = ++Game.seq; inp.t = 'i';
+    if (inp.fire && Game.pred) { const a = aim(Game.pred, oppView()); inp.ax = +a[0].toFixed(3); inp.ay = +a[1].toFixed(3); }
+    if (Game.pred) stepMove(Game.pred, inp, DT);
+    Game.hist.push(inp); if (Game.hist.length > 120) Game.hist.shift();
+    Net.send(inp);
+  }
+}
+function sendSnap(ev) {
+  if (Game.role !== 'host' || !Net.conn || !Net.conn.open) return;
+  const s = Game.s;
+  Net.send({ t: 's', k: s.tick, tm: Math.round(s.time * 10) / 10, t2: s.t.map(t => Math.round(t.hp)), m: s.m.map(m => [m.id, m.tm, m.ty, Math.round(m.x), Math.round(m.y), Math.round(m.hp), Math.round(m.mhp)]), p: [pack(s.p[0]), pack(s.p[1])], pr: s.pr.map(q => [q.id, q.o, Math.round(q.x), Math.round(q.y), Math.round(q.vx), Math.round(q.vy)]), ev, over: s.over, w: s.winner, why: s.why });
+}
+function endGame(w, why) { const s = Game.s; if (!s || s.over) return; s.over = true; s.winner = w; s.why = why; sendSnap([]); showOver(); }
+function restart() {
+  if (Game.role === 'guest') return;
+  const gs = Game.s ? Game.s.p[1].seq : 0;
+  Game.s = newState(); Game.s.p[1].seq = gs; Game.guestQ = []; Game.fx = []; hideBanner();
+}
+function showOver() {
+  const s = Game.s; if (!$('banner').hidden && $('bannerText').dataset.k === 'over') return;
+  const me = Game.me, txt = s.winner === -1 ? '무승부' : s.winner === me ? '승리!' : '패배';
+  const btns = Game.role === 'guest' ? [['로비로', () => showLobby()]] : [['다시 하기', restart], ['로비로', () => showLobby()]];
+  banner(txt + ' · ' + s.why + (Game.role === 'guest' ? ' · 방장이 다시 시작하면 이어져요' : ''), btns, 'over');
+}
+function banner(t, btns, k) {
+  $('banner').hidden = false; $('bannerText').textContent = t; $('bannerText').dataset.k = k || '';
+  const b = $('bannerBtns'); b.innerHTML = '';
+  for (const [label, fn] of btns) { const e = document.createElement('button'); e.className = 'big'; e.textContent = label; e.onclick = fn; b.appendChild(e); }
+}
+function hideBanner() { $('banner').hidden = true; $('bannerText').dataset.k = ''; }
+
+// 30초마다 흐르는 시계: 숨은 탭에서도 멈추지 않게 Worker 타이머를 쓴다
+let worker;
+try { worker = new Worker(URL.createObjectURL(new Blob(['setInterval(()=>postMessage(0),' + Math.round(DT * 1000) + ')'], { type: 'text/javascript' }))); worker.onmessage = tick; worker.onerror = () => { worker.terminate(); setInterval(tick, DT * 1000); }; }
+catch (e) { setInterval(tick, DT * 1000); }
+setInterval(() => {
+  if (Game.role === 'guest' && Net.conn && Net.conn.open) Net.send({ t: 'ping', c: performance.now() });
+  Game.recvRate = Game.recv; Game.recv = 0;
+  if (Game.role === 'host' || Game.role === 'guest') Net.linkType().then(t => Game.link = t);
+  updateHud();
+}, 1000);
+function updateHud() {
+  if (!Game.s) return;
+  const ping = Game.role === 'guest' ? Game.rtt : Game.oppRtt;
+  const pc = ping ? (ping < 80 ? 'ok' : ping < 150 ? 'warn' : 'bad') : '';
+  $('hPing').innerHTML = Game.role === 'bot' ? '핑 -' : '핑 <b class="' + pc + '">' + (ping || '-') + 'ms</b>' + (Net.lag ? ' (가짜 +' + Net.lag + ')' : '');
+  const lk = Game.link === 'relay' ? '<b class="warn">TURN 중계</b>' : Game.link ? '<b class="ok">직접 연결</b> (' + Game.link + ')' : '-';
+  $('hLink').innerHTML = Game.role === 'bot' ? '연결 없음' : '연결 ' + lk;
+  $('hRate').textContent = Game.role === 'bot' ? '봇과 연습' : '받음 ' + Game.recvRate + '/초' + (Game.role === 'guest' ? ' · 보정 ' + Game.corr.toFixed(1) : '') + (Game.drops ? ' · 끊김 ' + Game.drops + '번' : '');
+}
+
+// ---------- 화면 (그리기만, 판정 없음) ----------
+function oppView() {
+  const s = Game.s; if (Game.role !== 'guest') return s.p[1 - Game.me];
+  const t = performance.now() - 100, sn = Game.snaps;
+  if (!sn.length) return s.p[0];
+  let a = sn[0], b = sn[sn.length - 1];
+  for (let i = 0; i < sn.length - 1; i++) if (sn[i].at <= t && sn[i + 1].at >= t) { a = sn[i]; b = sn[i + 1]; break; }
+  const k = b.at === a.at ? 1 : Math.max(0, Math.min(1, (t - a.at) / (b.at - a.at)));
+  return Object.assign({}, s.p[0], { x: a.x + (b.x - a.x) * k, y: a.y + (b.y - a.y) * k });
+}
+function txt(x, y, s, color, size, life) { Game.fx.push({ t: 'txt', x, y, s, color, size, life, max: life }); }
+function line(x1, y1, x2, y2, color, w, life) { Game.fx.push({ t: 'line', x1, y1, x2, y2, color, w, life, max: life }); }
+function addFx(e) {
+  const s = Game.s; if (!s) return;
+  const me = Game.me;
+  if (e.k === 'atk') { const p = s.p[e.b]; txt(p.x + (Math.random() - 0.5) * 20, p.y - 34, '-' + e.d, e.b === me ? '#ff7b7b' : '#ffe28a', e.d >= 10 ? 26 : 18, 0.8); }
+  else if (e.k === 'lv') { const p = s.p[e.b]; txt(p.x, p.y - 58, '레벨 업! Lv ' + e.lv, e.b === me ? '#ffd166' : '#ffb3b3', 24, 1.6); if (e.b === me) Game.lvFlash = 1.2; }
+  else if (e.k === 'mk') { if (e.b === me && e.e) txt(e.x, e.y - 16, '+' + e.e + ' EXP', e.lh ? '#ffd166' : '#b9c4bd', e.lh ? 18 : 14, 1); }
+  else if (e.k === 'sw') { const p = s.p[e.a]; line(p.x, p.y, e.tx, e.ty, e.a === 0 ? '#9cc4ff' : '#ffb0b8', 4, 0.12); }
+  else if (e.k === 'tw') line(TOWER_X[e.tm], H / 2 - 70, e.tx, e.ty, e.tm === 0 ? '#5aa2ff' : '#ff6070', 6, 0.22);
+  else if (e.k === 'sh') line(e.x, e.y, e.tx, e.ty, e.tm === 0 ? '#bcd6ff' : '#ffc4ca', 2, 0.1);
+  else if (e.k === 'td') txt(TOWER_X[e.b], H / 2 - 100, '-' + e.d, '#ffe28a', 16, 0.7);
+  else if (e.k === 'boom') Game.fx.push({ t: 'ring', x: e.x, y: e.y, r: e.big ? 40 : 28, life: 0.3, max: 0.3 });
+}
+function resize() {
+  const dpr = Math.min(2, window.devicePixelRatio || 1);
+  cv.width = innerWidth * dpr; cv.height = innerHeight * dpr;
+  scale = Math.min(innerWidth / W, (innerHeight - 70) / H); offX = (innerWidth - W * scale) / 2; offY = (innerHeight - H * scale) / 2 + 30;
+  cx.setTransform(dpr, 0, 0, dpr, 0, 0); checkRotate();
+}
+function checkRotate() { $('rotate').hidden = !(Game.s && matchMedia('(pointer:coarse)').matches && innerHeight > innerWidth); }
+addEventListener('resize', resize); resize();
+
+const TEAM = [{ c: '#3d8bff', d: '#1f4f9e', mc: '#86b6ff', md: '#2c5aa8' }, { c: '#ff4d5e', d: '#a3222f', mc: '#ff8f99', md: '#a3303d' }];
+let lastF = performance.now();
+function draw(now) {
+  const dt = Math.min(0.05, (now - lastF) / 1000); lastF = now;
+  cx.fillStyle = '#0f1a14'; cx.fillRect(0, 0, innerWidth, innerHeight);
+  const s = Game.s;
+  cx.save(); cx.translate(offX, offY); cx.scale(scale, scale);
+  // 숲과 길
+  cx.fillStyle = '#16301f'; cx.fillRect(0, 0, W, H);
+  cx.fillStyle = '#1d3b27'; for (let i = 0; i < 26; i++) { const x = (i * 157) % W, y = i % 2 ? 40 : H - 40; cx.beginPath(); cx.arc(x + 20, y, 34, 0, 7); cx.fill(); }
+  const g = cx.createLinearGradient(0, LANE_T, 0, LANE_B); g.addColorStop(0, '#5d5138'); g.addColorStop(0.5, '#6d6043'); g.addColorStop(1, '#584c34');
+  cx.fillStyle = g; cx.fillRect(0, LANE_T, W, LANE_B - LANE_T);
+  cx.strokeStyle = '#ffffff14'; cx.setLineDash([18, 18]); cx.beginPath(); cx.moveTo(0, H / 2); cx.lineTo(W, H / 2); cx.stroke(); cx.setLineDash([]);
+  const me = Game.me;
+  const tw = s ? s.t : [{ hp: TOWER_HP }, { hp: TOWER_HP }];
+  tower(0, tw[0].hp); tower(1, tw[1].hp);
+  if (s) {
+    const mp = Game.role === 'guest' && Game.pred ? Game.pred : s.p[me];
+    const foeT = towerPos(1 - me);
+    if (tw[1 - me].hp > 0 && dist(mp, foeT) < TOWER_RANGE + 90) {
+      cx.strokeStyle = '#ff5a5a88'; cx.lineWidth = 3; cx.setLineDash([10, 8]); cx.beginPath(); cx.arc(foeT.x, foeT.y, TOWER_RANGE, 0, 7); cx.stroke(); cx.setLineDash([]); cx.lineWidth = 1;
+    }
+    // 미니언 (방장 위치를 부드럽게 따라감)
+    const seen = {};
+    for (const m of s.m) {
+      const r = Game.mr[m.id] || (Game.mr[m.id] = { x: m.x, y: m.y });
+      r.x += (m.x - r.x) * 0.35; r.y += (m.y - r.y) * 0.35; seen[m.id] = 1;
+      minion(m, r.x, r.y);
+    }
+    for (const id in Game.mr) if (!seen[id]) delete Game.mr[id];
+    const views = [0, 1].map(i => i === me && Game.role === 'guest' && Game.pred
+      ? Object.assign({}, s.p[i], Game.pred, { hp: s.p[i].hp, mhp: s.p[i].mhp, lv: s.p[i].lv, exp: s.p[i].exp, cast: s.p[i].cast, cd1: s.p[i].cd1, x: Game.pred.x + Game.offX, y: Game.pred.y + Game.offY })
+      : i !== me ? oppView() : s.p[i]);
+    // 화염구 예고 (바닥 표시)
+    for (const p of views) if (p.cast) {
+      const a = 1 - p.cast.t / CAST_T; cx.save(); cx.translate(p.x, p.y); cx.rotate(Math.atan2(p.cast.dy, p.cast.dx));
+      cx.fillStyle = 'rgba(255,80,40,' + (0.15 + a * 0.25) + ')'; cx.fillRect(0, -PROJ_R, PROJ_V * PROJ_LIFE, PROJ_R * 2);
+      cx.fillStyle = 'rgba(255,120,40,.5)'; cx.fillRect(0, -PROJ_R, PROJ_V * PROJ_LIFE * a, PROJ_R * 2); cx.restore();
+    }
+    for (const q of s.pr) {
+      const age = q.at ? (now - q.at) / 1000 : 0, x = q.x + q.vx * age, y = q.y + q.vy * age;
+      const rg = cx.createRadialGradient(x, y, 2, x, y, PROJ_R * 1.8); rg.addColorStop(0, '#fff3c4'); rg.addColorStop(0.4, '#ff9a2e'); rg.addColorStop(1, 'rgba(255,80,20,0)');
+      cx.fillStyle = rg; cx.beginPath(); cx.arc(x, y, PROJ_R * 1.8, 0, 7); cx.fill();
+    }
+    views.forEach((p, i) => hero(p, i, i === me));
+    const mv = views[me]; cx.strokeStyle = '#ffffff22'; cx.beginPath(); cx.arc(mv.x, mv.y, ATK_RANGE, 0, 7); cx.stroke();
+    for (const f of Game.fx) {
+      f.life -= dt; const a = Math.max(0, f.life / f.max);
+      if (f.t === 'txt') {
+        f.y -= 36 * dt; cx.globalAlpha = Math.min(1, a * 1.5); cx.fillStyle = f.color; cx.font = 'bold ' + f.size + 'px system-ui'; cx.textAlign = 'center';
+        cx.strokeStyle = '#000000aa'; cx.lineWidth = 3; cx.strokeText(f.s, f.x, f.y); cx.fillText(f.s, f.x, f.y); cx.lineWidth = 1;
+      } else if (f.t === 'line') {
+        cx.globalAlpha = a; cx.strokeStyle = f.color; cx.lineWidth = f.w; cx.beginPath(); cx.moveTo(f.x1, f.y1); cx.lineTo(f.x2, f.y2); cx.stroke(); cx.lineWidth = 1;
+      } else if (f.t === 'ring') {
+        cx.globalAlpha = a; cx.strokeStyle = '#ffb347'; cx.lineWidth = 4; cx.beginPath(); cx.arc(f.x, f.y, f.r * (1.4 - a * 0.6), 0, 7); cx.stroke(); cx.lineWidth = 1;
+      }
+      cx.globalAlpha = 1;
+    }
+    Game.fx = Game.fx.filter(f => f.life > 0);
+    Game.offX *= 0.85; Game.offY *= 0.85;
+    cooldowns(views[me]);
+    cx.restore();
+    topPanel(s, views[me], dt);
+  } else cx.restore();
+  // 조이스틱
+  if (Game.joy.id !== null) {
+    const j = Game.joy; cx.strokeStyle = '#ffffff55'; cx.lineWidth = 3; cx.beginPath(); cx.arc(j.ox, j.oy, 60, 0, 7); cx.stroke();
+    const dx = j.x - j.ox, dy = j.y - j.oy, d = Math.hypot(dx, dy), k = d > 60 ? 60 / d : 1;
+    cx.fillStyle = '#ffffff88'; cx.beginPath(); cx.arc(j.ox + dx * k, j.oy + dy * k, 26, 0, 7); cx.fill(); cx.lineWidth = 1;
+  }
+  requestAnimationFrame(draw);
+}
+// 위쪽 가운데: 남은 시간, 내 레벨과 경험치
+function topPanel(s, p, dt) {
+  const left = Math.max(0, GAME_T - (s.time || 0)), mm = Math.floor(left / 60), ss = Math.floor(left % 60);
+  const cxm = innerWidth / 2, y0 = Math.max(34, offY - 4);
+  cx.textAlign = 'center'; cx.fillStyle = '#fff'; cx.font = 'bold 18px system-ui';
+  const wave = (s.time || 0) < FIRST_WAVE ? '첫 웨이브 ' + Math.ceil(FIRST_WAVE - s.time) + '초' : '다음 웨이브 ' + Math.ceil(((s.time - FIRST_WAVE) % WAVE_T === 0 ? WAVE_T : WAVE_T - (s.time - FIRST_WAVE) % WAVE_T)) + '초';
+  cx.fillText(mm + ':' + String(ss).padStart(2, '0'), cxm, y0);
+  cx.font = '12px system-ui'; cx.fillStyle = '#b9c4bd'; cx.fillText(wave, cxm, y0 + 15);
+  const need = EXP_NEED(p.lv || 1), k = p.lv >= MAX_LV ? 1 : (p.exp || 0) / need, bw = 150, bx = cxm - bw / 2 + 24, by = y0 + 22;
+  Game.lvFlash = Math.max(0, (Game.lvFlash || 0) - dt);
+  cx.fillStyle = Game.lvFlash > 0 ? '#ffd166' : '#fff'; cx.font = 'bold 14px system-ui'; cx.textAlign = 'right'; cx.fillText('Lv ' + (p.lv || 1), bx - 6, by + 9);
+  cx.fillStyle = '#000000aa'; cx.fillRect(bx, by, bw, 10);
+  cx.fillStyle = '#ffd166'; cx.fillRect(bx + 1, by + 1, (bw - 2) * k, 8);
+  cx.textAlign = 'center';
+}
+function tower(i, hp) {
+  const x = TOWER_X[i], c = TEAM[i].c;
+  cx.fillStyle = '#00000044'; cx.beginPath(); cx.ellipse(x, H / 2 + 34, 46, 14, 0, 0, 7); cx.fill();
+  if (hp <= 0) { cx.fillStyle = '#555a60'; cx.fillRect(x - 32, H / 2 + 10, 64, 22); cx.fillStyle = '#6c7178'; cx.fillRect(x - 20, H / 2 - 6, 30, 18); return; }
+  cx.fillStyle = '#8a8f98'; cx.fillRect(x - 30, H / 2 - 50, 60, 84);
+  cx.fillStyle = c; cx.fillRect(x - 34, H / 2 - 62, 68, 16);
+  cx.fillStyle = '#ffffff30'; cx.fillRect(x - 30, H / 2 - 50, 10, 84);
+  const w = 84, k = Math.max(0, hp) / TOWER_HP;
+  cx.fillStyle = '#000000aa'; cx.fillRect(x - w / 2, H / 2 - 84, w, 10);
+  cx.fillStyle = c; cx.fillRect(x - w / 2 + 1, H / 2 - 83, (w - 2) * k, 8);
+  cx.fillStyle = '#fff'; cx.font = 'bold 12px system-ui'; cx.textAlign = 'center'; cx.fillText(Math.ceil(hp), x, H / 2 - 88);
+}
+function minion(m, x, y) {
+  const T = MT[m.ty], C = TEAM[m.tm], r = T.r;
+  cx.fillStyle = '#00000044'; cx.beginPath(); cx.ellipse(x, y + r + 2, r, 4, 0, 0, 7); cx.fill();
+  if (m.ty === 'r') {
+    cx.fillStyle = C.md; cx.beginPath(); cx.arc(x, y + 2, r, 0, 7); cx.fill();
+    cx.fillStyle = C.mc; cx.beginPath(); cx.arc(x, y - 1, r - 2, 0, 7); cx.fill();
+  } else {
+    cx.fillStyle = C.md; cx.fillRect(x - r, y - r + 4, r * 2, r * 2 - 4);
+    cx.fillStyle = C.mc; cx.fillRect(x - r, y - r, r * 2, r * 2 - 6);
+    if (m.ty === 'b') { cx.fillStyle = '#ffffff55'; cx.fillRect(x - r, y - r, r * 2, 4); }
+  }
+  const w = r * 2 + 6, k = Math.max(0, m.hp) / m.mhp;
+  cx.fillStyle = '#000000aa'; cx.fillRect(x - w / 2, y - r - 9, w, 5);
+  cx.fillStyle = m.tm === Game.me ? '#6fdc7c' : '#ff6b6b'; cx.fillRect(x - w / 2 + 1, y - r - 8, (w - 2) * k, 3);
+}
+function hero(p, i, mine) {
+  const c = TEAM[i].c, d = TEAM[i].d;
+  cx.fillStyle = '#00000055'; cx.beginPath(); cx.ellipse(p.x, p.y + R + 4, R + 4, 7, 0, 0, 7); cx.fill();
+  if (p.dashT > 0) { cx.fillStyle = c + '55'; cx.fillRect(p.x - R - p.dx * 40, p.y - R - p.dy * 40, R * 2, R * 2); }
+  cx.fillStyle = d; cx.fillRect(p.x - R, p.y - R + 6, R * 2, R * 2 - 6);
+  cx.fillStyle = c; cx.fillRect(p.x - R, p.y - R, R * 2, R * 2 - 8);
+  cx.fillStyle = '#ffffff55'; cx.fillRect(p.x - R, p.y - R, R * 2, 5);
+  cx.fillStyle = '#fff'; cx.beginPath(); cx.arc(p.x + p.fx * 13, p.y + p.fy * 13 - 4, 5, 0, 7); cx.fill();
+  const w = 60, mhp = p.mhp || BASE_HP, hp = Math.max(0, p.hp) / mhp;
+  cx.fillStyle = '#000000aa'; cx.fillRect(p.x - w / 2, p.y - R - 20, w, 8);
+  cx.fillStyle = hp > 0.5 ? '#6fdc7c' : hp > 0.25 ? '#ffd166' : '#ff5a5a'; cx.fillRect(p.x - w / 2 + 1, p.y - R - 19, (w - 2) * hp, 6);
+  cx.fillStyle = '#fff'; cx.font = 'bold 13px system-ui'; cx.textAlign = 'center';
+  cx.fillText((mine ? '나' : '상대') + ' Lv' + (p.lv || 1) + ' · ' + Math.max(0, Math.ceil(p.hp)), p.x, p.y - R - 25);
+}
+function cooldowns(p) {
+  const set = (el, cd) => { const o = el.querySelector('.cd'); if (cd > 0.05) { o.hidden = false; o.textContent = Math.ceil(cd); } else o.hidden = true; };
+  set($('bFire'), p.cd1 || 0); set($('bDash'), p.cd2 || 0);
+}
+requestAnimationFrame(draw);
+
+// ---------- 조작 연결 ----------
+addEventListener('keydown', e => {
+  if (e.target.tagName === 'INPUT') { if (e.key === 'Enter') startJoin($('codeIn').value.trim()); return; }
+  if (e.key.startsWith('Arrow')) { Game.keys[e.key] = true; e.preventDefault(); }
+  if (e.repeat) return;
+  if (e.key === 'q' || e.key === 'Q' || e.key === 'ㅂ') Game.firePress = true;
+  if (e.key === 'w' || e.key === 'W' || e.key === 'ㅈ') Game.dashPress = true;
+});
+addEventListener('keyup', e => { if (e.key.startsWith('Arrow')) Game.keys[e.key] = false; });
+addEventListener('blur', () => { Game.keys = {}; });
+cv.addEventListener('pointerdown', e => {
+  if (!Game.s || e.clientX > innerWidth * 0.55 || Game.joy.id !== null) return;
+  Game.joy = { id: e.pointerId, ox: e.clientX, oy: e.clientY, x: e.clientX, y: e.clientY };
+  try { cv.setPointerCapture(e.pointerId); } catch (er) {}
+});
+cv.addEventListener('pointermove', e => { if (e.pointerId === Game.joy.id) { Game.joy.x = e.clientX; Game.joy.y = e.clientY; } });
+const joyEnd = e => { if (e.pointerId === Game.joy.id) Game.joy.id = null; };
+cv.addEventListener('pointerup', joyEnd); cv.addEventListener('pointercancel', joyEnd);
+$('bFire').addEventListener('pointerdown', e => { e.preventDefault(); Game.firePress = true; });
+$('bDash').addEventListener('pointerdown', e => { e.preventDefault(); Game.dashPress = true; });
+$('bHost').onclick = startHost;
+$('bBot').onclick = startBot;
+$('bJoin').onclick = () => startJoin($('codeIn').value.trim());
+$('bCancel').onclick = () => showLobby();
+$('fakeLag').onchange = e => { Net.lag = +e.target.value; };
+$('btnGiveUp').onclick = () => {
+  if (!Game.s || Game.s.over) return;
+  if (Game.role === 'guest') Net.send({ t: 'give' }); else endGame(1, Game.role === 'bot' ? '항복' : '방장 항복');
+};
+if (typeof Peer === 'undefined') { $('bHost').disabled = true; $('bJoin').disabled = true; $('lobbyMsg').textContent = '연결 도구를 불러오지 못했어요. 인터넷 연결을 확인하고 새로고침해 주세요.'; }
+}
+</script>
+</body>
+</html>
