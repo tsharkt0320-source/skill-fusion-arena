@@ -66,8 +66,8 @@ function tick() {
     const ev = [];
     const mine = localInput(), me = s.p[0];
     stepMove(me, mine, DT); useSkill(s, 0, mine, ev);
-    if (Game.role === 'bot') { const bi = botInput(); stepMove(s.p[1], bi, DT); useSkill(s, 1, bi, ev); }
-    else {
+    if (Game.role === 'bot' && s.mode !== 'wave') { const bi = botInput(); stepMove(s.p[1], bi, DT); useSkill(s, 1, bi, ev); }
+    else if (Game.role === 'host') {
       const g = s.p[1]; let n = 0;
       while (Game.guestQ.length && n < 4) { const i = Game.guestQ.shift(); stepMove(g, i, DT); useSkill(s, 1, i, ev); g.seq = i.seq; n++; }
     }
@@ -97,11 +97,13 @@ function endGame(w, why) { const s = Game.s; if (!s || s.over) return; s.over = 
 function restart() {
   if (Game.role === 'guest') return;
   const gs = Game.s ? Game.s.p[1].seq : 0;
-  Game.s = newState(Game.myEl, Game.role === 'bot' ? pickOf(ELS) : Game.guestEl); Game.s.p[1].seq = gs; Game.guestQ = []; hideBanner(); resetScene();
+  const wave = Game.s && Game.s.mode === 'wave';
+  Game.s = newState(Game.myEl, Game.role === 'bot' ? pickOf(ELS) : Game.guestEl, wave ? 'wave' : ''); Game.s.p[1].seq = gs; Game.guestQ = []; hideBanner(); resetScene();
 }
 function showOver() {
   const s = Game.s; if (!$('banner').hidden && $('bannerText').dataset.k === 'over') return;
   const me = Game.me, txt = s.winner === -1 ? '무승부' : s.winner === me ? '승리!' : '패배';
+  if (s.mode === 'wave') { banner((s.winner === 0 ? '승리! · ' : '패배 · ') + s.why, [['다시 하기', restart], ['로비로', () => showLobby()]], 'over', '웨이브 ' + s.wave + '/' + WAVE_N + ' · Lv' + s.p[0].lv + ' · 쓰러짐 ' + (s.deaths || 0) + '번'); return; }
   const o = s.p[1 - me], btns = Game.role === 'guest' ? [['로비로', () => showLobby()]] : [['다시 하기', restart], ['로비로', () => showLobby()]];
   const sub = '상대: 주속성 ' + (o.el ? ELN[o.el] : '?') + ' · ' + JOB[o.job || 'none'].n + ' Lv' + o.lv + (Game.role === 'guest' ? ' · 방장이 다시 시작하면 이어져요' : '');
   banner(txt + ' · ' + s.why, btns, 'over', sub);

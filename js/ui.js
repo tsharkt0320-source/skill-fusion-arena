@@ -9,8 +9,14 @@ function cardInfo(p, c) {
 }
 function updateUI(v, s, dt) {
   const left = Math.max(0, GAME_T - (s.time || 0)), mm = Math.floor(left / 60), ss = Math.floor(left % 60);
+  if (s.mode === 'wave') {
+    const n = s.m.filter(m => m.hp > 0).length;
+    setText('clock', '웨이브 ' + s.wave + '/' + WAVE_N);
+    setText('wave', s.dead ? '다시 일어나기 ' + Math.ceil(s.rsp) + '초' : n ? '남은 적 ' + n : s.wave >= WAVE_N ? '' : '다음 웨이브 ' + Math.max(0, Math.ceil(s.next - s.time)) + '초');
+  } else {
   setText('clock', mm + ':' + String(ss).padStart(2, '0'));
   setText('wave', (s.time || 0) < FIRST_WAVE ? '첫 웨이브 ' + Math.ceil(FIRST_WAVE - s.time) + '초' : '다음 웨이브 ' + Math.ceil(WAVE_T - ((s.time - FIRST_WAVE) % WAVE_T)) + '초');
+  }
   setText('lvT', 'Lv ' + v.lv); setText('jobT', JOB[v.job].n + (v.el ? ' · ' + ELN[v.el] : ''));
   $('xpB').style.width = (v.lv >= MAX_LV ? 100 : (v.exp || 0) / EXP_NEED(v.lv) * 100).toFixed(1) + '%';
   Game.lvFlash = Math.max(0, Game.lvFlash - dt); $('lvrow').classList.toggle('flash', Game.lvFlash > 0);
@@ -81,7 +87,7 @@ function frame(now) {
   const s = Game.s; let focusX = Math.sin(idleT * 0.12) * 7, side = 1;
   if (s) {
     const views = getViews(), me = Game.me; side = me === 1 ? -1 : 1;
-    for (let i = 0; i < 2; i++) syncHero(i, views[i], dt);
+    for (let i = 0; i < (s.mode === 'wave' ? 1 : 2); i++) syncHero(i, views[i], dt);
     syncMinions(s, dt); syncTowers(s, views[me]); syncProj(s, now); syncZones(s, now, dt);
     focusX = X(HV[me].x);
     updateUI(views[me], s, dt);
@@ -140,6 +146,7 @@ $('sU').addEventListener('pointerdown', e => { e.preventDefault(); Game.skPress 
 $('sD').addEventListener('pointerdown', e => { e.preventDefault(); Game.dgPress = true; });
 $('bHost').onclick = startHost;
 $('bBot').onclick = startBot;
+$('bWave').onclick = startWave;
 $('bJoin').onclick = () => startJoin($('codeIn').value.trim());
 $('bCancel').onclick = () => showLobby();
 $('fakeLag').onchange = e => { Net.lag = +e.target.value; };
@@ -161,9 +168,9 @@ function drawEls() {
 drawEls();
 // 시험용: 주소 끝에 ?debug 를 붙이면 콘솔에서 경험치를 줄 수 있다 (SFA.exp(0, 100))
 if (/[?&]debug/.test(location.search)) window.SFA = { Game, exp: (i, n) => { const ev = []; gainExp(Game.s, i, n, ev); ev.forEach(onEv); if (Game.role === 'host') sendSnap(ev); } };
-if (!T3) { $('bHost').disabled = $('bJoin').disabled = $('bBot').disabled = true; $('lobbyMsg').textContent = '3D 도구를 불러오지 못했어요. 인터넷 연결을 확인하고 새로고침해 주세요.'; }
+if (!T3) { $('bHost').disabled = $('bJoin').disabled = $('bBot').disabled = $('bWave').disabled = true; $('lobbyMsg').textContent = '3D 도구를 불러오지 못했어요. 인터넷 연결을 확인하고 새로고침해 주세요.'; }
 else {
   try { init3D(); requestAnimationFrame(frame); }
-  catch (er) { rd = null; $('bHost').disabled = $('bJoin').disabled = $('bBot').disabled = true; $('lobbyMsg').textContent = '이 기기에서 3D 화면을 켜지 못했어요 (WebGL).'; }
+  catch (er) { rd = null; $('bHost').disabled = $('bJoin').disabled = $('bBot').disabled = $('bWave').disabled = true; $('lobbyMsg').textContent = '이 기기에서 3D 화면을 켜지 못했어요 (WebGL).'; }
   if (typeof Peer === 'undefined') { $('bHost').disabled = true; $('bJoin').disabled = true; $('lobbyMsg').textContent = '연결 도구를 불러오지 못했어요. 혼자 연습만 할 수 있어요.'; }
 }

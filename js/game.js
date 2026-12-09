@@ -19,7 +19,7 @@ function showLobby(msg) {
 }
 function enterGame() {
   $('lobby').hidden = true; $('waitRoom').hidden = true; for (const id of ['net', 'tr', 'topc', 'pad']) $(id).hidden = false;
-  $('hRoom').textContent = Game.role === 'bot' ? '혼자 연습' : '방 ' + Game.code + (Game.role === 'host' ? ' (방장)' : '');
+  $('hRoom').textContent = Game.role === 'bot' ? (Game.s && Game.s.mode === 'wave' ? '혼자 웨이브' : '혼자 연습') : '방 ' + Game.code + (Game.role === 'host' ? ' (방장)' : '');
   $('fakeLag').hidden = Game.role !== 'guest'; $('btnGiveUp').hidden = false;
   resetScene(); checkRotate();
 }
@@ -127,6 +127,9 @@ function guestLost() {
     $('bannerText').textContent = '연결 끊김 · 다시 연결 중 (' + left + '초)';
     try { Net.join(Game.code); } catch (e) {}
   }, 2000);
+}
+function startWave() {
+  Game.role = 'bot'; Game.me = 0; Game.code = ''; Game.s = newState(Game.myEl, 'fire', 'wave'); Game.botT = 0; enterGame();
 }
 function startBot() {
   Game.role = 'bot'; Game.me = 0; Game.code = ''; Game.s = newState(Game.myEl, pickOf(ELS)); Game.botT = 0; enterGame();

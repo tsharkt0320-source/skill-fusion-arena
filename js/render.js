@@ -129,10 +129,11 @@ function mkChar(job, col, ec) {
   }
   return { g, legs, arms };
 }
+const MSC = { b: 1.45, c: 1.15, e: 1.75, B: 2.6 }, MLY = { b: 2.0, c: 1.6, e: 2.3, B: 3.4 };   // 몬스터 크기, 이름표 높이
 function mkMinion(m) {
-  const g = new T3.Group(), c = TEAMC[m.tm], dark = m.tm ? 0xa3303d : 0x2c5aa8;
+  const g = new T3.Group(), c = m.ty === 'B' ? 0x6a2f8a : m.ty === 'e' ? 0xc0602a : TEAMC[m.tm], dark = m.ty === 'B' ? 0x3a1450 : m.tm ? 0xa3303d : 0x2c5aa8;
   const blob = new T3.Mesh(G.blob, blobM); blob.rotation.x = -PI / 2; blob.position.y = .03; blob.scale.setScalar(.7); g.add(blob);
-  if (m.ty === 'r') {
+  if (m.ty === 'r' || m.ty === 'a') {
     const b = mesh(G.rBody, c); b.position.y = .42; g.add(b);
     const h = mesh(G.rHead, 0xffe2c8); h.position.y = .95; g.add(h);
     const hood = mesh(new T3.ConeGeometry(.24, .32, 8), dark); hood.position.y = 1.18; g.add(hood);
@@ -144,7 +145,7 @@ function mkMinion(m) {
     const h = mesh(G.mHead, dark); h.position.y = 1.03; g.add(h);
     const e = mesh(new T3.BoxGeometry(.26, .06, .02), 0xffffff, false); e.position.set(0, 1.05, .18); g.add(e);
     const sw = mesh(G.mSword, 0xc9d1d9); sw.position.set(.34, .62, .18); sw.rotation.x = .6; g.add(sw);
-    if (m.ty === 'b') { for (const s of [-1, 1]) { const hn = mesh(G.horn, 0xf3ecd8); hn.position.set(s * .2, 1.27, 0); hn.rotation.z = -s * .5; g.add(hn); } g.scale.setScalar(1.45); }
+    if ('bceB'.includes(m.ty)) { for (const s of [-1, 1]) { const hn = mesh(G.horn, 0xf3ecd8); hn.position.set(s * .2, 1.27, 0); hn.rotation.z = -s * .5; g.add(hn); } g.scale.setScalar(MSC[m.ty]); }
   }
   return g;
 }
@@ -399,7 +400,7 @@ function syncMinions(s, dt) {
     v.bob += dt * (mv > .3 ? 12 : 3);
     const wx = X(v.x), wz = Z(v.y); v.g.position.set(wx, Math.abs(Math.sin(v.bob)) * .06, wz); v.g.rotation.y = v.face;
     v.bar.style.width = (Math.max(0, m.hp) / m.mhp * 100).toFixed(0) + '%';
-    v.labY = m.ty === 'b' ? 2.0 : 1.45; v.wx = wx; v.wz = wz;
+    v.labY = MLY[m.ty] || 1.45; v.wx = wx; v.wz = wz;
     const f = m.f !== undefined ? m.f : (m.slow > 0 ? 1 : 0) | (m.stun > 0 ? 2 : 0) | (m.burn > 0 ? 4 : 0);
     if (f & 1 && rnd() < dt * 5) emit(wx, .2, wz, 'ice', 1, .3, 1);
     if (f & 2 && rnd() < dt * 8) emit(wx, 1.3, wz, 'plain', 1, .5, .5, 0xffe14a);
@@ -421,7 +422,7 @@ function syncProj(s, now) {
   const seen = new Set();
   for (const q of s.pr) {
     let v = PV.get(q.id);
-    if (!v) { const g = (!q.sk || q.sk === 'auto') ? mesh(G.core, glow(0xd8c8ff), false) : q.sk === 'stone' ? (() => { const o = new T3.Group(); const st = mesh(G.stone, 0x8d8a80); o.add(st); o.add(mesh(G.core, glow(ELC[q.el]), false)); o.userData.spin = st; return o; })() : orbMesh(q.el, 1.15); v = { g }; scene.add(g); PV.set(q.id, v); }
+    if (!v) { const g = (!q.sk || q.sk === 'auto') ? mesh(G.core, glow(q.mon ? 0xff6a4a : 0xd8c8ff), false) : q.sk === 'stone' ? (() => { const o = new T3.Group(); const st = mesh(G.stone, 0x8d8a80); o.add(st); o.add(mesh(G.core, glow(ELC[q.el]), false)); o.userData.spin = st; return o; })() : orbMesh(q.el, 1.15); v = { g }; scene.add(g); PV.set(q.id, v); }
     seen.add(q.id);
     const age = q.at ? Math.min(.2, (now - q.at) / 1000) : 0, x = q.x + q.vx * age, y = q.y + q.vy * age;
     v.g.position.set(X(x), 1.1, Z(y)); v.g.rotation.y = Math.atan2(q.vx, q.vy); spinObj(v.g, .016);
@@ -504,7 +505,11 @@ function onEv(e) {
     case 'zap': arcTo(X(e.x), Z(e.y), X(e.tx), Z(e.ty)); break;
     case 'blk': { const h = heroAt(e.b); ringFx(X(h.x), Z(h.y), 1.6, e.orb ? 0xd8c8ff : 0xffffff, .3); emit(X(h.x), 1.1, Z(h.y), 'plain', 6, 3, 2, 0xffffff); float(h.x, h.y, e.orb ? '구슬이 막음' : '막음', 'res'); break; }
     case 'dg': { const h = heroAt(e.b); if (e.pf) { float(h.x, h.y, '완벽 회피!', 'gold', '다음 스킬 +30%', 3.0); ringFx(X(h.x), Z(h.y), 2.2, 0xffd166, .45); emit(X(h.x), 1, Z(h.y), 'light', 14, 3, 3); } else { float(h.x, h.y, '회피', 'res'); ringFx(X(h.x), Z(h.y), 1.4, 0xcfeaff, .3); } break; }
-    case 'cx': { const h = heroAt(e.b); float(h.x, h.y, '취소', 'res', '', 2.2); break; }
+    case 'cx': if (e.m) { float(e.x, e.y, '끊음!', 'eff', '', 2.4); break; } { const h = heroAt(e.b); float(h.x, h.y, '취소', 'res', '', 2.2); } break;
+    case 'wv': flashText('웨이브 ' + e.w + (e.w === WAVE_N ? ' (마지막)' : ''), e.big === 2 ? '#d08cff' : e.big ? '#ffb347' : '#fff', e.big === 2 ? '보스 등장!' : e.big ? '정예 등장' : ''); break;
+    case 'wc': flashText('웨이브 ' + e.w + ' 막음', '#7be38f', e.w < WAVE_N ? '잠깐 쉬어요 · 카드를 고르세요' : ''); break;
+    case 'die': flashText('쓰러짐', '#ff7b7b', e.t + '초 뒤 타워 앞에서 다시 일어나요'); break;
+    case 'rs': { const h = heroAt(0); ringFx(X(h.x), Z(h.y), 2, 0xffe070, .5); emit(X(h.x), .3, Z(h.y), 'light', 16, 2, 4); break; }
     case 'cs': castFx(e); break;
     case 'zb': zoneFx(e); break;
     case 'job': { const h = heroAt(e.b), J = JOB[JOBI[e.j]]; if (e.b === me) flashText(J.n + '로 전직!', '#ffd166', J.pas + ' · 직업 스킬을 하나 고르세요'); else float(h.x, h.y, '상대 전직: ' + J.n, 'gold', '', 3.2); break; }
