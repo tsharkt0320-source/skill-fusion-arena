@@ -63,7 +63,7 @@ function healP(p, h) { if (p.burn > 0 && p.burnH) h *= 0.5; p.hp = Math.min(p.mh
 // 소켓 효과를 맞은 대상에게 싣는다. i = 때린 플레이어, t = 맞은 대상(영웅·미니언·몬스터), d = 준 피해
 function soFx(s, i, t, d, ev) {
   const a = s.p[i]; if (!a || !a.v2 || !a.so || !a.so.length || !t || t.hp <= 0 || t.tower !== undefined) return;
-  const m = t.ty ? 1 : elMult(atkEl(a, t), t.el), k = m > 1.05 ? 1.5 : m < 0.8 ? 0.5 : 1, L = lvScale(a.lv); let n;
+  const m = elMult(atkEl(a, t), t.el), k = m > 1.05 ? 1.5 : m < 0.8 ? 0.5 : 1, L = lvScale(a.lv); let n;
   if ((n = soN(a, 'fire'))) { t.burn = Math.max(t.burn || 0, SOX.fire.t[n - 1] * k); t.burnD = SOX.fire.d[n - 1] * L; t.burnBy = i; t.burnH = n >= 3 ? 1 : 0; }
   if ((n = soN(a, 'ice'))) {
     if (!(t.slow > 0)) { t.iceN = 0; t.slowK = 0; }
@@ -366,6 +366,7 @@ function hurtPlayer(s, i, d, ev, e, el) {
 // 미니언 피해. by = 때린 플레이어 번호(없으면 -1). 막타 100%, 근처 50%
 function hurtMinion(s, m, d, by, ev) {
   if (m.hp <= 0) return;
+  if (m.el && by >= 0 && s.p[by] && s.p[by].v2) d *= elMult(atkEl(s.p[by], m), m.el);
   if (m.crs > 0) d *= 1 + m.crsK;
   m.hp -= d;
   if (m.hp <= 0) {
@@ -386,7 +387,8 @@ function hit(s, i, t, dmg, el, ev, opt) {
     if (t.hp <= 0) return;
     hurtMinion(s, t, dmg * VS_MINION, i, ev); leech(s, i, dmg); if (!opt.noSo) soFx(s, i, t, dmg, ev);
     const ee = el || (s.p[i] && s.p[i].so && s.p[i].so[0]) || '';
-    if (!opt.quiet) ev.push({ k: 'hm', x: Math.round(t.x), y: Math.round(t.y), el: ee ? ELS.indexOf(ee) : -1 });
+    const am = t.el && s.p[i] && s.p[i].v2 ? elMult(atkEl(s.p[i], t), t.el) : 1;
+    if (!opt.quiet || am !== 1) ev.push({ k: 'hm', x: Math.round(t.x), y: Math.round(t.y), el: ee ? ELS.indexOf(ee) : -1, w: am > 1.05 ? 1 : am < 0.8 ? -1 : 0 });
     if (el && !opt.noSt && t.hp > 0) addStatus(s, i, t, el, dmg, 1, ev);
     return;
   }
@@ -668,17 +670,18 @@ function spawnMonsters(s, w) {
   if (w === 20) L.unshift('e', 'e');
   if (w === 10 || w === 20) L.unshift('B');
   const hk = 1 + 0.09 * (w - 1), dk = 1 + 0.06 * (w - 1), ek = 1 + 0.03 * (w - 1);
+  s.wel = shuffle(ELS.slice()).slice(0, w >= 6 ? 2 : 1);   // 이번 웨이브 몬스터 속성
   L.forEach((ty, j) => {
     const T = MT[ty], bk = (ty === 'B' && w === 20 ? 1.6 : 1) * (s.p[0].v2 ? WAVE_HP2 : 1);
     s.m.push({ id: s.nid++, tm: 1, ty, x: W + 30 + (ty === 'a' ? 70 : 0) + Math.floor(j / 4) * 110, y: LANE_T + 45 + (j % 4) * (LANE_B - LANE_T - 90) / 3,
-      hp: T.hp * hk * bk, mhp: T.hp * hk * bk, dmg: T.dmg * dk, exp: Math.round(T.exp * ek), cd: 0.5 + 0.2 * (j % 4), sp: (T.sp || 0) * 0.5, wind: 0,
+      hp: T.hp * hk * bk, mhp: T.hp * hk * bk, dmg: T.dmg * dk, exp: Math.round(T.exp * ek), cd: 0.5 + 0.2 * (j % 4), sp: (T.sp || 0) * 0.5, wind: 0, el: ty === 'B' ? s.wel[0] : pickOf(s.wel),
       slow: 0, slowK: 0, stun: 0, burn: 0, burnD: 0, burnBy: -1, kt: 0, kx: 0, ky: 0 });
   });
   return L.includes('B') ? 2 : L.includes('e') ? 1 : 0;
 }
 // 특수 공격: 바닥 예고(zone)를 깔고 그동안 제자리. 기절시키면 취소된다
 function monSpecial(s, m, dp) {
-  const p = s.p[0], a = dirTo(m, p), z = { id: s.nid++, o: 1, x: m.x, y: m.y, dx: a[0], dy: a[1], el: '', mon: 1, src: m.id };
+  const p = s.p[0], a = dirTo(m, p), z = { id: s.nid++, o: 1, x: m.x, y: m.y, dx: a[0], dy: a[1], el: m.el || '', mon: 1, src: m.id };
   if (m.ty === 'c' && dp < 300 && dp > 60) return Object.assign(z, { k: 'line', r: 280, w: 56, t: 0.65, t0: 0.65, dmg: m.dmg * 1.4, dash: 1 });
   if (m.ty === 'e' && dp < 130) return Object.assign(z, { k: 'quake', r: 120, t: 0.8, t0: 0.8, dmg: m.dmg * 1.6 });
   if (m.ty === 'B' && dp < 190) return Object.assign(z, { k: 'quake', r: 160, t: 1.0, t0: 1.0, dmg: m.dmg * 2 });
@@ -710,8 +713,8 @@ function stepMonsters(s, ev) {
         m.cd = T.cd;
         if (tgt.tower !== undefined) { hurtTower(s, 0, m.dmg, 1, ev); if (T.rng > 100) ev.push({ k: 'sh', x: Math.round(m.x), y: Math.round(m.y), tx: Math.round(tp.x), ty: Math.round(tp.y), tm: 1 }); }
         else if (tgt.ty && T.rng <= 100) hurtMinion(s, tgt, m.dmg, -1, ev);
-        else if (T.rng > 100) { const a = dirTo(m, tgt), V = 380; s.pr.push({ id: s.nid++, o: 1, x: m.x + a[0] * 18, y: m.y + a[1] * 18, vx: a[0] * V, vy: a[1] * V, life: (T.rng + 60) / V, dmg: m.dmg, el: '', r: 9, sk: 'auto', mon: 1 }); }
-        else hurtPlayer(s, 0, m.dmg, ev);
+        else if (T.rng > 100) { const a = dirTo(m, tgt), V = 380; s.pr.push({ id: s.nid++, o: 1, x: m.x + a[0] * 18, y: m.y + a[1] * 18, vx: a[0] * V, vy: a[1] * V, life: (T.rng + 60) / V, dmg: m.dmg * elMult(m.el, p.el), el: '', r: 9, sk: 'auto', mon: 1 }); }
+        else hurtPlayer(s, 0, m.dmg * elMult(m.el, p.el), ev);
       }
     } else m.x -= v * DT;
     m.y = Math.max(LANE_T + T.r, Math.min(LANE_B - T.r, m.y)); m.x = Math.max(40, Math.min(W + 400, m.x));
@@ -726,7 +729,7 @@ function stepWaves(s, ev) {
   const alive = s.m.some(m => m.hp > 0 && m.tm === 1), p = s.p[0];
   if (!alive && !s.clr) { s.clr = 1; s.next = Math.min(s.next, s.time + WAVE_GAP); ev.push({ k: 'wc', w: s.wave }); }
   if (s.wave >= WAVE_N && !alive && !s.over) { s.over = true; s.winner = 0; s.why = WAVE_N + '웨이브를 모두 막음'; return; }
-  if (s.time >= s.next && s.wave < WAVE_N) { s.wave++; const big = spawnMonsters(s, s.wave); s.clr = 0; s.next = s.time + WAVE_MAX; ev.push({ k: 'wv', w: s.wave, big }); }
+  if (s.time >= s.next && s.wave < WAVE_N) { s.wave++; const big = spawnMonsters(s, s.wave); s.clr = 0; s.next = s.time + WAVE_MAX; ev.push({ k: 'wv', w: s.wave, big, els: s.wel.map(e => ELS.indexOf(e)) }); }
   if (p.hp <= 0) {
     if (!s.dead) { s.dead = 1; s.rsp = 5 + s.wave * 0.25; s.deaths = (s.deaths || 0) + 1; ev.push({ k: 'die', t: Math.round(s.rsp) }); }
     else if ((s.rsp -= DT) <= 0) {

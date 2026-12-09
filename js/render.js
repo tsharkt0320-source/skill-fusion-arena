@@ -431,6 +431,7 @@ function syncHero(i, v, dt) {
   h.labY = v.job === 'mage' ? 3.15 : 2.55;
 }
 const AURAC = { aPow: 0xff8a3d, aHp: 0x6fdc7c, aSpd: 0x8ff0b0, aLeech: 0xff4d6a };   // 오라 색
+let affAt = 0;   // 상성 글자를 너무 자주 띄우지 않게
 function syncMinions(s, dt) {
   const seen = new Set(), me = Game.me;
   for (const m of s.m) {
@@ -439,6 +440,7 @@ function syncMinions(s, dt) {
       v = { g: mkMinion(m), x: m.x, y: m.y, face: m.tm ? -PI / 2 : PI / 2, bob: rnd() * 6 };
       const lab = document.createElement('div'); lab.className = 'mlab' + (m.tm !== me ? ' foe' : ''); const bar = document.createElement('span'); bar.className = 'bar'; const b = document.createElement('b'); bar.append(b); lab.append(bar); labs.append(lab);
       if (m.summon) { v.tl = document.createElement('span'); v.tl.className = 'stm'; v.tlb = document.createElement('i'); v.tl.append(v.tlb); labs.append(v.tl); }   // 소환물 발밑: 남은 시간 게이지
+      if (m.el) { const ic = document.createElement('i'); ic.className = 'mel'; ic.textContent = ELI[m.el]; lab.prepend(ic); const r = new T3.Mesh(G.thin, fmat(ELC[m.el], .75)); r.rotation.x = -PI / 2; r.position.y = .06; r.scale.setScalar(.6); v.g.add(r); }   // 몬스터 속성: 이름표 아이콘 + 발밑 색 고리
       v.lab = lab; v.bar = b; scene.add(v.g); MV.set(m.id, v);
     }
     seen.add(m.id);
@@ -546,7 +548,7 @@ function onEv(e) {
     case 'sh': beam(X(e.x), .9, Z(e.y), X(e.tx), .7, Z(e.ty), e.tm ? 0xffc4ca : 0xbcd6ff, .05, .1); break;
     case 'td': float(TOWER_X[e.b], H / 2, '-' + e.d, '', '', 4.6); break;
     case 'boom': if (e.el < 0) emit(X(e.x), 1, Z(e.y), 'plain', 5, 1.5, 1, 0xe8dcff); else impact(X(e.x), Z(e.y), e.big ? 1.1 : .7, ELS[e.el], 0); break;
-    case 'hm': emit(X(e.x), .7, Z(e.y), ELS[e.el] || 'plain', 5, 2, 2); break;
+    case 'hm': emit(X(e.x), .7, Z(e.y), ELS[e.el] || 'plain', 5, 2, 2); if (e.w && performance.now() - affAt > 400) { affAt = performance.now(); float(e.x, e.y, e.w > 0 ? '효과 좋음!' : '효과 약함', e.w > 0 ? 'eff' : 'xp'); } break;
     case 'clash': {   // 탄끼리 부딪힘: 비기면 하얀 불꽃 '상쇄', 상성으로 이기면 이긴 속성 색 '상성 승리'
       const x = X(e.x), z = Z(e.y);
       if (e.w < 0) { emit(x, 1.1, z, 'plain', 10, 3, 2, 0xffffff); ringFx(x, z, .9, 0xffffff, .25); float(e.x, e.y, '상쇄', 'res'); }
@@ -557,7 +559,7 @@ function onEv(e) {
     case 'blk': { const h = heroAt(e.b); ringFx(X(h.x), Z(h.y), 1.6, e.orb ? 0xd8c8ff : 0xffffff, .3); emit(X(h.x), 1.1, Z(h.y), 'plain', 6, 3, 2, 0xffffff); float(h.x, h.y, e.orb ? '구슬이 막음' : e.sh ? '보호막' : '막음', 'res'); break; }
     case 'dg': { const h = heroAt(e.b); if (e.pf) { float(h.x, h.y, '완벽 회피!', 'gold', '다음 스킬 +30%', 3.0); ringFx(X(h.x), Z(h.y), 2.2, 0xffd166, .45); emit(X(h.x), 1, Z(h.y), 'light', 14, 3, 3); } else { float(h.x, h.y, '회피', 'res'); ringFx(X(h.x), Z(h.y), 1.4, 0xcfeaff, .3); } break; }
     case 'cx': if (e.m) { float(e.x, e.y, '끊음!', 'eff', '', 2.4); break; } { const h = heroAt(e.b); float(h.x, h.y, '취소', 'res', '', 2.2); } break;
-    case 'wv': flashText('웨이브 ' + e.w + (e.w === WAVE_N ? ' (마지막)' : ''), e.big === 2 ? '#d08cff' : e.big ? '#ffb347' : '#fff', e.big === 2 ? '보스 등장!' : e.big ? '정예 등장' : ''); break;
+    case 'wv': flashText('웨이브 ' + e.w + (e.w === WAVE_N ? ' (마지막)' : ''), e.big === 2 ? '#d08cff' : e.big ? '#ffb347' : '#fff', (e.els || []).map(k => ELI[ELS[k]] + ' ' + ELN[ELS[k]]).join(' · ') + ' 몬스터' + (e.big === 2 ? ' · 보스 등장!' : e.big ? ' · 정예 등장' : '')); break;
     case 'wc': flashText('웨이브 ' + e.w + ' 막음', '#7be38f', e.w < WAVE_N ? '잠깐 쉬어요 · 카드를 고르세요' : ''); break;
     case 'die': flashText('쓰러짐', '#ff7b7b', e.t + '초 뒤 타워 앞에서 다시 일어나요'); break;
     case 'rs': { const h = heroAt(0); ringFx(X(h.x), Z(h.y), 2, 0xffe070, .5); emit(X(h.x), .3, Z(h.y), 'light', 16, 2, 4); break; }

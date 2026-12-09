@@ -27,7 +27,7 @@ function updateUI(v, s, dt) {
   const left = Math.max(0, GAME_T - (s.time || 0)), mm = Math.floor(left / 60), ss = Math.floor(left % 60);
   if (s.mode === 'wave') {
     const n = s.m.filter(m => m.hp > 0 && m.tm === 1).length;
-    setText('clock', '웨이브 ' + s.wave + '/' + WAVE_N);
+    setText('clock', '웨이브 ' + s.wave + '/' + WAVE_N + (s.wel && s.wel.length ? ' ' + s.wel.map(e => ELI[e]).join('') : ''));
     setText('wave', s.dead ? '다시 일어나기 ' + Math.ceil(s.rsp) + '초' : n ? '남은 적 ' + n : s.wave >= WAVE_N ? '' : '다음 웨이브 ' + Math.max(0, Math.ceil(s.next - s.time)) + '초');
   } else {
   setText('clock', mm + ':' + String(ss).padStart(2, '0'));
