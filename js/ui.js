@@ -39,7 +39,7 @@ function updateUI(v, s, dt) {
     setText('hpT', Math.max(0, Math.ceil(v.hp)) + ' / ' + Math.round(v.mhp));
     $('mpB').style.width = (v.mp / v.mmp * 100).toFixed(1) + '%'; setText('mpT', Math.floor(v.mp) + ' / ' + v.mmp);
     // 오라(패시브) 효과: 지금 세기를 숫자로
-    const at = v.sk.filter(x => SK[x.id].cat === 'aura').map(x => SK[x.id].n + '#ffd166')
+    const at = v.sk.filter(x => SK[x.id].cat === 'aura').map(x => SK[x.id].n + ' Lv.' + x.lv + '#ffd166')
       .concat([...new Set(v.so || [])].map(e => ELN[e] + ' 속성' + hex(ELC[e]))).join('|');
     if (Game.auraSig !== at) { Game.auraSig = at; const box = $('auras'); box.innerHTML = ''; for (const t of at ? at.split('|') : []) { const e = document.createElement('span'); e.textContent = t.slice(0, -7); e.style.borderColor = t.slice(-7); box.append(e); } }
   }
