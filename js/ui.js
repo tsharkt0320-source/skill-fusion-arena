@@ -10,6 +10,7 @@ function auraDesc(p, id) {
   if (id === 'aLeech') return '준 피해의 ' + Math.round(k * 100) + '% 회복';
   return '';
 }
+const ELI = { fire: '🔥', ice: '❄️', earth: '🪨', thunder: '⚡', wind: '💨', poison: '☠️', light: '✨', dark: '🌑' };   // 속성 아이콘
 const CATN = { atk: '공격', aura: '오라', sum: '소환', move: '이동·방어' }, CATC = { atk: '#ff8a5c', aura: '#ffd166', sum: '#b98cff', move: '#7fd8ff' };
 function cardInfo(p, c) {
   if (c[0] === 'j') { const J = JOB[c[1]]; return { ty: '1차 전직', n: J.n, sub: SK[J.evo[0]].n + ' → ' + SK[J.evo[1]].n, col: c[1] === 'knight' ? '#c9d1d9' : '#b98cff' }; }
@@ -38,10 +39,16 @@ function updateUI(v, s, dt) {
     const hk = Math.max(0, v.hp) / v.mhp; $('hpB').style.width = (hk * 100).toFixed(1) + '%'; $('hpB').style.background = hk > .5 ? '#4ee06a' : hk > .25 ? '#ffd166' : '#ff5a5a';
     setText('hpT', Math.max(0, Math.ceil(v.hp)) + ' / ' + Math.round(v.mhp));
     $('mpB').style.width = (v.mp / v.mmp * 100).toFixed(1) + '%'; setText('mpT', Math.floor(v.mp) + ' / ' + v.mmp);
-    // 오라(패시브) 효과: 지금 세기를 숫자로
-    const at = v.sk.filter(x => SK[x.id].cat === 'aura').map(x => SK[x.id].n + ' Lv.' + x.lv + '#ffd166')
-      .concat([...new Set(v.so || [])].map(e => ELN[e] + ' 속성' + hex(ELC[e]))).join('|');
-    if (Game.auraSig !== at) { Game.auraSig = at; const box = $('auras'); box.innerHTML = ''; for (const t of at ? at.split('|') : []) { const e = document.createElement('span'); e.textContent = t.slice(0, -7); e.style.borderColor = t.slice(-7); box.append(e); } }
+    // 왼쪽 위: 오라 이름·레벨은 세로로, 그 옆에 속성 아이콘 (넣은 개수만큼)
+    const al = v.sk.filter(x => SK[x.id].cat === 'aura').map(x => SK[x.id].n + ' Lv.' + x.lv), so = v.so || [];
+    const icons = [...new Set(so)].map(e => ELI[e].repeat(soN(v, e))).join(''), at = al.join('|') + '#' + icons;
+    if (Game.auraSig !== at) {
+      Game.auraSig = at; const box = $('auras'); box.innerHTML = '';
+      const col = document.createElement('div'); col.className = 'col';
+      for (const t of al) { const e = document.createElement('span'); e.textContent = t; col.append(e); }
+      box.append(col);
+      if (icons) { const e = document.createElement('span'); e.className = 'soi'; e.textContent = icons; e.title = [...new Set(so)].map(x => ELN[x] + ' ' + soN(v, x)).join(', '); box.append(e); }
+    }
   }
   $('xpB').style.width = (v.lv >= MAX_LV ? 100 : (v.exp || 0) / EXP_NEED(v.lv) * 100).toFixed(1) + '%';
   Game.lvFlash = Math.max(0, Game.lvFlash - dt); $('lvrow').classList.toggle('flash', Game.lvFlash > 0);
