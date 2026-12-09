@@ -129,9 +129,9 @@ function mkChar(job, col, ec) {
   }
   return { g, legs, arms };
 }
-const MSC = { b: 1.45, c: 1.15, e: 1.75, B: 2.6, W: .8 }, MLY = { b: 2.0, c: 1.6, e: 2.3, B: 3.4, T: 2.3, S: 1.45, P: 1.45, W: 1.2 };   // 몬스터 크기, 이름표 높이
+const MSC = { b: 1.45, c: 1.15, e: 1.75, B: 2.6, W: .8, G: 1.8, H: .6 }, MLY = { b: 2.0, c: 1.6, e: 2.3, B: 3.4, T: 2.3, S: 1.45, P: 1.45, W: 1.2, G: 2.8, H: 1.2 };   // 몬스터 크기, 이름표 높이
 function mkMinion(m) {
-  const g = new T3.Group(), c = m.ty === 'B' ? 0x6a2f8a : m.ty === 'e' ? 0xc0602a : m.ty === 'S' ? 0xe8e2cf : m.ty === 'P' ? 0x7fd8ff : m.ty === 'W' ? 0x8d96a0 : TEAMC[m.tm], dark = m.ty === 'B' ? 0x3a1450 : m.ty === 'S' ? 0x9a937f : m.ty === 'P' ? 0x3a8ac0 : m.ty === 'W' ? 0x4a5058 : m.tm ? 0xa3303d : 0x2c5aa8;
+  const g = new T3.Group(), c = m.ty === 'B' ? 0x6a2f8a : m.ty === 'e' ? 0xc0602a : m.ty === 'S' ? 0xe8e2cf : m.ty === 'P' ? 0x7fd8ff : m.ty === 'W' ? 0x8d96a0 : m.ty === 'G' ? 0x9a7448 : m.ty === 'H' ? 0x9fffd0 : TEAMC[m.tm], dark = m.ty === 'B' ? 0x3a1450 : m.ty === 'S' ? 0x9a937f : m.ty === 'P' ? 0x3a8ac0 : m.ty === 'W' ? 0x4a5058 : m.ty === 'G' ? 0x5a4028 : m.ty === 'H' ? 0x3aa080 : m.tm ? 0xa3303d : 0x2c5aa8;
   const blob = new T3.Mesh(G.blob, blobM); blob.rotation.x = -PI / 2; blob.position.y = .03; blob.scale.setScalar(.7); g.add(blob);
   if (m.ty === 'T') {   // 마력 포탑 (소환)
     const base = mesh(new T3.CylinderGeometry(.42, .55, .5, 8), 0x7a7f8a); base.position.y = .25; g.add(base);
@@ -377,7 +377,7 @@ function syncHero(i, v, dt) {
   h.tpR.visible = (v.teleT || 0) > 0;
   if (h.tpR.visible) { const tx = X(v.x + (v.tdx || 0) * SK.tele.dist), tz = Z(v.y + (v.tdy || 0) * SK.tele.dist); h.tpR.position.set(tx, .08, tz); h.tpR.scale.setScalar(.6 + .3 * Math.sin(performance.now() / 60)); }
   if ((v.tp || 0) !== h.tp) { h.tp = v.tp || 0; emit(wx, .8, wz, 'dark', 12, 2, 1); ringFx(wx, wz, 1.2, 0xb98cff, .3); }
-  h.bubble.visible = v.shield > 0 || v.bar > 0; if (h.bubble.visible) { h.bubble.position.set(wx, 1.1, wz); h.bubble.rotation.y += dt; }
+  h.bubble.visible = v.shield > 0 || v.bar > 0 || v.refl > 0; if (h.bubble.visible) { h.bubble.material.color.setHex(v.refl > 0 ? 0xffd166 : 0xcfeaff); h.bubble.position.set(wx, 1.1, wz); h.bubble.rotation.y += dt; }
   const oel = (v.sk.find(x => x.id === 'orbs') || {}).el || 'fire';
   for (let k = 0; k < 2; k++) {
     const on = v.orb > 0 && v.orbN > k;
@@ -429,6 +429,11 @@ function syncHero(i, v, dt) {
   }
   h.bar.style.width = (hk * 100).toFixed(1) + '%'; h.bar.style.background = hk > .5 ? '#4ee06a' : hk > .25 ? '#ffd166' : '#ff5a5a';
   h.labY = v.job === 'mage' ? 3.15 : 2.55;
+  // 은신: 상대 화면에서는 사라지고, 내 화면에서는 흐리게
+  const hid = (v.inv || 0) > 0 && v.hp > 0, foeHid = hid && i !== me && !s.over;
+  h.g.visible = !foeHid; if (foeHid) { h.auraG.visible = false; h.soG.visible = false; h.bubble.visible = false; }
+  h.lab.style.opacity = foeHid ? 0 : hid ? .55 : '';
+  if (hid && !foeHid && rnd() < dt * 12) emit(wx, 1, wz, 'dark', 1, .6, .8);
 }
 const AURAC = { aPow: 0xff8a3d, aHp: 0x6fdc7c, aSpd: 0x8ff0b0, aLeech: 0xff4d6a, aDef: 0xb8c4d0, aMana: 0x4fa8ff, aCd: 0xd08cff };   // 오라 색
 let affAt = 0;   // 상성 글자를 너무 자주 띄우지 않게
@@ -452,7 +457,7 @@ function syncMinions(s, dt) {
     if (m.hp > 0 && (m.psn || 0) > 0 && rnd() < dt * (2 + m.psn)) emit(v.wx, .9, v.wz, 'poison', 1, .5, 1.2);   // 중독
     if (m.hp > 0 && (m.crs || 0) > 0 && rnd() < dt * 5) emit(v.wx, 1.2, v.wz, 'dark', 1, .6, .5);   // 저주
     if (v.tl && m.life !== undefined) { const k = Math.max(0, m.life) / (m.life0 || m.life || 1); v.tlb.style.width = (k * 100).toFixed(1) + '%'; v.tlb.style.background = k > .3 ? '#b98cff' : '#ff9a6b'; }
-    v.labY = MLY[m.ty] || 1.45; if (v.g.userData.spin) v.g.userData.spin.rotation.y += dt * 3; v.wx = wx; v.wz = wz;
+    v.labY = MLY[m.ty] || 1.45; if (m.ty === 'H' && rnd() < dt * 5) emit(wx, 1, wz, 'plain', 1, .5, 1, 0x9fffd0); if (v.g.userData.spin) v.g.userData.spin.rotation.y += dt * 3; v.wx = wx; v.wz = wz;
     const f = m.f !== undefined ? m.f : (m.slow > 0 ? 1 : 0) | (m.stun > 0 ? 2 : 0) | (m.burn > 0 ? 4 : 0);
     if (f & 1 && rnd() < dt * 5) emit(wx, .2, wz, 'ice', 1, .3, 1);
     if (f & 2 && rnd() < dt * 8) emit(wx, 1.3, wz, 'plain', 1, .5, .5, 0xffe14a);
@@ -474,7 +479,7 @@ function syncProj(s, now) {
   const seen = new Set();
   for (const q of s.pr) {
     let v = PV.get(q.id);
-    if (!v) { const g = q.sk === 'boomer' ? (() => { const o = new T3.Group(), a = new T3.Mesh(G.arc, glow(0xffd166)); a.rotation.x = -PI / 2; a.scale.setScalar(.38); o.add(a); o.userData.spin = a; o.userData.el = 'wind'; return o; })() : q.sk === 'hook' ? (() => { const o = new T3.Group(), a = mesh(G.spike, 0xc9d1d9, false); a.rotation.x = PI / 2; a.scale.setScalar(.8); o.add(a); return o; })() : q.sk === 'spear' ? (() => { const o = new T3.Group(), a = mesh(G.seg, 0xc9d1d9, false); a.scale.set(.08, .08, 1.3); o.add(a); const tip = mesh(G.spike, 0xffffff, false); tip.rotation.x = PI / 2; tip.position.z = .65; tip.scale.setScalar(.6); o.add(tip); return o; })() : q.sk === 'buck' ? mesh(G.core, glow(0xffd28a), false) : q.sk === 'arrows' ? (() => { const o = new T3.Group(), a = mesh(G.seg, 0xe8d8b0, false); a.scale.set(.06, .06, .7); o.add(a); const tip = mesh(G.core, glow(0xffffff), false); tip.position.z = .35; tip.scale.setScalar(.5); o.add(tip); return o; })() : q.sk === 'mbolt' ? (() => { const o = new T3.Group(); o.add(mesh(G.orb, glow(0xb98cff), false)); o.add(mesh(G.core, glow(0xffffff), false)); return o; })() : (!q.sk || q.sk === 'auto') ? mesh(G.core, glow(q.mon ? 0xff6a4a : 0xd8c8ff), false) : q.sk === 'stone' ? (() => { const o = new T3.Group(); const st = mesh(G.stone, 0x8d8a80); o.add(st); o.add(mesh(G.core, glow(ELC[q.el]), false)); o.userData.spin = st; return o; })() : orbMesh(q.el, 1.15); v = { g }; scene.add(g); PV.set(q.id, v); }
+    if (!v) { const g = q.sk === 'boomer' ? (() => { const o = new T3.Group(), a = new T3.Mesh(G.arc, glow(0xffd166)); a.rotation.x = -PI / 2; a.scale.setScalar(.38); o.add(a); o.userData.spin = a; o.userData.el = 'wind'; return o; })() : q.sk === 'hook' ? (() => { const o = new T3.Group(), a = mesh(G.spike, 0xc9d1d9, false); a.rotation.x = PI / 2; a.scale.setScalar(.8); o.add(a); return o; })() : q.sk === 'spear' || q.sk === 'snipe' ? (() => { const o = new T3.Group(), a = mesh(G.seg, 0xc9d1d9, false); a.scale.set(.08, .08, 1.3); o.add(a); const tip = mesh(G.spike, 0xffffff, false); tip.rotation.x = PI / 2; tip.position.z = .65; tip.scale.setScalar(.6); o.add(tip); return o; })() : q.sk === 'buck' ? mesh(G.core, glow(0xffd28a), false) : q.sk === 'arrows' ? (() => { const o = new T3.Group(), a = mesh(G.seg, 0xe8d8b0, false); a.scale.set(.06, .06, .7); o.add(a); const tip = mesh(G.core, glow(0xffffff), false); tip.position.z = .35; tip.scale.setScalar(.5); o.add(tip); return o; })() : q.sk === 'mbolt' ? (() => { const o = new T3.Group(); o.add(mesh(G.orb, glow(0xb98cff), false)); o.add(mesh(G.core, glow(0xffffff), false)); return o; })() : (!q.sk || q.sk === 'auto') ? mesh(G.core, glow(q.mon ? 0xff6a4a : 0xd8c8ff), false) : q.sk === 'stone' ? (() => { const o = new T3.Group(); const st = mesh(G.stone, 0x8d8a80); o.add(st); o.add(mesh(G.core, glow(ELC[q.el]), false)); o.userData.spin = st; return o; })() : orbMesh(q.el, 1.15); v = { g }; scene.add(g); PV.set(q.id, v); }
     seen.add(q.id);
     const age = q.at ? Math.min(.2, (now - q.at) / 1000) : 0, x = q.x + q.vx * age, y = q.y + q.vy * age;
     v.g.position.set(X(x), 1.1, Z(y)); v.g.rotation.y = Math.atan2(q.vx, q.vy); spinObj(v.g, .016);
@@ -569,6 +574,7 @@ function onEv(e) {
     case 'ug': if (e.b === me) flashText('궁극기 열림 · ' + SK[SKI[e.id]].n, '#ffb347', 'Shift 또는 오른쪽 큰 버튼'); break;
     case 'so': { const h = heroAt(e.b), el = ELS[e.el]; impact(X(h.x), Z(h.y), 1.6, el, 1); ringFx(X(h.x), Z(h.y), 2.4, ELC[el], .6); if (e.b === me) flashText(ELN[el] + ' 속성!', hex(ELC[el]), '모든 공격에 ' + ELN[el] + ' 효과가 실려요'); break; }
     case 'hook': { const hh = heroAt(e.a); beam(X(hh.x), 1.1, Z(hh.y), X(e.x), 1, Z(e.y), 0xc9d1d9, .06, .25); emit(X(e.x), 1, Z(e.y), 'plain', 6, 1.5, 1, 0xc9d1d9); break; }
+    case 'wh': { const hh = heroAt(e.a); beam(X(e.x), 1, Z(e.y), X(hh.x), 1.2, Z(hh.y), 0x9fffd0, .05, .3); emit(X(hh.x), 1.2, Z(hh.y), 'plain', 4, 1, 1.5, 0x9fffd0); break; }
     case 'frz': spikes(X(e.x), Z(e.y), .7, ICE(), 6, .8, G.crystal, 1); float(e.x, e.y, '빙결', 'eff'); break;
     case 'pk': if (e.b === me) { const h = heroAt(e.b); float(h.x, h.y, (e.auto ? '(자동) ' : '') + '+ ' + e.n, 'gold', '', 3.4); } break;
   }
@@ -603,6 +609,13 @@ function castFx(e) {
     case 'hook': vring(x + e.dx * .8, 1.1, z + e.dy * .8, face, 0xc9d1d9, .8, .2); break;
     case 'wolf': ringFx(x + e.dx, z + e.dy, 1.6, 0x8d96a0, .45); emit(x + e.dx, .4, z + e.dy, 'dark', 14, 2.5, 1.5); break;
     case 'guard': ringFx(x, z, 1.3, 0xcfeaff, .35); emit(x, 1, z, 'plain', 8, 1.5, 1, 0xcfeaff); break;
+    case 'tremor': emit(x, .3, z, 'earth', 10, 2.5, 3); shake = Math.max(shake, .08); break;
+    case 'drop': emit(x, 2.2, z, 'fire', 8, 1.5, 2); break;
+    case 'snipe': vring(x + e.dx * .8, 1.1, z + e.dy * .8, face, 0xff5a5a, .6, .6); break;
+    case 'golem': ringFx(x + e.dx, z + e.dy, 1.8, 0x9a7448, .5); emit(x + e.dx, .4, z + e.dy, 'earth', 16, 3, 3); shake = Math.max(shake, .12); break;
+    case 'ward': ringFx(x + e.dx, z + e.dy, 1.2, 0x9fffd0, .45); emit(x + e.dx, .8, z + e.dy, 'light', 12, 2, 2); break;
+    case 'stealth': emit(x, 1, z, 'dark', 18, 2.5, 1.5); ringFx(x, z, 1.4, 0x6a4a8a, .35); break;
+    case 'mirror': ringFx(x, z, 1.4, 0xffd166, .35); emit(x, 1, z, 'light', 10, 2, 1); break;
     case 'rush': streak(X(e.ox), Z(e.oy), X(e.ox) + e.dx * SK.rush.v * SK.rush.t / U, Z(e.oy) + e.dy * SK.rush.v * SK.rush.t / U, 0xffc39a, .7, .45); later(() => { const hh = heroAt(e.a); slashFx(X(hh.x), Z(hh.y), face, -.4, 0xffc39a, 1.1); }, .15); break;
     case 'hammer': if (h) h.swing = .08; emit(x, 1.6, z, 'earth', 6, 1, 2); break;
     case 'buck': vring(x + e.dx * .8, 1.1, z + e.dy * .8, face, 0xffd28a, 1.0, .18); emit(x + e.dx, 1.1, z + e.dy, 'plain', 6, 3, 1, 0xffd28a); break;
