@@ -39,7 +39,7 @@ function botInput() {
   const inp = { mx: dd > 12 ? dx / dd : 0, my: dd > 12 ? dy / dd : 0 };
   if (b.pk.of.length && Math.random() < 0.03) inp.pk = 1 + Math.floor(Math.random() * b.pk.of.length);
   if (!(b.stun > 0)) {
-    const ready = b.sk.map((x, k) => (x.cd <= 0 && !['roll', 'blink', 'charge'].includes(x.id)) ? k : -1).filter(k => k >= 0);
+    const ready = b.sk.map((x, k) => (x.cd <= 0 && !['roll', 'blink', 'charge', 'tele'].includes(x.id) && SK[x.id].cat !== 'aura' && (!b.v2 || b.mp >= manaOf(b, x))) ? k : -1).filter(k => k >= 0);
     const nearM = s.m.some(m => m.tm === 0 && dist(b, m) < 170);
     if (ready.length && ((engage && d < 300 && Math.random() < 0.035) || (nearM && Math.random() < 0.012))) inp.sk = pickOf(ready);
     if (engage && b.ult && b.ult.cd <= 0 && d < 280 && Math.random() < 0.04) inp.sk = ULT_K;
@@ -87,7 +87,7 @@ function sendSnap(ev) {
   if (Game.role !== 'host' || !Net.conn || !Net.conn.open) return;
   const s = Game.s;
   Net.sendFast({ t: 's', n: ++Game.snapN, k: s.tick, tm: Math.round(s.time * 10) / 10, t2: s.t.map(t => Math.round(t.hp)),
-    m: s.m.map(m => [m.id, m.tm, m.ty, Math.round(m.x), Math.round(m.y), Math.round(m.hp), Math.round(m.mhp), (m.slow > 0 ? 1 : 0) | (m.stun > 0 ? 2 : 0) | (m.burn > 0 ? 4 : 0)]),
+    m: s.m.map(m => [m.id, m.tm, m.ty, Math.round(m.x), Math.round(m.y), Math.round(m.hp), Math.round(m.mhp), (m.slow > 0 ? 1 : 0) | (m.stun > 0 ? 2 : 0) | (m.burn > 0 ? 4 : 0) | (m.psn > 0 ? 8 : 0) | (m.crs > 0 ? 16 : 0), m.summon ? Math.round(Math.max(0, m.life) / (m.life0 || 1) * 100) : -1]),
     p: [pack(s.p[0], s.over), pack(s.p[1], true)],
     pr: s.pr.map(q => [q.id, q.o, Math.round(q.x), Math.round(q.y), Math.round(q.vx), Math.round(q.vy), ELS.indexOf(q.el), SKI.indexOf(q.sk)]),
     z: s.zn.map(z => [z.id, ZK.indexOf(z.k), Math.round(z.x), Math.round(z.y), r2(z.dx), r2(z.dy), r2(z.t), r2(z.t0), z.r, z.w || 0, ELS.indexOf(z.el), z.o]),
@@ -98,14 +98,15 @@ function restart() {
   if (Game.role === 'guest') return;
   const gs = Game.s ? Game.s.p[1].seq : 0;
   const wave = Game.s && Game.s.mode === 'wave';
-  Game.s = newState(Game.myEl, Game.role === 'bot' ? pickOf(EL5) : Game.guestEl, wave ? 'wave' : '', wave ? Game.load : null); Game.s.p[1].seq = gs; Game.guestQ = []; hideBanner(); resetScene();
+  if (Game.role === 'bot' && !wave) Game.load1 = randLoad();
+  Game.s = newState(Game.myEl, Game.role === 'bot' ? pickOf(EL5) : Game.guestEl, wave ? 'wave' : '', Game.load, wave ? null : Game.role === 'bot' ? Game.load1 : Game.guestLoad); Game.s.p[1].seq = gs; Game.guestQ = []; hideBanner(); resetScene();
 }
 function showOver() {
   const s = Game.s; if (!$('banner').hidden && $('bannerText').dataset.k === 'over') return;
   const me = Game.me, txt = s.winner === -1 ? '무승부' : s.winner === me ? '승리!' : '패배';
   if (s.mode === 'wave') { banner((s.winner === 0 ? '승리! · ' : '패배 · ') + s.why, [['다시 하기', restart], ['로비로', () => showLobby()]], 'over', '웨이브 ' + s.wave + '/' + WAVE_N + ' · Lv' + s.p[0].lv + ' · 쓰러짐 ' + (s.deaths || 0) + '번'); return; }
   const o = s.p[1 - me], btns = Game.role === 'guest' ? [['로비로', () => showLobby()]] : [['다시 하기', restart], ['로비로', () => showLobby()]];
-  const sub = '상대: 주속성 ' + (o.el ? ELN[o.el] : '?') + ' · ' + JOB[o.job || 'none'].n + ' Lv' + o.lv + (Game.role === 'guest' ? ' · 방장이 다시 시작하면 이어져요' : '');
+  const sub = '상대 Lv' + o.lv + ' · ' + (o.v2 ? (o.so && o.so.length ? '속성 ' + [...new Set(o.so)].map(e => ELN[e] + soN(o, e)).join('·') : '속성 없음') + ' · ' + o.sk.map(x => SK[x.id].n).join(', ') : '주속성 ' + (o.el ? ELN[o.el] : '?') + ' · ' + JOB[o.job || 'none'].n) + (Game.role === 'guest' ? ' · 방장이 다시 시작하면 이어져요' : '');
   banner(txt + ' · ' + s.why, btns, 'over', sub);
 }
 function banner(t, btns, k, sub) {
@@ -132,5 +133,5 @@ function updateNet() {
   $('hPing').innerHTML = Game.role === 'bot' ? '봇과 연습' : '핑 <b class="' + pc + '">' + (ping || '-') + 'ms</b>' + (Net.lag ? ' (가짜 +' + Net.lag + ')' : '');
   const lk = Game.link === 'relay' ? '<b class="warn">TURN 중계</b>' : Game.link ? '<b class="ok">직접 연결</b> (' + Game.link + ')' : '-';
   $('hLink').innerHTML = Game.role === 'bot' ? '연결 없음' : lk;
-  $('hRate').textContent = Game.role === 'bot' ? '봇 주속성 비밀' : '받음 ' + Game.recvRate + '/초' + (Game.role === 'guest' ? ' · 보정 ' + Game.corr.toFixed(1) : '') + (Net.fastOn() ? ' · 빠른 통로' : ' · 기본 통로') + (Game.drops ? ' · 끊김 ' + Game.drops + '번' : '');
+  $('hRate').textContent = Game.role === 'bot' ? (Game.s && Game.s.mode === 'wave' ? '' : '봇 스킬 무작위') : '받음 ' + Game.recvRate + '/초' + (Game.role === 'guest' ? ' · 보정 ' + Game.corr.toFixed(1) : '') + (Net.fastOn() ? ' · 빠른 통로' : ' · 기본 통로') + (Game.drops ? ' · 끊김 ' + Game.drops + '번' : '');
 }

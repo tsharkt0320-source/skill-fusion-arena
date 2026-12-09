@@ -150,13 +150,10 @@ input.code{flex:1 1 120px;min-height:46px;border-radius:12px;border:1px solid #f
 <div class="overlay" id="lobby">
   <div class="panel">
     <h1>스킬 퓨전 아레나 · 라인전 시험</h1>
-    <p>무직으로 시작해 Lv3에 기사나 마법사로 전직해요. 레벨업마다 화면 위 카드 3장 중 하나를 고르고, Lv8에 궁극기가 열립니다.</p>
-    <p style="margin-top:10px"><b>내 주속성</b> (상대에게는 끝날 때까지 안 보여요)</p>
-    <div class="els" id="els"></div>
-    <div class="elinfo" id="elInfo"></div>
+    <p>시작 전에 스킬 40개 중 8개를 골라 들어가요. 레벨업마다 화면 위 카드로 고른 스킬을 강화하고, Lv5·10·15엔 속성을 넣고, Lv8에 궁극기가 열려요. 상대를 한 번 쓰러뜨리거나 타워를 부수면 이겨요.</p>
     <div class="row">
       <button class="big" id="bHost">방 만들기</button>
-      <button class="big ghost" id="bBot">혼자 연습 (봇)</button>
+      <button class="big ghost" id="bBot">봇과 대전</button>
     </div>
     <div class="row">
       <button class="big" id="bWave" style="background:#7a4a1e">혼자 웨이브 (20웨이브 막기)</button>
@@ -166,13 +163,13 @@ input.code{flex:1 1 120px;min-height:46px;border-radius:12px;border:1px solid #f
       <button class="big alt" id="bJoin">방 들어가기</button>
     </div>
     <p class="msg" id="lobbyMsg"></p>
-    <p class="keys">혼자 웨이브: 왼쪽 내 타워를 20웨이브 동안 지켜요. 10·20웨이브에 보스, 쓰러지면 잠시 뒤 다시 일어나요.<br>PC: 방향키 이동 · Q W E R 스킬 (웨이브는 A S D F까지) · Space 회피 · Shift 궁극기 · 1 2 3 카드 고르기 · 4 다시 뽑기 · 기본 공격은 가까우면 자동<br>폰: 화면 왼쪽을 끌어 이동 · 오른쪽 버튼으로 스킬·회피 · 위 카드를 눌러 고르기 · 가로로 들고 하기</p>
+    <p class="keys">혼자 웨이브: 왼쪽 내 타워를 20웨이브 동안 지켜요. 10·20웨이브에 보스, 쓰러지면 잠시 뒤 다시 일어나요.<br>PC: 방향키 이동 · Q W E R A S D F 스킬 · Space 회피 · Shift 궁극기 · 1 2 3 카드 고르기 · 4 다시 뽑기 · 기본 공격은 가까우면 자동<br>폰: 화면 왼쪽을 끌어 이동 · 오른쪽 버튼으로 스킬·회피 · 위 카드를 눌러 고르기 · 가로로 들고 하기</p>
   </div>
 </div>
 
 <div class="overlay" id="pickRoom" hidden>
   <div class="panel wide">
-    <h1>스킬 8개 고르기 · 혼자 웨이브</h1>
+    <h1 id="pickT">스킬 8개 고르기</h1>
     <p>공격·소환·이동 스킬은 고른 순서대로 Q W E R A S D F 칸에 들어가요. 오라(패시브)는 버튼 없이 늘 켜져 있어요. 판 중에는 못 바꾸고, 레벨업 카드로 고른 스킬을 강화해요. 마나는 100, 초당 4씩 차요.</p>
     <div class="loads" id="loads"></div>
     <div class="skgrid" id="skgrid"></div>
@@ -193,11 +190,11 @@ input.code{flex:1 1 120px;min-height:46px;border-radius:12px;border:1px solid #f
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
-<script src="js/rules.js?v=11"></script>
-<script src="js/net.js?v=11"></script>
-<script src="js/game.js?v=11"></script>
-<script src="js/input.js?v=11"></script>
-<script src="js/render.js?v=11"></script>
-<script src="js/ui.js?v=11"></script>
+<script src="js/rules.js?v=12"></script>
+<script src="js/net.js?v=12"></script>
+<script src="js/game.js?v=12"></script>
+<script src="js/input.js?v=12"></script>
+<script src="js/render.js?v=12"></script>
+<script src="js/ui.js?v=12"></script>
 </body>
 </html>

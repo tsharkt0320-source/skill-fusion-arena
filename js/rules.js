@@ -26,7 +26,7 @@ const WAVE_HP2 = 0.7;   // 새 스킬 체계(마나)는 몬스터 체력 70%
 const WAVE_N = 20, WAVE_GAP = 6, WAVE_MAX = 36, WAVE_FIRST = 5;   // 다 잡으면 6초 뒤, 아니면 36초마다 다음 웨이브
 const EXP_NEED = lv => 30 + 12 * lv;              // lv → lv+1에 필요한 경험치 (Lv3 약 1분, Lv8 약 3분, Lv10 약 4분 목표)
 const lvScale = lv => 1 + (lv - 1) * HP_PER_LV / BASE_HP;
-const PREFIX = 'sfa5-';                            // 버전이 다른 화면끼리는 서로 못 찾게 한다
+const PREFIX = 'sfa6-';                            // 버전이 다른 화면끼리는 서로 못 찾게 한다
 
 // 속성: 첫 버전은 5원소 순환만 쓴다
 const ELS = ['fire', 'ice', 'earth', 'thunder', 'wind', 'poison', 'light', 'dark'];
@@ -164,13 +164,21 @@ function setLoadout(p, ids) {
   p.so = [];
   p.mp = MP_MAX; p.mmp = MP_MAX; p.bar = 0; p.barT = 0; p.teleT = 0; p.tp = 0; p.pend = null;
 }
-function newState(e0, e1, mode, load) {
+// 봇용 무작위 8개: 공격 4, 소환 1, 오라 1, 이동·방어 2
+function randLoad() {
+  const by = c => shuffle(SK2.filter(id => SK[id].cat === c));
+  return by('atk').slice(0, 4).concat(by('sum').slice(0, 1), by('aura').slice(0, 1), by('move').slice(0, 2));
+}
+// 받은 8개가 맞는지 확인 (틀리면 무작위)
+function cleanLoad(l) { const a = Array.isArray(l) ? [...new Set(l.filter(id => SK2.includes(id)))] : []; return a.length === LOAD_N ? a : randLoad(); }
+function newState(e0, e1, mode, load, load1) {
   const s = { tick: 0, time: 0, wave: 0, next: FIRST_WAVE, p: [newPlayer(0, e0), newPlayer(1, e1)], pr: [], zn: [], m: [], t: [{ hp: TOWER_HP, cd: 0 }, { hp: TOWER_HP, cd: 0 }], nid: 1, over: false, winner: -1, why: '' };
   if (mode === 'wave') {   // 혼자 웨이브: 상대 영웅·상대 타워 없음. 내 타워를 지킨다
     s.mode = 'wave'; s.next = WAVE_FIRST; s.clr = 1; s.dead = 0; s.rsp = 0;
     const o = s.p[1]; o.hp = 0; o.x = W + 600; s.t[1].hp = 0;
   }
   if (load) setLoadout(s.p[0], load);
+  if (load1) setLoadout(s.p[1], load1);
   return s;
 }
 const dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
@@ -614,6 +622,7 @@ function stepMinions(s, ev) {
     { const pd = dotTick(m); if (pd) { hurtMinion(s, m, pd * VS_MINION, m.psnBy, ev); if (m.hp <= 0) continue; } }
     if (m.kt > 0) { m.x += m.kx * DT; m.y += m.ky * DT; m.kt -= DT; }
     if (m.slow > 0) m.slow -= DT;
+    if (m.summon) { if (m.stun > 0) m.stun -= DT; continue; }
     m.cd -= DT;
     if (m.stun > 0) { m.stun -= DT; continue; }
     const v = T.spd * (m.slow > 0 ? 1 - m.slowK : 1);
@@ -861,19 +870,23 @@ const r1 = v => Math.round(v * 10) / 10, r2 = v => +(+v || 0).toFixed(2);
 // 보내기용으로 줄이기. 주속성은 내 것과 끝난 뒤에만 보낸다 (상대 주속성은 비밀)
 function pack(p, showEl) {
   return [r1(p.x), r1(p.y), +p.fx.toFixed(3), +p.fy.toFixed(3), r1(p.hp), +p.dashT.toFixed(3), +p.dx.toFixed(3), +p.dy.toFixed(3), p.dv, p.seq, p.lv, p.exp, p.mhp,
-    JOBI.indexOf(p.job), p.sk.map(x => [SKI.indexOf(x.id), x.lv, ELS.indexOf(x.el), r2(x.cd)]), p.ult ? [SKI.indexOf(p.ult.id), r2(p.ult.cd)] : 0,
+    JOBI.indexOf(p.job), p.sk.map(x => [SKI.indexOf(x.id), x.lv, ELS.indexOf(x.el), r2(x.cd), x.pw || 0, x.ef || 0]), p.ult ? [SKI.indexOf(p.ult.id), r2(p.ult.cd)] : 0,
     [p.slow, p.slowK, p.stun, p.shield, p.orb, p.orbN, p.focus, p.burn, p.kt, p.lock, p.dg, p.dgT, p.inv, p.pf, p.wnd].map(r2),
-    [p.pk.q.length, p.pk.of, p.pk.rr, p.pk.q[0] || ''], showEl ? ELS.indexOf(p.el) : -1, p.mv];
+    [p.pk.q.length, p.pk.of, p.pk.rr, p.pk.q[0] || ''], showEl ? ELS.indexOf(p.el) : -1, p.mv,
+    p.v2 ? [r1(p.mp), p.mmp, p.so.map(e => ELS.indexOf(e)), r1(p.bar), r2(p.barT), r2(p.sprint || 0), r2(p.teleT), r2(p.tdx || 0), r2(p.tdy || 0), p.tp || 0, r2(p.psn || 0), r2(p.crs || 0)] : 0];
 }
 function unpack(a) {
   const st = a[16];
-  return { x: a[0], y: a[1], fx: a[2], fy: a[3], hp: a[4], dashT: a[5], dx: a[6], dy: a[7], dv: a[8], seq: a[9], lv: a[10], exp: a[11], mhp: a[12],
-    job: JOBI[a[13]], sk: a[14].map(v => ({ id: SKI[v[0]], lv: v[1], el: ELS[v[2]], cd: v[3] })), ult: a[15] ? { id: SKI[a[15][0]], cd: a[15][1] } : null,
+  const o = { x: a[0], y: a[1], fx: a[2], fy: a[3], hp: a[4], dashT: a[5], dx: a[6], dy: a[7], dv: a[8], seq: a[9], lv: a[10], exp: a[11], mhp: a[12],
+    job: JOBI[a[13]], sk: a[14].map(v => ({ id: SKI[v[0]], lv: v[1], el: ELS[v[2]], cd: v[3], pw: v[4] || 0, ef: v[5] || 0 })), ult: a[15] ? { id: SKI[a[15][0]], cd: a[15][1] } : null,
     slow: st[0], slowK: st[1], stun: st[2], shield: st[3], orb: st[4], orbN: st[5], focus: st[6], burn: st[7], kt: st[8], lock: st[9], dg: st[10], dgT: st[11], inv: st[12], pf: st[13], wnd: st[14],
     pk: { n: a[17][0], of: a[17][1], rr: a[17][2], q0: a[17][3] }, el: a[18] >= 0 ? ELS[a[18]] : '', mv: a[19] || '' };
+  const v = a[20];
+  if (v) { Object.assign(o, { v2: 1, mp: v[0], mmp: v[1], so: v[2].map(k => ELS[k]), bar: v[3], barT: v[4], sprint: v[5], teleT: v[6], tdx: v[7], tdy: v[8], tp: v[9], psn: v[10], crs: v[11], pend: null }); o.el = bodyEl(o); }
+  return o;
 }
 const pkCount = p => p.pk.q ? p.pk.q.length : p.pk.n;
 const pkFirst = p => p.pk.q ? p.pk.q[0] : p.pk.q0;
 
 // node에서 불러 쓸 때 (봇 시뮬레이션)
-if (typeof module !== 'undefined') module.exports = { SOD, soN, SO_LV, EL5, newState, stepMove, useSkill, stepWorld, pack, unpack, SK, ELS, JOB, DT, dist, towerPos, TOWER_X, H, W, pickOf, EXP_NEED, ULT_LV, threatDir, DG_MAX, WAVE_N, MT, SK2, ULT_K, LOAD_N, manaOf };
+if (typeof module !== 'undefined') module.exports = { randLoad, cleanLoad, SOD, soN, SO_LV, EL5, newState, stepMove, useSkill, stepWorld, pack, unpack, SK, ELS, JOB, DT, dist, towerPos, TOWER_X, H, W, pickOf, EXP_NEED, ULT_LV, threatDir, DG_MAX, WAVE_N, MT, SK2, ULT_K, LOAD_N, manaOf };

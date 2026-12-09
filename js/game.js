@@ -24,7 +24,8 @@ function enterGame() {
   resetScene(); checkRotate();
 }
 
-function startHost() {
+function startHost(load) {
+  if (load) Game.load = load;
   Game.role = 'host'; Game.me = 0; Game.guestId = '';
   const code = String(1000 + Math.floor(Math.random() * 9000)); Game.code = code;
   $('lobby').hidden = true; $('waitRoom').hidden = false; $('codeOut').textContent = '····'; $('waitMsg').textContent = '연결 서버에 접속 중…';
@@ -51,7 +52,7 @@ function hostAccept(d) {
   Game.lastMsg = performance.now();
   if (Game.s && Game.guestId && d.gid !== Game.guestId) { Net.send({ t: 'full' }); return; }
   Game.guestId = d.gid;
-  if (!Game.s) { Game.guestEl = ELS.includes(d.el) ? d.el : 'fire'; Game.s = newState(Game.myEl, Game.guestEl); Game.guestQ = []; enterGame(); }
+  if (!Game.s) { Game.guestEl = ELS.includes(d.el) ? d.el : 'fire'; Game.guestLoad = cleanLoad(d.load); Game.s = newState(Game.myEl, Game.guestEl, '', Game.load, Game.guestLoad); Game.guestQ = []; enterGame(); }
   if (Game.waiting) { Game.waiting = false; hideBanner(); }
   Net.send({ t: 'start', you: 1, code: Game.code });
 }
@@ -69,7 +70,8 @@ function hostLost() {
   Game.waiting = true; Game.waitLeft = 30; Game.drops++;
   banner('상대 연결 끊김 · 30초 기다리는 중', []);
 }
-function startJoin(code) {
+function startJoin(code, load) {
+  if (load) Game.load = load;
   if (!/^\d{4}$/.test(code)) { $('lobbyMsg').textContent = '4자리 숫자 코드를 넣어 주세요'; return; }
   Game.role = 'guest'; Game.me = 1; Game.code = code;
   $('lobbyMsg').textContent = '연결 중…';
@@ -77,7 +79,7 @@ function startJoin(code) {
     if (e.type === 'peer-unavailable') { if (Game.s) return; showLobby('방 ' + code + '을(를) 찾을 수 없어요'); }
     else if (!Game.s) showLobby('연결 실패: ' + e.type);
   };
-  Net.onOpen = () => { Game.lastMsg = performance.now(); Net.send({ t: 'hello', gid: Game.gid, el: Game.myEl }); };
+  Net.onOpen = () => { Game.lastMsg = performance.now(); Net.send({ t: 'hello', gid: Game.gid, el: Game.myEl, load: Game.load }); };
   Net.onData = d => { Game.lastMsg = performance.now(); Game.recv++; guestRecv(d); };
   Net.onClose = () => guestLost();
   Net.join(code);
@@ -99,7 +101,7 @@ function guestSnap(d) {
   s.pr = d.pr.map(a => ({ id: a[0], o: a[1], x: a[2], y: a[3], vx: a[4], vy: a[5], el: ELS[a[6]], sk: SKI[a[7]], at: now }));
   s.zn = d.z.map(a => ({ id: a[0], k: ZK[a[1]], x: a[2], y: a[3], dx: a[4], dy: a[5], t: a[6], t0: a[7], r: a[8], w: a[9], el: ELS[a[10]], o: a[11], at: now }));
   s.over = d.over; s.winner = d.w; s.why = d.why; s.time = d.tm; s.t = d.t2.map(hp => ({ hp }));
-  s.m = d.m.map(a => ({ id: a[0], tm: a[1], ty: a[2], x: a[3], y: a[4], hp: a[5], mhp: a[6], f: a[7] }));
+  s.m = d.m.map(a => ({ id: a[0], tm: a[1], ty: a[2], x: a[3], y: a[4], hp: a[5], mhp: a[6], f: a[7] & 7, psn: a[7] & 8 ? 1 : 0, crs: a[7] & 16 ? 1 : 0, summon: a[8] >= 0 ? 1 : 0, life: a[8], life0: 100 }));
   Game.snaps.push({ at: now, x: other.x, y: other.y }); if (Game.snaps.length > 30) Game.snaps.shift();
   for (const e of d.ev) onEv(e);
   // 내 캐릭터 보정: 방장 결과에서 다시 시작해 아직 확인 안 된 입력을 다시 돌린다
@@ -131,6 +133,7 @@ function guestLost() {
 function startWave(load) {
   Game.load = load || null; Game.role = 'bot'; Game.me = 0; Game.code = ''; Game.s = newState(Game.myEl, 'fire', 'wave', Game.load); Game.botT = 0; enterGame();
 }
-function startBot() {
-  Game.role = 'bot'; Game.me = 0; Game.code = ''; Game.s = newState(Game.myEl, pickOf(EL5)); Game.botT = 0; enterGame();
+function startBot(load) {
+  if (load) Game.load = load; Game.load1 = randLoad();
+  Game.role = 'bot'; Game.me = 0; Game.code = ''; Game.s = newState(Game.myEl, pickOf(EL5), '', Game.load, Game.load1); Game.botT = 0; enterGame();
 }

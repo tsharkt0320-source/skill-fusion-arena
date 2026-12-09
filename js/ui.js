@@ -172,15 +172,16 @@ cv.addEventListener('pointerup', joyEnd); cv.addEventListener('pointercancel', j
 SLOTS.forEach((id, k) => $(id).addEventListener('pointerdown', e => { e.preventDefault(); Game.skPress = k; }));
 $('sU').addEventListener('pointerdown', e => { e.preventDefault(); Game.skPress = ULT_K; });
 $('sD').addEventListener('pointerdown', e => { e.preventDefault(); Game.dgPress = true; });
-$('bHost').onclick = startHost;
-$('bBot').onclick = startBot;
-$('bWave').onclick = openPick;
+$('bHost').onclick = () => openPick('host');
+$('bBot').onclick = () => openPick('bot');
+$('bWave').onclick = () => openPick('wave');
 // ---- 로비: 스킬 8개 고르기 (묶음 3개를 기기에 저장) ----
 const Pick = { loads: [[], [], []], cur: 0 };
 try { const L = JSON.parse(localStorage.getItem('sfa-loads') || 'null'); if (Array.isArray(L) && L.length === 3) Pick.loads = L.map(a => (Array.isArray(a) ? a : []).filter(id => SK2.includes(id)).slice(0, LOAD_N)); Pick.cur = Math.min(2, Math.max(0, +localStorage.getItem('sfa-loadi') || 0)); } catch (er) {}
 if (!Pick.loads.some(a => a.length)) Pick.loads[0] = ['smash', 'whirl', 'mbolt', 'strike', 'tele', 'barrier', 'turret', 'aPow'];
 function savePick() { try { localStorage.setItem('sfa-loads', JSON.stringify(Pick.loads)); localStorage.setItem('sfa-loadi', String(Pick.cur)); } catch (er) {} }
-function openPick() { $('lobby').hidden = true; $('pickRoom').hidden = false; drawPick(); }
+const PICKN = { wave: ['혼자 웨이브', '웨이브 시작'], bot: ['봇과 대전', '봇과 대전 시작'], host: ['방 만들기', '방 만들기'], join: ['방 들어가기', '방 들어가기'] };
+function openPick(mode) { Pick.mode = mode; $('pickT').textContent = '스킬 8개 고르기 · ' + PICKN[mode][0]; $('lobby').hidden = true; $('pickRoom').hidden = false; drawPick(); }
 function skLine(D) {
   if (D.cat === 'aura') return '마나 없음 · 늘 켜짐';
   return '마나 ' + D.mana + ' · ' + D.cd + '초' + (D.d ? ' · 피해 ' + D.d + (D.cnt > 1 ? '×' + D.cnt : '') : '');
@@ -197,11 +198,12 @@ function drawPick() {
     b.onclick = () => { const i = sel.indexOf(id); if (i >= 0) sel.splice(i, 1); else if (sel.length < LOAD_N) sel.push(id); savePick(); drawPick(); };
     g.append(b);
   }
-  $('bGo').textContent = sel.length === LOAD_N ? '이 8개로 시작' : '8개를 골라 주세요 (' + sel.length + '/' + LOAD_N + ')'; $('bGo').disabled = sel.length !== LOAD_N;
+  $('bGo').textContent = sel.length === LOAD_N ? '이 8개로 ' + PICKN[Pick.mode || 'wave'][1] : '8개를 골라 주세요 (' + sel.length + '/' + LOAD_N + ')'; $('bGo').disabled = sel.length !== LOAD_N;
 }
-$('bGo').onclick = () => { const sel = Pick.loads[Pick.cur]; if (sel.length !== LOAD_N) return; $('pickRoom').hidden = true; startWave(sel.slice()); };
+$('bGo').onclick = () => { const sel = Pick.loads[Pick.cur]; if (sel.length !== LOAD_N) return; $('pickRoom').hidden = true; const l = sel.slice(), m = Pick.mode || 'wave';
+  if (m === 'wave') startWave(l); else if (m === 'bot') startBot(l); else if (m === 'host') startHost(l); else { $('lobby').hidden = false; startJoin(Pick.code, l); } };
 $('bBack').onclick = () => { $('pickRoom').hidden = true; $('lobby').hidden = false; };
-$('bJoin').onclick = () => startJoin($('codeIn').value.trim());
+$('bJoin').onclick = () => { const c = $('codeIn').value.trim(); if (!/^\d{4}$/.test(c)) { $('lobbyMsg').textContent = '4자리 숫자 코드를 넣어 주세요'; return; } Pick.code = c; openPick('join'); };
 $('bCancel').onclick = () => showLobby();
 $('fakeLag').onchange = e => { Net.lag = +e.target.value; };
 $('btnGiveUp').onclick = () => {
@@ -219,7 +221,6 @@ function drawEls() {
   }
   $('elInfo').textContent = ELN[Game.myEl] + ': ' + ELP[Game.myEl] + ' · ' + ELST[Game.myEl] + ' · ' + ELN[BEATS[Game.myEl]] + '에 강하고 ' + ELN[Object.keys(BEATS).find(k => BEATS[k] === Game.myEl)] + '에 약함';
 }
-drawEls();
 // 시험용: 주소 끝에 ?debug 를 붙이면 콘솔에서 경험치를 줄 수 있다 (SFA.exp(0, 100))
 if (/[?&]debug/.test(location.search)) window.SFA = { Game, exp: (i, n) => { const ev = []; gainExp(Game.s, i, n, ev); ev.forEach(onEv); if (Game.role === 'host') sendSnap(ev); } };
 if (!T3) { $('bHost').disabled = $('bJoin').disabled = $('bBot').disabled = $('bWave').disabled = true; $('lobbyMsg').textContent = '3D 도구를 불러오지 못했어요. 인터넷 연결을 확인하고 새로고침해 주세요.'; }
