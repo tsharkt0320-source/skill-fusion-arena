@@ -109,10 +109,10 @@ function chooseReroll() { const s = Game.s; if (!s || s.over) return; const v = 
 
 function resize() {
   VW = innerWidth; VH = innerHeight;
-  if (rd) { rd.setSize(VW, VH, false); cam.aspect = VW / VH; cam.fov = VW < VH ? 62 : 42; cam.updateProjectionMatrix(); }
+  if (rd) { rd.setSize(VW, VH, false); cam.aspect = VW / VH; cam.fov = VW < VH ? 66 : 42; cam.updateProjectionMatrix(); }
   checkRotate();
 }
-function checkRotate() { $('rotate').hidden = !(Game.s && matchMedia('(pointer:coarse)').matches && innerHeight > innerWidth); }
+function checkRotate() { $('rotate').hidden = true; }   // 세로 화면도 된다 (카메라가 길을 따라 본다)
 addEventListener('resize', resize);
 
 let lastF = performance.now(), idleT = 0;
@@ -129,11 +129,12 @@ function frame(now) {
     updateUI(views[me], s, dt);
     Game.offX *= 0.85; Game.offY *= 0.85;
   } else syncTowers(null, null);
-  const tx = Math.max(-7.5, Math.min(7.5, focusX));
+  const por = VW < VH, tx = por ? Math.max(-15, Math.min(15, focusX)) : Math.max(-7.5, Math.min(7.5, focusX));
   camX += (tx - camX) * Math.min(1, dt * (s ? 5 : 1));
   shake = Math.max(0, shake - dt); const sh = shake * .7;
-  cam.position.set(camX + (rnd() - .5) * sh, 14.5 + (rnd() - .5) * sh, side * 12);
-  cam.lookAt(camX, 0, side * 1.1);
+  // 가로: 옆에서 본다 (길이 좌우). 세로: 내 타워 쪽 뒤에서 본다 (길이 아래→위)
+  if (por) { cam.position.set(camX - side * 10 + (rnd() - .5) * sh, 16 + (rnd() - .5) * sh, (rnd() - .5) * sh); cam.lookAt(camX + side * 4, 0, 0); }
+  else { cam.position.set(camX + (rnd() - .5) * sh, 14.5 + (rnd() - .5) * sh, side * 12); cam.lookAt(camX, 0, side * 1.1); }
   sun.position.set(camX + 8, 22, 10); sun.target.position.set(camX, 0, 0);
   stepFx(dt); partStep(dt); flashL.intensity *= Math.pow(0.02, dt);
   rd.render(scene, cam);
@@ -165,7 +166,7 @@ addEventListener('keydown', e => {
 addEventListener('keyup', e => { if (e.key.startsWith('Arrow')) Game.keys[e.key] = false; });
 addEventListener('blur', () => { Game.keys = {}; });
 cv.addEventListener('pointerdown', e => {
-  if (!Game.s || e.clientX > innerWidth * 0.55 || Game.joy.id !== null) return;
+  if (!Game.s || (innerWidth > innerHeight && e.clientX > innerWidth * 0.55) || Game.joy.id !== null) return;   // 세로 화면은 어디서든 조이스틱
   Game.joy = { id: e.pointerId, ox: e.clientX, oy: e.clientY, x: e.clientX, y: e.clientY };
   const j = $('joy'); j.hidden = false; j.style.left = e.clientX + 'px'; j.style.top = e.clientY + 'px'; $('knob').style.transform = '';
   try { cv.setPointerCapture(e.pointerId); } catch (er) {}
@@ -189,7 +190,7 @@ try { const L = JSON.parse(localStorage.getItem('sfa-loads') || 'null'); if (Arr
 if (!Pick.loads.some(a => a.length)) Pick.loads[0] = ['smash', 'whirl', 'mbolt', 'strike', 'tele', 'barrier', 'turret', 'aPow'];
 function savePick() { try { localStorage.setItem('sfa-loads', JSON.stringify(Pick.loads)); localStorage.setItem('sfa-loadi', String(Pick.cur)); } catch (er) {} }
 const PICKN = { wave: ['혼자 웨이브', '웨이브 시작'], bot: ['봇과 대전', '봇과 대전 시작'], host: ['방 만들기', '방 만들기'], join: ['방 들어가기', '방 들어가기'] };
-function openPick(mode) { Pick.mode = mode; $('pickT').textContent = '스킬 8개 고르기 · ' + PICKN[mode][0]; $('lobby').hidden = true; $('pickRoom').hidden = false; drawPick(); }
+function openPick(mode) { Pick.mode = mode; $('pickT').textContent = '스킬 8개를 고르세요.'; $('pickD').textContent = mode === 'wave' ? '적들의 웨이브를 막아 타워를 지키세요.' : '상대 타워를 부수거나 상대를 쓰러뜨리세요.'; $('lobby').hidden = true; $('pickRoom').hidden = false; drawPick(); }
 function skLine(D) {
   if (D.cat === 'aura') return '마나 없음 · 늘 켜짐';
   return '마나 ' + D.mana + ' · ' + D.cd + '초' + (D.d ? ' · 피해 ' + D.d + (D.cnt > 1 ? '×' + D.cnt : '') : '');

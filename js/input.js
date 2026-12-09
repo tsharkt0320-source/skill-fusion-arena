@@ -8,6 +8,7 @@ function localInput() {
     if (d > 8) { mx = dx / Math.max(d, max); my = dy / Math.max(d, max); }
   }
   const m = Math.hypot(mx, my); if (m > 1) { mx /= m; my /= m; }
+  if (innerWidth < innerHeight) { const t = mx; mx = -my; my = t; }   // 세로 화면: 화면 위쪽 = 길 앞쪽
   if (Game.me === 1) { mx = -mx; my = -my; }       // 손님은 화면을 180도 돌려서 본다
   const inp = { mx: +mx.toFixed(3), my: +my.toFixed(3) };
   // 기술은 0.25초 동안 눌린 걸로 쳐 준다 (빈틈 중에 눌러도 끝나는 순간 나가게). 받아 준 뒤에는 쿨타임이라 다시 안 나간다

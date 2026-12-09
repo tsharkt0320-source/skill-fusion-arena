@@ -106,6 +106,15 @@ input.code{flex:1 1 120px;min-height:46px;border-radius:12px;border:1px solid #f
 #noGL{color:#ff9b9b}
 @media (pointer:fine){.pad{opacity:.9}}
 @media (max-height:430px){.sk{width:56px;height:56px;font-size:10px}.sk.ult{width:68px;height:68px}.pad{gap:7px}.card3{width:104px;font-size:10px}.card3 b{font-size:13px}}
+/* 세로 화면: 길이 아래에서 위로 보이고, 스킬 버튼 위에 체력·마나를 쌓는다 */
+@media (orientation:portrait){
+  .pad.v2{right:max(8px,env(safe-area-inset-right));bottom:calc(max(6px,env(safe-area-inset-bottom)) + 24px);gap:6px}
+  .pad.v2 .sk{width:52px;height:52px;font-size:10px;padding:3px}
+  .stat{left:auto;right:max(8px,env(safe-area-inset-right));bottom:calc(max(6px,env(safe-area-inset-bottom)) + 150px)}
+  .hpb,.mpb{width:80px}.stat b{min-width:48px}
+  .card3{width:94px;font-size:10px;padding:3px 5px 5px}.card3 b{font-size:12px}
+  .auras{max-width:60vw}
+}
 @media (prefers-reduced-motion:reduce){#flash.go{animation-duration:2.4s}}
 .mel{font-style:normal;font-size:11px;margin-right:2px}
 </style>
@@ -173,8 +182,8 @@ input.code{flex:1 1 120px;min-height:46px;border-radius:12px;border:1px solid #f
 
 <div class="overlay" id="pickRoom" hidden>
   <div class="panel wide">
-    <h1 id="pickT">스킬 8개 고르기</h1>
-    <p>공격·소환·이동 스킬은 고른 순서대로 Q W E R A S D F 칸에 들어가요. 오라(패시브)는 버튼 없이 늘 켜져 있어요. 판 중에는 못 바꾸고, 레벨업 카드로 고른 스킬을 강화해요. 마나는 100, 초당 4씩 차요.</p>
+    <h1 id="pickT">스킬 8개를 고르세요.</h1>
+    <p id="pickD">적들의 웨이브를 막아 타워를 지키세요.</p>
     <div class="loads" id="loads"></div>
     <div class="skgrid" id="skgrid"></div>
     <div class="row"><button class="big" id="bGo">시작</button><button class="big ghost" id="bBack">뒤로</button></div>
@@ -194,11 +203,11 @@ input.code{flex:1 1 120px;min-height:46px;border-radius:12px;border:1px solid #f
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
-<script src="js/rules.js?v=20"></script>
-<script src="js/net.js?v=20"></script>
-<script src="js/game.js?v=20"></script>
-<script src="js/input.js?v=20"></script>
-<script src="js/render.js?v=20"></script>
-<script src="js/ui.js?v=20"></script>
+<script src="js/rules.js?v=21"></script>
+<script src="js/net.js?v=21"></script>
+<script src="js/game.js?v=21"></script>
+<script src="js/input.js?v=21"></script>
+<script src="js/render.js?v=21"></script>
+<script src="js/ui.js?v=21"></script>
 </body>
 </html>
