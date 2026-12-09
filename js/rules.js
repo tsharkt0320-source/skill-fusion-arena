@@ -437,14 +437,14 @@ function useSkill(s, i, inp, ev) {
       for (let n = 0; n < own.length + D.cnt - 5; n++) own[n].hp = 0;   // 소환은 한 번에 5개까지 (오래된 것부터 사라짐)
       const T = MT[D.st], hp = D.hp * lvScale(p.lv) * (1 + 0.15 * sl.pw);
       for (let n = 0; n < D.cnt; n++) s.m.push({ id: s.nid++, tm: i, ty: D.st, summon: 1, x: Math.max(60, Math.min(W - 60, p.x + ax * 40 - ay * (n - (D.cnt - 1) / 2) * 40)), y: Math.max(LANE_T + 20, Math.min(LANE_B - 20, p.y + ay * 40 + ax * (n - (D.cnt - 1) / 2) * 40)),
-        hp, mhp: hp, dmg, rng: T.rng, life: D.life, cd: 0.4, own: i, slow: 0, slowK: 0, stun: 0, burn: 0, burnD: 0, burnBy: -1, kt: 0, kx: 0, ky: 0 });
+        hp, mhp: hp, dmg, rng: T.rng, life: D.life, life0: D.life, cd: 0.4, own: i, slow: 0, slowK: 0, stun: 0, burn: 0, burnD: 0, burnBy: -1, kt: 0, kx: 0, ky: 0 });
       break;
     }
     case 'barrier': p.bar = D.amt * (1 + 0.15 * sl.pw) * lvScale(p.lv); p.barT = D.t; break;
     case 'turret': {
       const own = s.m.filter(m => m.summon && m.tm === i && m.hp > 0); if (own.length >= 5) own[0].hp = 0;   // 소환은 한 번에 5개까지
       const hp = D.hp * lvScale(p.lv) * (1 + 0.15 * sl.pw);
-      s.m.push({ id: s.nid++, tm: i, ty: 'T', summon: 1, own: i, x: Math.max(60, Math.min(W - 60, p.x + ax * 50)), y: Math.max(LANE_T + 20, Math.min(LANE_B - 20, p.y + ay * 50)), hp, mhp: hp, dmg, rng: D.rng, life: D.life, cd: 0.3,
+      s.m.push({ id: s.nid++, tm: i, ty: 'T', summon: 1, own: i, x: Math.max(60, Math.min(W - 60, p.x + ax * 50)), y: Math.max(LANE_T + 20, Math.min(LANE_B - 20, p.y + ay * 50)), hp, mhp: hp, dmg, rng: D.rng, life: D.life, life0: D.life, cd: 0.3,
         slow: 0, slowK: 0, stun: 0, burn: 0, burnD: 0, burnBy: -1, kt: 0, kx: 0, ky: 0 });
       break;
     }

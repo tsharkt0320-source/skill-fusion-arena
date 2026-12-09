@@ -421,7 +421,7 @@ function syncMinions(s, dt) {
     if (!v) {
       v = { g: mkMinion(m), x: m.x, y: m.y, face: m.tm ? -PI / 2 : PI / 2, bob: rnd() * 6 };
       const lab = document.createElement('div'); lab.className = 'mlab' + (m.tm !== me ? ' foe' : ''); const bar = document.createElement('span'); bar.className = 'bar'; const b = document.createElement('b'); bar.append(b); lab.append(bar); labs.append(lab);
-      if (m.summon) { v.tl = document.createElement('span'); v.tl.className = 'stm'; labs.append(v.tl); }   // 소환물 발밑: 남은 시간
+      if (m.summon) { v.tl = document.createElement('span'); v.tl.className = 'stm'; v.tlb = document.createElement('i'); v.tl.append(v.tlb); labs.append(v.tl); }   // 소환물 발밑: 남은 시간 게이지
       v.lab = lab; v.bar = b; scene.add(v.g); MV.set(m.id, v);
     }
     seen.add(m.id);
@@ -430,7 +430,7 @@ function syncMinions(s, dt) {
     v.bob += dt * (mv > .3 ? 12 : 3);
     const wx = X(v.x), wz = Z(v.y); v.g.position.set(wx, Math.abs(Math.sin(v.bob)) * .06, wz); v.g.rotation.y = v.face;
     v.bar.style.width = (Math.max(0, m.hp) / m.mhp * 100).toFixed(0) + '%';
-    if (v.tl && m.life !== undefined) { const t = Math.max(0, Math.ceil(m.life)) + '초'; if (v.tl.textContent !== t) v.tl.textContent = t; }
+    if (v.tl && m.life !== undefined) { const k = Math.max(0, m.life) / (m.life0 || m.life || 1); v.tlb.style.width = (k * 100).toFixed(1) + '%'; v.tlb.style.background = k > .3 ? '#b98cff' : '#ff9a6b'; }
     v.labY = MLY[m.ty] || 1.45; if (v.g.userData.spin) v.g.userData.spin.rotation.y += dt * 3; v.wx = wx; v.wz = wz;
     const f = m.f !== undefined ? m.f : (m.slow > 0 ? 1 : 0) | (m.stun > 0 ? 2 : 0) | (m.burn > 0 ? 4 : 0);
     if (f & 1 && rnd() < dt * 5) emit(wx, .2, wz, 'ice', 1, .3, 1);
