@@ -14,11 +14,11 @@ const Game = {
 
 function showLobby(msg) {
   Net.stop(); Game.role = ''; Game.s = null; resetScene();
-  $('lobby').hidden = false; $('waitRoom').hidden = true; $('pickRoom').hidden = true; for (const id of ['net', 'tr', 'topc', 'pad']) $(id).hidden = true; $('banner').hidden = true;
+  $('lobby').hidden = false; $('waitRoom').hidden = true; $('pickRoom').hidden = true; for (const id of ['net', 'tr', 'topc', 'pad', 'hud']) $(id).hidden = true; $('banner').hidden = true;
   $('lobbyMsg').textContent = msg || '';
 }
 function enterGame() {
-  $('lobby').hidden = true; $('waitRoom').hidden = true; for (const id of ['net', 'tr', 'topc', 'pad']) $(id).hidden = false;
+  $('lobby').hidden = true; $('waitRoom').hidden = true; for (const id of ['net', 'tr', 'topc', 'pad', 'hud']) $(id).hidden = false;
   $('hRoom').textContent = Game.role === 'bot' ? (Game.s && Game.s.mode === 'wave' ? '혼자 웨이브' : '혼자 연습') : '방 ' + Game.code + (Game.role === 'host' ? ' (방장)' : '');
   $('fakeLag').hidden = Game.role !== 'guest'; $('btnGiveUp').hidden = false;
   resetScene(); checkRotate();

@@ -39,6 +39,7 @@ function elMult(a, d) { if (!a || !d) return 1; if ((a === 'light' && d === 'dar
 
 // 속성 소켓 (새 체계): Lv5·10·15에 하나씩. 넣은 속성의 효과가 모든 공격에 실린다. 숫자는 [1개, 2개, 3개]
 const SO_LV = [5, 10, 15];
+const USE_DODGE = 0, USE_ULT = 0;   // 새 체계: 회피·궁극기는 나중에 다시 켠다 (지금은 꺼 둠)
 const SOX = {
   fire: { t: [3, 4, 4], d: [2, 3, 4] }, ice: { k: [0.2, 0.35, 0.5], t: [1, 1.5, 2] }, thunder: { c: [0.25, 0.4, 0.55], n: [1, 2, 3], d: [4, 4, 6] },
   wind: { push: [20, 30, 40], sp: [0.05, 0.1, 0.15] }, earth: { c: [0.15, 0.25, 0.35], t: [0.3, 0.4, 0.5] }, poison: { max: [6, 10, 15], d: [0.5, 0.7, 1] },
@@ -210,7 +211,7 @@ function stepMove(p, inp, dt) {
     dx /= d; dy /= d;
     // 회피: 준비 동작(wnd) 중이면 기술을 취소하고 쿨타임 절반을 돌려받는다. 쓴 뒤 빈틈(lock만 남음)에는 못 피한다
     const winding = p.wnd > 0;
-    if (inp.dg && (p.dg || 0) >= 1 && p.hp > 0 && !(p.stun > 0) && (!(p.lock > 0) || winding)) {
+    if (inp.dg && (USE_DODGE || !p.v2) && (p.dg || 0) >= 1 && p.hp > 0 && !(p.stun > 0) && (!(p.lock > 0) || winding)) {
       if (winding) {
         const k = p.castK, sl = k >= 0 && k < LOAD_N ? p.sk[k] : null;
         p.teleT = 0; p.pend = null;
@@ -280,7 +281,7 @@ function gainExp(s, i, e, ev) {
   }
   if (p.lv >= MAX_LV) p.exp = 0;
 }
-function giveUlt(s, i, ev) { const p = s.p[i]; if (p.ult || (p.job === 'none' && !p.v2)) return; p.ult = { id: p.v2 ? V2_ULT : JOB[p.job].ult, cd: 3 }; ev.push({ k: 'ug', b: i, id: SKI.indexOf(p.ult.id) }); }
+function giveUlt(s, i, ev) { const p = s.p[i]; if (p.v2 && !USE_ULT) return; if (p.ult || (p.job === 'none' && !p.v2)) return; p.ult = { id: p.v2 ? V2_ULT : JOB[p.job].ult, cd: 3 }; ev.push({ k: 'ug', b: i, id: SKI.indexOf(p.ult.id) }); }
 // 카드는 최대 3장까지 쌓인다. 넘치면 가장 오래된 카드에서 아무거나 자동으로 고른다
 function addPick(s, i, kind, ev) {
   const p = s.p[i], P = p.pk;

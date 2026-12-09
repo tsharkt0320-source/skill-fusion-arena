@@ -32,15 +32,15 @@ function updateUI(v, s, dt) {
   setText('clock', mm + ':' + String(ss).padStart(2, '0'));
   setText('wave', (s.time || 0) < FIRST_WAVE ? '첫 웨이브 ' + Math.ceil(FIRST_WAVE - s.time) + '초' : '다음 웨이브 ' + Math.ceil(WAVE_T - ((s.time - FIRST_WAVE) % WAVE_T)) + '초');
   }
-  setText('lvT', 'Lv ' + v.lv); setText('jobT', v.v2 ? (v.so && v.so.length ? '속성 ' + [...new Set(v.so)].map(e => ELN[e] + ' ' + soN(v, e)).join(' · ') : '속성은 Lv5부터') : JOB[v.job].n + (v.el ? ' · ' + ELN[v.el] : ''));
+  setText('lvT', 'Lv ' + v.lv); setText('jobT', v.v2 ? '' : JOB[v.job].n + (v.el ? ' · ' + ELN[v.el] : ''));
   $('mprow').hidden = !v.v2; $('auras').hidden = !v.v2;
   if (v.v2) {
     const hk = Math.max(0, v.hp) / v.mhp; $('hpB').style.width = (hk * 100).toFixed(1) + '%'; $('hpB').style.background = hk > .5 ? '#4ee06a' : hk > .25 ? '#ffd166' : '#ff5a5a';
     setText('hpT', Math.max(0, Math.ceil(v.hp)) + ' / ' + Math.round(v.mhp));
     $('mpB').style.width = (v.mp / v.mmp * 100).toFixed(1) + '%'; setText('mpT', Math.floor(v.mp) + ' / ' + v.mmp);
     // 오라(패시브) 효과: 지금 세기를 숫자로
-    const at = v.sk.filter(x => SK[x.id].cat === 'aura').map(x => SK[x.id].n + ' Lv' + x.lv + ' · ' + auraDesc(v, x.id) + '#ffd166')
-      .concat([...new Set(v.so || [])].map(e => ELN[e] + ' ' + soN(v, e) + ' · ' + SOD[e][soN(v, e) - 1] + hex(ELC[e]))).join('|');
+    const at = v.sk.filter(x => SK[x.id].cat === 'aura').map(x => SK[x.id].n + '#ffd166')
+      .concat([...new Set(v.so || [])].map(e => ELN[e] + ' 속성' + hex(ELC[e]))).join('|');
     if (Game.auraSig !== at) { Game.auraSig = at; const box = $('auras'); box.innerHTML = ''; for (const t of at ? at.split('|') : []) { const e = document.createElement('span'); e.textContent = t.slice(0, -7); e.style.borderColor = t.slice(-7); box.append(e); } }
   }
   $('xpB').style.width = (v.lv >= MAX_LV ? 100 : (v.exp || 0) / EXP_NEED(v.lv) * 100).toFixed(1) + '%';
@@ -59,6 +59,7 @@ function updateUI(v, s, dt) {
     if (v.v2 && sl) b.classList.toggle('nomp', (v.mp || 0) < manaOf(v, sl));
     const o = b.querySelector('.cdv'); if (o && sl) { if (sl.cd > 0.05) { o.hidden = false; const t = sl.cd < 1 ? sl.cd.toFixed(1) : String(Math.ceil(sl.cd)); if (o.textContent !== t) o.textContent = t; } else o.hidden = true; }
   }
+  $('sU').hidden = !!v.v2 && !USE_ULT; $('sD').hidden = !!v.v2 && !USE_DODGE;
   const ub = $('sU'), u = v.ult, usig = u ? u.id : (v.job === 'none' && !v.v2 ? 'none' : 'lock');
   if (Game.slotSig.u !== usig) {
     Game.slotSig.u = usig;
