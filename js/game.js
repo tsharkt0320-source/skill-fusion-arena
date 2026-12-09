@@ -4,7 +4,7 @@ const $ = id => document.getElementById(id);
 const Game = {
   role: '', me: 0, s: null, waiting: false, waitLeft: 0, drops: 0, code: '',
   guestQ: [], keys: {}, joy: { id: null, ox: 0, oy: 0, x: 0, y: 0 }, skPress: -1, pkPress: 0, rrPress: false,
-  skBuf: -1, skAt: 0,
+  skBuf: -1, skAt: 0, dgPress: false, dgAt: 0,
   seq: 0, hist: [], pred: null, offX: 0, offY: 0, snaps: [],
   rtt: 0, oppRtt: 0, recv: 0, recvRate: 0, lastMsg: 0, corr: 0, link: '', reconnTimer: null,
   gid: Math.random().toString(36).slice(2, 10), guestId: '', guestEl: 'fire', lvFlash: 0,

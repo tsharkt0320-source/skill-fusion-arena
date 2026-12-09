@@ -51,7 +51,7 @@ canvas{position:fixed;inset:0;width:100%;height:100%;display:block}
 .cmeta{display:flex;flex-direction:column;gap:4px;justify-content:center;font-size:11px}
 .cmeta span{background:var(--panel);border-radius:8px;padding:1px 7px;text-align:center}
 .cmeta button{background:#33403a;color:#fff;border:1px solid #ffffff33;border-radius:8px;font-size:11px;padding:4px 6px}
-.pad{position:fixed;right:max(14px,env(safe-area-inset-right));bottom:max(12px,env(safe-area-inset-bottom));display:grid;grid-template-columns:repeat(3,auto);grid-template-areas:". w e" "q r u";gap:10px;align-items:end;justify-items:center}
+.pad{position:fixed;right:max(14px,env(safe-area-inset-right));bottom:max(12px,env(safe-area-inset-bottom));display:grid;grid-template-columns:repeat(3,auto);grid-template-areas:"d w e" "q r u";gap:10px;align-items:end;justify-items:center}
 .sk{position:relative;width:66px;height:66px;border-radius:50%;border:3px solid #ffffff55;background:radial-gradient(circle at 35% 30%,#45564c,#18221d);color:#fff;font-size:11px;font-weight:700;line-height:1.1;display:grid;place-items:center;text-align:center;touch-action:none;padding:4px;cursor:pointer}
 .sk .lv{display:block;font-weight:400;font-size:10px;opacity:.85;margin-top:2px}
 .sk em{position:absolute;top:-7px;right:-3px;font-style:normal;font-size:10px;background:#000a;border-radius:6px;padding:0 4px}
@@ -59,6 +59,7 @@ canvas{position:fixed;inset:0;width:100%;height:100%;display:block}
 .pad.held .sk{filter:brightness(.5) saturate(.6)}
 .sk.empty{border-style:dashed;opacity:.45;background:transparent}
 .sk.ult{width:80px;height:80px;background:radial-gradient(circle at 35% 30%,#ffd98a,#b85d0e);font-size:12px}
+.sk.dodge{background:radial-gradient(circle at 35% 30%,#7fb6e0,#1f4a6e);border-color:#cfeaff}.sk.dodge.empty0{filter:brightness(.55)}.sk.dodge.perf{border-color:#ffd166;box-shadow:0 0 14px #ffd166}
 .sk.ult.locked{background:radial-gradient(circle at 35% 30%,#4a4a4a,#222);opacity:.6}
 #joy{position:fixed;left:0;top:0;width:120px;height:120px;margin:-60px 0 0 -60px;border:3px solid #ffffff66;border-radius:50%;pointer-events:none}
 #knob{position:absolute;left:50%;top:50%;width:52px;height:52px;margin:-26px;border-radius:50%;background:#ffffff99}
@@ -116,6 +117,7 @@ input.code{flex:1 1 120px;min-height:46px;border-radius:12px;border:1px solid #f
   <button class="sk" id="s0" style="grid-area:q"></button>
   <button class="sk" id="s3" style="grid-area:r"></button>
   <button class="sk ult locked" id="sU" style="grid-area:u"></button>
+  <button class="sk dodge" id="sD" style="grid-area:d"></button>
 </div>
 <div id="flash"></div>
 
@@ -137,7 +139,7 @@ input.code{flex:1 1 120px;min-height:46px;border-radius:12px;border:1px solid #f
       <button class="big alt" id="bJoin">방 들어가기</button>
     </div>
     <p class="msg" id="lobbyMsg"></p>
-    <p class="keys">PC: 방향키 이동 · Q W E R 스킬 · Space 궁극기 · 1 2 3 카드 고르기 · 4 다시 뽑기 · 기본 공격은 가까우면 자동<br>폰: 화면 왼쪽을 끌어 이동 · 오른쪽 버튼으로 스킬 · 위 카드를 눌러 고르기 · 가로로 들고 하기</p>
+    <p class="keys">PC: 방향키 이동 · Q W E R 스킬 · Space 회피 · Shift 궁극기 · 1 2 3 카드 고르기 · 4 다시 뽑기 · 기본 공격은 가까우면 자동<br>폰: 화면 왼쪽을 끌어 이동 · 오른쪽 버튼으로 스킬·회피 · 위 카드를 눌러 고르기 · 가로로 들고 하기</p>
   </div>
 </div>
 

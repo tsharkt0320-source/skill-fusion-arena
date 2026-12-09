@@ -319,7 +319,7 @@ function getViews() {
   return [0, 1].map(i => {
     if (i === me && Game.role === 'guest' && Game.pred) {
       const pr = Game.pred, sp = s.p[i];
-      return Object.assign({}, sp, { x: pr.x + Game.offX, y: pr.y + Game.offY, fx: pr.fx, fy: pr.fy, dashT: pr.dashT, mv: pr.dashT > 0 ? pr.mv : sp.mv, lock: Math.max(sp.lock || 0, pr.lock || 0),
+      return Object.assign({}, sp, { x: pr.x + Game.offX, y: pr.y + Game.offY, fx: pr.fx, fy: pr.fy, dashT: pr.dashT, dg: pr.dg, dgT: pr.dgT, inv: pr.inv, mv: pr.dashT > 0 ? pr.mv : sp.mv, lock: Math.max(sp.lock || 0, pr.lock || 0),
         sk: sp.sk.map((o, k) => Object.assign({}, o, { cd: Math.max(o.cd, pr.sk[k] && pr.sk[k].id === o.id ? pr.sk[k].cd : 0) })) });
     }
     if (i !== me && Game.role === 'guest') return oppView();
@@ -354,7 +354,8 @@ function syncHero(i, v, dt) {
   h.legs[0].rotation.x = sw; h.legs[1].rotation.x = -sw; h.arms[0].rotation.x = -sw * .7; h.arms[1].rotation.x = sw * .7 - (h.swing > 0 ? 1.4 : 0);
   h.swing = Math.max(0, (h.swing || 0) - dt);
   h.fall = v.hp <= 0 ? Math.min(1, h.fall + dt * 2.5) : 0; h.g.rotation.z = h.fall * PI / 2.2; h.g.position.y = h.fall * .3;
-  if (v.dashT > 0 && rnd() < .7) emit(wx, .3, wz, v.mv === 'charge' ? 'earth' : 'plain', 1, 1, 1, v.mv === 'charge' ? undefined : 0xcfc6b0);
+  if (v.dashT > 0 && v.mv === 'dodge') { if (rnd() < .9) emit(wx, .5, wz, 'wind', 1, .6, .6); }
+  else if (v.dashT > 0 && rnd() < .7) emit(wx, .3, wz, v.mv === 'charge' ? 'earth' : 'plain', 1, 1, 1, v.mv === 'charge' ? undefined : 0xcfc6b0);
   // 상태 표시: 방패, 구슬, 기절, 둔화, 화상, 기 모으기
   h.bubble.visible = v.shield > 0; if (v.shield > 0) { h.bubble.position.set(wx, 1.1, wz); h.bubble.rotation.y += dt; }
   const oel = (v.sk.find(x => x.id === 'orbs') || {}).el || 'fire';
@@ -364,7 +365,7 @@ function syncHero(i, v, dt) {
     if (h.orbs[k]) { h.orbs[k].visible = on; if (on) { const a = performance.now() / 300 + k * PI; h.orbs[k].position.set(wx + Math.cos(a) * 1.35, 1.15, wz + Math.sin(a) * 1.35); spinObj(h.orbs[k], dt); } }
   }
   h.stars.visible = v.stun > 0; if (v.stun > 0) { h.stars.position.set(wx, 2.45 + (v.job === 'mage' ? .6 : 0), wz); h.stars.rotation.y += dt * 7; }
-  h.aura.visible = v.focus > 0; if (v.focus > 0) { h.aura.position.set(wx, .07, wz); h.aura.scale.setScalar(.9 + Math.sin(performance.now() / 150) * .08); if (rnd() < dt * 10) emit(wx + (rnd() - .5) * .8, .2, wz + (rnd() - .5) * .8, 'light', 1, .3, 2); }
+  h.aura.visible = v.focus > 0 || v.pf > 0; if (h.aura.visible) { h.aura.position.set(wx, .07, wz); h.aura.scale.setScalar(.9 + Math.sin(performance.now() / 150) * .08); if (rnd() < dt * 10) emit(wx + (rnd() - .5) * .8, .2, wz + (rnd() - .5) * .8, 'light', 1, .3, 2); }
   // 묶임(기술 준비·빈틈): 발밑 회색 고리가 남은 시간만큼 시계처럼 줄어든다
   const lk = v.lock || 0; h.lockR.visible = lk > 0.03 && v.hp > 0;
   if (h.lockR.visible) {
@@ -502,10 +503,12 @@ function onEv(e) {
     }
     case 'zap': arcTo(X(e.x), Z(e.y), X(e.tx), Z(e.ty)); break;
     case 'blk': { const h = heroAt(e.b); ringFx(X(h.x), Z(h.y), 1.6, e.orb ? 0xd8c8ff : 0xffffff, .3); emit(X(h.x), 1.1, Z(h.y), 'plain', 6, 3, 2, 0xffffff); float(h.x, h.y, e.orb ? '구슬이 막음' : '막음', 'res'); break; }
+    case 'dg': { const h = heroAt(e.b); if (e.pf) { float(h.x, h.y, '완벽 회피!', 'gold', '다음 스킬 +30%', 3.0); ringFx(X(h.x), Z(h.y), 2.2, 0xffd166, .45); emit(X(h.x), 1, Z(h.y), 'light', 14, 3, 3); } else { float(h.x, h.y, '회피', 'res'); ringFx(X(h.x), Z(h.y), 1.4, 0xcfeaff, .3); } break; }
+    case 'cx': { const h = heroAt(e.b); float(h.x, h.y, '취소', 'res', '', 2.2); break; }
     case 'cs': castFx(e); break;
     case 'zb': zoneFx(e); break;
     case 'job': { const h = heroAt(e.b), J = JOB[JOBI[e.j]]; if (e.b === me) flashText(J.n + '로 전직!', '#ffd166', J.pas + ' · 직업 스킬을 하나 고르세요'); else float(h.x, h.y, '상대 전직: ' + J.n, 'gold', '', 3.2); break; }
-    case 'ug': if (e.b === me) flashText('궁극기 열림 · ' + SK[SKI[e.id]].n, '#ffb347', 'Space 또는 오른쪽 큰 버튼'); break;
+    case 'ug': if (e.b === me) flashText('궁극기 열림 · ' + SK[SKI[e.id]].n, '#ffb347', 'Shift 또는 오른쪽 큰 버튼'); break;
     case 'pk': if (e.b === me) { const h = heroAt(e.b); float(h.x, h.y, (e.auto ? '(자동) ' : '') + '+ ' + e.n, 'gold', '', 3.4); } break;
   }
 }

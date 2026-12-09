@@ -14,9 +14,12 @@ function localInput() {
   const now = performance.now();
   if (Game.skPress >= 0) { Game.skBuf = Game.skPress; Game.skAt = now; }
   if (Game.skBuf >= 0 && now - Game.skAt < 250) inp.sk = Game.skBuf; else Game.skBuf = -1;
+  // 회피도 0.15초 동안 눌린 걸로 쳐 준다
+  if (Game.dgPress) Game.dgAt = now;
+  if (Game.dgAt && now - Game.dgAt < 150) inp.dg = 1;
   if (Game.pkPress) inp.pk = Game.pkPress;
   if (Game.rrPress) inp.rr = 1;
-  Game.skPress = -1; Game.pkPress = 0; Game.rrPress = false;
+  Game.skPress = -1; Game.pkPress = 0; Game.rrPress = false; Game.dgPress = false;
   return inp;
 }
 // 봇: 자기 미니언 조금 뒤에서 막타를 치고, 체력이 많으면 싸우러 온다. 카드는 아무거나 고른다
@@ -41,6 +44,9 @@ function botInput() {
     if (ready.length && ((engage && d < 300 && Math.random() < 0.035) || (nearM && Math.random() < 0.012))) inp.sk = pickOf(ready);
     if (engage && b.ult && b.ult.cd <= 0 && d < 280 && Math.random() < 0.04) inp.sk = 4;
   }
+  // 날아오는 탄·바닥 예고를 보면 비켜서고, 가끔 회피로 굴러 피한다 (연습용이라 반쯤만)
+  const th = threatDir(s, 1);
+  if (th) { inp.mx = th[0]; inp.my = th[1]; if (b.dg >= 1 && Math.random() < 0.08) inp.dg = 1; }
   return inp;
 }
 

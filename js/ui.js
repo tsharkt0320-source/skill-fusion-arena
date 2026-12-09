@@ -28,10 +28,17 @@ function updateUI(v, s, dt) {
   const ub = $('sU'), u = v.ult, usig = u ? u.id : (v.job === 'none' ? 'none' : 'lock');
   if (Game.slotSig[4] !== usig) {
     Game.slotSig[4] = usig;
-    if (u) { ub.className = 'sk ult'; ub.innerHTML = SK[u.id].n + '<span class="lv">궁극기</span><em>Space</em><span class="cdv" hidden></span>'; }
+    if (u) { ub.className = 'sk ult'; ub.innerHTML = SK[u.id].n + '<span class="lv">궁극기</span><em>Shift</em><span class="cdv" hidden></span>'; }
     else { ub.className = 'sk ult locked'; ub.innerHTML = '궁극기<span class="lv">Lv' + ULT_LV + '에 열림</span>'; }
   }
   const uo = ub.querySelector('.cdv'); if (uo && u) { if (u.cd > 0.05) { uo.hidden = false; const t = String(Math.ceil(u.cd)); if (uo.textContent !== t) uo.textContent = t; } else uo.hidden = true; }
+  // 회피 버튼: 남은 횟수 점, 다음 1번이 차기까지 남은 시간
+  const dn = Math.floor(v.dg === undefined ? DG_MAX : v.dg), dsig = dn + '|' + (dn < DG_MAX ? Math.ceil(v.dgT || 0) : 0) + '|' + ((v.pf || 0) > 0);
+  if (Game.slotSig[5] !== dsig) {
+    Game.slotSig[5] = dsig; const db = $('sD');
+    db.className = 'sk dodge' + (dn < 1 ? ' empty0' : '') + ((v.pf || 0) > 0 ? ' perf' : '');
+    db.innerHTML = '회피<span class="lv">' + '●'.repeat(dn) + '○'.repeat(Math.max(0, DG_MAX - dn)) + (dn < DG_MAX ? ' ' + Math.ceil(v.dgT || 0) + '초' : '') + '</span><em>Space</em>';
+  }
   // 카드: 고른 뒤 방장 답이 오기 전에는 숨긴다 (1초 지나도 그대로면 다시 보여 준다)
   const cnt = pkCount(v), of = v.pk.of || [], sig = JSON.stringify(of) + cnt + '|' + v.pk.rr;
   if (Game.pickSig && (Game.pickSig !== sig || performance.now() - Game.pickAt > 1000)) Game.pickSig = '';
@@ -102,13 +109,14 @@ function frame(now) {
 }
 
 // ---------- 조작 연결 ----------
-const KEYMAP = { KeyQ: 0, KeyW: 1, KeyE: 2, KeyR: 3, Space: 4 };
+const KEYMAP = { KeyQ: 0, KeyW: 1, KeyE: 2, KeyR: 3, ShiftLeft: 4, ShiftRight: 4 };
 addEventListener('keydown', e => {
   if (e.target.tagName === 'INPUT') { if (e.key === 'Enter') startJoin($('codeIn').value.trim()); return; }
   if (e.key.startsWith('Arrow')) { Game.keys[e.key] = true; e.preventDefault(); }
   if (e.code === 'Space') e.preventDefault();
   if (e.repeat || !Game.s) return;
-  if (KEYMAP[e.code] !== undefined) Game.skPress = KEYMAP[e.code];
+  if (e.code === 'Space') Game.dgPress = true;
+  else if (KEYMAP[e.code] !== undefined) Game.skPress = KEYMAP[e.code];
   else if (e.code === 'Digit1' || e.code === 'Digit2' || e.code === 'Digit3') choosePick(+e.code.slice(5));
   else if (e.code === 'Digit4') chooseReroll();
 });
@@ -129,6 +137,7 @@ const joyEnd = e => { if (e.pointerId === Game.joy.id) { Game.joy.id = null; $('
 cv.addEventListener('pointerup', joyEnd); cv.addEventListener('pointercancel', joyEnd);
 SLOTS.forEach((id, k) => $(id).addEventListener('pointerdown', e => { e.preventDefault(); Game.skPress = k; }));
 $('sU').addEventListener('pointerdown', e => { e.preventDefault(); Game.skPress = 4; });
+$('sD').addEventListener('pointerdown', e => { e.preventDefault(); Game.dgPress = true; });
 $('bHost').onclick = startHost;
 $('bBot').onclick = startBot;
 $('bJoin').onclick = () => startJoin($('codeIn').value.trim());
