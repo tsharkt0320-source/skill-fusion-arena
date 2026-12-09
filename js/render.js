@@ -430,7 +430,7 @@ function syncHero(i, v, dt) {
   h.bar.style.width = (hk * 100).toFixed(1) + '%'; h.bar.style.background = hk > .5 ? '#4ee06a' : hk > .25 ? '#ffd166' : '#ff5a5a';
   h.labY = v.job === 'mage' ? 3.15 : 2.55;
   // 은신: 상대 화면에서는 사라지고, 내 화면에서는 흐리게
-  const hid = (v.inv || 0) > 0 && v.hp > 0, foeHid = hid && i !== me && !s.over;
+  const hid = (v.hide || 0) > 0 && v.hp > 0, foeHid = hid && i !== me && !s.over;
   h.g.visible = !foeHid; if (foeHid) { h.auraG.visible = false; h.soG.visible = false; h.bubble.visible = false; }
   h.lab.style.opacity = foeHid ? 0 : hid ? .55 : '';
   if (hid && !foeHid && rnd() < dt * 12) emit(wx, 1, wz, 'dark', 1, .6, .8);

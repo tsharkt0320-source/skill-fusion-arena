@@ -211,7 +211,7 @@ const dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
 function dirTo(a, b) { const dx = b.x - a.x, dy = b.y - a.y, d = Math.hypot(dx, dy) || 1; return [dx / d, dy / d]; }
 const towerPos = i => ({ x: TOWER_X[i], y: H / 2 });
 function clampP(p) { p.x = Math.max(R + 40, Math.min(W - R - 40, p.x)); p.y = Math.max(LANE_T + R, Math.min(LANE_B - R, p.y)); }
-const spd = p => SPEED * (!p.v2 && p.el === 'wind' ? 1.08 : 1) * (p.slow > 0 ? 1 - p.slowK : 1) * (p.v2 ? 1 + auraV(p, 'aSpd') + (p.sprint > 0 ? SK.sprint.val : 0) + (p.inv > 0 ? 0.2 : 0) + (soN(p, 'wind') ? SOX.wind.sp[soN(p, 'wind') - 1] : 0) : 1);
+const spd = p => SPEED * (!p.v2 && p.el === 'wind' ? 1.08 : 1) * (p.slow > 0 ? 1 - p.slowK : 1) * (p.v2 ? 1 + auraV(p, 'aSpd') + (p.sprint > 0 ? SK.sprint.val : 0) + (p.hide > 0 ? 0.2 : 0) + (soN(p, 'wind') ? SOX.wind.sp[soN(p, 'wind') - 1] : 0) : 1);
 const skCd = (p, sl) => p.v2 ? SK[sl.id].cd * Math.pow(0.92, sl.ef || 0) * (1 - auraV(p, 'aCd')) : SK[sl.id].cd * (1 - 0.05 * (sl.lv - 1)) * (p.job === 'mage' ? 0.9 : 1);
 const skDmg = (p, id, lv, el) => (SK[id].d || 0) * (1 + 0.18 * ((lv || 1) - 1)) * lvScale(p.lv) * (el === p.el ? 1.1 : 1);
 const manaOf = (p, sl) => p.v2 && sl ? (SK[sl.id].mana || 0) * Math.pow(0.9, sl.ef || 0) : 0;
@@ -273,7 +273,7 @@ function tickTimers(p, dt) {
   for (const sl of p.sk) sl.cd = Math.max(0, sl.cd - dt);
   if (p.ult) p.ult.cd = Math.max(0, p.ult.cd - dt);
   p.lock = Math.max(0, (p.lock || 0) - dt);
-  if (p.v2) { p.mp = Math.min(p.mmp, p.mp + MP_REG * (1 + auraV(p, 'aMana')) * dt); p.barT = Math.max(0, p.barT - dt); if (p.barT <= 0) p.bar = 0; p.sprint = Math.max(0, (p.sprint || 0) - dt); p.inv = Math.max(0, (p.inv || 0) - dt); p.refl = Math.max(0, (p.refl || 0) - dt); }
+  if (p.v2) { p.mp = Math.min(p.mmp, p.mp + MP_REG * (1 + auraV(p, 'aMana')) * dt); p.barT = Math.max(0, p.barT - dt); if (p.barT <= 0) p.bar = 0; p.sprint = Math.max(0, (p.sprint || 0) - dt); p.hide = Math.max(0, (p.hide || 0) - dt); p.refl = Math.max(0, (p.refl || 0) - dt); }
   p.wnd = Math.max(0, (p.wnd || 0) - dt); p.inv = Math.max(0, (p.inv || 0) - dt); p.dgAge = (p.dgAge || 0) + dt; p.pf = Math.max(0, (p.pf || 0) - dt);
   if ((p.dg || 0) < DG_MAX) { p.dgT -= dt; if (p.dgT <= 0) { p.dg++; p.dgT = p.dg < DG_MAX ? DG_CD : 0; } }
 }
@@ -516,7 +516,7 @@ function useSkill(s, i, inp, ev) {
   if (k === ULT_K) return useUlt(s, i, ev);
   const sl = p.sk[k]; if (!sl) return;
   const D = SK[sl.id];
-  if (D.kind !== 'stealth') p.inv = 0;   // 스킬을 쓰면 은신이 풀린다
+  if (D.kind !== 'stealth') p.hide = 0;   // 스킬을 쓰면 은신이 풀린다
   let dmg = p.v2 ? dmg2(p, sl) : skDmg(p, sl.id, sl.lv, sl.el);
   if (p.focus > 0 && D.d) { dmg *= 1.5; p.focus = 0; }
   if (p.pf > 0 && D.d) { dmg *= PF_K; p.pf = 0; }
@@ -540,7 +540,7 @@ function useSkill(s, i, inp, ev) {
     case 'strike': { const tp = aimPoint(s, i, D.rng); s.zn.push({ id: s.nid++, o: i, k: 'strike', x: tp.x, y: tp.y, r: D.r, t: D.wind, t0: D.wind, dmg, el, cast: 1 }); break; }
     case 'slam': s.zn.push({ id: s.nid++, o: i, k: 'slam', x: p.x, y: p.y, dx: ax, dy: ay, r: D.rng, t: D.wind, t0: D.wind, dmg, el, miss: D.miss || 0, cast: 1, stun: D.stun }); break;
     case 'sprint': p.sprint = D.t; break;
-    case 'stealth': p.inv = D.t; break;
+    case 'stealth': p.hide = D.t; break;
     case 'mirror': p.refl = D.t; break;
     case 'tremor': for (let n = 0; n < D.pulse; n++) s.zn.push({ id: s.nid++, o: i, k: 'nova', x: p.x, y: p.y, r: D.rng, t: D.wind + n * D.every, t0: D.wind + n * D.every, dmg, el, cast: 1 }); break;
     case 'drop': { const tp = aimPoint(s, i, D.rng); s.zn.push({ id: s.nid++, o: i, k: 'met', x: tp.x, y: tp.y, r: D.r, t: D.wind, t0: D.wind, dmg, el, cast: 1 }); break; }
@@ -604,7 +604,7 @@ function stepWalker(s, m, ev) {
     m.y = Math.max(LANE_T + T.r, Math.min(LANE_B - T.r, m.y)); return;
   }
   let tgt = null, bd = 300;
-  if (o.hp > 0 && !(o.inv > 0) && !(s.peace && s.peace[m.tm]) && dist(m, o) < bd) { tgt = o; bd = dist(m, o); }
+  if (o.hp > 0 && !(o.hide > 0) && !(s.peace && s.peace[m.tm]) && dist(m, o) < bd) { tgt = o; bd = dist(m, o); }
   for (const t of s.m) if (t.tm !== m.tm && t.hp > 0 && dist(m, t) < bd) { tgt = t; bd = dist(m, t); }
   let gx, gy, stop;
   if (tgt) { gx = tgt.x; gy = tgt.y; stop = T.rng + (tgt.ty ? MT[tgt.ty].r : R); }
@@ -628,7 +628,7 @@ function stepSummons(s, ev) {
     if (m.ty !== 'T') { stepWalker(s, m, ev); continue; }
     if (m.cd > 0) continue;
     let best = null, bd = m.rng; const o = s.p[1 - m.tm];
-    if (o.hp > 0 && !(o.inv > 0) && !(s.peace && s.peace[m.tm]) && dist(m, o) <= bd) { best = o; bd = dist(m, o); }
+    if (o.hp > 0 && !(o.hide > 0) && !(s.peace && s.peace[m.tm]) && dist(m, o) <= bd) { best = o; bd = dist(m, o); }
     for (const t of s.m) if (t.tm !== m.tm && t.hp > 0 && dist(m, t) < bd) { best = t; bd = dist(m, t); }
     if (!best) continue;
     m.cd = 1; const a = dirTo(m, best), V = 520;
@@ -681,7 +681,7 @@ function stepMinions(s, ev) {
     const tp = towerPos(foe);
     if (!tgt && s.t[foe].hp > 0 && dist(m, tp) <= T.rng + TOWER_R + 60) tgt = { tower: foe, x: tp.x, y: tp.y };
     // 플레이어는 내 편 플레이어를 때렸거나(2초) 주변에 싸울 미니언이 없을 때만 노린다
-    if (!tgt) { const fp = s.p[foe], dp = dist(m, fp); if (!(fp.inv > 0) && ((fp.aggro > 0 && dp <= 220) || (dp <= 140 && !live.some(o => o.tm !== m.tm && o.hp > 0 && dist(m, o) < 400)))) tgt = { player: foe, x: fp.x, y: fp.y }; }
+    if (!tgt) { const fp = s.p[foe], dp = dist(m, fp); if (!(fp.hide > 0) && ((fp.aggro > 0 && dp <= 220) || (dp <= 140 && !live.some(o => o.tm !== m.tm && o.hp > 0 && dist(m, o) < 400)))) tgt = { player: foe, x: fp.x, y: fp.y }; }
     if (tgt) {
       const reach = T.rng + (tgt.tower !== undefined ? TOWER_R : tgt.player !== undefined ? R : MT[tgt.ty].r);
       const d = dist(m, tgt) || 0.01;
@@ -747,9 +747,9 @@ function stepMonsters(s, ev) {
     if (m.stun > 0) { m.stun -= DT; if (m.wind > 0) { m.wind = 0; s.zn = s.zn.filter(z => z.src !== m.id); ev.push({ k: 'cx', m: 1, x: Math.round(m.x), y: Math.round(m.y) }); } continue; }
     if (m.wind > 0) { m.wind -= DT; continue; }
     const v = T.spd * (m.slow > 0 ? 1 - m.slowK : 1), alive = p.hp > 0, dp = dist(m, p);
-    if (alive && !(p.inv > 0) && T.sp && m.sp <= 0) { const z = monSpecial(s, m, dp); if (z) { s.zn.push(z); m.wind = z.t; m.sp = T.sp; continue; } }
+    if (alive && !(p.hide > 0) && T.sp && m.sp <= 0) { const z = monSpecial(s, m, dp); if (z) { s.zn.push(z); m.wind = z.t; m.sp = T.sp; continue; } }
     let tgt = null;
-    if (alive && !(p.inv > 0) && dp <= (T.aggro || 260)) tgt = p;
+    if (alive && !(p.hide > 0) && dp <= (T.aggro || 260)) tgt = p;
     for (const o of live) if (o.summon && o.hp > 0) { const d = dist(m, o); if (d <= 200 && d < (tgt ? dist(m, tgt) : 1e9)) tgt = o; }   // 가까운 소환수부터
     if (tgt) {} else if (s.t[0].hp > 0 && dist(m, tp) <= T.rng + TOWER_R + 40) tgt = { tower: 0, x: tp.x, y: tp.y };
     if (tgt) {
@@ -791,7 +791,7 @@ function stepTowers(s, ev) {
     T.cd -= DT; if (T.cd > 0) continue;
     const tp = towerPos(ti), foe = 1 - ti, fp = s.p[foe];
     let tgt = null;
-    const pIn = fp.hp > 0 && !(fp.inv > 0) && dist(fp, tp) <= TOWER_RANGE;
+    const pIn = fp.hp > 0 && !(fp.hide > 0) && dist(fp, tp) <= TOWER_RANGE;
     if (pIn && fp.aggro > 0) tgt = { player: foe };
     if (!tgt) { let best = TOWER_RANGE; for (const m of s.m) if (m.tm === foe && m.hp > 0) { const d = dist(m, tp); if (d < best) { best = d; tgt = m; } } }
     if (!tgt && pIn) tgt = { player: foe };
@@ -807,7 +807,7 @@ function pickTarget(s, i) {
   const ms = s.m.filter(m => m.tm === foe && m.hp > 0 && dist(p, m) <= rng + MT[m.ty].r);
   const kill = ms.filter(m => m.hp <= dmg).sort((a, b) => a.hp - b.hp)[0];
   if (kill) return kill;
-  if (s.p[foe].hp > 0 && !(s.p[foe].inv > 0) && dist(p, s.p[foe]) <= rng && !(s.peace && s.peace[i])) return s.p[foe];
+  if (s.p[foe].hp > 0 && !(s.p[foe].hide > 0) && dist(p, s.p[foe]) <= rng && !(s.peace && s.peace[i])) return s.p[foe];
   if (ms.length) return ms.sort((a, b) => dist(p, a) - dist(p, b))[0];
   if (s.t[foe].hp > 0 && dist(p, towerPos(foe)) <= rng + TOWER_R) return { tower: foe, x: TOWER_X[foe], y: H / 2 };
   return null;
@@ -844,7 +844,7 @@ function stepWorld(s, ev) {
       if (p.orb <= 0) { p.orb = 0; p.orbN = 0; }
     }
     p.atk -= DT;
-    if (!s.over && p.atk <= 0 && p.hp > 0 && !(p.stun > 0) && p.dashT <= 0 && !(p.lock > 0) && !(p.inv > 0)) {
+    if (!s.over && p.atk <= 0 && p.hp > 0 && !(p.stun > 0) && p.dashT <= 0 && !(p.lock > 0) && !(p.hide > 0)) {
       const t = pickTarget(s, i), base = ATK_DMG * lvScale(p.lv) * (1 + auraV(p, 'aPow'));
       if (t) {
         p.atk = ATK_CD / (soN(p, 'wind') >= 3 ? 1.15 : 1) / (1 + auraV(p, 'aAtk'));
@@ -932,7 +932,7 @@ function pack(p, showEl) {
     JOBI.indexOf(p.job), p.sk.map(x => [SKI.indexOf(x.id), x.lv, ELS.indexOf(x.el), r2(x.cd), x.pw || 0, x.ef || 0]), p.ult ? [SKI.indexOf(p.ult.id), r2(p.ult.cd)] : 0,
     [p.slow, p.slowK, p.stun, p.shield, p.orb, p.orbN, p.focus, p.burn, p.kt, p.lock, p.dg, p.dgT, p.inv, p.pf, p.wnd].map(r2),
     [p.pk.q.length, p.pk.of, p.pk.rr, p.pk.q[0] || ''], showEl ? ELS.indexOf(p.el) : -1, p.mv,
-    p.v2 ? [r1(p.mp), p.mmp, p.so.map(e => ELS.indexOf(e)), r1(p.bar), r2(p.barT), r2(p.sprint || 0), r2(p.teleT), r2(p.tdx || 0), r2(p.tdy || 0), p.tp || 0, r2(p.psn || 0), r2(p.crs || 0), r2(p.inv || 0), r2(p.refl || 0)] : 0];
+    p.v2 ? [r1(p.mp), p.mmp, p.so.map(e => ELS.indexOf(e)), r1(p.bar), r2(p.barT), r2(p.sprint || 0), r2(p.teleT), r2(p.tdx || 0), r2(p.tdy || 0), p.tp || 0, r2(p.psn || 0), r2(p.crs || 0), r2(p.hide || 0), r2(p.refl || 0)] : 0];
 }
 function unpack(a) {
   const st = a[16];
@@ -941,7 +941,7 @@ function unpack(a) {
     slow: st[0], slowK: st[1], stun: st[2], shield: st[3], orb: st[4], orbN: st[5], focus: st[6], burn: st[7], kt: st[8], lock: st[9], dg: st[10], dgT: st[11], inv: st[12], pf: st[13], wnd: st[14],
     pk: { n: a[17][0], of: a[17][1], rr: a[17][2], q0: a[17][3] }, el: a[18] >= 0 ? ELS[a[18]] : '', mv: a[19] || '' };
   const v = a[20];
-  if (v) { Object.assign(o, { v2: 1, mp: v[0], mmp: v[1], so: v[2].map(k => ELS[k]), bar: v[3], barT: v[4], sprint: v[5], teleT: v[6], tdx: v[7], tdy: v[8], tp: v[9], psn: v[10], crs: v[11], inv: v[12] || 0, refl: v[13] || 0, pend: null }); o.el = bodyEl(o); }
+  if (v) { Object.assign(o, { v2: 1, mp: v[0], mmp: v[1], so: v[2].map(k => ELS[k]), bar: v[3], barT: v[4], sprint: v[5], teleT: v[6], tdx: v[7], tdy: v[8], tp: v[9], psn: v[10], crs: v[11], hide: v[12] || 0, refl: v[13] || 0, pend: null }); o.el = bodyEl(o); }
   return o;
 }
 const pkCount = p => p.pk.q ? p.pk.q.length : p.pk.n;
