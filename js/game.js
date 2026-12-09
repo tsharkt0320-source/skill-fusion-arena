@@ -14,7 +14,7 @@ const Game = {
 
 function showLobby(msg) {
   Net.stop(); Game.role = ''; Game.s = null; resetScene();
-  $('lobby').hidden = false; $('waitRoom').hidden = true; for (const id of ['net', 'tr', 'topc', 'pad']) $(id).hidden = true; $('banner').hidden = true;
+  $('lobby').hidden = false; $('waitRoom').hidden = true; $('pickRoom').hidden = true; for (const id of ['net', 'tr', 'topc', 'pad']) $(id).hidden = true; $('banner').hidden = true;
   $('lobbyMsg').textContent = msg || '';
 }
 function enterGame() {
@@ -128,8 +128,8 @@ function guestLost() {
     try { Net.join(Game.code); } catch (e) {}
   }, 2000);
 }
-function startWave() {
-  Game.role = 'bot'; Game.me = 0; Game.code = ''; Game.s = newState(Game.myEl, 'fire', 'wave'); Game.botT = 0; enterGame();
+function startWave(load) {
+  Game.load = load || null; Game.role = 'bot'; Game.me = 0; Game.code = ''; Game.s = newState(Game.myEl, 'fire', 'wave', Game.load); Game.botT = 0; enterGame();
 }
 function startBot() {
   Game.role = 'bot'; Game.me = 0; Game.code = ''; Game.s = newState(Game.myEl, pickOf(ELS)); Game.botT = 0; enterGame();

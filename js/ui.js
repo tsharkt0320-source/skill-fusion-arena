@@ -1,47 +1,57 @@
 // 화면 UI: 시간·레벨·카드·스킬 버튼, 매 프레임 그리기, 조작 연결, 시작.
 // ---- 위 가운데: 시간, 레벨, 카드 / 오른쪽 아래: 스킬 버튼 ----
-const SLOTS = ['s0', 's1', 's2', 's3'], KEYS = ['Q', 'W', 'E', 'R'];
+const SLOTS = ['s0', 's1', 's2', 's3', 's4', 's5', 's6', 's7'], KEYS = ['Q', 'W', 'E', 'R', 'A', 'S', 'D', 'F'];
+const CATN = { atk: '공격', aura: '오라', sum: '소환', move: '이동·방어' }, CATC = { atk: '#ff8a5c', aura: '#ffd166', sum: '#b98cff', move: '#7fd8ff' };
 function cardInfo(p, c) {
   if (c[0] === 'j') { const J = JOB[c[1]]; return { ty: '1차 전직', n: J.n, sub: SK[J.evo[0]].n + ' → ' + SK[J.evo[1]].n, col: c[1] === 'knight' ? '#c9d1d9' : '#b98cff' }; }
   if (c[0] === 'n') { const D = SK[c[1]]; return { ty: '새 스킬 · ' + ELN[c[2]], n: D.n, sub: D.desc, col: hex(ELC[c[2]]) }; }
   if (c[0] === 'u') { const sl = p.sk[c[1]]; if (!sl) return { ty: '강화', n: '?', sub: '', col: '#888' }; return { ty: '강화 · ' + ELN[sl.el], n: SK[sl.id].n, sub: 'Lv' + sl.lv + ' → ' + (sl.lv + 1) + ' · 피해 +18%', col: hex(ELC[sl.el]) }; }
+  if (c[0] === 'p' || c[0] === 'f') {
+    const sl = p.sk[c[1]]; if (!sl) return { ty: '강화', n: '?', sub: '', col: '#888' }; const D = SK[sl.id], aura = D.cat === 'aura';
+    return { ty: c[0] === 'p' ? '강화 · 위력' : '강화 · 효율', n: D.n, sub: 'Lv' + sl.lv + ' → ' + (sl.lv + 1) + ' · ' + (c[0] === 'f' ? '마나 -10% · 쿨 -8%' : aura ? '효과 +20%' : '피해·효과 +15%'), col: c[0] === 'p' ? '#ffb347' : '#7fd8ff' };
+  }
   return { ty: '체력', n: '최대 체력 +30', sub: '모든 스킬이 최고 단계', col: '#6fdc7c' };
 }
 function updateUI(v, s, dt) {
   const left = Math.max(0, GAME_T - (s.time || 0)), mm = Math.floor(left / 60), ss = Math.floor(left % 60);
   if (s.mode === 'wave') {
-    const n = s.m.filter(m => m.hp > 0).length;
+    const n = s.m.filter(m => m.hp > 0 && m.tm === 1).length;
     setText('clock', '웨이브 ' + s.wave + '/' + WAVE_N);
     setText('wave', s.dead ? '다시 일어나기 ' + Math.ceil(s.rsp) + '초' : n ? '남은 적 ' + n : s.wave >= WAVE_N ? '' : '다음 웨이브 ' + Math.max(0, Math.ceil(s.next - s.time)) + '초');
   } else {
   setText('clock', mm + ':' + String(ss).padStart(2, '0'));
   setText('wave', (s.time || 0) < FIRST_WAVE ? '첫 웨이브 ' + Math.ceil(FIRST_WAVE - s.time) + '초' : '다음 웨이브 ' + Math.ceil(WAVE_T - ((s.time - FIRST_WAVE) % WAVE_T)) + '초');
   }
-  setText('lvT', 'Lv ' + v.lv); setText('jobT', JOB[v.job].n + (v.el ? ' · ' + ELN[v.el] : ''));
+  setText('lvT', 'Lv ' + v.lv); setText('jobT', v.v2 ? (v.sk.filter(x => SK[x.id].cat === 'aura').map(x => SK[x.id].n + ' ' + x.lv).join(' · ') || '오라 없음') : JOB[v.job].n + (v.el ? ' · ' + ELN[v.el] : ''));
+  $('mprow').hidden = !v.v2;
+  if (v.v2) { $('mpB').style.width = (v.mp / v.mmp * 100).toFixed(1) + '%'; setText('mpT', '마나 ' + Math.floor(v.mp)); }
   $('xpB').style.width = (v.lv >= MAX_LV ? 100 : (v.exp || 0) / EXP_NEED(v.lv) * 100).toFixed(1) + '%';
   Game.lvFlash = Math.max(0, Game.lvFlash - dt); $('lvrow').classList.toggle('flash', Game.lvFlash > 0);
   // 스킬 버튼 (묶여 있는 동안 어둡게)
-  $('pad').classList.toggle('held', (v.lock || 0) > 0.05);
-  for (let k = 0; k < 4; k++) {
-    const b = $(SLOTS[k]), sl = v.sk[k], sig = sl ? sl.id + sl.lv + sl.el : '-';
+  $('pad').classList.toggle('held', (v.lock || 0) > 0.05); $('pad').classList.toggle('v2', !!v.v2);
+  for (let k = 0; k < 8; k++) {
+    const b = $(SLOTS[k]), sl = v.sk[k], D = sl && SK[sl.id], sig = (v.v2 ? 'v' : '') + (sl ? sl.id + sl.lv + sl.el + (sl.ef || 0) : '-');
     if (Game.slotSig[k] !== sig) {
       Game.slotSig[k] = sig;
-      if (sl) { b.className = 'sk'; b.style.borderColor = hex(ELC[sl.el]); b.innerHTML = SK[sl.id].n + '<span class="lv">Lv' + sl.lv + ' · ' + ELN[sl.el] + '</span><em>' + KEYS[k] + '</em><span class="cdv" hidden></span>'; }
+      b.hidden = v.v2 ? !sl || D.cat === 'aura' : k >= 4;   // 오라는 버튼 없음
+      if (sl && v.v2) { b.className = 'sk'; b.style.borderColor = CATC[D.cat]; b.innerHTML = D.n + '<span class="lv">Lv' + sl.lv + ' · 마나 ' + Math.round(manaOf(v, sl)) + '</span><em>' + KEYS[k] + '</em><span class="cdv" hidden></span>'; }
+      else if (sl) { b.className = 'sk'; b.style.borderColor = hex(ELC[sl.el]); b.innerHTML = SK[sl.id].n + '<span class="lv">Lv' + sl.lv + ' · ' + ELN[sl.el] + '</span><em>' + KEYS[k] + '</em><span class="cdv" hidden></span>'; }
       else { b.className = 'sk empty'; b.style.borderColor = ''; b.innerHTML = '빈 칸<em>' + KEYS[k] + '</em>'; }
     }
+    if (v.v2 && sl) b.classList.toggle('nomp', (v.mp || 0) < manaOf(v, sl));
     const o = b.querySelector('.cdv'); if (o && sl) { if (sl.cd > 0.05) { o.hidden = false; const t = sl.cd < 1 ? sl.cd.toFixed(1) : String(Math.ceil(sl.cd)); if (o.textContent !== t) o.textContent = t; } else o.hidden = true; }
   }
-  const ub = $('sU'), u = v.ult, usig = u ? u.id : (v.job === 'none' ? 'none' : 'lock');
-  if (Game.slotSig[4] !== usig) {
-    Game.slotSig[4] = usig;
+  const ub = $('sU'), u = v.ult, usig = u ? u.id : (v.job === 'none' && !v.v2 ? 'none' : 'lock');
+  if (Game.slotSig.u !== usig) {
+    Game.slotSig.u = usig;
     if (u) { ub.className = 'sk ult'; ub.innerHTML = SK[u.id].n + '<span class="lv">궁극기</span><em>Shift</em><span class="cdv" hidden></span>'; }
     else { ub.className = 'sk ult locked'; ub.innerHTML = '궁극기<span class="lv">Lv' + ULT_LV + '에 열림</span>'; }
   }
   const uo = ub.querySelector('.cdv'); if (uo && u) { if (u.cd > 0.05) { uo.hidden = false; const t = String(Math.ceil(u.cd)); if (uo.textContent !== t) uo.textContent = t; } else uo.hidden = true; }
   // 회피 버튼: 남은 횟수 점, 다음 1번이 차기까지 남은 시간
   const dn = Math.floor(v.dg === undefined ? DG_MAX : v.dg), dsig = dn + '|' + (dn < DG_MAX ? Math.ceil(v.dgT || 0) : 0) + '|' + ((v.pf || 0) > 0);
-  if (Game.slotSig[5] !== dsig) {
-    Game.slotSig[5] = dsig; const db = $('sD');
+  if (Game.slotSig.dg !== dsig) {
+    Game.slotSig.dg = dsig; const db = $('sD');
     db.className = 'sk dodge' + (dn < 1 ? ' empty0' : '') + ((v.pf || 0) > 0 ? ' perf' : '');
     db.innerHTML = '회피<span class="lv">' + '●'.repeat(dn) + '○'.repeat(Math.max(0, DG_MAX - dn)) + (dn < DG_MAX ? ' ' + Math.ceil(v.dgT || 0) + '초' : '') + '</span><em>Space</em>';
   }
@@ -115,7 +125,7 @@ function frame(now) {
 }
 
 // ---------- 조작 연결 ----------
-const KEYMAP = { KeyQ: 0, KeyW: 1, KeyE: 2, KeyR: 3, ShiftLeft: 4, ShiftRight: 4 };
+const KEYMAP = { KeyQ: 0, KeyW: 1, KeyE: 2, KeyR: 3, KeyA: 4, KeyS: 5, KeyD: 6, KeyF: 7, ShiftLeft: ULT_K, ShiftRight: ULT_K };
 addEventListener('keydown', e => {
   if (e.target.tagName === 'INPUT') { if (e.key === 'Enter') startJoin($('codeIn').value.trim()); return; }
   if (e.key.startsWith('Arrow')) { Game.keys[e.key] = true; e.preventDefault(); }
@@ -142,11 +152,37 @@ cv.addEventListener('pointermove', e => {
 const joyEnd = e => { if (e.pointerId === Game.joy.id) { Game.joy.id = null; $('joy').hidden = true; } };
 cv.addEventListener('pointerup', joyEnd); cv.addEventListener('pointercancel', joyEnd);
 SLOTS.forEach((id, k) => $(id).addEventListener('pointerdown', e => { e.preventDefault(); Game.skPress = k; }));
-$('sU').addEventListener('pointerdown', e => { e.preventDefault(); Game.skPress = 4; });
+$('sU').addEventListener('pointerdown', e => { e.preventDefault(); Game.skPress = ULT_K; });
 $('sD').addEventListener('pointerdown', e => { e.preventDefault(); Game.dgPress = true; });
 $('bHost').onclick = startHost;
 $('bBot').onclick = startBot;
-$('bWave').onclick = startWave;
+$('bWave').onclick = openPick;
+// ---- 로비: 스킬 8개 고르기 (묶음 3개를 기기에 저장) ----
+const Pick = { loads: [[], [], []], cur: 0 };
+try { const L = JSON.parse(localStorage.getItem('sfa-loads') || 'null'); if (Array.isArray(L) && L.length === 3) Pick.loads = L.map(a => (Array.isArray(a) ? a : []).filter(id => SK2.includes(id)).slice(0, LOAD_N)); Pick.cur = Math.min(2, Math.max(0, +localStorage.getItem('sfa-loadi') || 0)); } catch (er) {}
+if (!Pick.loads.some(a => a.length)) Pick.loads[0] = ['smash', 'whirl', 'mbolt', 'strike', 'tele', 'barrier', 'turret', 'aPow'];
+function savePick() { try { localStorage.setItem('sfa-loads', JSON.stringify(Pick.loads)); localStorage.setItem('sfa-loadi', String(Pick.cur)); } catch (er) {} }
+function openPick() { $('lobby').hidden = true; $('pickRoom').hidden = false; drawPick(); }
+function skLine(D) {
+  if (D.cat === 'aura') return '마나 없음 · 늘 켜짐';
+  return '마나 ' + D.mana + ' · ' + D.cd + '초' + (D.d ? ' · 피해 ' + D.d + (D.cnt > 1 ? '×' + D.cnt : '') : '');
+}
+function drawPick() {
+  const sel = Pick.loads[Pick.cur], box = $('loads'); box.innerHTML = '';
+  Pick.loads.forEach((a, k) => { const b = document.createElement('button'); b.textContent = '묶음 ' + (k + 1) + ' (' + a.length + ')'; if (k === Pick.cur) b.className = 'on'; b.onclick = () => { Pick.cur = k; savePick(); drawPick(); }; box.append(b); });
+  const g = $('skgrid'); g.innerHTML = '';
+  for (const id of SK2) {
+    const D = SK[id], at = sel.indexOf(id), b = document.createElement('button'); b.className = 'skc' + (at >= 0 ? ' on' : ''); b.style.borderColor = at >= 0 ? CATC[D.cat] : '';
+    b.innerHTML = '<span class="cat"></span><b></b><span class="st"></span><span class="ds"></span>' + (at >= 0 ? '<em>' + (D.cat === 'aura' ? '오라' : KEYS[at]) + '</em>' : '');
+    b.querySelector('.cat').textContent = CATN[D.cat]; b.querySelector('.cat').style.color = CATC[D.cat];
+    b.querySelector('b').textContent = D.n; b.querySelector('.st').textContent = skLine(D); b.querySelector('.ds').textContent = D.desc;
+    b.onclick = () => { const i = sel.indexOf(id); if (i >= 0) sel.splice(i, 1); else if (sel.length < LOAD_N) sel.push(id); savePick(); drawPick(); };
+    g.append(b);
+  }
+  $('bGo').textContent = sel.length === LOAD_N ? '이 8개로 시작' : '8개를 골라 주세요 (' + sel.length + '/' + LOAD_N + ')'; $('bGo').disabled = sel.length !== LOAD_N;
+}
+$('bGo').onclick = () => { const sel = Pick.loads[Pick.cur]; if (sel.length !== LOAD_N) return; $('pickRoom').hidden = true; startWave(sel.slice()); };
+$('bBack').onclick = () => { $('pickRoom').hidden = true; $('lobby').hidden = false; };
 $('bJoin').onclick = () => startJoin($('codeIn').value.trim());
 $('bCancel').onclick = () => showLobby();
 $('fakeLag').onchange = e => { Net.lag = +e.target.value; };

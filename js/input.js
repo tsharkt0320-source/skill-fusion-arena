@@ -42,7 +42,7 @@ function botInput() {
     const ready = b.sk.map((x, k) => (x.cd <= 0 && !['roll', 'blink', 'charge'].includes(x.id)) ? k : -1).filter(k => k >= 0);
     const nearM = s.m.some(m => m.tm === 0 && dist(b, m) < 170);
     if (ready.length && ((engage && d < 300 && Math.random() < 0.035) || (nearM && Math.random() < 0.012))) inp.sk = pickOf(ready);
-    if (engage && b.ult && b.ult.cd <= 0 && d < 280 && Math.random() < 0.04) inp.sk = 4;
+    if (engage && b.ult && b.ult.cd <= 0 && d < 280 && Math.random() < 0.04) inp.sk = ULT_K;
   }
   // 날아오는 탄·바닥 예고를 보면 비켜서고, 가끔 회피로 굴러 피한다 (연습용이라 반쯤만)
   const th = threatDir(s, 1);
@@ -98,7 +98,7 @@ function restart() {
   if (Game.role === 'guest') return;
   const gs = Game.s ? Game.s.p[1].seq : 0;
   const wave = Game.s && Game.s.mode === 'wave';
-  Game.s = newState(Game.myEl, Game.role === 'bot' ? pickOf(ELS) : Game.guestEl, wave ? 'wave' : ''); Game.s.p[1].seq = gs; Game.guestQ = []; hideBanner(); resetScene();
+  Game.s = newState(Game.myEl, Game.role === 'bot' ? pickOf(ELS) : Game.guestEl, wave ? 'wave' : '', wave ? Game.load : null); Game.s.p[1].seq = gs; Game.guestQ = []; hideBanner(); resetScene();
 }
 function showOver() {
   const s = Game.s; if (!$('banner').hidden && $('bannerText').dataset.k === 'over') return;
