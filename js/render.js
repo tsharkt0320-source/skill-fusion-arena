@@ -129,9 +129,9 @@ function mkChar(job, col, ec) {
   }
   return { g, legs, arms };
 }
-const MSC = { b: 1.45, c: 1.15, e: 1.75, B: 2.6 }, MLY = { b: 2.0, c: 1.6, e: 2.3, B: 3.4, T: 2.3 };   // 몬스터 크기, 이름표 높이
+const MSC = { b: 1.45, c: 1.15, e: 1.75, B: 2.6 }, MLY = { b: 2.0, c: 1.6, e: 2.3, B: 3.4, T: 2.3, S: 1.45, P: 1.45 };   // 몬스터 크기, 이름표 높이
 function mkMinion(m) {
-  const g = new T3.Group(), c = m.ty === 'B' ? 0x6a2f8a : m.ty === 'e' ? 0xc0602a : TEAMC[m.tm], dark = m.ty === 'B' ? 0x3a1450 : m.tm ? 0xa3303d : 0x2c5aa8;
+  const g = new T3.Group(), c = m.ty === 'B' ? 0x6a2f8a : m.ty === 'e' ? 0xc0602a : m.ty === 'S' ? 0xe8e2cf : m.ty === 'P' ? 0x7fd8ff : TEAMC[m.tm], dark = m.ty === 'B' ? 0x3a1450 : m.ty === 'S' ? 0x9a937f : m.ty === 'P' ? 0x3a8ac0 : m.tm ? 0xa3303d : 0x2c5aa8;
   const blob = new T3.Mesh(G.blob, blobM); blob.rotation.x = -PI / 2; blob.position.y = .03; blob.scale.setScalar(.7); g.add(blob);
   if (m.ty === 'T') {   // 마력 포탑 (소환)
     const base = mesh(new T3.CylinderGeometry(.42, .55, .5, 8), 0x7a7f8a); base.position.y = .25; g.add(base);
@@ -139,7 +139,7 @@ function mkMinion(m) {
     const cr = mesh(G.oct, glow(0xc9a8ff), false); cr.position.y = 1.7; cr.scale.setScalar(1.6); g.add(cr); g.userData.spin = cr;
     return g;
   }
-  if (m.ty === 'r' || m.ty === 'a') {
+  if (m.ty === 'r' || m.ty === 'a' || m.ty === 'P') {
     const b = mesh(G.rBody, c); b.position.y = .42; g.add(b);
     const h = mesh(G.rHead, 0xffe2c8); h.position.y = .95; g.add(h);
     const hood = mesh(new T3.ConeGeometry(.24, .32, 8), dark); hood.position.y = 1.18; g.add(hood);
@@ -362,8 +362,9 @@ function syncHero(i, v, dt) {
   h.legs[0].rotation.x = sw; h.legs[1].rotation.x = -sw; h.arms[0].rotation.x = -sw * .7; h.arms[1].rotation.x = sw * .7 - (h.swing > 0 ? 1.4 : 0);
   h.swing = Math.max(0, (h.swing || 0) - dt);
   h.fall = v.hp <= 0 ? Math.min(1, h.fall + dt * 2.5) : 0; h.g.rotation.z = h.fall * PI / 2.2; h.g.position.y = h.fall * .3;
+  if ((v.sprint || 0) > 0 && rnd() < dt * 18) emit(wx, .3, wz, 'wind', 1, .8, .6);
   if (v.dashT > 0 && v.mv === 'dodge') { if (rnd() < .9) emit(wx, .5, wz, 'wind', 1, .6, .6); }
-  else if (v.dashT > 0 && rnd() < .7) emit(wx, .3, wz, v.mv === 'charge' ? 'earth' : 'plain', 1, 1, 1, v.mv === 'charge' ? undefined : 0xcfc6b0);
+  else if (v.dashT > 0 && rnd() < .7) emit(wx, .3, wz, v.mv === 'charge' || v.mv === 'rush' ? 'earth' : 'plain', 1, 1, 1, v.mv === 'charge' ? undefined : 0xcfc6b0);
   // 상태 표시: 방패, 구슬, 기절, 둔화, 화상, 기 모으기
   // 순간이동: 도착 자리에 보라 고리, 도착하면 연기
   h.tpR.visible = (v.teleT || 0) > 0;
@@ -433,7 +434,7 @@ function syncProj(s, now) {
   const seen = new Set();
   for (const q of s.pr) {
     let v = PV.get(q.id);
-    if (!v) { const g = q.sk === 'arrows' ? (() => { const o = new T3.Group(), a = mesh(G.seg, 0xe8d8b0, false); a.scale.set(.06, .06, .7); o.add(a); const tip = mesh(G.core, glow(0xffffff), false); tip.position.z = .35; tip.scale.setScalar(.5); o.add(tip); return o; })() : q.sk === 'mbolt' ? (() => { const o = new T3.Group(); o.add(mesh(G.orb, glow(0xb98cff), false)); o.add(mesh(G.core, glow(0xffffff), false)); return o; })() : (!q.sk || q.sk === 'auto') ? mesh(G.core, glow(q.mon ? 0xff6a4a : 0xd8c8ff), false) : q.sk === 'stone' ? (() => { const o = new T3.Group(); const st = mesh(G.stone, 0x8d8a80); o.add(st); o.add(mesh(G.core, glow(ELC[q.el]), false)); o.userData.spin = st; return o; })() : orbMesh(q.el, 1.15); v = { g }; scene.add(g); PV.set(q.id, v); }
+    if (!v) { const g = q.sk === 'spear' ? (() => { const o = new T3.Group(), a = mesh(G.seg, 0xc9d1d9, false); a.scale.set(.08, .08, 1.3); o.add(a); const tip = mesh(G.spike, 0xffffff, false); tip.rotation.x = PI / 2; tip.position.z = .65; tip.scale.setScalar(.6); o.add(tip); return o; })() : q.sk === 'buck' ? mesh(G.core, glow(0xffd28a), false) : q.sk === 'arrows' ? (() => { const o = new T3.Group(), a = mesh(G.seg, 0xe8d8b0, false); a.scale.set(.06, .06, .7); o.add(a); const tip = mesh(G.core, glow(0xffffff), false); tip.position.z = .35; tip.scale.setScalar(.5); o.add(tip); return o; })() : q.sk === 'mbolt' ? (() => { const o = new T3.Group(); o.add(mesh(G.orb, glow(0xb98cff), false)); o.add(mesh(G.core, glow(0xffffff), false)); return o; })() : (!q.sk || q.sk === 'auto') ? mesh(G.core, glow(q.mon ? 0xff6a4a : 0xd8c8ff), false) : q.sk === 'stone' ? (() => { const o = new T3.Group(); const st = mesh(G.stone, 0x8d8a80); o.add(st); o.add(mesh(G.core, glow(ELC[q.el]), false)); o.userData.spin = st; return o; })() : orbMesh(q.el, 1.15); v = { g }; scene.add(g); PV.set(q.id, v); }
     seen.add(q.id);
     const age = q.at ? Math.min(.2, (now - q.at) / 1000) : 0, x = q.x + q.vx * age, y = q.y + q.vy * age;
     v.g.position.set(X(x), 1.1, Z(y)); v.g.rotation.y = Math.atan2(q.vx, q.vy); spinObj(v.g, .016);
@@ -552,12 +553,21 @@ function castFx(e) {
     case 'strike': emit(x, 2.2, z, 'thunder', 6, 1, 1); break;
     case 'turret': ringFx(x + e.dx * 1.25, z + e.dy * 1.25, 1.2, 0xb98cff, .4); emit(x + e.dx * 1.25, .4, z + e.dy * 1.25, 'light', 10, 2, 3); break;
     case 'tele': emit(x, .8, z, 'dark', 8, 1.5, 1); break;
+    case 'rush': streak(X(e.ox), Z(e.oy), X(e.ox) + e.dx * SK.rush.v * SK.rush.t / U, Z(e.oy) + e.dy * SK.rush.v * SK.rush.t / U, 0xffc39a, .7, .45); later(() => { const hh = heroAt(e.a); slashFx(X(hh.x), Z(hh.y), face, -.4, 0xffc39a, 1.1); }, .15); break;
+    case 'hammer': if (h) h.swing = .08; emit(x, 1.6, z, 'earth', 6, 1, 2); break;
+    case 'buck': vring(x + e.dx * .8, 1.1, z + e.dy * .8, face, 0xffd28a, 1.0, .18); emit(x + e.dx, 1.1, z + e.dy, 'plain', 6, 3, 1, 0xffd28a); break;
+    case 'spear': vring(x + e.dx * .8, 1.1, z + e.dy * .8, face, 0xc9d1d9, .8, .2); break;
+    case 'skel': ringFx(x + e.dx * 1, z + e.dy * 1, 1.4, 0xe8e2cf, .45); emit(x + e.dx, .3, z + e.dy, 'dark', 12, 2, 2); break;
+    case 'sprite': ringFx(x + e.dx * 1, z + e.dy * 1, 1.2, 0x7fd8ff, .45); emit(x + e.dx, .5, z + e.dy, 'light', 12, 2, 3); break;
+    case 'sprint': ringFx(x, z, 1.2, 0x8ff0b0, .3); emit(x, .3, z, 'wind', 10, 2, 1); break;
+    case 'shout': for (let i = 0; i < 3; i++) later(() => ringFx(x, z, SK.shout.rng / U * (.5 + i * .25), 0xffffff, .35), i * .06); emit(x, 1, z, 'wind', 14, 5, 1); shake = Math.max(shake, .08); break;
     case 'barrier': ringFx(x, z, 1.5, 0x9fd8ff, .35); emit(x, 1.1, z, 'plain', 10, 2, 2, 0x9fd8ff); break;
   }
 }
 function zoneFx(e) {
   const k = ZK[e.z], el = ELS[e.el] || 'earth', c = ELC[el], x = X(e.x), z = Z(e.y), face = Math.atan2(e.dx, e.dy);
   if ((k === 'arc' || k === 'spin' || k === 'nova') && e.a !== undefined && HV[e.a]) HV[e.a].swing = .22;
+  if (k === 'slam') { const r = e.r / U; impact(x, z, r * .8, 'earth', 1); spikes(x, z, r, 0x9a7448, 12, 1.2, G.spike, .8); ringFx(x, z, r, 0xffd166, .3); shake = Math.max(shake, .2); return; }
   if (k === 'strike') { skyBolt(x, z, ELC.thunder); impact(x, z, e.r / U, 'thunder', 0); return; }
   if (k === 'arc') { slashFx(x, z, face, .3, c, 1.1); emit(x + e.dx * 1.5, 1, z + e.dy * 1.5, el, 8, 3, 1.5); }
   else if (k === 'spin') { spinFx(x, z, face, e.r / U, c); emit(x, 1, z, el, 14, 6, 1.2); ringFx(x, z, e.r / U, c, .3); }
