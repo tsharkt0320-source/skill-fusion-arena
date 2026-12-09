@@ -1,0 +1,132 @@
+// 게임 진행: 방 만들기·들어가기·봇 연습, 방장 판정 루프, 스냅샷 주고받기.
+// ---------- 게임 진행 ----------
+const $ = id => document.getElementById(id);
+const Game = {
+  role: '', me: 0, s: null, waiting: false, waitLeft: 0, drops: 0, code: '',
+  guestQ: [], keys: {}, joy: { id: null, ox: 0, oy: 0, x: 0, y: 0 }, skPress: -1, pkPress: 0, rrPress: false,
+  seq: 0, hist: [], pred: null, offX: 0, offY: 0, snaps: [],
+  rtt: 0, oppRtt: 0, recv: 0, recvRate: 0, lastMsg: 0, corr: 0, link: '', reconnTimer: null,
+  gid: Math.random().toString(36).slice(2, 10), guestId: '', guestEl: 'fire', lvFlash: 0,
+  lastQ: 0, snapN: 0, lastN: 0, pickSig: '', pickAt: 0, botT: 0,
+  myEl: (() => { try { const e = localStorage.getItem('sfa-el'); return ELS.includes(e) ? e : 'fire'; } catch (er) { return 'fire'; } })()
+};
+
+function showLobby(msg) {
+  Net.stop(); Game.role = ''; Game.s = null; resetScene();
+  $('lobby').hidden = false; $('waitRoom').hidden = true; for (const id of ['net', 'tr', 'topc', 'pad']) $(id).hidden = true; $('banner').hidden = true;
+  $('lobbyMsg').textContent = msg || '';
+}
+function enterGame() {
+  $('lobby').hidden = true; $('waitRoom').hidden = true; for (const id of ['net', 'tr', 'topc', 'pad']) $(id).hidden = false;
+  $('hRoom').textContent = Game.role === 'bot' ? '혼자 연습' : '방 ' + Game.code + (Game.role === 'host' ? ' (방장)' : '');
+  $('fakeLag').hidden = Game.role !== 'guest'; $('btnGiveUp').hidden = false;
+  resetScene(); checkRotate();
+}
+
+function startHost() {
+  Game.role = 'host'; Game.me = 0; Game.guestId = '';
+  const code = String(1000 + Math.floor(Math.random() * 9000)); Game.code = code;
+  $('lobby').hidden = true; $('waitRoom').hidden = false; $('codeOut').textContent = '····'; $('waitMsg').textContent = '연결 서버에 접속 중…';
+  Net.onError = e => { if (e.type === 'unavailable-id') { Net.stop(); startHost(); } else if (Game.role === 'host' && !Game.s) showLobby('연결 실패: ' + e.type); };
+  Net.host(code, err => {
+    if (err) return;
+    $('codeOut').textContent = code; $('waitMsg').textContent = '상대를 기다리는 중…';
+  });
+  Net.onOpen = () => { Game.lastMsg = performance.now(); };
+  Net.onData = d => { Game.lastMsg = performance.now(); Game.recv++; hostRecv(d); };
+  Net.onClose = () => hostLost();
+  // 새 연결: 빈 방이면 받고, 게임 중에는 끊긴 상대가 돌아온 것(같은 기기 id)만 받는다
+  Net.onIncoming = c => {
+    if (!Net.conn || !Net.conn.open || Game.waiting) return Net.bind(c);
+    let done = false;
+    c.on('data', d => {
+      if (done) return; done = true;
+      if (d.t === 'hello' && d.gid === Game.guestId) { Net.bind(c); Net.openFast(c); hostAccept(d); }
+      else { c.send({ t: 'full' }); setTimeout(() => c.close(), 300); }
+    });
+  };
+}
+function hostAccept(d) {
+  Game.lastMsg = performance.now();
+  if (Game.s && Game.guestId && d.gid !== Game.guestId) { Net.send({ t: 'full' }); return; }
+  Game.guestId = d.gid;
+  if (!Game.s) { Game.guestEl = ELS.includes(d.el) ? d.el : 'fire'; Game.s = newState(Game.myEl, Game.guestEl); Game.guestQ = []; enterGame(); }
+  if (Game.waiting) { Game.waiting = false; hideBanner(); }
+  Net.send({ t: 'start', you: 1, code: Game.code });
+}
+function hostRecv(d) {
+  if (d.t === 'i') {
+    for (const i of d.l) if (i.seq > Game.lastQ) { Game.lastQ = i.seq; if (Game.guestQ.length < 30) Game.guestQ.push(i); }
+  }
+  else if (d.t === 'hello') hostAccept(d);
+  else if (d.t === 'ping') Net.send({ t: 'pong', c: d.c });
+  else if (d.t === 'rtt') Game.oppRtt = d.v;
+  else if (d.t === 'give') endGame(0, '상대 항복');
+}
+function hostLost() {
+  if (!Game.s || Game.s.over || Game.waiting) return;
+  Game.waiting = true; Game.waitLeft = 30; Game.drops++;
+  banner('상대 연결 끊김 · 30초 기다리는 중', []);
+}
+function startJoin(code) {
+  if (!/^\d{4}$/.test(code)) { $('lobbyMsg').textContent = '4자리 숫자 코드를 넣어 주세요'; return; }
+  Game.role = 'guest'; Game.me = 1; Game.code = code;
+  $('lobbyMsg').textContent = '연결 중…';
+  Net.onError = e => {
+    if (e.type === 'peer-unavailable') { if (Game.s) return; showLobby('방 ' + code + '을(를) 찾을 수 없어요'); }
+    else if (!Game.s) showLobby('연결 실패: ' + e.type);
+  };
+  Net.onOpen = () => { Game.lastMsg = performance.now(); Net.send({ t: 'hello', gid: Game.gid, el: Game.myEl }); };
+  Net.onData = d => { Game.lastMsg = performance.now(); Game.recv++; guestRecv(d); };
+  Net.onClose = () => guestLost();
+  Net.join(code);
+}
+function guestRecv(d) {
+  if (d.t === 'start') {
+    clearInterval(Game.reconnTimer); Game.reconnTimer = null; hideBanner();
+    if (!Game.s) { Game.s = newState(Game.myEl, Game.myEl); Game.s.p[0].el = ''; Game.pred = null; Game.hist = []; Game.snaps = []; enterGame(); }
+  } else if (d.t === 'full') { showLobby('이미 다른 사람이 들어간 방이에요'); }
+  else if (d.t === 's') guestSnap(d);
+  else if (d.t === 'pong') { Game.rtt = Math.round(performance.now() - d.c); Net.send({ t: 'rtt', v: Game.rtt }); }
+}
+function guestSnap(d) {
+  const s = Game.s; if (!s) return;
+  if (d.n <= Game.lastN) return; Game.lastN = d.n;
+  const now = performance.now();
+  const mine = unpack(d.p[1]), other = unpack(d.p[0]);
+  s.p[0] = other; s.p[1] = mine;
+  s.pr = d.pr.map(a => ({ id: a[0], o: a[1], x: a[2], y: a[3], vx: a[4], vy: a[5], el: ELS[a[6]], sk: SKI[a[7]], at: now }));
+  s.zn = d.z.map(a => ({ id: a[0], k: ZK[a[1]], x: a[2], y: a[3], dx: a[4], dy: a[5], t: a[6], t0: a[7], r: a[8], w: a[9], el: ELS[a[10]], o: a[11], at: now }));
+  s.over = d.over; s.winner = d.w; s.why = d.why; s.time = d.tm; s.t = d.t2.map(hp => ({ hp }));
+  s.m = d.m.map(a => ({ id: a[0], tm: a[1], ty: a[2], x: a[3], y: a[4], hp: a[5], mhp: a[6], f: a[7] }));
+  Game.snaps.push({ at: now, x: other.x, y: other.y }); if (Game.snaps.length > 30) Game.snaps.shift();
+  for (const e of d.ev) onEv(e);
+  // 내 캐릭터 보정: 방장 결과에서 다시 시작해 아직 확인 안 된 입력을 다시 돌린다
+  const before = Game.pred ? { x: Game.pred.x, y: Game.pred.y } : null;
+  const p = Object.assign(newPlayer(1, Game.myEl), mine); p.sk = mine.sk.map(o => Object.assign({}, o));
+  Game.hist = Game.hist.filter(h => h.seq > mine.seq);
+  for (const h of Game.hist) { for (const sl of p.sk) sl.cd = Math.max(0, sl.cd - DT); stepMove(p, h, DT); }
+  if (before) {
+    const ex = before.x - p.x, ey = before.y - p.y, e = Math.hypot(ex, ey);
+    if (e > 120) { Game.offX = 0; Game.offY = 0; } else { Game.offX += ex; Game.offY += ey; }
+    Game.corr = Game.corr * 0.9 + e * 0.1;
+  }
+  Game.pred = p;
+  if (s.over) showOver();
+  else if (!$('banner').hidden && $('bannerText').dataset.k === 'over') hideBanner();
+}
+function guestLost() {
+  if (!Game.s || Game.reconnTimer) return;
+  if (Game.s.over) { banner('방장과 연결이 끊겼어요', [['로비로', () => showLobby()]]); return; }
+  let left = 30;
+  banner('연결 끊김 · 다시 연결 중 (30초)', []);
+  Game.reconnTimer = setInterval(() => {
+    left -= 2;
+    if (left <= 0) { clearInterval(Game.reconnTimer); Game.reconnTimer = null; banner('다시 연결하지 못했어요', [['로비로', () => showLobby()]]); return; }
+    $('bannerText').textContent = '연결 끊김 · 다시 연결 중 (' + left + '초)';
+    try { Net.join(Game.code); } catch (e) {}
+  }, 2000);
+}
+function startBot() {
+  Game.role = 'bot'; Game.me = 0; Game.code = ''; Game.s = newState(Game.myEl, pickOf(ELS)); Game.botT = 0; enterGame();
+}

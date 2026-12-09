@@ -1,0 +1,125 @@
+// 입력과 시계: 키보드·조이스틱 입력 모으기, 1/30초 타이머, 연결 상태 표시.
+// ---------- 입력 ----------
+function localInput() {
+  const k = Game.keys; let mx = 0, my = 0;
+  if (k.ArrowLeft) mx -= 1; if (k.ArrowRight) mx += 1; if (k.ArrowUp) my -= 1; if (k.ArrowDown) my += 1;
+  if (Game.joy.id !== null) {
+    const dx = Game.joy.x - Game.joy.ox, dy = Game.joy.y - Game.joy.oy, d = Math.hypot(dx, dy), max = 60;
+    if (d > 8) { mx = dx / Math.max(d, max); my = dy / Math.max(d, max); }
+  }
+  const m = Math.hypot(mx, my); if (m > 1) { mx /= m; my /= m; }
+  if (Game.me === 1) { mx = -mx; my = -my; }       // 손님은 화면을 180도 돌려서 본다
+  const inp = { mx: +mx.toFixed(3), my: +my.toFixed(3) };
+  if (Game.skPress >= 0) inp.sk = Game.skPress;
+  if (Game.pkPress) inp.pk = Game.pkPress;
+  if (Game.rrPress) inp.rr = 1;
+  Game.skPress = -1; Game.pkPress = 0; Game.rrPress = false;
+  return inp;
+}
+// 봇: 자기 미니언 조금 뒤에서 막타를 치고, 체력이 많으면 싸우러 온다. 카드는 아무거나 고른다
+function botInput() {
+  const s = Game.s, b = s.p[1], me = s.p[0]; Game.botT += DT;
+  const own = s.m.filter(m => m.tm === 1);
+  const front = own.length ? Math.min(...own.map(m => m.x)) : TOWER_X[1] - 220;
+  let tx = front + 80, ty = H / 2 + Math.sin(Game.botT * 0.9) * 60;
+  const d = dist(b, me), hpk = b.hp / b.mhp;
+  // 내 체력 비율이 봇보다 확실히 낮을 때만 싸우러 온다 (연습용으로 순하게)
+  const engage = me.aggro > 0 || (hpk > 0.6 && me.hp / me.mhp < hpk - 0.15);
+  s.peace = [false, !engage];   // 연습 봇은 내가 먼저 때리거나 내가 많이 약할 때만 나를 친다
+  if (engage && hpk > 0.4 && d < 260 && dist(me, towerPos(0)) > TOWER_RANGE + 20) { tx = me.x + 90; ty = me.y; }
+  if (hpk < 0.3) tx = TOWER_X[1] - 120;
+  if (Math.abs(tx - TOWER_X[0]) < TOWER_RANGE + 30 && !s.m.some(m => m.tm === 1 && dist(m, towerPos(0)) < 260)) tx = TOWER_X[0] + TOWER_RANGE + 40;
+  const dx = tx - b.x, dy = ty - b.y, dd = Math.hypot(dx, dy);
+  const inp = { mx: dd > 12 ? dx / dd : 0, my: dd > 12 ? dy / dd : 0 };
+  if (b.pk.of.length && Math.random() < 0.03) inp.pk = 1 + Math.floor(Math.random() * b.pk.of.length);
+  if (!(b.stun > 0)) {
+    const ready = b.sk.map((x, k) => (x.cd <= 0 && !['roll', 'blink', 'charge'].includes(x.id)) ? k : -1).filter(k => k >= 0);
+    const nearM = s.m.some(m => m.tm === 0 && dist(b, m) < 170);
+    if (ready.length && ((engage && d < 300 && Math.random() < 0.035) || (nearM && Math.random() < 0.012))) inp.sk = pickOf(ready);
+    if (engage && b.ult && b.ult.cd <= 0 && d < 280 && Math.random() < 0.04) inp.sk = 4;
+  }
+  return inp;
+}
+
+// 한 칸(1/30초)마다: 방장은 판정, 손님은 입력 보내기 + 예측
+function tick() {
+  const s = Game.s; if (!s) return;
+  if (Game.role === 'host' || Game.role === 'bot') {
+    if (Game.role === 'host') {
+      if (!Game.waiting && performance.now() - Game.lastMsg > 3000) hostLost();
+      if (Game.waiting) {
+        Game.waitLeft -= DT; $('bannerText').textContent = '상대 연결 끊김 · ' + Math.max(0, Math.ceil(Game.waitLeft)) + '초 기다리는 중';
+        if (Game.waitLeft <= 0) { Game.waiting = false; endGame(0, '상대 연결 끊김'); }
+        return;
+      }
+    }
+    if (s.over) { sendSnap([]); return; }
+    const ev = [];
+    const mine = localInput(), me = s.p[0];
+    stepMove(me, mine, DT); useSkill(s, 0, mine, ev);
+    if (Game.role === 'bot') { const bi = botInput(); stepMove(s.p[1], bi, DT); useSkill(s, 1, bi, ev); }
+    else {
+      const g = s.p[1]; let n = 0;
+      while (Game.guestQ.length && n < 4) { const i = Game.guestQ.shift(); stepMove(g, i, DT); useSkill(s, 1, i, ev); g.seq = i.seq; n++; }
+    }
+    stepWorld(s, ev); for (const e of ev) onEv(e);
+    sendSnap(ev);
+    if (s.over) showOver();
+  } else if (Game.role === 'guest') {
+    if (performance.now() - Game.lastMsg > 3000 && !Game.reconnTimer && Game.s && !Game.s.over) guestLost();
+    if (s.over || Game.reconnTimer) return;
+    const inp = localInput(); inp.seq = ++Game.seq;
+    if (Game.pred) { for (const sl of Game.pred.sk) sl.cd = Math.max(0, sl.cd - DT); stepMove(Game.pred, inp, DT); }
+    Game.hist.push(inp); if (Game.hist.length > 120) Game.hist.shift();
+    Net.sendFast({ t: 'i', l: Game.hist.slice(-4) });
+  }
+}
+function sendSnap(ev) {
+  if (Game.role !== 'host' || !Net.conn || !Net.conn.open) return;
+  const s = Game.s;
+  Net.sendFast({ t: 's', n: ++Game.snapN, k: s.tick, tm: Math.round(s.time * 10) / 10, t2: s.t.map(t => Math.round(t.hp)),
+    m: s.m.map(m => [m.id, m.tm, m.ty, Math.round(m.x), Math.round(m.y), Math.round(m.hp), Math.round(m.mhp), (m.slow > 0 ? 1 : 0) | (m.stun > 0 ? 2 : 0) | (m.burn > 0 ? 4 : 0)]),
+    p: [pack(s.p[0], s.over), pack(s.p[1], true)],
+    pr: s.pr.map(q => [q.id, q.o, Math.round(q.x), Math.round(q.y), Math.round(q.vx), Math.round(q.vy), ELS.indexOf(q.el), SKI.indexOf(q.sk)]),
+    z: s.zn.map(z => [z.id, ZK.indexOf(z.k), Math.round(z.x), Math.round(z.y), r2(z.dx), r2(z.dy), r2(z.t), r2(z.t0), z.r, z.w || 0, ELS.indexOf(z.el), z.o]),
+    ev, over: s.over, w: s.winner, why: s.why });
+}
+function endGame(w, why) { const s = Game.s; if (!s || s.over) return; s.over = true; s.winner = w; s.why = why; sendSnap([]); showOver(); }
+function restart() {
+  if (Game.role === 'guest') return;
+  const gs = Game.s ? Game.s.p[1].seq : 0;
+  Game.s = newState(Game.myEl, Game.role === 'bot' ? pickOf(ELS) : Game.guestEl); Game.s.p[1].seq = gs; Game.guestQ = []; hideBanner(); resetScene();
+}
+function showOver() {
+  const s = Game.s; if (!$('banner').hidden && $('bannerText').dataset.k === 'over') return;
+  const me = Game.me, txt = s.winner === -1 ? '무승부' : s.winner === me ? '승리!' : '패배';
+  const o = s.p[1 - me], btns = Game.role === 'guest' ? [['로비로', () => showLobby()]] : [['다시 하기', restart], ['로비로', () => showLobby()]];
+  const sub = '상대: 주속성 ' + (o.el ? ELN[o.el] : '?') + ' · ' + JOB[o.job || 'none'].n + ' Lv' + o.lv + (Game.role === 'guest' ? ' · 방장이 다시 시작하면 이어져요' : '');
+  banner(txt + ' · ' + s.why, btns, 'over', sub);
+}
+function banner(t, btns, k, sub) {
+  $('banner').hidden = false; $('bannerText').textContent = t; $('bannerText').dataset.k = k || ''; $('bannerSub').textContent = sub || '';
+  const b = $('bannerBtns'); b.innerHTML = '';
+  for (const [label, fn] of btns) { const e = document.createElement('button'); e.className = 'big'; e.textContent = label; e.onclick = fn; b.appendChild(e); }
+}
+function hideBanner() { $('banner').hidden = true; $('bannerText').dataset.k = ''; }
+
+// 1/30초마다 흐르는 시계: 숨은 탭에서도 멈추지 않게 Worker 타이머를 쓴다
+let worker;
+try { worker = new Worker(URL.createObjectURL(new Blob(['setInterval(()=>postMessage(0),' + Math.round(DT * 1000) + ')'], { type: 'text/javascript' }))); worker.onmessage = tick; worker.onerror = () => { worker.terminate(); setInterval(tick, DT * 1000); }; }
+catch (e) { setInterval(tick, DT * 1000); }
+setInterval(() => {
+  if (Game.role === 'guest' && Net.conn && Net.conn.open) Net.send({ t: 'ping', c: performance.now() });
+  Game.recvRate = Game.recv; Game.recv = 0;
+  if (Game.role === 'host' || Game.role === 'guest') Net.linkType().then(t => Game.link = t);
+  updateNet();
+}, 1000);
+function updateNet() {
+  if (!Game.s) return;
+  const ping = Game.role === 'guest' ? Game.rtt : Game.oppRtt;
+  const pc = ping ? (ping < 80 ? 'ok' : ping < 150 ? 'warn' : 'bad') : '';
+  $('hPing').innerHTML = Game.role === 'bot' ? '봇과 연습' : '핑 <b class="' + pc + '">' + (ping || '-') + 'ms</b>' + (Net.lag ? ' (가짜 +' + Net.lag + ')' : '');
+  const lk = Game.link === 'relay' ? '<b class="warn">TURN 중계</b>' : Game.link ? '<b class="ok">직접 연결</b> (' + Game.link + ')' : '-';
+  $('hLink').innerHTML = Game.role === 'bot' ? '연결 없음' : lk;
+  $('hRate').textContent = Game.role === 'bot' ? '봇 주속성 비밀' : '받음 ' + Game.recvRate + '/초' + (Game.role === 'guest' ? ' · 보정 ' + Game.corr.toFixed(1) : '') + (Net.fastOn() ? ' · 빠른 통로' : ' · 기본 통로') + (Game.drops ? ' · 끊김 ' + Game.drops + '번' : '');
+}
