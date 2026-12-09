@@ -1,6 +1,15 @@
 // 화면 UI: 시간·레벨·카드·스킬 버튼, 매 프레임 그리기, 조작 연결, 시작.
 // ---- 위 가운데: 시간, 레벨, 카드 / 오른쪽 아래: 스킬 버튼 ----
 const SLOTS = ['s0', 's1', 's2', 's3', 's4', 's5', 's6', 's7'], KEYS = ['Q', 'W', 'E', 'R', 'A', 'S', 'D', 'F'];
+// 오라 효과 글: 지금 레벨 기준 세기
+function auraDesc(p, id) {
+  const k = auraV(p, id);
+  if (id === 'aPow') return '주는 피해 +' + Math.round(k * 100) + '%';
+  if (id === 'aHp') return '초당 체력 +' + (k * lvScale(p.lv)).toFixed(1);
+  if (id === 'aSpd') return '이동 속도 +' + Math.round(k * 100) + '%';
+  if (id === 'aLeech') return '준 피해의 ' + Math.round(k * 100) + '% 회복';
+  return '';
+}
 const CATN = { atk: '공격', aura: '오라', sum: '소환', move: '이동·방어' }, CATC = { atk: '#ff8a5c', aura: '#ffd166', sum: '#b98cff', move: '#7fd8ff' };
 function cardInfo(p, c) {
   if (c[0] === 'j') { const J = JOB[c[1]]; return { ty: '1차 전직', n: J.n, sub: SK[J.evo[0]].n + ' → ' + SK[J.evo[1]].n, col: c[1] === 'knight' ? '#c9d1d9' : '#b98cff' }; }
@@ -22,9 +31,16 @@ function updateUI(v, s, dt) {
   setText('clock', mm + ':' + String(ss).padStart(2, '0'));
   setText('wave', (s.time || 0) < FIRST_WAVE ? '첫 웨이브 ' + Math.ceil(FIRST_WAVE - s.time) + '초' : '다음 웨이브 ' + Math.ceil(WAVE_T - ((s.time - FIRST_WAVE) % WAVE_T)) + '초');
   }
-  setText('lvT', 'Lv ' + v.lv); setText('jobT', v.v2 ? (v.sk.filter(x => SK[x.id].cat === 'aura').map(x => SK[x.id].n + ' ' + x.lv).join(' · ') || '오라 없음') : JOB[v.job].n + (v.el ? ' · ' + ELN[v.el] : ''));
-  $('mprow').hidden = !v.v2;
-  if (v.v2) { $('mpB').style.width = (v.mp / v.mmp * 100).toFixed(1) + '%'; setText('mpT', '마나 ' + Math.floor(v.mp)); }
+  setText('lvT', 'Lv ' + v.lv); setText('jobT', v.v2 ? '스킬 ' + v.sk.length + '개' : JOB[v.job].n + (v.el ? ' · ' + ELN[v.el] : ''));
+  $('mprow').hidden = !v.v2; $('auras').hidden = !v.v2;
+  if (v.v2) {
+    const hk = Math.max(0, v.hp) / v.mhp; $('hpB').style.width = (hk * 100).toFixed(1) + '%'; $('hpB').style.background = hk > .5 ? '#4ee06a' : hk > .25 ? '#ffd166' : '#ff5a5a';
+    setText('hpT', Math.max(0, Math.ceil(v.hp)) + ' / ' + Math.round(v.mhp));
+    $('mpB').style.width = (v.mp / v.mmp * 100).toFixed(1) + '%'; setText('mpT', Math.floor(v.mp) + ' / ' + v.mmp);
+    // 오라(패시브) 효과: 지금 세기를 숫자로
+    const at = v.sk.filter(x => SK[x.id].cat === 'aura').map(x => SK[x.id].n + ' Lv' + x.lv + ' · ' + auraDesc(v, x.id)).join('|');
+    if (Game.auraSig !== at) { Game.auraSig = at; const box = $('auras'); box.innerHTML = ''; for (const t of at ? at.split('|') : []) { const e = document.createElement('span'); e.textContent = t; box.append(e); } }
+  }
   $('xpB').style.width = (v.lv >= MAX_LV ? 100 : (v.exp || 0) / EXP_NEED(v.lv) * 100).toFixed(1) + '%';
   Game.lvFlash = Math.max(0, Game.lvFlash - dt); $('lvrow').classList.toggle('flash', Game.lvFlash > 0);
   // 스킬 버튼 (묶여 있는 동안 어둡게)
@@ -114,7 +130,7 @@ function frame(now) {
   // 이름표 자리 (카메라를 옮긴 뒤 계산)
   if (s) {
     for (const h of HV) if (h) place(h.lab, X(h.x), h.labY, Z(h.y));
-    for (const v of MV.values()) place(v.lab, v.wx, v.labY, v.wz);
+    for (const v of MV.values()) { place(v.lab, v.wx, v.labY, v.wz); if (v.tl) place(v.tl, v.wx, 0, v.wz, 10); }
   }
   TV.forEach((t, i) => { if (!s || !t.show) t.lab.style.display = 'none'; else place(t.lab, X(TOWER_X[i]), 5.0, 0); });
   for (let i = floats.length - 1; i >= 0; i--) {
@@ -173,7 +189,7 @@ function drawPick() {
   const g = $('skgrid'); g.innerHTML = '';
   for (const id of SK2) {
     const D = SK[id], at = sel.indexOf(id), b = document.createElement('button'); b.className = 'skc' + (at >= 0 ? ' on' : ''); b.style.borderColor = at >= 0 ? CATC[D.cat] : '';
-    b.innerHTML = '<span class="cat"></span><b></b><span class="st"></span><span class="ds"></span>' + (at >= 0 ? '<em>' + (D.cat === 'aura' ? '오라' : KEYS[at]) + '</em>' : '');
+    b.innerHTML = '<span class="cat"></span><b></b><span class="st"></span><span class="ds"></span>' + (at >= 0 ? '<em>' + (D.cat === 'aura' ? '오라' : KEYS[sel.slice(0, at).filter(x => SK[x].cat !== 'aura').length]) + '</em>' : '');
     b.querySelector('.cat').textContent = CATN[D.cat]; b.querySelector('.cat').style.color = CATC[D.cat];
     b.querySelector('b').textContent = D.n; b.querySelector('.st').textContent = skLine(D); b.querySelector('.ds').textContent = D.desc;
     b.onclick = () => { const i = sel.indexOf(id); if (i >= 0) sel.splice(i, 1); else if (sel.length < LOAD_N) sel.push(id); savePick(); drawPick(); };

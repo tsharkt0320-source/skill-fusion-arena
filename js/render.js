@@ -299,16 +299,16 @@ function flashText(t, c, sub) { const f = $('flash'); f.textContent = t; f.style
 const HV = [null, null], MV = new Map(), PV = new Map(), ZV = new Map();
 function resetScene() {
   if (!rd) return;
-  for (const h of HV) if (h) { scene.remove(h.g, h.bubble, h.stars, h.aura, h.lockR, h.tpR); for (const o of h.orbs) if (o) scene.remove(o); h.lab.remove(); }
+  for (const h of HV) if (h) { scene.remove(h.g, h.bubble, h.stars, h.aura, h.lockR, h.tpR, h.auraG); for (const o of h.orbs) if (o) scene.remove(o); h.lab.remove(); }
   HV[0] = HV[1] = null;
-  for (const v of MV.values()) { scene.remove(v.g); v.lab.remove(); } MV.clear();
+  for (const v of MV.values()) { scene.remove(v.g); v.lab.remove(); if (v.tl) v.tl.remove(); } MV.clear();
   for (const v of PV.values()) scene.remove(v.g); PV.clear();
   for (const v of ZV.values()) { scene.remove(v.g); if (v.met) scene.remove(v.met); } ZV.clear();
   for (const f of fx) killFx(f); fx.length = 0;
   for (const f of floats) f.d.remove(); floats.length = 0;
   for (const p of PP) { p.life = 0; p.m.visible = false; }
   TV.forEach((t, i) => { t.lab.className = 'tlab' + (Game.s && i !== Game.me ? ' foe' : ''); t.last = ''; });
-  Game.cardSig = null; Game.slotSig = [];
+  Game.cardSig = null; Game.slotSig = []; Game.auraSig = null;
 }
 function heroAt(i) { const h = HV[i]; return h ? { x: h.x, y: h.y } : Game.s.p[i]; }
 function mkStars() { const g = new T3.Group(); for (let i = 0; i < 3; i++) { const s = mesh(G.mini, glow(0xffe14a), false); s.position.set(Math.sin(i * 2.1) * .42, 0, Math.cos(i * 2.1) * .42); g.add(s); } g.visible = false; return g; }
@@ -347,8 +347,10 @@ function syncHero(i, v, dt) {
       h.tpR = new T3.Mesh(G.ring, fmat(0xb98cff, .85)); h.tpR.rotation.x = -PI / 2; h.tpR.visible = false; h.tp = v.tp || 0;
       scene.add(h.bubble, h.stars, h.aura, h.lockR, h.tpR);
       const lab = document.createElement('div'); lab.className = 'lab' + (i === me ? ' me' : ''); const nm = document.createElement('span'); nm.className = 'nm';
-      const bar = document.createElement('span'); bar.className = 'bar'; const b = document.createElement('b'); bar.append(b); lab.append(nm, bar); labs.append(lab);
-      Object.assign(h, { lab, nm, bar: b, lastNm: '' });
+      const bar = document.createElement('span'); bar.className = 'bar'; const b = document.createElement('b'); bar.append(b);
+      const mbar = document.createElement('span'); mbar.className = 'bar mp'; mbar.hidden = true; const mb = document.createElement('b'); mbar.append(mb); lab.append(nm, bar, mbar); labs.append(lab);
+      h.auraG = new T3.Group(); h.auraSig = ''; scene.add(h.auraG);
+      Object.assign(h, { lab, nm, bar: b, mbar, mb, lastNm: '' });
     }
     Object.assign(h, c, { job: v.job, ec }); scene.add(h.g); HV[i] = h;
   }
@@ -394,9 +396,24 @@ function syncHero(i, v, dt) {
   const nm = (i === me ? '나' : '상대') + ' Lv' + v.lv + (v.v2 ? '' : ' ' + JOB[v.job].n) + ' · ' + Math.max(0, Math.ceil(v.hp));
   if (nm !== h.lastNm) { h.nm.textContent = nm; h.lastNm = nm; }
   const hk = Math.max(0, v.hp) / (v.mhp || BASE_HP);
+  h.mbar.hidden = !v.v2; if (v.v2) h.mb.style.width = ((v.mp || 0) / (v.mmp || 100) * 100).toFixed(1) + '%';
+  // 오라(패시브): 오라마다 색 고리가 발밑에서 돌고, 효과에 맞는 작은 입자가 올라온다
+  const auras = v.v2 ? v.sk.filter(x => SK[x.id].cat === 'aura').map(x => x.id) : [], asig = auras.join();
+  if (asig !== h.auraSig) {
+    h.auraSig = asig; for (const c of h.auraG.children.slice()) { h.auraG.remove(c); c.material.dispose(); }
+    auras.forEach((id, n) => { const r = new T3.Mesh(G.thin, fmat(AURAC[id] || 0xffffff, .55)); r.rotation.x = -PI / 2; r.position.y = .05 + n * .01; r.scale.setScalar(1.05 + n * .22); r.userData.n = n; h.auraG.add(r); });
+  }
+  h.auraG.visible = auras.length > 0 && v.hp > 0;
+  if (h.auraG.visible) {
+    h.auraG.position.set(wx, 0, wz); const tt = performance.now() / 1000;
+    h.auraG.children.forEach(r => { r.material.opacity = .35 + .25 * Math.sin(tt * 3 + r.userData.n * 1.7); });
+    for (const id of auras) if (rnd() < dt * 3) { const a = rnd() * PI * 2, rr = .9 + rnd() * .4, px = wx + Math.cos(a) * rr, pz = wz + Math.sin(a) * rr;
+      if (id === 'aSpd') emit(px, .2, pz, 'wind', 1, .5, .8); else if (id === 'aPow') emit(px, .2, pz, 'fire', 1, .3, 1.5); else emit(px, .2, pz, 'light', 1, .3, 1.5, AURAC[id]); }
+  }
   h.bar.style.width = (hk * 100).toFixed(1) + '%'; h.bar.style.background = hk > .5 ? '#4ee06a' : hk > .25 ? '#ffd166' : '#ff5a5a';
   h.labY = v.job === 'mage' ? 3.15 : 2.55;
 }
+const AURAC = { aPow: 0xff8a3d, aHp: 0x6fdc7c, aSpd: 0x8ff0b0, aLeech: 0xff4d6a };   // 오라 색
 function syncMinions(s, dt) {
   const seen = new Set(), me = Game.me;
   for (const m of s.m) {
@@ -404,6 +421,7 @@ function syncMinions(s, dt) {
     if (!v) {
       v = { g: mkMinion(m), x: m.x, y: m.y, face: m.tm ? -PI / 2 : PI / 2, bob: rnd() * 6 };
       const lab = document.createElement('div'); lab.className = 'mlab' + (m.tm !== me ? ' foe' : ''); const bar = document.createElement('span'); bar.className = 'bar'; const b = document.createElement('b'); bar.append(b); lab.append(bar); labs.append(lab);
+      if (m.summon) { v.tl = document.createElement('span'); v.tl.className = 'stm'; labs.append(v.tl); }   // 소환물 발밑: 남은 시간
       v.lab = lab; v.bar = b; scene.add(v.g); MV.set(m.id, v);
     }
     seen.add(m.id);
@@ -412,13 +430,14 @@ function syncMinions(s, dt) {
     v.bob += dt * (mv > .3 ? 12 : 3);
     const wx = X(v.x), wz = Z(v.y); v.g.position.set(wx, Math.abs(Math.sin(v.bob)) * .06, wz); v.g.rotation.y = v.face;
     v.bar.style.width = (Math.max(0, m.hp) / m.mhp * 100).toFixed(0) + '%';
+    if (v.tl && m.life !== undefined) { const t = Math.max(0, Math.ceil(m.life)) + '초'; if (v.tl.textContent !== t) v.tl.textContent = t; }
     v.labY = MLY[m.ty] || 1.45; if (v.g.userData.spin) v.g.userData.spin.rotation.y += dt * 3; v.wx = wx; v.wz = wz;
     const f = m.f !== undefined ? m.f : (m.slow > 0 ? 1 : 0) | (m.stun > 0 ? 2 : 0) | (m.burn > 0 ? 4 : 0);
     if (f & 1 && rnd() < dt * 5) emit(wx, .2, wz, 'ice', 1, .3, 1);
     if (f & 2 && rnd() < dt * 8) emit(wx, 1.3, wz, 'plain', 1, .5, .5, 0xffe14a);
     if (f & 4 && rnd() < dt * 10) emit(wx, .6, wz, 'fire', 1, .4, 1.2);
   }
-  for (const [id, v] of MV) if (!seen.has(id)) { scene.remove(v.g); v.lab.remove(); MV.delete(id); }
+  for (const [id, v] of MV) if (!seen.has(id)) { scene.remove(v.g); v.lab.remove(); if (v.tl) v.tl.remove(); MV.delete(id); }
 }
 function syncTowers(s, mv) {
   for (let i = 0; i < 2; i++) {

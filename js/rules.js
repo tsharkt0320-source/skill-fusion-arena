@@ -106,7 +106,8 @@ function newPlayer(i, el) {
 // 새 체계 캐릭터: 직업 없음, 고른 8칸, 마나. 강화 카드로 pw(위력) 또는 ef(효율)이 오른다
 function setLoadout(p, ids) {
   p.v2 = 1; p.el = ''; p.orbEl = ''; p.chEl = '';
-  p.sk = ids.filter(id => SK[id] && SK[id].cat).slice(0, LOAD_N).map(id => ({ id, lv: 1, pw: 0, ef: 0, el: '', cd: 0 }));
+  const ok = ids.filter(id => SK[id] && SK[id].cat).slice(0, LOAD_N), act = ok.filter(id => SK[id].cat !== 'aura');
+  p.sk = act.concat(ok.filter(id => SK[id].cat === 'aura')).map(id => ({ id, lv: 1, pw: 0, ef: 0, el: '', cd: 0 }));   // 버튼 스킬이 앞칸(Q부터), 오라는 뒤
   p.mp = MP_MAX; p.mmp = MP_MAX; p.bar = 0; p.barT = 0; p.teleT = 0; p.tp = 0; p.pend = null;
 }
 function newState(e0, e1, mode, load) {
