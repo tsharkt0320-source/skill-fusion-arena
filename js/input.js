@@ -98,7 +98,7 @@ function restart() {
   if (Game.role === 'guest') return;
   const gs = Game.s ? Game.s.p[1].seq : 0;
   const wave = Game.s && Game.s.mode === 'wave';
-  Game.s = newState(Game.myEl, Game.role === 'bot' ? pickOf(ELS) : Game.guestEl, wave ? 'wave' : '', wave ? Game.load : null); Game.s.p[1].seq = gs; Game.guestQ = []; hideBanner(); resetScene();
+  Game.s = newState(Game.myEl, Game.role === 'bot' ? pickOf(EL5) : Game.guestEl, wave ? 'wave' : '', wave ? Game.load : null); Game.s.p[1].seq = gs; Game.guestQ = []; hideBanner(); resetScene();
 }
 function showOver() {
   const s = Game.s; if (!$('banner').hidden && $('bannerText').dataset.k === 'over') return;

@@ -132,5 +132,5 @@ function startWave(load) {
   Game.load = load || null; Game.role = 'bot'; Game.me = 0; Game.code = ''; Game.s = newState(Game.myEl, 'fire', 'wave', Game.load); Game.botT = 0; enterGame();
 }
 function startBot() {
-  Game.role = 'bot'; Game.me = 0; Game.code = ''; Game.s = newState(Game.myEl, pickOf(ELS)); Game.botT = 0; enterGame();
+  Game.role = 'bot'; Game.me = 0; Game.code = ''; Game.s = newState(Game.myEl, pickOf(EL5)); Game.botT = 0; enterGame();
 }

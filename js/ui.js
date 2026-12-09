@@ -13,6 +13,7 @@ function auraDesc(p, id) {
 const CATN = { atk: '공격', aura: '오라', sum: '소환', move: '이동·방어' }, CATC = { atk: '#ff8a5c', aura: '#ffd166', sum: '#b98cff', move: '#7fd8ff' };
 function cardInfo(p, c) {
   if (c[0] === 'j') { const J = JOB[c[1]]; return { ty: '1차 전직', n: J.n, sub: SK[J.evo[0]].n + ' → ' + SK[J.evo[1]].n, col: c[1] === 'knight' ? '#c9d1d9' : '#b98cff' }; }
+  if (c[0] === 'e') { const n = soN(p, c[1]); return { ty: '속성 소켓 · ' + (n ? n + 1 + '개째' : '새 속성'), n: ELN[c[1]], sub: SOD[c[1]][Math.min(2, n)], col: hex(ELC[c[1]]) }; }
   if (c[0] === 'n') { const D = SK[c[1]]; return { ty: '새 스킬 · ' + ELN[c[2]], n: D.n, sub: D.desc, col: hex(ELC[c[2]]) }; }
   if (c[0] === 'u') { const sl = p.sk[c[1]]; if (!sl) return { ty: '강화', n: '?', sub: '', col: '#888' }; return { ty: '강화 · ' + ELN[sl.el], n: SK[sl.id].n, sub: 'Lv' + sl.lv + ' → ' + (sl.lv + 1) + ' · 피해 +18%', col: hex(ELC[sl.el]) }; }
   if (c[0] === 'p' || c[0] === 'f') {
@@ -31,15 +32,16 @@ function updateUI(v, s, dt) {
   setText('clock', mm + ':' + String(ss).padStart(2, '0'));
   setText('wave', (s.time || 0) < FIRST_WAVE ? '첫 웨이브 ' + Math.ceil(FIRST_WAVE - s.time) + '초' : '다음 웨이브 ' + Math.ceil(WAVE_T - ((s.time - FIRST_WAVE) % WAVE_T)) + '초');
   }
-  setText('lvT', 'Lv ' + v.lv); setText('jobT', v.v2 ? '스킬 ' + v.sk.length + '개' : JOB[v.job].n + (v.el ? ' · ' + ELN[v.el] : ''));
+  setText('lvT', 'Lv ' + v.lv); setText('jobT', v.v2 ? (v.so && v.so.length ? '속성 ' + [...new Set(v.so)].map(e => ELN[e] + ' ' + soN(v, e)).join(' · ') : '속성은 Lv5부터') : JOB[v.job].n + (v.el ? ' · ' + ELN[v.el] : ''));
   $('mprow').hidden = !v.v2; $('auras').hidden = !v.v2;
   if (v.v2) {
     const hk = Math.max(0, v.hp) / v.mhp; $('hpB').style.width = (hk * 100).toFixed(1) + '%'; $('hpB').style.background = hk > .5 ? '#4ee06a' : hk > .25 ? '#ffd166' : '#ff5a5a';
     setText('hpT', Math.max(0, Math.ceil(v.hp)) + ' / ' + Math.round(v.mhp));
     $('mpB').style.width = (v.mp / v.mmp * 100).toFixed(1) + '%'; setText('mpT', Math.floor(v.mp) + ' / ' + v.mmp);
     // 오라(패시브) 효과: 지금 세기를 숫자로
-    const at = v.sk.filter(x => SK[x.id].cat === 'aura').map(x => SK[x.id].n + ' Lv' + x.lv + ' · ' + auraDesc(v, x.id)).join('|');
-    if (Game.auraSig !== at) { Game.auraSig = at; const box = $('auras'); box.innerHTML = ''; for (const t of at ? at.split('|') : []) { const e = document.createElement('span'); e.textContent = t; box.append(e); } }
+    const at = v.sk.filter(x => SK[x.id].cat === 'aura').map(x => SK[x.id].n + ' Lv' + x.lv + ' · ' + auraDesc(v, x.id) + '#ffd166')
+      .concat([...new Set(v.so || [])].map(e => ELN[e] + ' ' + soN(v, e) + ' · ' + SOD[e][soN(v, e) - 1] + hex(ELC[e]))).join('|');
+    if (Game.auraSig !== at) { Game.auraSig = at; const box = $('auras'); box.innerHTML = ''; for (const t of at ? at.split('|') : []) { const e = document.createElement('span'); e.textContent = t.slice(0, -7); e.style.borderColor = t.slice(-7); box.append(e); } }
   }
   $('xpB').style.width = (v.lv >= MAX_LV ? 100 : (v.exp || 0) / EXP_NEED(v.lv) * 100).toFixed(1) + '%';
   Game.lvFlash = Math.max(0, Game.lvFlash - dt); $('lvrow').classList.toggle('flash', Game.lvFlash > 0);
@@ -209,7 +211,7 @@ $('btnGiveUp').onclick = () => {
 // 로비: 주속성 고르기
 function drawEls() {
   const box5 = $('els'); box5.innerHTML = '';
-  for (const el of ELS) {
+  for (const el of EL5) {
     const b = document.createElement('button'); if (el === Game.myEl) b.className = 'on';
     const dot = document.createElement('i'); dot.style.background = hex(ELC[el]); b.append(dot, ELN[el]);
     b.onclick = () => { Game.myEl = el; try { localStorage.setItem('sfa-el', el); } catch (er) {} drawEls(); };

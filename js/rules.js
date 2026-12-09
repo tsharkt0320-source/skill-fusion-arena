@@ -29,12 +29,65 @@ const lvScale = lv => 1 + (lv - 1) * HP_PER_LV / BASE_HP;
 const PREFIX = 'sfa5-';                            // 버전이 다른 화면끼리는 서로 못 찾게 한다
 
 // 속성: 첫 버전은 5원소 순환만 쓴다
-const ELS = ['fire', 'ice', 'earth', 'thunder', 'wind'];
-const ELN = { fire: '불', ice: '얼음', earth: '대지', thunder: '번개', wind: '바람' };
+const ELS = ['fire', 'ice', 'earth', 'thunder', 'wind', 'poison', 'light', 'dark'];
+const EL5 = ELS.slice(0, 5);                       // 예전 방식(직업) 대전은 5원소만
+const ELN = { fire: '불', ice: '얼음', earth: '대지', thunder: '번개', wind: '바람', poison: '독', light: '빛', dark: '어둠' };
 const ELP = { fire: '화상 3초 → 4초', ice: '둔화 40% → 50%', earth: '받는 피해 -8%', thunder: '연쇄 2명 → 3명', wind: '이동 속도 +8%' };
 const ELST = { fire: '맞으면 화상', ice: '맞으면 둔화', earth: '맞으면 잠깐 기절', thunder: '옆 적에게 연쇄', wind: '맞으면 밀려남' };
 const BEATS = { fire: 'ice', ice: 'earth', earth: 'thunder', thunder: 'wind', wind: 'fire' };
-function elMult(a, d) { if (!a || !d) return 1; if (BEATS[a] === d) return 1.3; if (BEATS[d] === a) return 0.75; return a === d ? 0.85 : 1; }
+function elMult(a, d) { if (!a || !d) return 1; if ((a === 'light' && d === 'dark') || (a === 'dark' && d === 'light')) return 1.3; if (BEATS[a] === d) return 1.3; if (BEATS[d] === a) return 0.75; return a === d ? 0.85 : 1; }
+
+// 속성 소켓 (새 체계): Lv5·10·15에 하나씩. 넣은 속성의 효과가 모든 공격에 실린다. 숫자는 [1개, 2개, 3개]
+const SO_LV = [5, 10, 15];
+const SOX = {
+  fire: { t: [3, 4, 4], d: [2, 3, 4] }, ice: { k: [0.2, 0.35, 0.5], t: [1, 1.5, 2] }, thunder: { c: [0.25, 0.4, 0.55], n: [1, 2, 3], d: [4, 4, 6] },
+  wind: { push: [20, 30, 40], sp: [0.05, 0.1, 0.15] }, earth: { c: [0.15, 0.25, 0.35], t: [0.3, 0.4, 0.5] }, poison: { max: [6, 10, 15], d: [0.5, 0.7, 1] },
+  light: { k: [0.05, 0.09, 0.13] }, dark: { k: [0.08, 0.14, 0.2] } };
+const SOD = {
+  fire: ['화상 3초, 초당 2', '화상 4초, 초당 3', '화상 4초, 초당 4, 화상 중인 적은 회복 -50%'],
+  ice: ['둔화 20%, 1초', '둔화 35%, 1.5초', '둔화 50%, 2초, 3번 연속 맞히면 빙결 0.5초'],
+  thunder: ['25% 확률로 근처 적 1명에게 번개 4', '40% 확률, 2명', '55% 확률, 3명, 번개 6'],
+  wind: ['맞힌 적 20 밀침, 내 이동 속도 +5%', '30 밀침, 이동 +10%', '40 밀침, 이동 +15%, 자동 공격 +15%'],
+  earth: ['15% 확률로 기절 0.3초', '25% 확률, 0.4초', '35% 확률, 0.5초, 받는 피해 -8%'],
+  poison: ['맞힐 때마다 중독 1중첩 (중첩당 초당 0.5, 최대 6)', '최대 10, 중첩당 초당 0.7', '최대 15, 중첩당 초당 1'],
+  light: ['준 피해의 5% 회복', '준 피해의 9% 회복', '13% 회복, 체력이 가득이면 넘친 만큼 보호막 (최대 20)'],
+  dark: ['맞힌 적 저주 3초 (받는 피해 +8%)', '저주 받는 피해 +14%', '+20%, 저주 걸린 적을 쓰러뜨리면 마나 20'] };
+const soN = (p, el) => p.so ? p.so.filter(e => e === el).length : 0;
+// 몸(방어) 속성: 가장 많이 넣은 속성, 같으면 먼저 넣은 속성
+function bodyEl(p) { let b = '', bn = 0; for (const e of p.so) { const n = soN(p, e); if (n > bn) { b = e; bn = n; } } return b; }
+// 공격 상성: 넣은 속성 중 상대에게 가장 유리한 하나
+function atkEl(p, t) { let b = '', bm = -1; for (const e of p.so || []) { const m = elMult(e, t.el); if (m > bm) { bm = m; b = e; } } return b; }
+// 회복 (불 소켓 3개짜리 화상에 걸려 있으면 절반)
+function healP(p, h) { if (p.burn > 0 && p.burnH) h *= 0.5; p.hp = Math.min(p.mhp, p.hp + h); }
+// 소켓 효과를 맞은 대상에게 싣는다. i = 때린 플레이어, t = 맞은 대상(영웅·미니언·몬스터), d = 준 피해
+function soFx(s, i, t, d, ev) {
+  const a = s.p[i]; if (!a || !a.v2 || !a.so || !a.so.length || !t || t.hp <= 0 || t.tower !== undefined) return;
+  const m = t.ty ? 1 : elMult(atkEl(a, t), t.el), k = m > 1.05 ? 1.5 : m < 0.8 ? 0.5 : 1, L = lvScale(a.lv); let n;
+  if ((n = soN(a, 'fire'))) { t.burn = Math.max(t.burn || 0, SOX.fire.t[n - 1] * k); t.burnD = SOX.fire.d[n - 1] * L; t.burnBy = i; t.burnH = n >= 3 ? 1 : 0; }
+  if ((n = soN(a, 'ice'))) {
+    if (!(t.slow > 0)) { t.iceN = 0; t.slowK = 0; }
+    t.slowK = Math.max(t.slowK || 0, SOX.ice.k[n - 1]); t.slow = Math.max(t.slow || 0, SOX.ice.t[n - 1] * k);
+    if (n >= 3 && ++t.iceN >= 3) { t.iceN = 0; t.stun = Math.max(t.stun || 0, 0.5 * k); ev.push({ k: 'frz', x: Math.round(t.x), y: Math.round(t.y) }); }
+  }
+  if ((n = soN(a, 'earth')) && Math.random() < SOX.earth.c[n - 1]) { t.stun = Math.max(t.stun || 0, SOX.earth.t[n - 1] * k); ev.push({ k: 'hm', x: Math.round(t.x), y: Math.round(t.y), el: 2 }); }
+  if ((n = soN(a, 'wind'))) { const dr = dirTo(a, t), v = SOX.wind.push[n - 1] * k / 0.1; t.kx = dr[0] * v; t.ky = dr[1] * v; t.kt = 0.1; }
+  if ((n = soN(a, 'poison'))) { t.psn = Math.min(SOX.poison.max[n - 1], (t.psn || 0) + 1); t.psnT = 4; t.psnD = SOX.poison.d[n - 1] * L; t.psnBy = i; }
+  if ((n = soN(a, 'dark'))) { t.crs = 3 * k; t.crsK = SOX.dark.k[n - 1]; t.crsBy = i; }
+  if ((n = soN(a, 'light')) && a.hp > 0) {
+    const h = d * SOX.light.k[n - 1], over = a.hp + h - a.mhp; healP(a, h);
+    if (n >= 3 && over > 0) { a.bar = Math.min(20, (a.bar || 0) + over); a.barT = Math.max(a.barT || 0, 5); }
+  }
+  if ((n = soN(a, 'thunder')) && Math.random() < SOX.thunder.c[n - 1]) {
+    let c = 0;
+    for (const o of foesIn(s, i, t.x, t.y, 170)) {
+      if (o === t || c >= SOX.thunder.n[n - 1]) continue; c++;
+      ev.push({ k: 'zap', x: Math.round(t.x), y: Math.round(t.y), tx: Math.round(o.x), ty: Math.round(o.y) });
+      hit(s, i, o, SOX.thunder.d[n - 1] * L, '', ev, { quiet: 1, noSo: 1 });
+    }
+  }
+}
+// 중독·저주 시간 (미니언·몬스터·영웅 공통). 중독 피해를 돌려준다
+function dotTick(t) { let d = 0; if (t.psn > 0) { t.psnT -= DT; d = t.psn * t.psnD * DT; if (t.psnT <= 0) t.psn = 0; } if (t.crs > 0) t.crs -= DT; return d; }
 
 // 스킬 (시험값). d = 기본 피해, cd = 쿨타임(초)
 // 액션 전투: wind/delay = 준비 시간(바닥 예고, 그동안 제자리), rec = 쓴 뒤 빈틈(못 움직임), miss = 상대를 노렸는데 빗나가면 더 생기는 빈틈
@@ -108,6 +161,7 @@ function setLoadout(p, ids) {
   p.v2 = 1; p.el = ''; p.orbEl = ''; p.chEl = '';
   const ok = ids.filter(id => SK[id] && SK[id].cat).slice(0, LOAD_N), act = ok.filter(id => SK[id].cat !== 'aura');
   p.sk = act.concat(ok.filter(id => SK[id].cat === 'aura')).map(id => ({ id, lv: 1, pw: 0, ef: 0, el: '', cd: 0 }));   // 버튼 스킬이 앞칸(Q부터), 오라는 뒤
+  p.so = [];
   p.mp = MP_MAX; p.mmp = MP_MAX; p.bar = 0; p.barT = 0; p.teleT = 0; p.tp = 0; p.pend = null;
 }
 function newState(e0, e1, mode, load) {
@@ -123,7 +177,7 @@ const dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
 function dirTo(a, b) { const dx = b.x - a.x, dy = b.y - a.y, d = Math.hypot(dx, dy) || 1; return [dx / d, dy / d]; }
 const towerPos = i => ({ x: TOWER_X[i], y: H / 2 });
 function clampP(p) { p.x = Math.max(R + 40, Math.min(W - R - 40, p.x)); p.y = Math.max(LANE_T + R, Math.min(LANE_B - R, p.y)); }
-const spd = p => SPEED * (p.el === 'wind' ? 1.08 : 1) * (p.slow > 0 ? 1 - p.slowK : 1) * (p.v2 ? 1 + auraV(p, 'aSpd') + (p.sprint > 0 ? SK.sprint.val : 0) : 1);
+const spd = p => SPEED * (!p.v2 && p.el === 'wind' ? 1.08 : 1) * (p.slow > 0 ? 1 - p.slowK : 1) * (p.v2 ? 1 + auraV(p, 'aSpd') + (p.sprint > 0 ? SK.sprint.val : 0) + (soN(p, 'wind') ? SOX.wind.sp[soN(p, 'wind') - 1] : 0) : 1);
 const skCd = (p, sl) => p.v2 ? SK[sl.id].cd * Math.pow(0.92, sl.ef || 0) : SK[sl.id].cd * (1 - 0.05 * (sl.lv - 1)) * (p.job === 'mage' ? 0.9 : 1);
 const skDmg = (p, id, lv, el) => (SK[id].d || 0) * (1 + 0.18 * ((lv || 1) - 1)) * lvScale(p.lv) * (el === p.el ? 1.1 : 1);
 const manaOf = (p, sl) => p.v2 && sl ? (SK[sl.id].mana || 0) * Math.pow(0.9, sl.ef || 0) : 0;
@@ -213,7 +267,7 @@ function gainExp(s, i, e, ev) {
   while (p.lv < MAX_LV && p.exp >= EXP_NEED(p.lv)) {
     p.exp -= EXP_NEED(p.lv); p.lv++; p.mhp += HP_PER_LV; p.hp += HP_PER_LV;
     ev.push({ k: 'lv', b: i, lv: p.lv });
-    addPick(s, i, p.lv === 3 && p.job === 'none' && !p.v2 ? 'job' : 'up', ev);
+    addPick(s, i, p.lv === 3 && p.job === 'none' && !p.v2 ? 'job' : p.v2 && SO_LV.includes(p.lv) ? 'so' : 'up', ev);
     if (p.lv >= ULT_LV) giveUlt(s, i, ev);
   }
   if (p.lv >= MAX_LV) p.exp = 0;
@@ -226,9 +280,9 @@ function addPick(s, i, kind, ev) {
   P.q.push(kind); ensureOffer(p);
 }
 function ensureOffer(p) { if (p.pk.q.length && !p.pk.of.length) p.pk.of = genOffer(p, p.pk.q[0]); }
-const randEl = p => Math.random() < 0.5 ? p.el : pickOf(ELS);
+const randEl = p => Math.random() < 0.5 ? p.el : pickOf(EL5);
 function genOffer(p, kind) {
-  if (p.v2) return offer2(p);
+  if (p.v2) return kind === 'so' ? offerSo(p) : offer2(p);
   if (kind === 'job') return [['j', 'knight'], ['j', 'mage']];
   const J = JOB[p.job], have = p.sk.map(x => x.id);
   const news = p.job !== 'none' && p.sk.length < 4 ? shuffle(J.list.filter(id => !have.includes(id))).map(id => ['n', id, randEl(p)]) : [];
@@ -249,6 +303,13 @@ function offer2(p) {
   for (const c of shuffle(all)) if (out.length < 3 && !used.has(c[1])) { out.push(c); used.add(c[1]); }
   for (const c of all) if (out.length < 3 && !out.includes(c)) out.push(c);
   return out.length ? out : [['h']];
+}
+// 속성 카드 3장: 8개 중 무작위, 이미 넣은 속성이 있으면 그중 1장은 꼭
+function offerSo(p) {
+  const out = [], have = [...new Set(p.so)];
+  if (have.length) out.push(pickOf(have));
+  for (const e of shuffle(ELS.slice())) if (out.length < 3 && !out.includes(e)) out.push(e);
+  return shuffle(out).map(e => ['e', e]);
 }
 function takeCard(s, i, k, ev, auto) {
   const p = s.p[i], P = p.pk, c = P.of[k]; if (!c) return;
@@ -271,6 +332,9 @@ function applyCard(s, i, c, ev, auto) {
     n = SK[c[1]].n + ' (' + ELN[c[2]] + ')';
   } else if (c[0] === 'p' || c[0] === 'f') {
     const sl = p.sk[c[1]]; if (sl && sl.lv < SK_MAX) { sl.lv++; if (c[0] === 'p') sl.pw++; else sl.ef++; n = SK[sl.id].n + ' Lv' + sl.lv + (c[0] === 'p' ? ' (위력)' : ' (효율)'); }
+  } else if (c[0] === 'e') {
+    p.so.push(c[1]); p.el = bodyEl(p); n = ELN[c[1]] + ' 속성 (' + soN(p, c[1]) + '개)';
+    ev.push({ k: 'so', b: i, el: ELS.indexOf(c[1]) });
   } else if (c[0] === 'u') {
     const sl = p.sk[c[1]]; if (sl) { sl.lv = Math.min(SK_MAX, sl.lv + 1); n = SK[sl.id].n + ' Lv' + sl.lv; }
   } else { p.mhp += 30; p.hp += 30; n = '최대 체력 +30'; }
@@ -285,13 +349,18 @@ function evade(s, j, ev) {
 }
 function hurtPlayer(s, i, d, ev, e, el) {
   if (evade(s, i, ev)) return;
-  const P = s.p[i]; if (P.bar > 0) { const a = Math.min(P.bar, d); P.bar -= a; d -= a; if (d <= 0.01) { ev.push({ k: 'blk', b: i, sh: 1 }); return; } }
+  const P = s.p[i];
+  if (P.v2 && soN(P, 'earth') >= 3) d *= 0.92;
+  if (P.crs > 0) d *= 1 + P.crsK;
+  if (P.bar > 0) { const a = Math.min(P.bar, d); P.bar -= a; d -= a; if (d <= 0.01) { ev.push({ k: 'blk', b: i, sh: 1 }); return; } }
   s.p[i].hp -= d; s.p[i].calm = 0; ev.push({ k: 'atk', b: i, d: Math.max(1, Math.round(d)), e: e || 0, el: el ? ELS.indexOf(el) : -1 }); }
 // 미니언 피해. by = 때린 플레이어 번호(없으면 -1). 막타 100%, 근처 50%
 function hurtMinion(s, m, d, by, ev) {
   if (m.hp <= 0) return;
+  if (m.crs > 0) d *= 1 + m.crsK;
   m.hp -= d;
   if (m.hp <= 0) {
+    if (m.crs > 0 && m.crsBy >= 0) { const q = s.p[m.crsBy]; if (q.v2 && soN(q, 'dark') >= 3) q.mp = Math.min(q.mmp, q.mp + 20); }   // 어둠 3개: 저주 걸린 적 처치 → 마나
     if (m.summon) { ev.push({ k: 'mk', x: Math.round(m.x), y: Math.round(m.y), b: -1, e: 0, tm: m.tm }); return; }
     const foe = 1 - m.tm, p = s.p[foe], e = m.exp || MT[m.ty].exp;
     const got = by === foe ? e : dist(p, m) <= 350 ? Math.round(e / 2) : 0;
@@ -300,22 +369,23 @@ function hurtMinion(s, m, d, by, ev) {
   }
 }
 // 흡혈 오라: 준 피해의 일부만큼 회복 (미니언·몬스터에 준 피해는 배수 전 값으로)
-function leech(s, i, d) { const a = s.p[i]; if (!a || !a.v2 || a.hp <= 0) return; const k = auraV(a, 'aLeech'); if (k) a.hp = Math.min(a.mhp, a.hp + d * k); }
+function leech(s, i, d) { const a = s.p[i]; if (!a || !a.v2 || a.hp <= 0) return; const k = auraV(a, 'aLeech'); if (k) healP(a, d * k); }
 // 스킬 한 번 맞히기. 영웅은 주속성 상성, 같은 속성 보너스는 skDmg에서 이미 계산
 function hit(s, i, t, dmg, el, ev, opt) {
   opt = opt || {};
   if (t.ty) {
     if (t.hp <= 0) return;
-    hurtMinion(s, t, dmg * VS_MINION, i, ev); leech(s, i, dmg);
-    if (!opt.quiet) ev.push({ k: 'hm', x: Math.round(t.x), y: Math.round(t.y), el: el ? ELS.indexOf(el) : -1 });
+    hurtMinion(s, t, dmg * VS_MINION, i, ev); leech(s, i, dmg); if (!opt.noSo) soFx(s, i, t, dmg, ev);
+    const ee = el || (s.p[i] && s.p[i].so && s.p[i].so[0]) || '';
+    if (!opt.quiet) ev.push({ k: 'hm', x: Math.round(t.x), y: Math.round(t.y), el: ee ? ELS.indexOf(ee) : -1 });
     if (el && !opt.noSt && t.hp > 0) addStatus(s, i, t, el, dmg, 1, ev);
     return;
   }
   if (t.hp <= 0) return;
-  const j = s.p.indexOf(t), a = s.p[i], m = elMult(el, t.el);
+  const j = s.p.indexOf(t), a = s.p[i], ae = a.v2 ? atkEl(a, t) : el, m = elMult(ae, t.el);
   if (evade(s, j, ev)) return;
   let d = dmg * m;
-  if (t.el === 'earth') d *= 0.92;
+  if (!t.v2 && t.el === 'earth') d *= 0.92;
   if (t.job === 'knight') d *= 0.92;
   if (t.shield > 0) {
     const b = d * 0.7; d -= b;
@@ -323,7 +393,7 @@ function hit(s, i, t, dmg, el, ev, opt) {
     if (t.job === 'knight') t.hp = Math.min(t.mhp, t.hp + b * 0.3);  // 강철 피부: 막으면 회복
     ev.push({ k: 'blk', b: j });
   }
-  hurtPlayer(s, j, d, ev, m > 1 ? 1 : m < 1 ? -1 : 0, el); leech(s, i, d);
+  hurtPlayer(s, j, d, ev, m > 1 ? 1 : m < 1 ? -1 : 0, ae); leech(s, i, d); if (!opt.noSo) soFx(s, i, t, d, ev);
   a.aggro = 2;
   if (el && !opt.noSt) addStatus(s, i, t, el, dmg, m, ev);
 }
@@ -487,8 +557,8 @@ function stepWalker(s, m, ev) {
   else if (tgt && m.cd <= 0) {
     m.cd = T.cd;
     if (T.rng > 100) { const a = dirTo(m, tgt), V = 480; s.pr.push({ id: s.nid++, o: m.tm, x: m.x + a[0] * 16, y: m.y + a[1] * 16, vx: a[0] * V, vy: a[1] * V, life: (T.rng + 40) / V, dmg: m.dmg, el: '', r: 8, sk: 'auto' }); }
-    else if (tgt.ty) hurtMinion(s, tgt, m.dmg * VS_MINION, m.tm, ev);
-    else hurtPlayer(s, 1 - m.tm, m.dmg, ev);
+    else if (tgt.ty) { hurtMinion(s, tgt, m.dmg * VS_MINION, m.tm, ev); soFx(s, m.tm, tgt, m.dmg, ev); }
+    else { hurtPlayer(s, 1 - m.tm, m.dmg, ev); soFx(s, m.tm, tgt, m.dmg, ev); }
   }
   m.y = Math.max(LANE_T + T.r, Math.min(LANE_B - T.r, m.y)); m.x = Math.max(40, Math.min(W - 40, m.x));
 }
@@ -541,6 +611,7 @@ function stepMinions(s, ev) {
     if (m.hp <= 0) continue;
     const T = MT[m.ty], foe = 1 - m.tm, dir = m.tm ? -1 : 1;
     if (m.burn > 0) { m.burn -= DT; hurtMinion(s, m, m.burnD * VS_MINION * DT, m.burnBy, ev); if (m.hp <= 0) continue; }
+    { const pd = dotTick(m); if (pd) { hurtMinion(s, m, pd * VS_MINION, m.psnBy, ev); if (m.hp <= 0) continue; } }
     if (m.kt > 0) { m.x += m.kx * DT; m.y += m.ky * DT; m.kt -= DT; }
     if (m.slow > 0) m.slow -= DT;
     m.cd -= DT;
@@ -610,6 +681,7 @@ function stepMonsters(s, ev) {
     if (m.hp <= 0 || m.tm !== 1) continue;   // 몬스터만 (내 소환수는 stepSummons)
     const T = MT[m.ty];
     if (m.burn > 0) { m.burn -= DT; hurtMinion(s, m, m.burnD * VS_MINION * DT, m.burnBy, ev); if (m.hp <= 0) continue; }
+    { const pd = dotTick(m); if (pd) { hurtMinion(s, m, pd * VS_MINION, m.psnBy, ev); if (m.hp <= 0) continue; } }
     if (m.kt > 0) { m.x += m.kx * DT; m.y += m.ky * DT; m.kt -= DT; }
     if (m.slow > 0) m.slow -= DT;
     m.cd -= DT; m.sp -= DT;
@@ -693,7 +765,7 @@ function stepWorld(s, ev) {
     tickTimers(p, DT);
     p.aggro = Math.max(0, p.aggro - DT);
     for (const f of ['slow', 'stun', 'shield', 'focus']) if (p[f] > 0) p[f] = Math.max(0, p[f] - DT);
-    if (p.v2 && p.hp > 0) { const hv = auraV(p, 'aHp'); if (hv && p.hp < p.mhp) p.hp = Math.min(p.mhp, p.hp + hv * lvScale(p.lv) * DT); }
+    if (p.v2 && p.hp > 0) { const hv = auraV(p, 'aHp'); if (hv && p.hp < p.mhp) healP(p, hv * lvScale(p.lv) * DT); }
     if (p.pend) {
       if (p.hp <= 0 || p.stun > 0) p.pend = null;
       else { p.pend.t -= DT; while (p.pend && p.pend.t <= 0) { fireShot(s, i, p.pend); if (--p.pend.n > 0) p.pend.t += p.pend.gap; else p.pend = null; } }
@@ -704,6 +776,7 @@ function stepWorld(s, ev) {
       p.burn -= DT; const d = p.burnD * DT; p.hp -= d; p.calm = 0; p.burnAcc += d;
       if (p.burnAcc >= 2 || p.burn <= 0) { ev.push({ k: 'atk', b: i, d: Math.max(1, Math.round(p.burnAcc)), e: 0, el: 0, burn: 1 }); p.burnAcc = 0; }
     }
+    { const pd = dotTick(p); if (pd && p.hp > 0) { p.hp -= pd; p.calm = 0; p.psnAcc = (p.psnAcc || 0) + pd; if (p.psnAcc >= 2) { ev.push({ k: 'atk', b: i, d: Math.round(p.psnAcc), e: 0, el: 5, burn: 1 }); p.psnAcc = 0; } } }
     if (p.dashT > 0 && SK[p.mv] && SK[p.mv].kind === 'dash' && SK[p.mv].d) for (const t of foesIn(s, i, p.x, p.y, 42)) if (!p.hits.includes(t)) { p.hits.push(t); hit(s, i, t, p.chD, p.chEl, ev); }
     if (p.orb > 0) {
       p.orb -= DT; p.orbTk -= DT;
@@ -714,16 +787,16 @@ function stepWorld(s, ev) {
     if (!s.over && p.atk <= 0 && p.hp > 0 && !(p.stun > 0) && p.dashT <= 0 && !(p.lock > 0)) {
       const t = pickTarget(s, i), base = ATK_DMG * lvScale(p.lv) * (1 + auraV(p, 'aPow'));
       if (t) {
-        p.atk = ATK_CD;
+        p.atk = ATK_CD / (soN(p, 'wind') >= 3 ? 1.15 : 1);
         const shot = t === s.p[foe] && p.job === 'mage';
         ev.push({ k: 'sw', a: i, tx: Math.round(t.x), ty: Math.round(t.y), r: p.job === 'mage' ? 1 : 0, pr: shot ? 1 : 0 });
         if (shot) {   // 마법사 → 영웅: 즉시 맞는 대신 탄을 쏜다. 미니언·타워에는 예전처럼 바로 맞는다
           const a = dirTo(p, t);
           s.pr.push({ id: s.nid++, o: i, x: p.x + a[0] * 26, y: p.y + a[1] * 26, vx: a[0] * AUTO_V, vy: a[1] * AUTO_V, life: (JOB.mage.rng + 80) / AUTO_V, dmg: base, el: '', r: AUTO_R, sk: 'auto' });
         }
-        else if (t === s.p[foe]) { hurtPlayer(s, foe, base, ev); leech(s, i, base); p.aggro = 2; }
+        else if (t === s.p[foe]) { hurtPlayer(s, foe, base, ev); leech(s, i, base); soFx(s, i, t, base, ev); p.aggro = 2; }
         else if (t.tower !== undefined) { const d = hurtTower(s, foe, base * VS_TOWER, i, ev); ev.push({ k: 'td', b: foe, d: Math.round(d) }); }
-        else { hurtMinion(s, t, base * VS_MINION, i, ev); leech(s, i, base); }
+        else { hurtMinion(s, t, base * VS_MINION, i, ev); leech(s, i, base); soFx(s, i, t, base, ev); }
       }
     }
   }
@@ -734,13 +807,13 @@ function stepWorld(s, ev) {
     if (q.life <= 0 || s.over) continue;
     const foe = 1 - q.o;
     const hm = s.m.find(m => m.tm === foe && m.hp > 0 && dist(q, m) <= MT[m.ty].r + q.r && !(q.pierce && q.pierce.includes(m.id)));
-    if (hm) { if (q.sk === 'auto') hurtMinion(s, hm, q.dmg * VS_MINION, q.o, ev); else hit(s, q.o, hm, q.dmg, q.el, ev, { quiet: 1 }); if (q.pierce) q.pierce.push(hm.id); else q.life = 0; ev.push({ k: 'boom', x: Math.round(q.x), y: Math.round(q.y), el: ELS.indexOf(q.el) }); continue; }
+    if (hm) { if (q.sk === 'auto') { hurtMinion(s, hm, q.dmg * VS_MINION, q.o, ev); if (!q.mon) soFx(s, q.o, hm, q.dmg, ev); } else hit(s, q.o, hm, q.dmg, q.el, ev, { quiet: 1 }); if (q.pierce) q.pierce.push(hm.id); else q.life = 0; ev.push({ k: 'boom', x: Math.round(q.x), y: Math.round(q.y), el: ELS.indexOf(q.el) }); continue; }
     const t = s.p[foe];
     if (t.hp > 0 && !(s.peace && s.peace[q.o]) && dist(q, t) <= R + q.r && !(q.pierce && q.pierce.includes(-1))) {
       if (evade(s, foe, ev)) continue;   // 구르는 중: 탄이 몸을 뚫고 지나간다
       if (q.pierce) q.pierce.push(-1); else q.life = 0;
       if (t.orb > 0 && t.orbN > 0) { t.orbN--; if (!t.orbN) t.orb = 0; ev.push({ k: 'blk', b: foe, orb: 1 }); continue; }
-      if (q.sk === 'auto') { hurtPlayer(s, foe, q.dmg, ev); s.p[q.o].aggro = 2; ev.push({ k: 'boom', x: Math.round(q.x), y: Math.round(q.y), el: -1 }); continue; }
+      if (q.sk === 'auto') { hurtPlayer(s, foe, q.dmg, ev); if (!q.mon) soFx(s, q.o, t, q.dmg, ev); s.p[q.o].aggro = 2; ev.push({ k: 'boom', x: Math.round(q.x), y: Math.round(q.y), el: -1 }); continue; }
       hit(s, q.o, t, q.dmg, q.el, ev); ev.push({ k: 'boom', x: Math.round(q.x), y: Math.round(q.y), el: ELS.indexOf(q.el), big: 1 });
     }
   }
@@ -803,4 +876,4 @@ const pkCount = p => p.pk.q ? p.pk.q.length : p.pk.n;
 const pkFirst = p => p.pk.q ? p.pk.q[0] : p.pk.q0;
 
 // node에서 불러 쓸 때 (봇 시뮬레이션)
-if (typeof module !== 'undefined') module.exports = { newState, stepMove, useSkill, stepWorld, pack, unpack, SK, ELS, JOB, DT, dist, towerPos, TOWER_X, H, W, pickOf, EXP_NEED, ULT_LV, threatDir, DG_MAX, WAVE_N, MT, SK2, ULT_K, LOAD_N, manaOf };
+if (typeof module !== 'undefined') module.exports = { SOD, soN, SO_LV, EL5, newState, stepMove, useSkill, stepWorld, pack, unpack, SK, ELS, JOB, DT, dist, towerPos, TOWER_X, H, W, pickOf, EXP_NEED, ULT_LV, threatDir, DG_MAX, WAVE_N, MT, SK2, ULT_K, LOAD_N, manaOf };

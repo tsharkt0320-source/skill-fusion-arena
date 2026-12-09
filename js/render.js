@@ -3,7 +3,7 @@
 const T3 = window.THREE;
 const U = 40, X = x => (x - W / 2) / U, Z = y => (y - H / 2) / U, PI = Math.PI, rnd = Math.random;
 const TEAMC = [0x3d8bff, 0xff4d5e], TEAMS = ['#3d8bff', '#ff4d5e'];
-const ELC = { fire: 0xff6a3d, ice: 0x7fd8ff, earth: 0xc8924e, thunder: 0xffe14a, wind: 0x8ff0b0 };
+const ELC = { fire: 0xff6a3d, ice: 0x7fd8ff, earth: 0xc8924e, thunder: 0xffe14a, wind: 0x8ff0b0, poison: 0x9be34a, light: 0xfff3b0, dark: 0x9a63ff };
 const hex = c => '#' + c.toString(16).padStart(6, '0');
 const cv = $('cv'), labs = $('labs');
 let VW = innerWidth, VH = innerHeight, rd = null, scene, cam, sun, flashL, shake = 0, camX = 0, blobM, v3;
@@ -177,6 +177,7 @@ const PS = {
   earth: { cols: [0xb07a40, 0x8a6a45, 0x9c8a72], geo: 'rock', g: 22, drag: .2, mat: 'bas', life: .9, bounce: 1, spin: 5 },
   light: { cols: [0xfff3b0, 0xffffff, 0xffe070], geo: 'beam', g: -5, drag: 2.5, mat: 'glow', life: .7, up: 1 },
   dark: { cols: [0x3a2560, 0x7a58b8, 0x1d1428], geo: 'puff', g: -1.2, drag: 1.2, mat: 'smoke', life: .7, inward: 1, grow: 1 },
+  poison: { cols: [0x9be34a, 0x6fbf3a, 0xc6ff7a], geo: 'puff', g: -1.5, drag: 1.5, mat: 'smoke', life: .8, grow: 1 },
   plain: { cols: [0xffffff], geo: 'cube', g: 11, drag: 0, mat: 'bas', life: .6, spin: 4 }
 };
 const PP = []; let PG, pi = 0;
@@ -279,6 +280,9 @@ function impact(x, z, r, el, big) {
     case 'thunder': for (let i = 0; i < (big ? 3 : 1); i++) { const ox = x + (rnd() - .5) * r, oz = z + (rnd() - .5) * r; later(() => skyBolt(ox, oz, c), i * .07); } break;
     case 'wind': { const g = new T3.Group(); for (let i = 0; i < 3; i++) { const a = new T3.Mesh(G.arc, fmat(c, .7)); a.rotation.x = -PI / 2; a.rotation.z = i * PI * 2 / 3; a.position.y = .1 + i * .25; g.add(a); }
       g.position.set(x, 0, z); addFx(g, .6, (f, k, dt) => { g.rotation.y += dt * 14; g.scale.setScalar(r * .55 * (.6 + k * .8)); g.children.forEach(a => a.material.opacity = .7 * (1 - k)); }); emit(x, .3, z, 'wind', n, r * 1.4, 1.5); break; }
+    case 'poison': decal(x, z, r * .8, 0x4f7a1f, .45, 2); emit(x, .4, z, 'poison', n, r * 1.2, 2); break;
+    case 'light': emit(x, .5, z, 'light', n, r * 1.4, 3); doFlash(x, z, c, 1.4); break;
+    case 'dark': emit(x, .6, z, 'dark', n, r * 1.4, 1); break;
     case 'earth': spikes(x, z, r, 0x9a7448, big ? 13 : 8, big ? 1.5 : 1, G.spike, .9); emit(x, .3, z, 'earth', n, r * 1.2, 7); emit(x, .2, z, 'plain', 6, r, 1, 0xb9a88f); shake = Math.max(shake, .12); break;
     default: emit(x, .5, z, 'plain', n, r * 1.5, 3, 0xdddddd);
   }
@@ -299,7 +303,7 @@ function flashText(t, c, sub) { const f = $('flash'); f.textContent = t; f.style
 const HV = [null, null], MV = new Map(), PV = new Map(), ZV = new Map();
 function resetScene() {
   if (!rd) return;
-  for (const h of HV) if (h) { scene.remove(h.g, h.bubble, h.stars, h.aura, h.lockR, h.tpR, h.auraG); for (const o of h.orbs) if (o) scene.remove(o); h.lab.remove(); }
+  for (const h of HV) if (h) { scene.remove(h.g, h.bubble, h.stars, h.aura, h.lockR, h.tpR, h.auraG, h.soG); for (const o of h.orbs) if (o) scene.remove(o); h.lab.remove(); }
   HV[0] = HV[1] = null;
   for (const v of MV.values()) { scene.remove(v.g); v.lab.remove(); if (v.tl) v.tl.remove(); } MV.clear();
   for (const v of PV.values()) scene.remove(v.g); PV.clear();
@@ -350,6 +354,7 @@ function syncHero(i, v, dt) {
       const bar = document.createElement('span'); bar.className = 'bar'; const b = document.createElement('b'); bar.append(b);
       const mbar = document.createElement('span'); mbar.className = 'bar mp'; mbar.hidden = true; const mb = document.createElement('b'); mbar.append(mb); lab.append(nm, bar, mbar); labs.append(lab);
       h.auraG = new T3.Group(); h.auraSig = ''; scene.add(h.auraG);
+      h.soG = new T3.Group(); h.soSig = ''; scene.add(h.soG);
       Object.assign(h, { lab, nm, bar: b, mbar, mb, lastNm: '' });
     }
     Object.assign(h, c, { job: v.job, ec }); scene.add(h.g); HV[i] = h;
@@ -410,6 +415,18 @@ function syncHero(i, v, dt) {
     for (const id of auras) if (rnd() < dt * 3) { const a = rnd() * PI * 2, rr = .9 + rnd() * .4, px = wx + Math.cos(a) * rr, pz = wz + Math.sin(a) * rr;
       if (id === 'aSpd') emit(px, .2, pz, 'wind', 1, .5, .8); else if (id === 'aPow') emit(px, .2, pz, 'fire', 1, .3, 1.5); else emit(px, .2, pz, 'light', 1, .3, 1.5, AURAC[id]); }
   }
+  // 속성 소켓: 넣은 속성마다 빛나는 구슬이 몸 둘레를 돈다
+  const so = v.so || [], ssig = so.join();
+  if (ssig !== h.soSig) {
+    h.soSig = ssig; for (const c of h.soG.children.slice()) h.soG.remove(c);
+    so.forEach(e => { const o = mesh(G.core, glow(ELC[e] || 0xffffff), false); o.scale.setScalar(1.3); h.soG.add(o); });
+  }
+  h.soG.visible = so.length > 0 && v.hp > 0;
+  if (h.soG.visible) {
+    const tt = performance.now() / 1000; h.soG.position.set(wx, 0, wz);
+    h.soG.children.forEach((o, n) => { const a = tt * 1.6 + n * PI * 2 / so.length; o.position.set(Math.cos(a) * .62, 1.35 + Math.sin(tt * 3 + n) * .08, Math.sin(a) * .62); });
+    if (rnd() < dt * 2) { const e = pickOf(so); emit(wx, 1.3, wz, e === 'thunder' || e === 'ice' ? 'plain' : e, 1, .4, .6, ELC[e]); }
+  }
   h.bar.style.width = (hk * 100).toFixed(1) + '%'; h.bar.style.background = hk > .5 ? '#4ee06a' : hk > .25 ? '#ffd166' : '#ff5a5a';
   h.labY = v.job === 'mage' ? 3.15 : 2.55;
 }
@@ -430,6 +447,8 @@ function syncMinions(s, dt) {
     v.bob += dt * (mv > .3 ? 12 : 3);
     const wx = X(v.x), wz = Z(v.y); v.g.position.set(wx, Math.abs(Math.sin(v.bob)) * .06, wz); v.g.rotation.y = v.face;
     v.bar.style.width = (Math.max(0, m.hp) / m.mhp * 100).toFixed(0) + '%';
+    if (m.hp > 0 && (m.psn || 0) > 0 && rnd() < dt * (2 + m.psn)) emit(v.wx, .9, v.wz, 'poison', 1, .5, 1.2);   // 중독
+    if (m.hp > 0 && (m.crs || 0) > 0 && rnd() < dt * 5) emit(v.wx, 1.2, v.wz, 'dark', 1, .6, .5);   // 저주
     if (v.tl && m.life !== undefined) { const k = Math.max(0, m.life) / (m.life0 || m.life || 1); v.tlb.style.width = (k * 100).toFixed(1) + '%'; v.tlb.style.background = k > .3 ? '#b98cff' : '#ff9a6b'; }
     v.labY = MLY[m.ty] || 1.45; if (v.g.userData.spin) v.g.userData.spin.rotation.y += dt * 3; v.wx = wx; v.wz = wz;
     const f = m.f !== undefined ? m.f : (m.slow > 0 ? 1 : 0) | (m.stun > 0 ? 2 : 0) | (m.burn > 0 ? 4 : 0);
@@ -546,6 +565,8 @@ function onEv(e) {
     case 'zb': zoneFx(e); break;
     case 'job': { const h = heroAt(e.b), J = JOB[JOBI[e.j]]; if (e.b === me) flashText(J.n + '로 전직!', '#ffd166', J.pas + ' · 직업 스킬을 하나 고르세요'); else float(h.x, h.y, '상대 전직: ' + J.n, 'gold', '', 3.2); break; }
     case 'ug': if (e.b === me) flashText('궁극기 열림 · ' + SK[SKI[e.id]].n, '#ffb347', 'Shift 또는 오른쪽 큰 버튼'); break;
+    case 'so': { const h = heroAt(e.b), el = ELS[e.el]; impact(X(h.x), Z(h.y), 1.6, el, 1); ringFx(X(h.x), Z(h.y), 2.4, ELC[el], .6); if (e.b === me) flashText(ELN[el] + ' 속성!', hex(ELC[el]), '모든 공격에 ' + ELN[el] + ' 효과가 실려요'); break; }
+    case 'frz': spikes(X(e.x), Z(e.y), .7, ICE(), 6, .8, G.crystal, 1); float(e.x, e.y, '빙결', 'eff'); break;
     case 'pk': if (e.b === me) { const h = heroAt(e.b); float(h.x, h.y, (e.auto ? '(자동) ' : '') + '+ ' + e.n, 'gold', '', 3.4); } break;
   }
 }
