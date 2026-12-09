@@ -4,6 +4,7 @@ const $ = id => document.getElementById(id);
 const Game = {
   role: '', me: 0, s: null, waiting: false, waitLeft: 0, drops: 0, code: '',
   guestQ: [], keys: {}, joy: { id: null, ox: 0, oy: 0, x: 0, y: 0 }, skPress: -1, pkPress: 0, rrPress: false,
+  skBuf: -1, skAt: 0,
   seq: 0, hist: [], pred: null, offX: 0, offY: 0, snaps: [],
   rtt: 0, oppRtt: 0, recv: 0, recvRate: 0, lastMsg: 0, corr: 0, link: '', reconnTimer: null,
   gid: Math.random().toString(36).slice(2, 10), guestId: '', guestEl: 'fire', lvFlash: 0,
@@ -105,7 +106,7 @@ function guestSnap(d) {
   const before = Game.pred ? { x: Game.pred.x, y: Game.pred.y } : null;
   const p = Object.assign(newPlayer(1, Game.myEl), mine); p.sk = mine.sk.map(o => Object.assign({}, o));
   Game.hist = Game.hist.filter(h => h.seq > mine.seq);
-  for (const h of Game.hist) { for (const sl of p.sk) sl.cd = Math.max(0, sl.cd - DT); stepMove(p, h, DT); }
+  for (const h of Game.hist) { tickTimers(p, DT); stepMove(p, h, DT); }
   if (before) {
     const ex = before.x - p.x, ey = before.y - p.y, e = Math.hypot(ex, ey);
     if (e > 120) { Game.offX = 0; Game.offY = 0; } else { Game.offX += ex; Game.offY += ey; }

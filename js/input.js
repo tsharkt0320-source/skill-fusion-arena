@@ -10,7 +10,10 @@ function localInput() {
   const m = Math.hypot(mx, my); if (m > 1) { mx /= m; my /= m; }
   if (Game.me === 1) { mx = -mx; my = -my; }       // 손님은 화면을 180도 돌려서 본다
   const inp = { mx: +mx.toFixed(3), my: +my.toFixed(3) };
-  if (Game.skPress >= 0) inp.sk = Game.skPress;
+  // 기술은 0.25초 동안 눌린 걸로 쳐 준다 (빈틈 중에 눌러도 끝나는 순간 나가게). 받아 준 뒤에는 쿨타임이라 다시 안 나간다
+  const now = performance.now();
+  if (Game.skPress >= 0) { Game.skBuf = Game.skPress; Game.skAt = now; }
+  if (Game.skBuf >= 0 && now - Game.skAt < 250) inp.sk = Game.skBuf; else Game.skBuf = -1;
   if (Game.pkPress) inp.pk = Game.pkPress;
   if (Game.rrPress) inp.rr = 1;
   Game.skPress = -1; Game.pkPress = 0; Game.rrPress = false;
@@ -69,7 +72,7 @@ function tick() {
     if (performance.now() - Game.lastMsg > 3000 && !Game.reconnTimer && Game.s && !Game.s.over) guestLost();
     if (s.over || Game.reconnTimer) return;
     const inp = localInput(); inp.seq = ++Game.seq;
-    if (Game.pred) { for (const sl of Game.pred.sk) sl.cd = Math.max(0, sl.cd - DT); stepMove(Game.pred, inp, DT); }
+    if (Game.pred) { tickTimers(Game.pred, DT); stepMove(Game.pred, inp, DT); }
     Game.hist.push(inp); if (Game.hist.length > 120) Game.hist.shift();
     Net.sendFast({ t: 'i', l: Game.hist.slice(-4) });
   }

@@ -14,7 +14,8 @@ function updateUI(v, s, dt) {
   setText('lvT', 'Lv ' + v.lv); setText('jobT', JOB[v.job].n + (v.el ? ' · ' + ELN[v.el] : ''));
   $('xpB').style.width = (v.lv >= MAX_LV ? 100 : (v.exp || 0) / EXP_NEED(v.lv) * 100).toFixed(1) + '%';
   Game.lvFlash = Math.max(0, Game.lvFlash - dt); $('lvrow').classList.toggle('flash', Game.lvFlash > 0);
-  // 스킬 버튼
+  // 스킬 버튼 (묶여 있는 동안 어둡게)
+  $('pad').classList.toggle('held', (v.lock || 0) > 0.05);
   for (let k = 0; k < 4; k++) {
     const b = $(SLOTS[k]), sl = v.sk[k], sig = sl ? sl.id + sl.lv + sl.el : '-';
     if (Game.slotSig[k] !== sig) {
