@@ -386,8 +386,8 @@ function ghost(i, life) {
   addFx(c, life || .28, (f, k) => { m.opacity = .42 * (1 - k); });
 }
 // 스킬 이름 크게 (내 스킬만)
-const CATC = { atk: '#ffb347', sum: '#c9a0ff', move: '#7fd8ff' };
-function banner(t, sub, col) {
+const BANC = { atk: '#ffb347', sum: '#c9a0ff', move: '#7fd8ff' };
+function skillBanner(t, sub, col) {
   const b = $('ban'); if (!b) return; b.querySelector('b').textContent = t; b.querySelector('b').style.textShadow = '0 4px 0 #2a1450,0 0 18px ' + col;
   b.querySelector('small').textContent = sub || ''; b.classList.remove('go'); void b.offsetWidth; b.classList.add('go');
 }
@@ -791,7 +791,7 @@ function castFx(e) {
   const id = SKI[e.id], S = SK[id], x = X(e.x), z = Z(e.y); if (!S) return;
   if (e.a === Game.me && S.cat !== 'aura') {
     const big = S.kind === 'ult';
-    banner(S.n + (big ? '!!!' : '!!'), big ? '궁극기' : '', S.el ? hex(ELC[S.el]) : (e.el >= 0 && ELS[e.el] && S.cat === 'atk' ? hex(ELC[ELS[e.el]]) : CATC[S.cat] || '#ffb347'));
+    skillBanner(S.n + (big ? '!!!' : '!!'), big ? '궁극기' : '', S.el ? hex(ELC[S.el]) : (e.el >= 0 && ELS[e.el] && S.cat === 'atk' ? hex(ELC[ELS[e.el]]) : BANC[S.cat] || '#ffb347'));
   }
   if (SHOTS[id] !== undefined) { const c = SHOTS[id], hx = x + e.dx * .9, hz = z + e.dy * .9; burst(hx, 1.15, hz, c, id === 'snipe' ? 2.6 : 1.7, .16); stars(hx, 1.15, hz, id === 'buck' ? 8 : 4, [c, 0xffffff], 3, 1.5, .35); }
   if (SUMS[id] !== undefined) { const c = SUMS[id], sx = x + e.dx * (id === 'turret' ? 1.25 : 1), sz = z + e.dy * (id === 'turret' ? 1.25 : 1); pillar(sx, sz, c, .9, .45); shock(sx, sz, 1.8, 0xffffff, .35); stars(sx, .6, sz, 12, [c, 0xffffff], 4, 4, .5); }
