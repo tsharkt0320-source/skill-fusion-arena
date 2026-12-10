@@ -130,12 +130,12 @@ function frame(now) {
     Game.offX *= 0.85; Game.offY *= 0.85;
   } else syncTowers(null, null);
   // 넓은 싸움터: 좌우·위아래 모두 나를 따라간다
-  const por = VW < VH, xm = W / U / 2, tx = por ? Math.max(-xm + 3, Math.min(xm - 3, focusX)) : Math.max(-xm + 9, Math.min(xm - 9, focusX)), tz = por ? Math.max(-4.5, Math.min(4.5, focusZ)) : Math.max(-4, Math.min(4, focusZ));
+  const por = VW < VH, xm = W / U / 2, tx = por ? Math.max(-xm + 3, Math.min(xm - 3, focusX)) : Math.max(-xm + 12, Math.min(xm - 12, focusX)), tz = por ? Math.max(-4.5, Math.min(4.5, focusZ)) : Math.max(-3, Math.min(3, focusZ));
   camX += (tx - camX) * Math.min(1, dt * (s ? 5 : 1)); camZ += (tz - camZ) * Math.min(1, dt * (s ? 5 : 1));
   shake = Math.max(0, shake - dt); const sh = shake * .7;
   // 가로: 옆에서 본다 (길이 좌우). 세로: 내 타워 쪽 뒤에서 본다 (길이 아래→위)
-  if (por) { cam.position.set(camX - side * 10 + (rnd() - .5) * sh, 15 + (rnd() - .5) * sh, camZ + (rnd() - .5) * sh); cam.lookAt(camX + side * 4, 0, camZ); }
-  else { cam.position.set(camX + (rnd() - .5) * sh, 13 + (rnd() - .5) * sh, camZ + side * 12.5); cam.lookAt(camX, 0, camZ + side * 1.1); }
+  if (por) { cam.position.set(camX - side * 12 + (rnd() - .5) * sh, 19 + (rnd() - .5) * sh, camZ + (rnd() - .5) * sh); cam.lookAt(camX + side * 4.5, 0, camZ); }
+  else { cam.position.set(camX + (rnd() - .5) * sh, 18 + (rnd() - .5) * sh, camZ + side * 15.5); cam.lookAt(camX, 0, camZ + side * 1.4); }
   sun.position.set(camX + 8, 22, camZ + 10); sun.target.position.set(camX, 0, camZ);
   stepFx(dt); partStep(dt); flashL.intensity *= Math.pow(0.02, dt);
   rd.render(scene, cam);

@@ -20,11 +20,11 @@ function init3D() {
   rd = new T3.WebGLRenderer({ canvas: cv, antialias: true });
   rd.setPixelRatio(Math.min(devicePixelRatio || 1, 2));
   rd.shadowMap.enabled = true; rd.shadowMap.type = T3.PCFSoftShadowMap;
-  scene = new T3.Scene(); scene.background = new T3.Color(0x9fd3ff); scene.fog = new T3.Fog(0x9fd3ff, 30, 62);
+  scene = new T3.Scene(); scene.background = new T3.Color(0x9fd3ff); scene.fog = new T3.Fog(0x9fd3ff, 38, 80);
   cam = new T3.PerspectiveCamera(42, 1, 0.1, 200);
   scene.add(new T3.HemisphereLight(0xe8f6ff, 0x58783a, 0.85));
   sun = new T3.DirectionalLight(0xfff0d0, 0.95); sun.castShadow = true; sun.shadow.mapSize.set(1024, 1024);
-  Object.assign(sun.shadow.camera, { left: -17, right: 17, top: 13, bottom: -13, near: 1, far: 60 }); scene.add(sun, sun.target);
+  Object.assign(sun.shadow.camera, { left: -22, right: 22, top: 16, bottom: -16, near: 1, far: 60 }); scene.add(sun, sun.target);
   flashL = new T3.PointLight(0xffffff, 0, 14, 2); scene.add(flashL);
   v3 = new T3.Vector3();
   Object.assign(G, {
@@ -107,7 +107,7 @@ function buildWorld(mode) {
   for (const T of mkTowers(mode)) TV.push(mkTower(T));
 }
 function mkTower(T) {
-  const g = new T3.Group(), alive = new T3.Group(), ruin = new T3.Group(), c = TEAMC[T.tm], stone = 0xa9a397, nexus = T.k === 'n' && worldMode !== 'wave', sc = worldMode === 'wave' ? 1.45 : 1;
+  const g = new T3.Group(), alive = new T3.Group(), ruin = new T3.Group(), c = TEAMC[T.tm], stone = 0xa9a397, nexus = T.k === 'n' && worldMode !== 'wave', sc = worldMode === 'wave' ? 1.2 : 1;
   let cr, top;
   if (nexus) {   // 본진: 받침 위의 큰 수정
     const b1 = mesh(new T3.CylinderGeometry(1.9, 2.2, .5, 10), 0xb8b0a0); b1.position.y = .25; alive.add(b1);
