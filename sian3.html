@@ -1,0 +1,574 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>시안 3 · 그림 시안 모음</title>
+<style>
+:root{--ink:#2a1450;--yel:#ffd84a;--bg:#16122a;--card:#221c3e}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:#f2eeff;font-family:system-ui,-apple-system,"Malgun Gothic",sans-serif;line-height:1.5}
+header{padding:22px 18px 8px;max-width:1100px;margin:auto}
+header h1{margin:0 0 4px;font-size:26px}
+header p{margin:0;color:#bfb6e0;font-size:14px}
+nav{position:sticky;top:0;z-index:5;background:#16122af0;backdrop-filter:blur(6px);padding:8px 14px;display:flex;gap:6px;overflow-x:auto;border-bottom:1px solid #ffffff14}
+nav a{flex:none;color:#fff;text-decoration:none;font-size:13px;font-weight:700;padding:6px 11px;border-radius:99px;background:#ffffff14}
+section{max-width:1100px;margin:auto;padding:26px 14px 10px}
+section>h2{font-size:21px;margin:0 0 2px}
+section>p.d{margin:0 0 14px;color:#bfb6e0;font-size:14px}
+#prog{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);background:#000c;padding:14px 20px;border-radius:12px;font-weight:700;z-index:9}
+.grid{display:grid;gap:12px}
+.g3{grid-template-columns:repeat(auto-fill,minmax(250px,1fr))}
+.g4{grid-template-columns:repeat(auto-fill,minmax(200px,1fr))}
+figure{margin:0;background:var(--card);border-radius:14px;overflow:hidden;border:1px solid #ffffff12}
+figure figcaption{padding:8px 11px 11px;font-size:13px;color:#d9d2f2}
+figure figcaption b{display:block;color:#fff;font-size:15px;margin-bottom:1px}
+.pic{position:relative;line-height:0}
+.pic img{width:100%;display:block}
+.mk{position:absolute;transform:translate(-50%,-50%);font-weight:900;color:#fff;line-height:1;white-space:nowrap;font-size:clamp(11px,2.2vw,17px);text-shadow:0 2px 0 #2a1a3a,1.5px 0 0 #2a1a3a,-1.5px 0 0 #2a1a3a,0 -1.5px 0 #2a1a3a;pointer-events:none}
+.mk.cr{color:#ffe14a;font-size:clamp(14px,3vw,24px)}
+.mk.tag{font-size:11px;font-weight:800;background:#000a;padding:3px 6px;border-radius:6px;text-shadow:none;color:#ffe9a8}
+.row{display:grid;grid-template-columns:110px repeat(3,1fr);gap:10px;align-items:stretch;margin-bottom:12px}
+.row .rh{background:var(--card);border-radius:14px;padding:10px;display:flex;flex-direction:column;justify-content:center;border:1px solid #ffffff12}
+.row .rh b{font-size:16px}.row .rh small{color:#bfb6e0;font-size:12px}
+@media(max-width:700px){.row{grid-template-columns:1fr 1fr 1fr}.row .rh{grid-column:1/-1}}
+.info{display:grid;grid-template-columns:auto 1fr;gap:1px 8px;font-size:12.5px;margin-top:5px}
+.info dt{color:#a99fd0}.info dd{margin:0}
+/* 화면 틀 (가로 960×540, 세로 390×844) */
+.fit{position:relative;width:100%;overflow:hidden;border-radius:14px;border:1px solid #ffffff18;background:#000}
+.frame{position:absolute;left:0;top:0;transform-origin:0 0;overflow:hidden;font-family:system-ui,-apple-system,"Malgun Gothic",sans-serif}
+.frame>img.bg{position:absolute;inset:0;width:100%;height:100%}
+.flow{display:grid;gap:12px}
+.step{display:flex;align-items:center;gap:8px;color:#ffe9a8;font-weight:800;font-size:15px;margin:6px 0 -2px}
+.step i{font-style:normal;background:var(--yel);color:var(--ink);border-radius:99px;padding:1px 9px}
+.two{display:grid;grid-template-columns:2.3fr 1fr;gap:12px;align-items:start}
+@media(max-width:760px){.two{grid-template-columns:1fr}}
+/* 게임 화면 안 꾸밈 */
+.ui{position:absolute;color:#fff}
+.pill{background:#1d1640d8;border:3px solid var(--ink);border-radius:99px;font-weight:900;padding:4px 14px;box-shadow:0 3px 0 #0006}
+.bar{height:12px;border-radius:99px;background:#0008;border:2px solid var(--ink);overflow:hidden}
+.bar b{display:block;height:100%;border-radius:99px}
+.skb{position:absolute;width:62px;height:62px;border-radius:50%;background:#2a1d5ae6;border:3px solid #fff;box-shadow:0 3px 0 #0007;display:flex;flex-direction:column;align-items:center;justify-content:center;font-weight:900;font-size:11px;line-height:1.1;text-align:center;overflow:hidden}
+.skb em{font-style:normal;font-size:20px;line-height:1}
+.skb small{font-size:9px;opacity:.8;font-weight:700}
+.skb .k{position:absolute;top:2px;right:9px;font-size:9px;opacity:.7}
+.skb .cdv{position:absolute;inset:0;border-radius:50%}
+.skb span{position:relative}
+.ban{font-size:40px;font-weight:900;font-style:italic;-webkit-text-stroke:2px var(--ink);text-shadow:0 4px 0 var(--ink),0 0 18px #ff8a1a;transform:skewX(-8deg)}
+.btn{display:flex;align-items:center;justify-content:center;gap:8px;font-weight:900;color:var(--ink);background:var(--yel);border:3px solid var(--ink);border-radius:16px;box-shadow:0 5px 0 var(--ink);font-size:20px}
+.btn.alt{background:#8fd8ff}.btn.pink{background:#ff9ac0}.btn.gray{background:#cfc8e6;color:#5a5078}
+.logo{font-weight:900;color:#fff;-webkit-text-stroke:3px var(--ink);text-shadow:0 6px 0 var(--ink),0 0 26px #ffb347;letter-spacing:1px;line-height:1}
+.tap{position:absolute;width:64px;height:64px;border-radius:50%;border:4px solid #fff;box-shadow:0 0 0 6px #ffffff55,0 0 20px #fff;transform:translate(-50%,-50%)}
+.panel{position:absolute;background:#fff8ee;color:var(--ink);border:4px solid var(--ink);border-radius:22px;box-shadow:0 8px 0 #0005}
+.card{position:relative;background:#fff;border:3px solid #d8cfee;border-radius:14px;padding:6px 4px 5px;text-align:center;font-weight:900;font-size:12.5px;color:var(--ink)}
+.card .ic{width:40px;height:40px;margin:0 auto 3px;border-radius:12px;display:flex;align-items:center;justify-content:center;font-size:22px;border:2px solid var(--ink)}
+.card .tg{display:block;font-size:10px;font-weight:700;color:#7a6fa0}
+.card.on{border-color:var(--ink);background:#fff3b0;box-shadow:0 0 0 3px var(--yel)}
+.card .no{position:absolute;top:-8px;right:-6px;background:var(--ink);color:var(--yel);border-radius:99px;font-size:11px;padding:1px 7px}
+.chip{display:inline-block;border:3px solid var(--ink);border-radius:99px;padding:4px 14px;font-weight:900;background:#fff;margin-right:6px}
+.chip.on{background:var(--yel)}
+.code{display:inline-flex;gap:8px}
+.code b{width:54px;height:64px;border:3px solid var(--ink);border-radius:12px;background:#fff;display:flex;align-items:center;justify-content:center;font-size:34px}
+</style>
+</head>
+<body>
+<header>
+  <h1>그림 시안 모음 (툰 치비 B)</h1>
+  <p>모두 게임과 같은 3D 코드로 그린 그림이에요. 정하면 이 모양 그대로 게임에 옮길 수 있어요. 몬스터와 화면 구성은 제안이에요.</p>
+</header>
+<nav><a href="#s1">① 인게임 목업</a><a href="#s2">② 몬스터 디자인 시트</a><a href="#s3">③ 주인공 애니메이션</a><a href="#s4">④ 스킬 이펙트</a><a href="#s5">⑤ 첫 화면 · 버튼 누른 뒤</a></nav>
+<div id="prog">그리는 중…</div>
+
+<section id="s1"><h2>① 인게임 목업</h2><p class="d">혼자 웨이브 3번째, 주인공이 유성 낙하를 쓰는 순간. 왼쪽 아래 체력·마나, 오른쪽 아래 스킬 7개, 위에 웨이브와 타워 체력.</p>
+  <div class="two"><div><div class="fit" id="mockL"></div></div><div><div class="fit" id="mockP"></div></div></div>
+</section>
+
+<section id="s2"><h2>② 몬스터 디자인 시트</h2><p class="d">일반 몹 3종, 정예 1종, 보스 1종. 맨 위는 주인공과 크기 비교(라인업).</p>
+  <figure style="margin-bottom:12px"><div class="pic" id="lineup"></div><figcaption><b>크기 비교</b>주인공 · 슬라임 · 버섯돌이 · 박쥐 · 뿔투구 슬라임(정예) · 킹 슬라임(보스)</figcaption></figure>
+  <div class="grid g3" id="mons"></div>
+</section>
+
+<section id="s3"><h2>③ 주인공 애니메이션 시트 (키 포즈)</h2><p class="d">모든 공격은 준비 → 타격 → 여운 세 단계. 준비는 길게, 타격은 아주 짧게, 여운은 부드럽게.</p>
+  <div class="grid g4" id="anim"></div>
+</section>
+
+<section id="s4"><h2>④ 스킬 이펙트 시트</h2><p class="d">게임에 있는 스킬 4개를 단계별로. 맞은 적은 하얗게 번쩍이고 튕겨 나가며, 숫자가 튀어요.</p>
+  <div id="fxs"></div>
+</section>
+
+<section id="s5"><h2>⑤ 첫 화면과 버튼을 누른 뒤</h2><p class="d">처음 들어오면 보이는 화면, 그리고 버튼을 눌렀을 때 넘어가는 화면.</p>
+  <div class="flow" id="flow"></div>
+</section>
+<div style="height:40px"></div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+const T = THREE, PI = Math.PI;
+let sv = 1; const rand = () => { sv = (sv * 16807) % 2147483647; return sv / 2147483647; }; const reseed = s => { sv = s; };
+const lerp = (a, b, k) => a + (b - a) * k, clamp = (v, a, b) => Math.max(a, Math.min(b, v)), seg = (t, a, b) => clamp((t - a) / (b - a), 0, 1);
+const E = { out: k => 1 - Math.pow(1 - k, 3), io: k => k < .5 ? 4 * k * k * k : 1 - Math.pow(-2 * k + 2, 3) / 2 };
+const PRt = Math.min(2, devicePixelRatio || 1);
+const R = new T.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true }); R.setPixelRatio(PRt);
+
+// ---------- 재질 ----------
+function canvasTex(draw, n) { n = n || 64; const c = document.createElement('canvas'); c.width = c.height = n; draw(c.getContext('2d'), n); return new T.CanvasTexture(c); }
+const TX = {
+  soft: canvasTex((x, n) => { const g = x.createRadialGradient(n / 2, n / 2, 0, n / 2, n / 2, n / 2); g.addColorStop(0, 'rgba(255,255,255,1)'); g.addColorStop(.3, 'rgba(255,255,255,.7)'); g.addColorStop(1, 'rgba(255,255,255,0)'); x.fillStyle = g; x.fillRect(0, 0, n, n); }),
+  puff: canvasTex((x, n) => { x.fillStyle = '#fff'; x.beginPath(); x.arc(n / 2, n / 2, n * .44, 0, PI * 2); x.fill(); }),
+  star: canvasTex((x, n) => { x.fillStyle = '#fff'; x.beginPath(); const c = n / 2; for (let i = 0; i < 8; i++) { const r = i % 2 ? n * .14 : n * .48, a = i * PI / 4 - PI / 2; x.lineTo(c + Math.cos(a) * r, c + Math.sin(a) * r); } x.closePath(); x.fill(); })
+};
+const grad = (() => { const c = document.createElement('canvas'); c.width = 3; c.height = 1; const x = c.getContext('2d'); ['#8a8a8a', '#cfcfcf', '#ffffff'].forEach((col, i) => { x.fillStyle = col; x.fillRect(i, 0, 1, 1); }); const t = new T.CanvasTexture(c); t.minFilter = t.magFilter = T.NearestFilter; return t; })();
+const OUTM = new T.MeshBasicMaterial({ color: 0x1e1830, side: T.BackSide });
+const MC = {};
+const toon = (color, em) => { const k = color + '_' + (em || 0); return MC[k] || (MC[k] = new T.MeshToonMaterial({ color, gradientMap: grad, emissive: em || 0 })); };
+function outline(m, e) {
+  const g = m.geometry; g.computeBoundingBox(); const s = new T.Vector3(), c = new T.Vector3(); g.boundingBox.getSize(s); g.boundingBox.getCenter(c);
+  const f = new T.Vector3((s.x + e) / Math.max(s.x, .01), (s.y + e) / Math.max(s.y, .01), (s.z + e) / Math.max(s.z, .01)), ol = new T.Mesh(g, OUTM);
+  ol.scale.copy(f); ol.position.set(c.x * (1 - f.x), c.y * (1 - f.y), c.z * (1 - f.z)); m.add(ol); return m;
+}
+function mk(geo, color, o) { o = o || {}; const m = new T.Mesh(geo, o.mat || toon(color, o.em)); if (o.ol !== false) outline(m, o.e || .06); return m; }
+const at = (o, x, y, z) => { o.position.set(x, y, z); return o; };
+const box = (w, h, d) => new T.BoxGeometry(w, h, d);
+const blobM = new T.MeshBasicMaterial({ color: 0x1e3a14, transparent: true, opacity: .25, depthWrite: false });
+function blob(r) { const b = new T.Mesh(new T.CircleGeometry(1, 20), blobM); b.rotation.x = -PI / 2; b.position.y = .02; b.scale.setScalar(r); return b; }
+const fm = (color, op, add) => new T.MeshBasicMaterial({ color, transparent: true, opacity: op, side: T.DoubleSide, depthWrite: false, blending: add ? T.AdditiveBlending : T.NormalBlending });
+
+// ---------- 무대 ----------
+const GTEX = (() => { reseed(3); const t = canvasTex((x, n) => {
+  x.fillStyle = '#5fb840'; x.fillRect(0, 0, n, n);
+  for (let i = 0; i < 26; i++) { x.fillStyle = rand() < .5 ? '#6cc44a' : '#56ab3a'; x.beginPath(); x.arc(rand() * n, rand() * n, 8 + rand() * 22, 0, PI * 2); x.fill(); }
+  for (let i = 0; i < 120; i++) { x.fillStyle = rand() < .5 ? '#82d65a' : '#4a9a32'; x.fillRect(rand() * n, rand() * n, 2, 4); }
+}, 256); t.wrapS = t.wrapT = T.RepeatWrapping; t.repeat.set(14, 14); return t; })();
+const LTEX = (() => { reseed(5); const t = canvasTex((x, n) => {
+  x.fillStyle = '#e2c38a'; x.fillRect(0, 0, n, n);
+  for (let i = 0; i < 18; i++) { x.fillStyle = rand() < .5 ? '#d8b77c' : '#ecd09a'; x.beginPath(); x.arc(rand() * n, rand() * n, 6 + rand() * 16, 0, PI * 2); x.fill(); }
+  for (let i = 0; i < 60; i++) { x.fillStyle = '#c9a56a'; x.fillRect(rand() * n, rand() * n, 3, 3); }
+}, 128); t.wrapS = t.wrapT = T.RepeatWrapping; return t; })();
+function env(sc, o) {
+  o = o || {}; reseed(o.seed || 11);
+  sc.background = new T.Color(o.sky || 0x9fe0ff); sc.fog = new T.Fog(o.sky || 0x9fe0ff, o.fog0 || 30, o.fog1 || 75);
+  sc.add(new T.HemisphereLight(0xffffff, 0x4a6a3a, .5));
+  const sun = new T.DirectionalLight(o.sunC || 0xffffff, .75); sun.position.set(-6, 12, 8); sc.add(sun);
+  const g = new T.Mesh(new T.PlaneGeometry(200, 200), new T.MeshToonMaterial({ map: GTEX, gradientMap: grad })); g.rotation.x = -PI / 2; sc.add(g);
+  const lw = o.lane || 0;
+  if (lw) {
+    const lt = LTEX.clone(); lt.needsUpdate = true; lt.repeat.set(30, lw / 2.5);
+    const ln = new T.Mesh(new T.PlaneGeometry(120, lw), new T.MeshToonMaterial({ map: lt, gradientMap: grad })); ln.rotation.x = -PI / 2; ln.position.y = .015; sc.add(ln);
+    for (const z of [-lw / 2 - .15, lw / 2 + .15]) for (let x = -40; x < 40; x += .9 + rand() * .7) { const s = .16 + rand() * .14, k = mk(new T.DodecahedronGeometry(1), 0xb8bcc4, { e: .08 }); k.scale.set(s * 1.5, s, s * 1.5); k.position.set(x, s * .4, z + (rand() - .5) * .25); sc.add(k); }
+  }
+  const fl = [0xffffff, 0xffe14a, 0xff8ab8, 0x8fd0ff];
+  const ar = o.area || [-16, 16, -12, 12];
+  for (let i = 0; i < (o.flowers || 90); i++) { const x = lerp(ar[0], ar[1], rand()), z = lerp(ar[2], ar[3], rand()); if (lw && Math.abs(z) < lw / 2 + .4) continue; const f = new T.Mesh(new T.SphereGeometry(.09, 6, 4), toon(fl[i % 4])); f.position.set(x, .06, z); sc.add(f); }
+  for (let i = 0; i < (o.trees || 0); i++) {
+    const x = lerp(ar[0], ar[1], rand()), z = lerp(ar[2], ar[3], rand()); if (lw && Math.abs(z) < lw / 2 + 1.4) continue; if (o.clear && Math.hypot(x - o.clear[0], z - o.clear[1]) < o.clear[2]) continue;
+    tree(sc, x, z, .8 + rand() * .7);
+  }
+  return sc;
+}
+function tree(sc, x, z, s) {
+  const t = new T.Group(); t.position.set(x, 0, z); sc.add(t);
+  t.add(at(mk(new T.CylinderGeometry(.2 * s, .28 * s, 1 * s, 8), 0x8a5a33), 0, .5 * s, 0));
+  const lc = rand() < .5 ? 0x4fd06a : 0x3fbf5e;
+  t.add(at(mk(new T.ConeGeometry(1.2 * s, 1.8 * s, 10), lc), 0, 1.6 * s, 0));
+  t.add(at(mk(new T.ConeGeometry(.85 * s, 1.4 * s, 10), lc), 0, 2.4 * s, 0));
+}
+function tower(sc, x, z, col, s) {
+  const g = new T.Group(); g.position.set(x, 0, z); g.scale.setScalar(s || 1); sc.add(g); const st = 0xd8d2c4;
+  g.add(at(mk(new T.CylinderGeometry(1.15, 1.35, .5, 12), 0xb8b0a0), 0, .25, 0));
+  g.add(at(mk(new T.CylinderGeometry(.8, .95, 2.6, 12), st), 0, 1.8, 0));
+  g.add(at(mk(new T.CylinderGeometry(.84, .84, .26, 12), col), 0, 2.5, 0));
+  g.add(at(mk(new T.CylinderGeometry(1.1, .9, .45, 12), 0xb8b0a0), 0, 3.25, 0));
+  for (let k = 0; k < 6; k++) { const a = k / 6 * PI * 2; g.add(at(mk(box(.34, .36, .34), st), Math.cos(a) * .9, 3.62, Math.sin(a) * .9)); }
+  g.add(at(mk(new T.ConeGeometry(.95, .9, 12), col), 0, 4.3, 0));
+  const cr = mk(new T.OctahedronGeometry(.32), col, { em: col }); cr.position.y = 5.05; g.add(cr);
+  g.add(blob(1.6));
+  return g;
+}
+
+// ---------- 주인공 ----------
+const C = { body: 0xff6b8a, pants: 0x5a4bd6, boot: 0x3a2a55, skin: 0xffd9b8, hat: 0x6b5cff, accent: 0xfff06a, head: 1.5 };
+function hero(sc, x, z, yaw, P, o) {
+  o = o || {}; const h = {}, g = new T.Group(); h.g = g; g.scale.setScalar(o.s || 1.15); g.position.set(x, o.y || 0, z); sc.add(g);
+  if (!o.noBlob) g.add(blob(.55));
+  const mat = o.mat;
+  const m = (geo, col) => o.mat ? new T.Mesh(geo, mat) : mk(geo, col);
+  const hips = new T.Group(); g.add(hips); h.hips = hips;
+  const torso = new T.Group(); torso.position.y = .04; hips.add(torso); h.torso = torso;
+  torso.add(at(m(box(.52, .56, .34), C.body), 0, .3, 0)); torso.add(at(m(box(.55, .1, .37), C.accent), 0, .07, 0));
+  const head = new T.Group(); head.position.y = .6; torso.add(head); h.head = head; const hs = C.head;
+  head.add(at(m(box(.44 * hs, .42 * hs, .4 * hs), C.skin), 0, .21 * hs, 0));
+  if (!o.mat) {
+    const eyeM = new T.MeshBasicMaterial({ color: 0x1a1a1a });
+    const shut = o.eyes === 'shut', ex = o.eyes === 'x';
+    for (const sx of [-.1, .1]) { const e = new T.Mesh(box(.07 * hs, (shut ? .025 : .11) * hs, .02), eyeM); e.position.set(sx * hs, .22 * hs, .205 * hs); if (ex) e.rotation.z = .8; head.add(e); if (ex) { const e2 = e.clone(); e2.rotation.z = -.8; head.add(e2); } }
+    const ch = new T.MeshBasicMaterial({ color: 0xff9ab0 }); for (const sx of [-.15, .15]) { const c = new T.Mesh(box(.07 * hs, .035 * hs, .02), ch); c.position.set(sx * hs, .14 * hs, .205 * hs); head.add(c); }
+  }
+  head.add(at(m(box(.52 * hs, .06 * hs, .48 * hs), C.hat), 0, .44 * hs, 0));
+  head.add(at(m(new T.ConeGeometry(.28 * hs, .4 * hs, 12), C.hat), 0, .66 * hs, 0));
+  const arm = side => { const sh = new T.Group(); sh.position.set(side * .34, .5, 0); torso.add(sh); sh.add(at(m(box(.16, .44, .16), C.body), 0, -.2, 0)); const hand = new T.Group(); hand.position.y = -.45; sh.add(hand); hand.add(m(box(.15, .14, .15), C.skin)); return { sh, hand }; };
+  const Rr = arm(-1), L = arm(1); h.shR = Rr.sh; h.handR = Rr.hand; h.shL = L.sh; h.handL = L.hand;
+  const sw = new T.Group(); Rr.hand.add(sw); h.sword = sw;
+  sw.add(m(box(.06, .22, .06), 0x6b4a2a)); sw.add(at(m(box(.28, .05, .09), C.accent), 0, .12, 0)); sw.add(at(m(box(.1, .85, .03), 0xe8eef5), 0, .56, 0));
+  h.tip = new T.Object3D(); h.tip.position.y = .98; sw.add(h.tip); h.base = new T.Object3D(); h.base.position.y = .3; sw.add(h.base);
+  const leg = side => { const hp = new T.Group(); hp.position.set(side * .14, 0, 0); hips.add(hp); hp.add(at(m(box(.19, .5, .21), C.pants), 0, -.27, 0)); hp.add(at(m(box(.21, .12, .29), C.boot), 0, -.56, .04)); return hp; };
+  h.legR = leg(-1); h.legL = leg(1);
+  // 자세
+  h.hips.position.y = P.hipsY; h.hips.rotation.x = P.hipsRX || 0; const q = P.sq; h.hips.scale.set(1 / Math.sqrt(q), q, 1 / Math.sqrt(q));
+  h.torso.rotation.set(P.lean, P.twist, P.roll || 0); h.head.rotation.x = P.headX;
+  h.shR.rotation.set(P.shRx, 0, P.shRz); h.shL.rotation.set(P.shLx, 0, P.shLz);
+  h.legL.rotation.x = P.legLx; h.legR.rotation.x = P.legRx; h.sword.rotation.x = PI / 2 + P.swordRx;
+  g.rotation.y = yaw + (P.spin || 0);
+  sc.updateMatrixWorld(true);
+  return h;
+}
+const wp = o => o.getWorldPosition(new T.Vector3());
+function pose(name, t, ph) {
+  const P = { hipsY: .62, lean: .05, twist: 0, shLx: .12, shLz: .14, shRx: -.4, shRz: -.14, legLx: 0, legRx: 0, headX: 0, sq: 1, swordRx: 0, spin: 0, hipsRX: 0 };
+  const POSE = {
+    run() { const s = Math.sin(ph), c = Math.cos(ph); Object.assign(P, { legLx: s * .95, legRx: -s * .95, shLx: -s * .85 + .12, shRx: s * .45 - .55, lean: .35, hipsY: .62 + Math.abs(c) * .08 - .035, twist: s * .16, headX: -.18, sq: 1 + Math.abs(c) * .05 }); },
+    slash() {
+      const a = E.out(seg(t, 0, .17)), s = E.out(seg(t, .17, .27)), r = E.io(seg(t, .27, .62));
+      if (t < .17) Object.assign(P, { shRx: lerp(-.4, -2.75, a), lean: lerp(.05, -.2, a), twist: lerp(0, -.5, a), sq: lerp(1, .9, a), hipsY: lerp(.62, .55, a), shLx: lerp(.12, -.7, a), legLx: -.45 * a, legRx: .35 * a });
+      else if (t < .27) Object.assign(P, { shRx: lerp(-2.75, -.5, s), lean: lerp(-.2, .45, s), twist: lerp(-.5, .55, s), sq: lerp(.9, 1.07, s), hipsY: lerp(.55, .5, s), swordRx: .75 * s, shLx: lerp(-.7, .5, s), legLx: -.45, legRx: .35 });
+      else Object.assign(P, { shRx: lerp(-.5, -.4, r), lean: lerp(.45, .05, r), twist: lerp(.55, 0, r), sq: lerp(1.07, 1, r), hipsY: lerp(.5, .62, r), swordRx: .75 * (1 - r), shLx: lerp(.5, .12, r), legLx: -.45 * (1 - r), legRx: .35 * (1 - r) });
+    },
+    cast() {
+      const a = E.out(seg(t, 0, .22)), k = seg(t, .22, .3), r = E.io(seg(t, .3, .62));
+      if (t < .22) Object.assign(P, { shLx: lerp(.12, -1.55, a), shLz: lerp(.14, -.1, a), twist: lerp(0, .45, a), lean: lerp(.05, -.05, a), shRx: lerp(-.4, -.1, a), legLx: -.3 * a, sq: lerp(1, .95, a) });
+      else if (t < .3) Object.assign(P, { shLx: -1.62, shLz: -.1, twist: lerp(.45, .25, k), lean: lerp(-.05, -.22, k), shRx: -.1, legLx: -.3, sq: lerp(.95, 1.05, k) });
+      else Object.assign(P, { shLx: lerp(-1.62, .12, r), shLz: lerp(-.1, .14, r), twist: lerp(.25, 0, r), lean: lerp(-.22, .05, r), shRx: lerp(-.1, -.4, r), legLx: -.3 * (1 - r), sq: lerp(1.05, 1, r) });
+    },
+    raise() {
+      const a = E.out(seg(t, 0, .3)), s = E.out(seg(t, .5, .58));
+      if (t < .5) Object.assign(P, { shLx: lerp(.12, -2.9, a), shRx: lerp(-.4, -2.95, a), shLz: .25 * a, shRz: -.25 * a, lean: lerp(.05, -.16, a), hipsY: lerp(.62, .68, a), sq: lerp(1, 1.05, a), headX: -.35 * a });
+      else Object.assign(P, { shLx: lerp(-2.9, -1.2, s), shRx: lerp(-2.95, -1.0, s), lean: lerp(-.16, .35, s), hipsY: lerp(.68, .54, s), sq: lerp(1.05, .92, s), swordRx: .6 * s, legLx: -.4 * s, legRx: .3 * s });
+    },
+    spin() { const k = E.out(seg(t, 0, .14)); Object.assign(P, { hipsY: lerp(.62, .5, k), sq: lerp(1, .92, k), twist: t < .14 ? -.7 * k : 0, shRx: lerp(-.4, -.15, k), shRz: lerp(-.14, -1.45, k), shLz: lerp(.14, 1.2, k), lean: lerp(.05, .15, k), legLx: -.35 * k, legRx: .35 * k }); },
+    roll() { const k = seg(t, 0, .36), sn = Math.sin(k * PI); Object.assign(P, { hipsY: lerp(.62, .4, sn), shLx: -1.3 * sn, shRx: -1.3 * sn - .2, legLx: -1.3 * sn, legRx: -1.1 * sn, lean: .4 * sn, headX: .3 * sn }); P.hipsRX = E.io(k) * PI * 2; },
+    hurt() { Object.assign(P, { lean: -.4, headX: .35, shLx: -.5, shLz: .7, shRx: -.8, shRz: -.7, sq: .94, legLx: .35, legRx: -.15, hipsY: .6 }); },
+    down() { Object.assign(P, { lean: 0, headX: 0, shLx: 0, shLz: 1.3, shRx: 0, shRz: -1.3, hipsY: .62 }); },
+    win() { Object.assign(P, { shRx: -3.0, shRz: -.1, shLx: .25, shLz: .55, lean: -.12, headX: -.2, legLx: -.25, legRx: .28, sq: 1.03 }); },
+    idle() { }
+  };
+  POSE[name](); return P;
+}
+
+// ---------- 몬스터 ----------
+const SGEO = new T.SphereGeometry(.5, 18, 14).translate(0, .5, 0);
+function eyes(g, y, z, w, s, angry) {
+  const em = new T.MeshBasicMaterial({ color: 0x1a1a2a }), wm = new T.MeshBasicMaterial({ color: 0xffffff });
+  for (const sx of [-1, 1]) {
+    const e = new T.Mesh(box(.09 * s, .14 * s, .04), em); e.position.set(sx * w, y, z); g.add(e);
+    const hl = new T.Mesh(box(.035 * s, .045 * s, .02), wm); hl.position.set(sx * w - .015 * s, y + .035 * s, z + .025); g.add(hl);
+    if (angry) { const b = new T.Mesh(box(.16 * s, .04 * s, .04), em); b.position.set(sx * w, y + .12 * s, z); b.rotation.z = sx * .45; g.add(b); }
+  }
+}
+function slime(sc, x, z, col, s, o) {
+  o = o || {}; const g = new T.Group(); g.position.set(x, 0, z); g.scale.setScalar(s); sc.add(g); g.add(blob(.5));
+  const body = new T.Group(); body.position.y = o.air || 0; body.rotation.y = o.yaw || 0; g.add(body);
+  const m = new T.Mesh(SGEO, o.hit ? toon(0xffffff, 0xffffff) : toon(col, o.stun ? 0x223355 : 0)); outline(m, .08); m.scale.set(1, o.sq || .82, 1); body.add(m);
+  const sh = new T.Mesh(new T.SphereGeometry(.09, 8, 6), new T.MeshBasicMaterial({ color: 0xffffff })); sh.position.set(-.2, .68, .28); body.add(sh);
+  eyes(body, .48, .43, .14, 1, o.angry);
+  if (o.mouth) { const mo = new T.Mesh(box(.12, .05, .03), new T.MeshBasicMaterial({ color: 0x5a1a2a })); mo.position.set(0, .33, .45); body.add(mo); }
+  if (o.crown) {
+    const cg = new T.Group(); cg.position.y = .78; body.add(cg);
+    cg.add(at(mk(new T.CylinderGeometry(.26, .28, .14, 10), 0xffc83a, { e: .05 }), 0, .07, 0));
+    for (let k = 0; k < 5; k++) { const a = k / 5 * PI * 2; cg.add(at(mk(new T.ConeGeometry(.07, .2, 6), 0xffc83a, { e: .04 }), Math.cos(a) * .22, .23, Math.sin(a) * .22)); }
+    cg.add(at(mk(new T.OctahedronGeometry(.07), 0xff3a6a, { e: .04 }), 0, .08, .28));
+  }
+  if (o.helm) {
+    body.add(at(mk(new T.SphereGeometry(.42, 14, 8, 0, PI * 2, 0, PI / 2.3), 0x9aa4b4), 0, .62, 0));
+    for (const sx of [-1, 1]) { const hn = mk(new T.ConeGeometry(.08, .32, 8), 0xfff3d8); hn.position.set(sx * .3, .95, 0); hn.rotation.z = -sx * .6; body.add(hn); }
+  }
+  if (o.stun) { for (let i = 0; i < 3; i++) { const a = i * 2.1; spr(sc, x + Math.cos(a) * .35 * s, (1.1 + (o.air || 0)) * s, z + Math.sin(a) * .35 * s, 0xffe14a, .3, 1, false, TX.star); } }
+  return g;
+}
+function mushroom(sc, x, z, s, o) {
+  o = o || {}; const g = new T.Group(); g.position.set(x, 0, z); g.scale.setScalar(s); g.rotation.y = o.yaw || 0; sc.add(g); g.add(blob(.45));
+  g.add(at(mk(new T.CylinderGeometry(.26, .32, .5, 12), 0xfff0d8), 0, .3, 0));
+  const cap = mk(new T.SphereGeometry(.5, 16, 10, 0, PI * 2, 0, PI / 2), 0xff5a4a); cap.position.y = .5; cap.scale.y = .85; g.add(cap);
+  for (const [a, b, r] of [[.0, .3, .09], [.25, .15, .07], [-.28, .2, .07], [.12, -.25, .06]]) { const d = new T.Mesh(new T.SphereGeometry(r, 8, 6), toon(0xffffff)); d.position.set(a, .5 + Math.sqrt(Math.max(0, .18 - a * a - b * b)) * .85 + .02, b + .05); g.add(d); }
+  eyes(g, .38, .3, .1, .8, o.angry);
+  for (const sx of [-1, 1]) g.add(at(mk(box(.14, .08, .18), 0xd8b890), sx * .14, .04, .04));
+  return g;
+}
+function bat(sc, x, z, s, o) {
+  o = o || {}; const g = new T.Group(); g.position.set(x, 0, z); g.scale.setScalar(s); g.rotation.y = o.yaw || 0; sc.add(g); g.add(blob(.35));
+  const b = new T.Group(); b.position.y = 1.3; g.add(b);
+  b.add(mk(new T.SphereGeometry(.3, 14, 10), 0x7a5ac8));
+  for (const sx of [-1, 1]) {
+    const shp = new T.Shape(); shp.moveTo(0, 0); shp.lineTo(.55, .25); shp.lineTo(.45, -.05); shp.lineTo(.32, .02); shp.lineTo(.22, -.12); shp.lineTo(.1, -.04); shp.lineTo(0, 0);
+    const w = mk(new T.ExtrudeGeometry(shp, { depth: .04, bevelEnabled: false }), 0x5a3a9a); w.scale.x = sx; w.position.set(sx * .18, .05, -.02); w.rotation.y = sx * -.3; w.rotation.z = (o.flap || .3) * sx; b.add(w);
+    const ear = mk(new T.ConeGeometry(.07, .18, 6), 0x7a5ac8); ear.position.set(sx * .14, .3, 0); ear.rotation.z = -sx * .3; b.add(ear);
+  }
+  eyes(b, .04, .27, .1, .75, true);
+  const fang = new T.Mesh(new T.ConeGeometry(.025, .07, 4), new T.MeshBasicMaterial({ color: 0xffffff })); fang.rotation.x = PI; fang.position.set(.04, -.1, .27); b.add(fang);
+  return g;
+}
+
+// ---------- 효과 (멈춘 순간) ----------
+function spr(sc, x, y, z, col, s, op, add, tex) { const m = new T.SpriteMaterial({ map: tex || TX.soft, color: col, transparent: true, opacity: op === undefined ? 1 : op, depthWrite: false, blending: add ? T.AdditiveBlending : T.NormalBlending }); const p = new T.Sprite(m); p.position.set(x, y, z); p.scale.setScalar(s); p.material.rotation = rand() * PI; sc.add(p); return p; }
+function flatM(sc, geo, x, y, z, col, op, add, s) { const m = new T.Mesh(geo, fm(col, op, add)); m.rotation.x = -PI / 2; m.position.set(x, y, z); m.scale.setScalar(s || 1); sc.add(m); return m; }
+const ring = (sc, x, z, r, col, op, thick, y) => flatM(sc, new T.RingGeometry(thick ? .72 : .88, 1, 64), x, y || .06, z, col, op === undefined ? .9 : op, false, r);
+const disc = (sc, x, z, r, col, op, y) => flatM(sc, new T.CircleGeometry(1, 40), x, y || .05, z, col, op, false, r);
+const scorch = (sc, x, z, r) => disc(sc, x, z, r, 0x3a2412, .45, .03);
+const FIRE = [0xff4a1a, 0xff8a1a, 0xffc430, 0xfff07a];
+function fireCloud(sc, x, z, n, r, h) {
+  for (let i = 0; i < n; i++) { const a = rand() * PI * 2, d = Math.sqrt(rand()) * r, y = .3 + rand() * h * (1 - d / r * .6); spr(sc, x + Math.cos(a) * d, y, z + Math.sin(a) * d * .8, FIRE[i % 4], .9 + rand() * 1.3, .85, true); }
+  for (let i = 0; i < n / 3; i++) { const a = rand() * PI * 2, d = rand() * r * .5; spr(sc, x + Math.cos(a) * d, .5 + rand() * h * .7, z + Math.sin(a) * d, 0xffffff, .6 + rand() * .7, .9, true); }
+}
+function stars(sc, x, y, z, n, r, col, s) { for (let i = 0; i < n; i++) { const a = rand() * PI * 2, d = r * (.4 + rand() * .6); spr(sc, x + Math.cos(a) * d, y + (rand() - .3) * r * .8, z + Math.sin(a) * d, rand() < .3 ? 0xffffff : col, (s || .4) * (.6 + rand() * .7), 1, false, TX.star); } }
+function puffs(sc, x, y, z, n, r, col, s, op) { for (let i = 0; i < n; i++) { const a = rand() * PI * 2, d = r * (.3 + rand() * .7); spr(sc, x + Math.cos(a) * d, y + rand() * .4, z + Math.sin(a) * d, col, (s || .6) * (.7 + rand() * .6), op || .85, false, TX.puff); } }
+function flash(sc, x, y, z, col, s) { spr(sc, x, y, z, col, s, .8, true); spr(sc, x, y, z, 0xffffff, s * .45, .95, true); }
+function arc(sc, x, y, z, yaw, col, s, sweep) {
+  const g = new T.Group(); g.position.set(x, y, z); g.rotation.y = yaw; g.scale.setScalar(s || 1); sc.add(g);
+  const a = new T.Mesh(new T.RingGeometry(1.2, 2.5, 28, 1, -PI / 2 - (sweep || 1.1), (sweep || 1.1) * 2), fm(col, .85)), w = new T.Mesh(new T.RingGeometry(1.5, 2.2, 28, 1, -PI / 2 - (sweep || 1.1) * .8, (sweep || 1.1) * 1.6), fm(0xffffff, .95));
+  a.rotation.x = w.rotation.x = -PI / 2; g.add(a, w); return g;
+}
+function vArc(sc, x, y, z, yaw, col, s) {   // 세로로 선 칼 궤적
+  const g = new T.Group(); g.position.set(x, y, z); g.rotation.y = yaw; sc.add(g);
+  const a = new T.Mesh(new T.RingGeometry(.75, 1.1, 28, 1, -.2, 2.4), fm(col, .8)), w = new T.Mesh(new T.RingGeometry(.85, 1.02, 28, 1, -.1, 2.2), fm(0xffffff, .95));
+  g.add(a, w); g.scale.setScalar(s || 1); a.rotation.y = w.rotation.y = PI / 2; return g;
+}
+function boltSeg(sc, a, b, w, col, op) { const m = new T.Mesh(new T.BoxGeometry(1, 1, 1), fm(col, op, true)); m.scale.set(w, a.distanceTo(b), w); m.position.copy(a).add(b).multiplyScalar(.5); m.quaternion.setFromUnitVectors(new T.Vector3(0, 1, 0), b.clone().sub(a).normalize()); sc.add(m); }
+function zap(sc, a, b, col, jit, w) {
+  const n = Math.max(4, Math.round(a.distanceTo(b) * 1.4)), pts = [a.clone()];
+  for (let i = 1; i <= n; i++) { const q = new T.Vector3().lerpVectors(a, b, i / n); if (i < n) { q.x += (rand() - .5) * (jit || .7); q.y += (rand() - .5) * .4; q.z += (rand() - .5) * (jit || .7) * .6; } pts.push(q); }
+  for (let i = 0; i < n; i++) { boltSeg(sc, pts[i], pts[i + 1], (w || .09), 0xffffff, 1); boltSeg(sc, pts[i], pts[i + 1], (w || .09) * 4, col, .4); }
+  return pts;
+}
+function pillar(sc, x, z, r, cols, h) { cols.forEach((c, i) => { const m = new T.Mesh(new T.CylinderGeometry(1, 1, h || 30, 24, 1, true).translate(0, (h || 30) / 2, 0), fm(c[0], c[1], true)); m.scale.set(r * c[2], 1, r * c[2]); m.position.set(x, 0, z); sc.add(m); }); }
+function ghost(sc, x, z, yaw, P, op) { hero(sc, x, z, yaw, P, { mat: new T.MeshBasicMaterial({ color: 0xb8a8ff, transparent: true, opacity: op, depthWrite: false }), noBlob: true }); }
+function streak(sc, a, b, col, w, op) { const d = b.clone().sub(a), L = d.length(); const m = new T.Mesh(new T.PlaneGeometry(L, w), fm(col, op)); m.rotation.x = -PI / 2; m.rotation.z = -Math.atan2(d.z, d.x); m.position.copy(a).add(b).multiplyScalar(.5); sc.add(m); }
+
+// ---------- 그림 찍기 ----------
+function camAt(tx, ty, tz, dist, elev, yaw, fov) {
+  const c = new T.PerspectiveCamera(fov || 40, 1, .3, 300), e = elev * PI / 180, y = yaw * PI / 180;
+  c.position.set(tx + Math.sin(y) * Math.cos(e) * dist, ty + Math.sin(e) * dist, tz + Math.cos(y) * Math.cos(e) * dist); c.lookAt(tx, ty, tz); return c;
+}
+function shot(w, h, build) {
+  const sc = new T.Scene(), r = build(sc) || {}, cam = r.cam; cam.aspect = w / h; cam.updateProjectionMatrix();
+  R.setSize(w, h, false); R.render(sc, cam);
+  const url = R.domElement.toDataURL('image/png');
+  const marks = (r.marks || []).map(m => { const v = m.p.clone().project(cam); return { x: (v.x * .5 + .5) * 100, y: (-v.y * .5 + .5) * 100, t: m.t, c: m.c || '' }; });
+  sc.traverse(o => { if (o.geometry && !o.geometry.userData.keep) o.geometry.dispose(); if (o.material && o.material !== OUTM && !Object.values(MC).includes(o.material) && o.material !== blobM) o.material.dispose(); });
+  return { url, marks };
+}
+SGEO.userData.keep = 1;
+function pic(res, cls) { const d = document.createElement('div'); d.className = 'pic'; const im = new Image(); im.src = res.url; d.appendChild(im); for (const m of res.marks) { const s = document.createElement('span'); s.className = 'mk ' + m.c; s.style.left = m.x + '%'; s.style.top = m.y + '%'; s.textContent = m.t; d.appendChild(s); } return d; }
+function figure(res, title, desc, extra) { const f = document.createElement('figure'); f.appendChild(pic(res)); const c = document.createElement('figcaption'); c.innerHTML = '<b>' + title + '</b>' + (desc || '') + (extra || ''); f.appendChild(c); return f; }
+const V = (x, y, z) => new T.Vector3(x, y, z);
+const tick = () => new Promise(r => setTimeout(r, 0));
+
+// ---------- 화면 틀 맞추기 ----------
+function fitFrames() { document.querySelectorAll('.fit').forEach(f => { const fr = f.firstElementChild; if (!fr) return; const w = +fr.dataset.w, h = +fr.dataset.h, s = f.clientWidth / w; fr.style.transform = 'scale(' + s + ')'; f.style.height = h * s + 'px'; }); }
+addEventListener('resize', fitFrames);
+function frame(host, w, h, bg, html) { const fr = document.createElement('div'); fr.className = 'frame'; fr.dataset.w = w; fr.dataset.h = h; fr.style.width = w + 'px'; fr.style.height = h + 'px'; fr.innerHTML = (bg ? '<img class="bg" src="' + bg + '">' : '') + html; host.appendChild(fr); return fr; }
+function marksHtml(marks) { return marks.map(m => '<span class="mk ' + m.c + '" style="left:' + m.x + '%;top:' + m.y + '%">' + m.t + '</span>').join(''); }
+
+// ========== ① 인게임 목업 ==========
+function battle(sc, por) {
+  env(sc, { lane: 6, trees: 70, area: [-26, 30, -16, 16], flowers: 160, seed: 21 });
+  const marks = [];
+  tower(sc, -12.5, 0, 0x3d8bff, 1);
+  // 해골 병사(소환)
+  reseed(41);
+  const P = pose('cast', .28); const h = hero(sc, -1.2, .4, PI / 2, P);
+  const hp = wp(h.handL); flash(sc, hp.x + .2, hp.y, hp.z, 0xff8a1a, 1.4);
+  marks.push({ p: V(-1.2, 3.2, .4), t: '나 Lv7', c: 'tag' });
+  // 유성 폭발
+  const ex = 5.2, ez = -.3;
+  scorch(sc, ex, ez, 3); ring(sc, ex, ez, 4.6, 0xffffff, .8, 1); ring(sc, ex, ez, 3.6, 0xff8a1a, .85, 1); disc(sc, ex, ez, 3.4, 0xffc430, .35);
+  fireCloud(sc, ex, ez, 40, 2.6, 3.4); flash(sc, ex, 1.4, ez, 0xff8a1a, 7); stars(sc, ex, 1.5, ez, 16, 3.2, 0xffc430, .5);
+  puffs(sc, ex, 3.6, ez, 6, 1.6, 0x6a5a58, 1.2, .55);
+  // 날아가는 적들
+  const col = [0x5fd85a, 0x3fb4ff, 0xffc83a, 0xff6aa8, 0x9a6cff];
+  [[3.4, 1.2, 1.1], [6.8, 1.5, .9], [4.6, -2.2, 1.4], [7.2, -1.6, .7], [3.8, -.9, 1.6]].forEach(([x, z, air], i) => slime(sc, x, z, col[i], .9, { air, hit: i % 2 === 0, sq: 1 }));
+  marks.push({ p: V(4.0, 3.0, 1.2), t: '48' }, { p: V(6.4, 3.2, -1.4), t: '104', c: 'cr' }, { p: V(4.9, 3.6, -2.2), t: '52' }, { p: V(7.4, 2.6, 1.5), t: '47' });
+  // 다가오는 무리
+  for (let i = 0; i < 26; i++) { const x = 9 + rand() * 14, z = (rand() - .5) * 5.2; if (rand() < .18) mushroom(sc, x, z, 1, { yaw: -PI / 2, angry: true }); else if (rand() < .15) bat(sc, x, z, 1, { yaw: -PI / 2, flap: rand() }); else slime(sc, x, z, col[i % 5], .8 + rand() * .3, { yaw: -PI / 2 }); }
+  slime(sc, 12, .4, 0xff6a4a, 1.45, { yaw: -PI / 2, helm: 1, angry: 1 });
+  // 옆에서 베는 해골 병사 대신 작은 아군 표시는 생략
+  const cam = por ? (() => { const c = new T.PerspectiveCamera(62, 1, .3, 300); c.position.set(-10.5, 15, 0); c.lookAt(3, 0, 0); return c; })() : camAt(1.5, .5, 0, 21, 52, 0, 40);
+  return { cam, marks };
+}
+function hud(por) {
+  const W = por ? 390 : 960, Hh = por ? 844 : 540;
+  const sk = [['강타', '🗡️', 15, 0xff8a6a, 'Q', 0], ['회전베기', '🌀', 15, 0xfff06a, 'W', .55], ['마력탄', '🔮', 10, 0xb98cff, 'E', 0], ['유성 낙하', '☄️', 30, 0xff6a2a, 'R', 1], ['번개치기', '⚡', 20, 0xffe14a, 'A', 0], ['해골 병사', '💀', 30, 0xe8e2cf, 'S', .3], ['순간이동', '✨', 20, 0x9a6cff, 'D', 0]];
+  const bs = por ? 54 : 62, gap = por ? 7 : 9, right = por ? 10 : 18, bottom = por ? 40 : 34;
+  let btns = '';
+  sk.forEach((s, i) => {
+    const row = i < 4 ? 1 : 0, colN = i < 4 ? 3 - i : 2 - (i - 4) + (por ? 0 : .5);
+    const x = W - right - bs - colN * (bs + gap), y = Hh - bottom - bs - row * (bs + gap);
+    const c = '#' + s[3].toString(16).padStart(6, '0');
+    btns += '<div class="skb" style="left:' + x + 'px;top:' + y + 'px;width:' + bs + 'px;height:' + bs + 'px;border-color:' + c + '">' + (s[5] ? '<div class="cdv" style="background:conic-gradient(#000b ' + (s[5] * 360) + 'deg,transparent 0)"></div>' : '') + '<span class="k">' + s[4] + '</span><span><em>' + s[1] + '</em><br>' + s[0].replace(' ', '<br>').replace('<br>', s[0].length > 4 ? '<br>' : ' ') + '<br><small>Lv' + (i === 3 ? 3 : 1) + ' · ' + s[2] + '</small></span></div>';
+  });
+  const hpw = por ? 120 : 170;
+  const stat = '<div class="ui" style="left:' + (por ? 10 : 16) + 'px;bottom:' + (por ? 40 : 34) + 'px;background:#1d1640d8;border:3px solid var(--ink);border-radius:14px;padding:6px 9px;box-shadow:0 3px 0 #0006">' +
+    '<div style="display:flex;align-items:center;gap:6px;font-weight:900;font-size:12px">❤<div class="bar" style="width:' + hpw + 'px"><b style="width:72%;background:#4ee06a"></b></div>86</div>' +
+    '<div style="display:flex;align-items:center;gap:6px;font-weight:900;font-size:12px;margin-top:4px">💧<div class="bar" style="width:' + hpw + 'px"><b style="width:45%;background:#4fa8ff"></b></div>45</div>' +
+    '<div style="margin-top:5px;font-size:15px;letter-spacing:2px">💚 ⚡ 🔥</div></div>';
+  const top = '<div class="ui" style="left:50%;top:' + (por ? 44 : 12) + 'px;transform:translateX(-50%);text-align:center">' +
+    '<div class="pill" style="font-size:' + (por ? 15 : 18) + 'px">웨이브 3 / 10 · ⏱ 1:42</div>' +
+    '<div style="display:flex;align-items:center;gap:6px;justify-content:center;margin-top:6px;font-weight:900;font-size:12px;text-shadow:0 2px 0 #000">🏰 우리 타워<div class="bar" style="width:' + (por ? 120 : 180) + 'px"><b style="width:84%;background:#3d8bff"></b></div></div></div>';
+  const tl = '<div class="ui" style="left:' + (por ? 10 : 16) + 'px;top:' + (por ? 10 : 12) + 'px;font-weight:900;font-size:' + (por ? 14 : 16) + 'px;text-shadow:0 2px 0 #000,0 0 4px #000">처치 128</div>' +
+    '<div class="ui" style="right:' + (por ? 10 : 16) + 'px;top:' + (por ? 8 : 10) + 'px;font-size:22px;text-shadow:0 2px 0 #000">⚙️</div>';
+  const xp = '<div class="ui" style="left:' + (por ? 10 : 200) + 'px;right:' + (por ? 10 : 200) + 'px;bottom:' + (por ? 12 : 8) + 'px;display:flex;align-items:center;gap:6px;font-weight:900;font-size:12px;text-shadow:0 2px 0 #000">Lv 7<div class="bar" style="flex:1;height:10px"><b style="width:62%;background:#ffd84a"></b></div></div>';
+  const joy = '<div class="ui" style="left:' + (por ? 40 : 90) + 'px;top:' + (por ? 560 : 300) + 'px;width:96px;height:96px;border-radius:50%;border:2px solid #fff7;background:#0002"><div style="position:absolute;left:38px;top:22px;width:42px;height:42px;border-radius:50%;background:#fff9"></div></div>';
+  const ban = '<div class="ui ban" style="left:' + (por ? 14 : 26) + 'px;top:' + (por ? 150 : 120) + 'px;font-size:' + (por ? 30 : 40) + 'px">유성 낙하!!</div>';
+  return top + tl + stat + btns + xp + joy + ban;
+}
+
+// ========== ② 몬스터 ==========
+const MONS = [
+  { n: '슬라임', role: '일반 몹', hp: '40', spd: '보통', f: '통통 튀며 다가와요. 색이 곧 속성(초록 독 · 파랑 얼음 · 노랑 번개 · 분홍 빛 · 보라 어둠).', die: '젤리가 터지며 같은 색 방울이 퍼져요.', draw: sc => { [[0x5fd85a, -1.6, .3], [0x3fb4ff, -.8, -.6], [0xffc83a, 0, .4], [0xff6aa8, .8, -.5], [0x9a6cff, 1.6, .3]].forEach(([c, x, z]) => slime(sc, x, z, c, .9, { yaw: -.2 })); return camAt(0, .4, 0, 6.2, 24, 0, 40); } },
+  { n: '버섯돌이', role: '일반 몹 · 단단함', hp: '70', spd: '느림', f: '느리지만 맷집이 좋아요. 앞에서 길을 막는 역할.', die: '쓰러지면 포자 구름이 잠깐 남아요.', draw: sc => { mushroom(sc, -.6, 0, 1.2, { yaw: .3, angry: 1 }); mushroom(sc, .9, -.4, .9, { yaw: -.2 }); return camAt(.1, .5, 0, 5, 22, 0, 40); } },
+  { n: '박쥐', role: '일반 몹 · 빠름', hp: '25', spd: '빠름', f: '날아다니며 지그재그로 파고들어요. 원거리 스킬로 잡기 좋아요.', die: '보라 깃털과 별이 흩어져요.', draw: sc => { bat(sc, -.7, 0, 1.2, { yaw: .4, flap: .5 }); bat(sc, .9, -.5, 1, { yaw: -.3, flap: -.2 }); return camAt(.1, 1.2, 0, 5, 18, 0, 40); } },
+  { n: '뿔투구 슬라임', role: '정예', hp: '260', spd: '보통 → 돌진', f: '투구 덕에 앞에서 오는 공격에 강해요. 가끔 몸을 낮췄다가 돌진.', die: '투구가 튕겨 나가고 큰 젤리 폭발.', draw: sc => { slime(sc, 0, 0, 0xff6a4a, 1.6, { yaw: -.25, helm: 1, angry: 1 }); return camAt(0, .9, 0, 5.4, 20, 0, 40); } },
+  { n: '킹 슬라임', role: '보스', hp: '2400', spd: '느림', f: '뛰어올라 내려찍으면 둥근 충격파. 체력이 반이 되면 작은 슬라임을 낳아요.', die: '왕관이 떨어지고 화면 가득 젤리 비.', draw: sc => { slime(sc, 0, 0, 0x9a6cff, 3, { yaw: -.2, crown: 1, angry: 1, mouth: 1 }); slime(sc, -2.3, 1.2, 0x9a6cff, .7, { yaw: .3 }); slime(sc, 2.2, 1.3, 0x9a6cff, .7, { yaw: -.4 }); return camAt(0, 1.4, 0, 8.6, 18, 0, 40); } }
+];
+function lineup(sc) {
+  env(sc, { area: [-10, 10, -6, 3], flowers: 40, seed: 7 });
+  hero(sc, -6.4, 0, .25, pose('idle'));
+  slime(sc, -4.6, 0, 0x5fd85a, .9, { yaw: .1 }); mushroom(sc, -3.1, 0, 1, { yaw: .1 }); bat(sc, -1.6, 0, 1, { yaw: .1, flap: .3 });
+  slime(sc, .4, 0, 0xff6a4a, 1.45, { yaw: .1, helm: 1, angry: 1 }); slime(sc, 4.3, 0, 0x9a6cff, 3, { yaw: -.1, crown: 1, angry: 1, mouth: 1 });
+  for (let x = -7; x <= 7; x += 1) disc(sc, x, 1.2, .03, 0xffffff, .7, .04);
+  return { cam: camAt(-.8, 1.3, 0, 13.5, 10, 0, 40), marks: [{ p: V(-6.4, -.1, 1.4), t: '주인공', c: 'tag' }, { p: V(-4.6, -.1, 1.4), t: '슬라임', c: 'tag' }, { p: V(-3.1, -.1, 1.4), t: '버섯돌이', c: 'tag' }, { p: V(-1.6, -.1, 1.4), t: '박쥐', c: 'tag' }, { p: V(.4, -.1, 1.4), t: '정예', c: 'tag' }, { p: V(4.3, -.1, 1.4), t: '보스', c: 'tag' }] };
+}
+
+// ========== ③ 애니메이션 ==========
+const ANIM = [
+  { n: '대기', d: '살짝 숨 쉬며 위아래로 움직여요.', p: () => pose('idle') },
+  { n: '달리기 ①', d: '몸을 앞으로 숙이고 팔다리를 크게.', p: () => pose('run', 0, PI / 2), fx: (sc, h) => puffs(sc, -.5, .1, 0, 2, .3, 0xffffff, .35, .8) },
+  { n: '달리기 ②', d: '발이 땅에 닿을 때 흙먼지.', p: () => pose('run', 0, -PI / 2), fx: (sc, h) => puffs(sc, -.4, .1, .1, 3, .35, 0xffffff, .35, .8) },
+  { n: '베기 · 준비', d: '칼을 머리 뒤로 크게 젖혀요 (0.17초).', p: () => pose('slash', .17) },
+  { n: '베기 · 타격', d: '눈 깜짝할 사이에 내리쳐요 (0.1초). 궤적이 남아요.', p: () => pose('slash', .25), fx: (sc, h) => { vArc(sc, .3, .9, 0, 0, 0xfff06a, 1.25); stars(sc, 1.3, .7, 0, 5, .5, 0xfff06a, .3); } },
+  { n: '베기 · 여운', d: '천천히 제자리로 돌아와요.', p: () => pose('slash', .45) },
+  { n: '마법 · 모으기', d: '손을 내밀고 빛이 손에 모여요.', p: () => pose('cast', .2), fx: (sc, h) => { const p = wp(h.handL); spr(sc, p.x, p.y, p.z, 0xb98cff, 1.2, .8, true); spr(sc, p.x, p.y, p.z, 0xffffff, .4, 1, true); stars(sc, p.x, p.y, p.z, 6, .7, 0xb98cff, .2); } },
+  { n: '마법 · 발사', d: '몸이 살짝 뒤로 밀려요 (반동).', p: () => pose('cast', .28), fx: (sc, h) => { const p = wp(h.handL); flash(sc, p.x + .3, p.y, p.z, 0xb98cff, 1.4); spr(sc, p.x + 1.4, p.y, p.z, 0xb98cff, 1, .9, true); spr(sc, p.x + 1.4, p.y, p.z, 0xffffff, .35, 1, true); } },
+  { n: '회전베기', d: '낮게 앉아 두 바퀴 돌아요.', p: () => { const P = pose('spin', .3); P.spin = 1.0; return P; }, fx: (sc, h) => { const g = arc(sc, 0, .85, 0, 2.2, 0xfff06a, .7, 1.4); g.rotation.y = 2; ring(sc, 0, 0, 2.2, 0xffffff, .7, 1); } },
+  { n: '구르기', d: '앞으로 한 바퀴. 잔상이 남아요.', p: () => pose('roll', .18), fx: (sc, h) => { ghost(sc, -.9, 0, PI / 2, pose('roll', .06), .3); ghost(sc, -1.7, 0, PI / 2, pose('idle'), .18); puffs(sc, -.6, .1, 0, 4, .4, 0xffffff, .4, .8); } },
+  { n: '맞음', d: '뒤로 젖히며 하얗게 번쩍.', p: () => pose('hurt'), o: { eyes: 'shut' }, fx: (sc, h) => { flash(sc, .3, 1.1, .2, 0xff5a5a, 1.6); stars(sc, .4, 1.3, .2, 6, .5, 0xff5a5a, .3); } },
+  { n: '쓰러짐', d: '옆으로 넘어지고 별이 돌아요.', p: () => pose('down'), o: { eyes: 'x' }, rot: 1, fx: (sc, h) => { for (let i = 0; i < 3; i++) { const a = i * 2.1; spr(sc, Math.cos(a) * .35 - .6, .6, Math.sin(a) * .35, 0xffe14a, .3, 1, false, TX.star); } } }
+];
+function animCell(sc, a) {
+  env(sc, { area: [-6, 6, -6, 2], flowers: 30, seed: 9 });
+  const h = hero(sc, 0, 0, PI / 2, a.p(), a.o);
+  if (a.rot) { h.g.rotation.z = PI / 2.2; h.g.position.y = .35; h.g.rotation.y = PI / 2; sc.updateMatrixWorld(true); }
+  if (a.fx) a.fx(sc, h);
+  return { cam: camAt(.1, .95, 0, 5.4, 16, 28, 38) };
+}
+
+// ========== ④ 이펙트 ==========
+function fxBase(sc, slimes) {
+  env(sc, { area: [-8, 12, -7, 3], flowers: 50, seed: 13 });
+  const col = [0x5fd85a, 0x3fb4ff, 0xffc83a, 0xff6aa8, 0x9a6cff];
+  (slimes || []).forEach(([x, z, o], i) => slime(sc, x, z, col[i % 5], .85, Object.assign({ yaw: -PI / 2 }, o || {})));
+}
+const camFx = () => camAt(1.6, .6, 0, 10, 38, 0, 40);
+const FXS = [
+  { n: '회전베기', s: '주변을 모두 베기', cells: [
+    ['준비', '낮게 앉으며 발밑에 노란 빛이 모여요.', sc => { fxBase(sc, [[2.6, 1], [3.2, -1.2], [-2.4, .8], [1, -2.6]]); hero(sc, .5, 0, PI / 2, pose('spin', .12)); ring(sc, .5, 0, 1.4, 0xfff06a, .8, 1); disc(sc, .5, 0, 1.2, 0xfff06a, .25); stars(sc, .5, .4, 0, 6, 1, 0xfff06a, .3); return { cam: camFx() }; }],
+    ['타격', '칼날 고리가 돌고 하얀 충격파. 적이 튕겨요.', sc => { fxBase(sc, [[3.4, 1.2, { air: .6, hit: 1 }], [3.6, -1.4, { air: .4 }], [-2.8, 1, { air: .5, hit: 1 }], [1, -3, { air: .3 }]]); const P = pose('spin', .35); P.spin = 1.3; hero(sc, .5, 0, PI / 2, P); for (let i = 0; i < 3; i++) { const g = arc(sc, .5, .85 + i * .15, 0, i * 2.1, i ? 0xfff06a : 0xffffff, 1.15, .7); } ring(sc, .5, 0, 3.4, 0xffffff, .85, 1); disc(sc, .5, 0, 3.1, 0xfff06a, .18); stars(sc, .5, .9, 0, 10, 3, 0xffffff, .4); return { cam: camFx(), marks: [{ p: V(3.4, 2.4, 1.2), t: '16' }, { p: V(-2.8, 2.3, 1), t: '32', c: 'cr' }, { p: V(3.6, 2.2, -1.4), t: '15' }] }; }],
+    ['여운', '충격파가 넓게 흐려지고 먼지가 남아요.', sc => { fxBase(sc, [[4.6, 1.6, { air: .2 }], [4.4, -2, {}], [-3.8, 1.2, {}], [1, -4.2, {}]]); hero(sc, .5, 0, PI / 2, pose('slash', .5)); ring(sc, .5, 0, 4.4, 0xffffff, .3, 1); puffs(sc, .5, .2, 0, 10, 2.6, 0xffffff, .55, .7); return { cam: camFx() }; }]
+  ] },
+  { n: '유성 낙하', s: '하늘에서 불덩이', cells: [
+    ['준비', '땅에 빨간 경고 원. 하늘에 작은 빛.', sc => { fxBase(sc, [[4, .6], [5.2, -.8], [4.4, -1.8], [5.8, 1]]); hero(sc, -1.5, 0, PI / 2, pose('raise', .3)); ring(sc, 4.8, -.2, 2.6, 0xff3a1a, .9, 1); disc(sc, 4.8, -.2, 2.4, 0xff3a1a, .18); spr(sc, 5.6, 7, -.6, 0xffc430, 1, .9, true); return { cam: camFx() }; }],
+    ['낙하', '불꼬리를 끌며 떨어져요. 경고 원이 밝아져요.', sc => { fxBase(sc, [[4, .6], [5.2, -.8], [4.4, -1.8], [5.8, 1]]); hero(sc, -1.5, 0, PI / 2, pose('raise', .55)); ring(sc, 4.8, -.2, 2.6, 0xff3a1a, 1, 1); disc(sc, 4.8, -.2, 2.4, 0xff5a1a, .35); const m = mk(new T.DodecahedronGeometry(.75), 0xff7a2a, { em: 0xff3a00, e: .1 }); m.position.set(5.1, 3.4, -.3); sc.add(m); spr(sc, 5.1, 3.4, -.3, 0xff8a1a, 3, .7, true); for (let i = 0; i < 14; i++) spr(sc, 5.1 + i * .12, 3.6 + i * .35, -.3 - i * .05, FIRE[i % 4], 1.3 - i * .06, .8, true); return { cam: camFx() }; }],
+    ['폭발', '큰 불기둥, 겹친 충격파, 그을린 땅. 화면이 흔들려요.', sc => { fxBase(sc, [[3, .9, { air: 1.1, hit: 1, sq: 1 }], [6.4, -1.2, { air: 1.4, sq: 1 }], [4.2, -2.4, { air: .8, hit: 1, sq: 1 }], [6.8, 1.3, { air: .6, sq: 1 }]]); hero(sc, -1.5, 0, PI / 2, pose('raise', .75)); scorch(sc, 4.8, -.2, 2.6); ring(sc, 4.8, -.2, 4.2, 0xffffff, .8, 1); ring(sc, 4.8, -.2, 3.2, 0xff8a1a, .85, 1); fireCloud(sc, 4.8, -.2, 34, 2.2, 3); flash(sc, 4.8, 1.3, -.2, 0xff8a1a, 6); stars(sc, 4.8, 1.4, -.2, 12, 2.6, 0xffc430, .45); return { cam: camFx(), marks: [{ p: V(3, 3.3, .9), t: '62' }, { p: V(6.4, 3.6, -1.2), t: '124', c: 'cr' }, { p: V(4.2, 3, -2.4), t: '58' }] }; }]
+  ] },
+  { n: '번개치기', s: '하늘에서 번개', cells: [
+    ['준비', '손에 전기가 튀고 목표 자리에 노란 원.', sc => { fxBase(sc, [[4.4, .4], [5.4, -1], [3.8, -1.6]]); const h = hero(sc, -1, 0, PI / 2, pose('cast', .18)); const p = wp(h.handL); spr(sc, p.x, p.y, p.z, 0xffe14a, 1, .8, true); zap(sc, V(p.x - .2, p.y + .2, p.z), V(p.x + .3, p.y - .2, p.z + .2), 0xffe14a, .3, .04); ring(sc, 4.6, -.4, 1.8, 0xffe14a, .9, 1); return { cam: camFx() }; }],
+    ['내리침', '하늘에서 굵은 번개 + 가지. 큰 빛.', sc => { fxBase(sc, [[4.4, .4, { hit: 1 }], [5.4, -1, { hit: 1 }], [3.8, -1.6, {}]]); hero(sc, -1, 0, PI / 2, pose('cast', .3)); const pts = zap(sc, V(5.6, 14, -1), V(4.6, .2, -.4), 0xffe14a, 1.2, .12); zap(sc, pts[5], V(6.6, 2, .2), 0xffe14a, .8, .06); zap(sc, pts[8], V(3.2, 1.4, -1.4), 0xffe14a, .6, .05); flash(sc, 4.6, .8, -.4, 0xffe14a, 6); ring(sc, 4.6, -.4, 2.8, 0xffffff, .9, 1); stars(sc, 4.6, .8, -.4, 12, 1.8, 0xffe14a, .4); return { cam: camFx(), marks: [{ p: V(4.4, 2.5, .4), t: '40' }, { p: V(5.4, 2.6, -1), t: '80', c: 'cr' }] }; }],
+    ['여운', '그을린 자리, 맞은 적은 별이 돌며 잠깐 멈춰요.', sc => { fxBase(sc, [[4.6, .6, { stun: 1 }], [5.6, -1.2, { stun: 1 }], [3.6, -1.8, {}]]); hero(sc, -1, 0, PI / 2, pose('cast', .5)); scorch(sc, 4.6, -.4, 1.6); zap(sc, V(4.6, .6, .6), V(5.6, .6, -1.2), 0xffe14a, .3, .04); puffs(sc, 4.6, .3, -.4, 6, 1, 0x8a8a9a, .6, .5); return { cam: camFx() }; }]
+  ] },
+  { n: '마력탄', s: '보라 빛 탄환', cells: [
+    ['준비', '손끝으로 보라 빛이 빨려 들어가요.', sc => { fxBase(sc, [[5.2, 0], [6, -1.4]]); const h = hero(sc, -.5, 0, PI / 2, pose('cast', .18)); const p = wp(h.handL); spr(sc, p.x, p.y, p.z, 0xb98cff, 1.3, .8, true); spr(sc, p.x, p.y, p.z, 0xffffff, .4, 1, true); for (let i = 0; i < 8; i++) { const a = i / 8 * PI * 2; spr(sc, p.x + Math.cos(a) * .8, p.y + Math.sin(a) * .5, p.z + Math.sin(a) * .3, 0xb98cff, .22, .9, true); } return { cam: camFx() }; }],
+    ['발사', '빛나는 탄환이 꼬리를 끌며 날아가요.', sc => { fxBase(sc, [[5.2, 0], [6, -1.4]]); const h = hero(sc, -.5, 0, PI / 2, pose('cast', .34)); const p = wp(h.handL); flash(sc, p.x + .3, p.y, p.z, 0xb98cff, 1.2); const bx = 2.6; spr(sc, bx, p.y, p.z, 0xb98cff, 1.4, .85, true); spr(sc, bx, p.y, p.z, 0xffffff, .5, 1, true); for (let i = 1; i < 10; i++) spr(sc, bx - i * .22, p.y + (rand() - .5) * .1, p.z, 0xb98cff, .9 - i * .08, .7, true); return { cam: camFx() }; }],
+    ['명중', '보라 폭발, 별 불꽃, 적이 밀려나요.', sc => { fxBase(sc, [[5.6, -.1, { hit: 1, air: .3 }], [6, -1.4]]); hero(sc, -.5, 0, PI / 2, pose('cast', .55)); flash(sc, 5.1, .8, 0, 0xb98cff, 3.2); ring(sc, 5.1, 0, 1.6, 0xb98cff, .9, 1); stars(sc, 5.1, .9, 0, 10, 1.2, 0xb98cff, .4); puffs(sc, 5.1, .7, 0, 4, .6, 0xe8dcff, .6, .6); return { cam: camFx(), marks: [{ p: V(5.6, 2.3, -.1), t: '22' }] }; }]
+  ] }
+];
+
+// ========== ⑤ 첫 화면 ==========
+function titleBg(sc) {
+  env(sc, { lane: 5, trees: 60, area: [-22, 22, -18, 10], flowers: 120, seed: 31, sky: 0x8fd8ff });
+  tower(sc, -7.5, -2.5, 0x3d8bff, 1.1);
+  hero(sc, -1.4, 1.2, .35, pose('win'), { s: 1.5 });
+  stars(sc, -1.4, 3.6, 1.2, 10, 1.2, 0xfff06a, .35);
+  slime(sc, 4.6, -3, 0x9a6cff, 3.2, { yaw: -.5, crown: 1, angry: 1, mouth: 1 });
+  const col = [0x5fd85a, 0x3fb4ff, 0xffc83a, 0xff6aa8];
+  [[1.6, 2.2], [2.6, .4], [7.2, -.6], [8.4, 1.6], [6, 2.6]].forEach(([x, z], i) => slime(sc, x, z, col[i % 4], .9, { yaw: -.6 }));
+  mushroom(sc, 9.8, -1.6, 1.1, { yaw: -.6, angry: 1 }); bat(sc, 3.4, -.8, 1.1, { yaw: -.4 });
+  return { cam: camAt(1.2, 1.6, 0, 15, 14, 8, 40) };
+}
+function titleHtml(tap) {
+  return '<div class="ui logo" style="left:40px;top:40px;font-size:62px">스킬 퓨전<br>아레나</div>' +
+    '<div class="ui" style="left:44px;top:184px;font-weight:900;color:#fff;font-size:15px;letter-spacing:3px;text-shadow:0 2px 0 var(--ink)">SKILL FUSION ARENA</div>' +
+    '<div class="ui" style="right:40px;top:110px;width:280px;display:flex;flex-direction:column;gap:14px">' +
+    '<div class="btn" style="height:66px;font-size:23px">⚔️ 혼자 웨이브</div>' +
+    '<div class="btn alt" style="height:56px">🤝 친구와 대전</div>' +
+    '<div class="btn pink" style="height:56px">👑 협동 보스</div>' +
+    '<div style="display:flex;gap:10px"><div class="btn gray" style="height:46px;flex:1;font-size:16px">📖 도감</div><div class="btn gray" style="height:46px;flex:1;font-size:16px">⚙️ 설정</div></div></div>' +
+    '<div class="ui" style="left:44px;bottom:22px;font-weight:800;font-size:13px;text-shadow:0 2px 0 #000">이름 <span style="background:#fff;color:var(--ink);border:3px solid var(--ink);border-radius:10px;padding:3px 12px;margin-left:4px">용사123 ✏️</span></div>' +
+    '<div class="ui" style="right:20px;bottom:12px;font-size:11px;opacity:.8;text-shadow:0 1px 0 #000">v0.3</div>' +
+    (tap ? '<div class="tap" style="left:' + tap[0] + 'px;top:' + tap[1] + 'px"></div>' : '');
+}
+const PICK = [['강타', '🗡️', '공격', 15, 1], ['회전베기', '🌀', '공격', 15, 1], ['마력탄', '🔮', '공격', 10, 1], ['화살 3연발', '🏹', '공격', 15, 0], ['번개치기', '⚡', '공격', 20, 1], ['유성 낙하', '☄️', '공격', 30, 1], ['돌진 베기', '💨', '공격', 20, 0], ['망치 내려찍기', '🔨', '공격', 25, 0], ['해골 병사', '💀', '소환', 30, 1], ['늑대 무리', '🐺', '소환', 30, 0], ['바위 골렘', '🗿', '소환', 35, 0], ['마력 포탑', '🗼', '소환', 25, 0], ['순간이동', '✨', '이동', 20, 1], ['보호막', '🛡️', '이동', 20, 0], ['은신', '👻', '이동', 20, 0], ['체력 오라', '💚', '오라', 0, 0], ['힘 오라', '💪', '오라', 0, 0], ['흡혈 오라', '🩸', '오라', 0, 0]];
+const TAGC = { '공격': '#ffd0c0', '소환': '#e6dcff', '이동': '#c8ecff', '오라': '#d4f7c8' };
+function pickHtml() {
+  let n = 0, cards = '';
+  PICK.forEach(c => { if (c[4]) n++; cards += '<div class="card' + (c[4] ? ' on' : '') + '">' + (c[4] ? '<span class="no">' + n + '</span>' : '') + '<div class="ic" style="background:' + TAGC[c[2]] + '">' + c[1] + '</div>' + c[0] + '<span class="tg">' + c[2] + (c[3] ? ' · 마나 ' + c[3] : ' · 늘 켜짐') + '</span></div>'; });
+  return '<div class="ui" style="inset:0;background:#1a103880;backdrop-filter:blur(3px)"></div>' +
+    '<div class="panel" style="left:40px;right:40px;top:22px;bottom:22px;padding:14px 18px">' +
+    '<div style="display:flex;align-items:flex-end;justify-content:space-between"><div><div style="font-size:26px;font-weight:900">스킬 8개를 고르세요.</div><div style="font-weight:700;color:#6a5a90;font-size:14px">적들의 웨이브를 막아 타워를 지키세요.</div></div>' +
+    '<div class="pill" style="color:#fff;font-size:20px;background:var(--ink)">7 / 8</div></div>' +
+    '<div style="margin:8px 0 8px"><span class="chip on">전체</span><span class="chip">공격</span><span class="chip">소환</span><span class="chip">이동</span><span class="chip">오라</span></div>' +
+    '<div style="display:grid;grid-template-columns:repeat(9,1fr);gap:8px">' + cards + '</div>' +
+    '<div style="position:absolute;left:18px;right:18px;bottom:14px;display:flex;gap:12px;align-items:center"><div class="btn gray" style="width:120px;height:50px;font-size:17px">← 뒤로</div><div style="flex:1;font-weight:800;color:#6a5a90;font-size:13px">한 개 더 고르면 시작할 수 있어요 · 길게 누르면 설명</div><div class="btn" style="width:220px;height:56px;opacity:.55">시작하기 ▶</div></div></div>';
+}
+function roomHtml() {
+  return '<div class="ui" style="inset:0;background:#1a103880;backdrop-filter:blur(3px)"></div>' +
+    '<div class="panel" style="left:150px;right:150px;top:40px;bottom:40px;padding:20px 26px;text-align:center">' +
+    '<div style="font-size:26px;font-weight:900">친구와 대전</div>' +
+    '<div style="margin:10px 0 14px"><span class="chip on">1 : 1</span><span class="chip">2 : 2</span><span class="chip">팀전</span></div>' +
+    '<div style="display:flex;gap:18px;justify-content:center;align-items:stretch">' +
+    '<div style="flex:1;background:#fff;border:3px solid var(--ink);border-radius:18px;padding:14px"><div style="font-weight:900;font-size:18px">방 만들기</div><div style="font-size:13px;color:#6a5a90;font-weight:700;margin:4px 0 10px">이 코드를 친구에게 알려 주세요</div><div class="code"><b>K</b><b>7</b><b>Q</b><b>2</b></div><div style="margin-top:12px;font-weight:800;color:#6a5a90;font-size:13px">⏳ 친구를 기다리는 중…</div></div>' +
+    '<div style="flex:1;background:#fff;border:3px solid var(--ink);border-radius:18px;padding:14px"><div style="font-weight:900;font-size:18px">코드로 들어가기</div><div style="font-size:13px;color:#6a5a90;font-weight:700;margin:4px 0 10px">친구가 알려 준 코드 4자리</div><div class="code"><b>A</b><b>3</b><b style="color:#ccc">_</b><b style="color:#ccc">_</b></div><div class="btn alt" style="height:46px;margin-top:12px;font-size:17px;opacity:.6">들어가기</div></div></div>' +
+    '<div class="btn gray" style="position:absolute;left:22px;bottom:18px;width:110px;height:44px;font-size:16px">← 뒤로</div></div>';
+}
+
+// ========== 그리기 ==========
+(async () => {
+  const prog = document.getElementById('prog'); let done = 0; const step = async () => { done++; prog.textContent = '그리는 중… ' + done; await tick(); };
+  // ①
+  const L = shot(960, 540, sc => battle(sc, false)); await step();
+  frame(document.getElementById('mockL'), 960, 540, L.url, marksHtml(L.marks) + hud(false));
+  const Pp = shot(390, 844, sc => battle(sc, true)); await step();
+  frame(document.getElementById('mockP'), 390, 844, Pp.url, marksHtml(Pp.marks) + hud(true));
+  fitFrames();
+  // ②
+  document.getElementById('lineup').replaceWith(pic(shot(960, 380, lineup))); await step();
+  const mons = document.getElementById('mons');
+  for (const m of MONS) { const r = shot(420, 320, sc => { env(sc, { area: [-6, 6, -5, 2], flowers: 30, seed: 17 }); return { cam: m.draw(sc) }; }); mons.appendChild(figure(r, m.n + ' <small style="color:#ffd84a;font-size:12px">· ' + m.role + '</small>', '', '<dl class="info"><dt>체력</dt><dd>' + m.hp + '</dd><dt>속도</dt><dd>' + m.spd + '</dd><dt>특징</dt><dd>' + m.f + '</dd><dt>쓰러질 때</dt><dd>' + m.die + '</dd></dl>')); await step(); }
+  // ③
+  const an = document.getElementById('anim');
+  for (const a of ANIM) { an.appendChild(figure(shot(340, 300, sc => animCell(sc, a)), a.n, a.d)); await step(); }
+  // ④
+  const fxs = document.getElementById('fxs');
+  for (const f of FXS) {
+    const row = document.createElement('div'); row.className = 'row'; row.innerHTML = '<div class="rh"><b>' + f.n + '</b><small>' + f.s + '</small></div>'; fxs.appendChild(row);
+    for (const c of f.cells) { reseed(77); row.appendChild(figure(shot(420, 300, c[2]), c[0], c[1])); await step(); }
+  }
+  // ⑤
+  const flow = document.getElementById('flow');
+  const tb = shot(960, 540, titleBg); await step();
+  const add = (label, html) => { const s = document.createElement('div'); s.className = 'step'; s.innerHTML = label; flow.appendChild(s); const f = document.createElement('div'); f.className = 'fit'; flow.appendChild(f); frame(f, 960, 540, tb.url, html); };
+  add('<i>1</i> 게임에 처음 들어오면', titleHtml());
+  add('<i>2</i> ‘혼자 웨이브’를 누르면 → 스킬 고르기', pickHtml());
+  add('<i>3</i> ‘친구와 대전’을 누르면 → 방 만들기 / 코드로 들어가기', roomHtml());
+  fitFrames();
+  prog.remove();
+})();
+</script>
+</body>
+</html>
