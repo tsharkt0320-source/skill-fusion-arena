@@ -416,6 +416,7 @@ function hurtMinion(s, m, d, by, ev) {
   if (m.el && by >= 0 && s.p[by] && s.p[by].v2) d *= elMult(atkEl(s.p[by], m), m.el);
   if (m.crs > 0) d *= 1 + m.crsK;
   m.hp -= d;
+  if (by >= 0 && by < 2 && d >= 1) ev.push({ k: 'dm', x: Math.round(m.x), y: Math.round(m.y), d: Math.round(d), b: by });   // 피해 숫자 (화면용)
   if (m.tm === 2 && by >= 0 && by < 2) m.ag = by;   // 숲 캠프: 때린 영웅을 쫓는다
   if (m.hp <= 0) {
     if (m.crs > 0 && m.crsBy >= 0) { const q = s.p[m.crsBy]; if (q.v2 && soN(q, 'dark') >= 3) q.mp = Math.min(q.mmp, q.mp + 20); }   // 어둠 3개: 저주 걸린 적 처치 → 마나

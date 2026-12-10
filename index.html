@@ -31,6 +31,13 @@ canvas{position:fixed;inset:0;width:100%;height:100%;display:block}
 .dmg.eff{color:#ffe14a;font-size:21px}.dmg.res{color:#c9ced6;font-size:14px}.dmg.hurt{color:#ff7b7b}.dmg.burn{color:#ffab6b;font-size:13px}
 .dmg.gold{color:var(--gold);font-size:15px}.dmg.xp{color:#d9e3dc;font-size:13px}.dmg.xp.lh{color:var(--gold)}
 .dmg small{display:block;font-size:11px;text-align:center}
+.dmg{font-weight:900;-webkit-text-stroke:1px #2a1450;text-shadow:0 2px 0 #2a1450}.dmg.hit{font-size:15px}.dmg.cr{color:#ffe14a;font-size:22px;-webkit-text-stroke:1.5px #6a2a00;text-shadow:0 3px 0 #6a2a00,0 0 10px #ff8a1a}
+#ban{position:fixed;left:max(16px,env(safe-area-inset-left));top:30%;pointer-events:none;opacity:0;z-index:6}
+#ban b{display:block;font-size:38px;font-weight:900;font-style:italic;color:#fff;-webkit-text-stroke:2px #2a1450;letter-spacing:1px;white-space:nowrap}
+#ban small{display:block;font-size:14px;font-weight:800;color:#ffe9a8;text-shadow:0 2px 0 #2a1450;margin-top:2px}
+#ban.go{animation:ban 1.1s ease-out}
+@keyframes ban{0%{opacity:0;transform:translateX(-60px) skewX(-12deg) scale(1.3)}12%{opacity:1;transform:translateX(0) skewX(-8deg) scale(1)}80%{opacity:1;transform:translateX(6px) skewX(-8deg)}100%{opacity:0;transform:translateX(30px) skewX(-8deg)}}
+@media (orientation:portrait){#ban{top:22%}#ban b{font-size:28px}}
 .net{position:fixed;top:max(4px,env(safe-area-inset-top));left:max(8px,env(safe-area-inset-left));font-size:11px;line-height:1.4;background:var(--panel);padding:3px 8px;border-radius:8px;pointer-events:none;max-width:34vw}
 .net b{font-weight:700}.ok{color:#7be38f}.warn{color:#ffd166}.bad{color:#ff7b7b}
 .tr{position:fixed;top:max(4px,env(safe-area-inset-top));right:max(8px,env(safe-area-inset-right));display:flex;gap:6px;align-items:center}
@@ -159,6 +166,7 @@ input.code{flex:1 1 120px;min-height:46px;border-radius:12px;border:1px solid #f
   <button class="sk dodge" id="sD" style="grid-area:g"></button>
 </div>
 <div id="flash"></div>
+<div id="ban"><b></b><small></small></div>
 
 <div class="center" id="banner" hidden><div id="bannerText"></div><small id="bannerSub"></small><div class="row" id="bannerBtns"></div></div>
 
@@ -207,13 +215,13 @@ input.code{flex:1 1 120px;min-height:46px;border-radius:12px;border:1px solid #f
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
-<script src="js/rules.js?v=27"></script>
-<script src="js/net.js?v=27"></script>
-<script src="js/game.js?v=27"></script>
-<script src="js/input.js?v=27"></script>
-<script src="js/render.js?v=27"></script>
-<script src="js/monsters.js?v=27"></script>
-<script src="js/hero.js?v=27"></script>
-<script src="js/ui.js?v=27"></script>
+<script src="js/rules.js?v=28"></script>
+<script src="js/net.js?v=28"></script>
+<script src="js/game.js?v=28"></script>
+<script src="js/input.js?v=28"></script>
+<script src="js/render.js?v=28"></script>
+<script src="js/monsters.js?v=28"></script>
+<script src="js/hero.js?v=28"></script>
+<script src="js/ui.js?v=28"></script>
 </body>
 </html>

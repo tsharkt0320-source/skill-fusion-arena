@@ -137,7 +137,7 @@ function frame(now) {
   if (por) { cam.position.set(camX - side * 12 + (rnd() - .5) * sh, 19 + (rnd() - .5) * sh, camZ + (rnd() - .5) * sh); cam.lookAt(camX + side * 4.5, 0, camZ); }
   else { cam.position.set(camX + (rnd() - .5) * sh, 18 + (rnd() - .5) * sh, camZ + side * 15.5); cam.lookAt(camX, 0, camZ + side * 1.4); }
   sun.position.set(camX + 8, 22, camZ + 10); sun.target.position.set(camX, 0, camZ);
-  stepFx(dt); partStep(dt); flashL.intensity *= Math.pow(0.02, dt);
+  stepFx(dt); partStep(dt); starStep(dt); flashL.intensity *= Math.pow(0.02, dt);
   rd.render(scene, cam);
   // 이름표 자리 (카메라를 옮긴 뒤 계산)
   if (s) {
@@ -146,9 +146,9 @@ function frame(now) {
   }
   TV.forEach(t => { if (!s || !t.show) t.lab.style.display = 'none'; else place(t.lab, X(t.x), t.labY, Z(t.y)); });
   for (let i = floats.length - 1; i >= 0; i--) {
-    const f = floats[i]; f.t += dt; f.y += dt * 1.3;
+    const f = floats[i]; f.t += dt; f.y += dt * (f.t < .2 ? 4 : .9);
     if (f.t > .95) { f.d.remove(); floats.splice(i, 1); continue; }
-    place(f.d, f.x, f.y, f.z, -50); f.d.style.opacity = f.t < .7 ? 1 : (1 - (f.t - .7) / .25);
+    place(f.d, f.x, f.y, f.z, -50, f.t < .07 ? .5 + f.t / .07 * (f.cr ? 1.1 : .75) : Math.max(1, (f.cr ? 1.6 : 1.25) - (f.t - .07) * 3)); f.d.style.opacity = f.t < .7 ? 1 : (1 - (f.t - .7) / .25);
   }
 }
 
