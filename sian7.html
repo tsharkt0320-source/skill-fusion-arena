@@ -621,7 +621,7 @@ function arrowM(sc, x, z, ang, col, s) { const sh = new T.Shape(); sh.moveTo(0, 
 const toward = (x, z, tx, tz) => Math.atan2(tx - x, tz - z) + PI;   // 땅 화살표 회전값
 function nexus(sc, x, z, col) { const g = grp(sc, x, z, 1); g.add(at(tm(CYL(2, 2.3, .5, 10), 0xb8b0a0), 0, .25, 0)); g.add(at(tm(CYL(1.3, 1.6, .5, 10), 0xd8d2c4), 0, .75, 0)); g.add(at(scl(tm(new T.OctahedronGeometry(.9), col, .06, col), 1, 1.6, 1), 0, 2.4, 0)); g.add(blob(2.6)); spr(sc, x, 2.4, z, col, 4, .45, true); }
 function camp(sc, x, z, kind, s) { disc(sc, x, z, 1.9 * (s || 1), 0x2a6a1a, .3); ring(sc, x, z, 1.9 * (s || 1), 0xffffff, .35, 0); const f = MON[kind]; f(sc, x - .5, z, (s || 1) * .9, { yaw: rand() * 6 }); f(sc, x + .6, z + .3, (s || 1) * .75, { yaw: rand() * 6 }); }
-const camTop = () => camAt(0, 0, .5, 33, 72, 0, 40);
+const camTop = () => camAt(0, 0, .3, 43, 74, 0, 40);
 
 // ---- A. 웨이브: 가운데 타워 ----
 const GATES = [[-15, 0, '서'], [15, 0, '동'], [0, -10.5, '북'], [0, 10.5, '남']];
@@ -635,7 +635,7 @@ function waveMap(sc, close) {
   const camps = [[-8, -6, 'crab'], [8, 6, 'puffer'], [8, -6, 'owl'], [-8, 6, 'snail']];
   forest(sc, 150, [-30, 30, -20, 20], (x, z) => bad(x, z) || camps.some(c => Math.hypot(x - c[0], z - c[1]) < 3.2) || (Math.abs(x) < 13 && Math.abs(z) < 7.5 && rand() < .75), 7);
   flowers(sc, 200, [-26, 26, -16, 16], bad);
-  tower(sc, 0, 0, 0x3d8bff, 1.5);
+  tower(sc, 0, 0, 0x3d8bff, close ? 1.1 : 1.5);
   for (const g of GATES) { portal(sc, g[0], g[1]); }
   for (const c of camps) camp(sc, c[0], c[1], c[2], 1);
   // 이번 웨이브: 동쪽 + 북쪽
@@ -651,7 +651,7 @@ function waveMap(sc, close) {
     return { cam: camAt(0, 0, .6, 30, 68, 0, 40), marks };
   }
   marks.push({ p: V(3, 3.5, -1.6), t: '나 Lv7', c: 'tag' }, { p: V(5.6, 2.2, .2), t: '42' }, { p: V(.2, 2.3, -4.5), t: '88', c: 'cr' });
-  return { cam: camAt(1.5, 0, -.8, 17, 55, 0, 40), marks };
+  return { cam: camAt(3, 0, -2, 20, 60, 0, 40), marks };
 }
 function waveHud() {
   const dots = [[50, 8], [92, 50]].map(p => '<i style="left:' + p[0] + '%;top:' + p[1] + '%;background:#ff4a4a"></i>').join('') + [[8, 50], [50, 92]].map(p => '<i style="left:' + p[0] + '%;top:' + p[1] + '%;background:#6a4a9a"></i>').join('');
