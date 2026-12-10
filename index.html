@@ -108,14 +108,14 @@ input.code{flex:1 1 120px;min-height:46px;border-radius:12px;border:1px solid #f
 @media (max-height:430px){.sk{width:56px;height:56px;font-size:10px}.sk.ult{width:68px;height:68px}.pad{gap:7px}.card3{width:104px;font-size:10px}.card3 b{font-size:13px}}
 /* 세로 화면: 길이 아래에서 위로 보이고, 스킬 버튼 위에 체력·마나를 쌓는다 */
 @media (orientation:portrait){
-  .pad.v2{right:max(8px,env(safe-area-inset-right));bottom:calc(max(6px,env(safe-area-inset-bottom)) + 24px);gap:6px}
-  .pad.v2 .sk{width:52px;height:52px;font-size:10px;padding:3px}
-  .stat{left:auto;right:max(8px,env(safe-area-inset-right));bottom:calc(max(6px,env(safe-area-inset-bottom)) + 150px)}
-  .hpb,.mpb{width:80px}.stat b{min-width:48px}
+  .pad.v2{right:max(8px,env(safe-area-inset-right));bottom:calc(max(6px,env(safe-area-inset-bottom)) + 24px);gap:5px}
+  .pad.v2 .sk{width:48px;height:48px;font-size:10px;padding:2px}
+  .stat{bottom:calc(max(6px,env(safe-area-inset-bottom)) + 26px);padding:2px 6px;font-size:10px}
+  .stat div{gap:4px}.stat .sl{width:24px}.hpb,.mpb{width:60px}.stat b{min-width:36px}
   .card3{width:94px;font-size:10px;padding:3px 5px 5px}.card3 b{font-size:12px}
   .auras{max-width:60vw}
   .skgrid{grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}.panel.wide{padding:14px}
-  .net{top:auto;bottom:calc(max(6px,env(safe-area-inset-bottom)) + 26px)}
+  .net{top:auto;bottom:calc(max(6px,env(safe-area-inset-bottom)) + 66px)}
 }
 @media (prefers-reduced-motion:reduce){#flash.go{animation-duration:2.4s}}
 .mel{font-style:normal;font-size:11px;margin-right:2px}
@@ -205,11 +205,11 @@ input.code{flex:1 1 120px;min-height:46px;border-radius:12px;border:1px solid #f
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
-<script src="js/rules.js?v=22"></script>
-<script src="js/net.js?v=22"></script>
-<script src="js/game.js?v=22"></script>
-<script src="js/input.js?v=22"></script>
-<script src="js/render.js?v=22"></script>
-<script src="js/ui.js?v=22"></script>
+<script src="js/rules.js?v=23"></script>
+<script src="js/net.js?v=23"></script>
+<script src="js/game.js?v=23"></script>
+<script src="js/input.js?v=23"></script>
+<script src="js/render.js?v=23"></script>
+<script src="js/ui.js?v=23"></script>
 </body>
 </html>

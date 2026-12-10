@@ -59,7 +59,7 @@ function updateUI(v, s, dt) {
     if (Game.slotSig[k] !== sig) {
       Game.slotSig[k] = sig;
       b.hidden = v.v2 ? !sl || D.cat === 'aura' : k >= 4;   // 오라는 버튼 없음
-      if (sl && v.v2) { b.className = 'sk'; b.style.borderColor = CATC[D.cat]; b.innerHTML = D.n + '<span class="lv">Lv' + sl.lv + ' · 마나 ' + Math.round(manaOf(v, sl)) + '</span><em>' + KEYS[k] + '</em><span class="cdv" hidden></span>'; }
+      if (sl && v.v2) { b.className = 'sk'; b.style.borderColor = CATC[D.cat]; b.innerHTML = D.n + '<span class="lv">Lv' + sl.lv + ' · ' + Math.round(manaOf(v, sl)) + '</span><em>' + KEYS[k] + '</em><span class="cdv" hidden></span>'; }
       else if (sl) { b.className = 'sk'; b.style.borderColor = hex(ELC[sl.el]); b.innerHTML = SK[sl.id].n + '<span class="lv">Lv' + sl.lv + ' · ' + ELN[sl.el] + '</span><em>' + KEYS[k] + '</em><span class="cdv" hidden></span>'; }
       else { b.className = 'sk empty'; b.style.borderColor = ''; b.innerHTML = '빈 칸<em>' + KEYS[k] + '</em>'; }
     }

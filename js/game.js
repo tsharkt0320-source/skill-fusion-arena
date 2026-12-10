@@ -19,6 +19,7 @@ function showLobby(msg) {
 }
 function enterGame() {
   $('lobby').hidden = true; $('waitRoom').hidden = true; for (const id of ['net', 'tr', 'topc', 'pad', 'hud']) $(id).hidden = false;
+  $('net').hidden = Game.role === 'bot';   // 혼자 웨이브·봇 연습에서는 연결 상태를 안 보인다
   $('hRoom').textContent = Game.role === 'bot' ? (Game.s && Game.s.mode === 'wave' ? '혼자 웨이브' : '혼자 연습') : '방 ' + Game.code + (Game.role === 'host' ? ' (방장)' : '');
   $('fakeLag').hidden = Game.role !== 'guest'; $('btnGiveUp').hidden = false;
   resetScene(); checkRotate();
