@@ -323,7 +323,7 @@ const EYEM = new T.MeshBasicMaterial({ color: 0x1a1a2a }), SHM = new T.MeshBasic
 let kills = 0;
 function spawnSlime() {
   const big = rnd() < .07, col = SLCOL[(rnd() * SLCOL.length) | 0];
-  let x, z, tries = 0; do { const a = rnd() * PI * 2, r = 13 + rnd() * 6; x = HS.x + Math.cos(a) * r; z = HS.z + Math.sin(a) * r; tries++; } while ((Math.abs(x) > BX || Math.abs(z) > BZ) && tries < 20);
+  let x, z, tries = 0; do { const a = rnd() * PI * 2, r = (SL.length < 40 ? 5 : 12) + rnd() * 7; x = HS.x + Math.cos(a) * r; z = HS.z + Math.sin(a) * r; tries++; } while ((Math.abs(x) > BX || Math.abs(z) > BZ) && tries < 20);
   x = clamp(x, -BX, BX); z = clamp(z, -BZ, BZ);
   const g = new T.Group(); g.position.set(x, 0, z); const sh = blob(.5); g.add(sh);
   const body = new T.Group(); g.add(body);
@@ -397,7 +397,7 @@ function useSkill(id) {
   const S = SKL.find(s => s.id === id); CD[id] = S.cd;
   if (id === 'roll') { const ix = IN.x, iz = IN.z, l = Math.hypot(ix, iz); HS.rdx = l > .1 ? ix / l : Math.sin(HS.yaw); HS.rdz = l > .1 ? iz / l : Math.cos(HS.yaw); startAct('roll', Math.atan2(HS.rdx, HS.rdz)); return; }
   if (id === 'whirl') { startAct('whirl'); banner('회전베기!!', '주변을 모두 베어요', '#fff06a'); return; }
-  const tg = id === 'chain' ? (nearest(HS.x, HS.z, 9) || crowd(11)) : crowd(11);
+  const tg = id === 'chain' ? (nearest(HS.x, HS.z, 9) || crowd(13)) : crowd(13);
   HS.tgt = { x: tg.x, z: tg.z }; startAct(id, Math.atan2(tg.x - HS.x, tg.z - HS.z));
   banner(S.n + '!!', id === 'burst' ? '불덩이가 떨어져 터져요' : id === 'punish' ? '하늘에서 빛기둥이 쓸고 가요' : '번개가 적 사이를 튀어요', '#' + S.col.toString(16).padStart(6, '0'));
 }
