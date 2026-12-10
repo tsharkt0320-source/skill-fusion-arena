@@ -494,7 +494,7 @@ const HEROES = [
       pt(hd, SPH(R * 1.03, 18, 10, PI / 2 - .8, 1.6, PI * .1, PI * .22), c.hair, 'hair', [0, hc, 0]);
       pt(hd, SPH(R * 1.15, 24, 16, PI / 2 + .95, PI * 2 - 1.9, 0, PI * .72), HOOD, 'cloth', [0, hc + R * .05, -R * .02]);
       pt(hd, CONE(R * .42, R * .85, 12), HOOD, 'cloth', [0, hc + R * .48, -R * .98], [-2.0, 0, 0]);
-      pt(hd, SPH(R * 1.02, 20, 12, PI / 2 - .95, 1.9, PI * .56, PI * .3), 0x24502c, 'cloth', [0, hc, 0]);
+      pt(hd, SPH(R * 1.02, 20, 12, PI / 2 - .95, 1.9, PI * .62, PI * .26), 0x24502c, 'cloth', [0, hc - R * .04, 0]);
       const t = h.torso, w = D.torsoW, th = D.torsoH;
       pt(t, TOR(w * .52, w * .14), HOOD, 'cloth', [0, th * .97, 0], [PI / 2, 0, 0]);
       pt(t, capeGeo(w * .75, w * 1.25, th + D.L * .4), HOOD, 'cloth', [0, th - (th + D.L * .4) / 2, -w * .12], null, null, { ds: true, noOl: true });
@@ -523,15 +523,15 @@ function heroFx(sc, def, h, tx, tz) {
 }
 function studio(sc, bg) {
   sc.background = new T.Color(bg); lights(sc, { hemi: .75, sun: 1.15, rim: 1 });
-  const f = new T.Mesh(new T.CircleGeometry(1.4, 40), new T.MeshStandardMaterial({ color: new T.Color(bg).offsetHSL(0, 0, .12), roughness: .85 })); f.rotation.x = -PI / 2; sc.add(f);
+  const f = new T.Mesh(new T.CircleGeometry(1.4, 40), new T.MeshStandardMaterial({ color: new T.Color(bg).offsetHSL(0, 0, .04), roughness: .95 })); f.rotation.x = -PI / 2; sc.add(f);
 }
 function lineup(sc, key) {
   ST = STYLES[key];
   if (key === 'toon') env(sc, { area: [-9, 9, -6, 3], flowers: 50, seed: 7 });
-  else { sc.background = new T.Color(0x4a5266); lights(sc, { hemi: .75, sun: 1.15, rim: 1 }); const f = new T.Mesh(new T.PlaneGeometry(40, 40), new T.MeshStandardMaterial({ color: 0x5e6680, roughness: .9 })); f.rotation.x = -PI / 2; sc.add(f); }
+  else { sc.background = new T.Color(0x4a5266); lights(sc, { hemi: .75, sun: 1.15, rim: 1 }); const f = new T.Mesh(new T.PlaneGeometry(40, 40), new T.MeshStandardMaterial({ color: 0x3a4256, roughness: .95 })); f.rotation.x = -PI / 2; sc.add(f); }
   const marks = [];
   HEROES.forEach((d, i) => { const x = (i - 1.5) * 2.3; rig(sc, d, x, 0, .3, pose('idle')); marks.push({ p: V(x, -.05, 1), t: d.n, c: 'tag' }); });
-  return { cam: camAt(0, 1.15, 0, 10, 7, 0, 32), marks };
+  return { cam: camAt(0, 1.05, 0, 8.2, 7, 0, 32), marks };
 }
 
 // ========== 그리기 ==========
@@ -543,8 +543,8 @@ function lineup(sc, key) {
     const f = document.createElement('figure');
     for (const key of ['toon', 'hero']) {
       const row = document.createElement('div'); row.className = 'tri';
-      const views = [['정면', sc => { ST = STYLES[key]; studio(sc, def.bg); rig(sc, def, 0, 0, .4, pose('idle')); return { cam: camAt(0, 1.1, 0, 5.1, 8, 0, 36) }; }],
-        ['뒷모습', sc => { ST = STYLES[key]; studio(sc, def.bg); rig(sc, def, 0, 0, PI + .5, pose('idle')); return { cam: camAt(0, 1.1, 0, 5.1, 8, 0, 36) }; }],
+      const views = [['정면', sc => { ST = STYLES[key]; studio(sc, def.bg); rig(sc, def, 0, 0, .4, pose('idle')); return { cam: camAt(0, 1.0, 0, 4.4, 8, 0, 36) }; }],
+        ['뒷모습', sc => { ST = STYLES[key]; studio(sc, def.bg); rig(sc, def, 0, 0, PI + .5, pose('idle')); return { cam: camAt(0, 1.0, 0, 4.4, 8, 0, 36) }; }],
         ['공격', sc => { ST = STYLES[key]; env(sc, { area: [-6, 6, -6, 3], flowers: 30, seed: 9 }); const h = rig(sc, def, -.5, 0, PI / 2, pose(def.atk)); const tx = 1.9, tz = -.1; MON.wolf(sc, tx, tz, .8, { yaw: -PI / 2 }); heroFx(sc, def, h, tx, tz); return { cam: camAt(.5, 1.05, 0, 6.2, 14, 26, 40), marks: [{ p: V(tx, 1.6, tz), t: String(40 + ((def.n.length * 7) % 30)), c: 'cr' }] }; }]];
       for (const [lab, fn] of views) { const p = pic(shot(320, 380, fn)); p.insertAdjacentHTML('beforeend', '<span class="lab">' + (key === 'toon' ? '치비 툰' : '영웅 3D') + ' · ' + lab + '</span>'); row.appendChild(p); await step(); }
       f.appendChild(row);
