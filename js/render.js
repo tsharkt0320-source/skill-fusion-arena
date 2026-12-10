@@ -337,11 +337,12 @@ function getViews() {
     return s.p[i];
   });
 }
+const heroOf = i => (Game.heroes && Game.heroes[i]) || (i ? 'star' : 'lion');
 function syncHero(i, v, dt) {
-  const s = Game.s, me = Game.me, ec = (i === me || s.over) && v.el ? ELC[v.el] : 0x8a8f98;
+  const s = Game.s, me = Game.me, ec = (i === me || s.over) && v.el ? ELC[v.el] : 0x8a8f98, hrId = heroOf(i);
   let h = HV[i];
-  if (!h || h.job !== v.job || h.ec !== ec) {
-    const c = mkChar(v.job, TEAMC[i], ec);
+  if (!h || h.job !== v.job || h.ec !== ec || h.hero !== hrId) {
+    const c = window.mkHero ? mkHero(hrId, TEAMC[i], ec) : mkChar(v.job, TEAMC[i], ec);
     if (h) { scene.remove(h.g); emit(X(h.x), 1, Z(h.y), 'light', 24, 4, 4); ringFx(X(h.x), Z(h.y), 2.4, 0xffe070, .6); }
     else {
       h = { x: v.x, y: v.y, face: Math.atan2(v.fx, v.fy), walk: 0, orbs: [null, null], fall: 0 };
@@ -357,7 +358,7 @@ function syncHero(i, v, dt) {
       h.soG = new T3.Group(); h.soSig = ''; scene.add(h.soG);
       Object.assign(h, { lab, nm, bar: b, mbar, mb, lastNm: '' });
     }
-    Object.assign(h, c, { job: v.job, ec }); scene.add(h.g); HV[i] = h;
+    Object.assign(h, c, { job: v.job, ec, hero: hrId }); scene.add(h.g); HV[i] = h;
   }
   const px = h.x, py = h.y;
   if (Math.hypot(v.x - h.x, v.y - h.y) > 120) { h.x = v.x; h.y = v.y; } else { const k = Math.min(1, dt * 30); h.x += (v.x - h.x) * k; h.y += (v.y - h.y) * k; }
@@ -367,6 +368,11 @@ function syncHero(i, v, dt) {
   h.g.rotation.y = h.face;
   h.walk += dt * Math.min(sp, 8) * 2.2; const sw = Math.sin(h.walk) * .6 * Math.min(1, sp / 4);
   h.legs[0].rotation.x = sw; h.legs[1].rotation.x = -sw; h.arms[0].rotation.x = -sw * .7; h.arms[1].rotation.x = sw * .7 - (h.swing > 0 ? 1.4 : 0);
+  if (h.hips) {   // 치비 영웅: 달릴 때 통통 튀고 앞으로 숙이기, 서 있을 땐 숨쉬기, 공격할 땐 몸 비틀기
+    const run = Math.min(1, sp / 4), tt = performance.now() / 1000, atk = h.swing > 0;
+    h.hips.position.y = h.hipY0 + Math.abs(Math.cos(h.walk)) * .045 * run + Math.sin(tt * 2.4 + i) * .012 * (1 - run);
+    h.torso.rotation.x = .16 * run + (atk ? .2 : 0); h.torso.rotation.y = atk ? -.45 : 0; h.head.rotation.x = -.08 * run;
+  }
   h.swing = Math.max(0, (h.swing || 0) - dt);
   h.fall = v.hp <= 0 ? Math.min(1, h.fall + dt * 2.5) : 0; h.g.rotation.z = h.fall * PI / 2.2; h.g.position.y = h.fall * .3;
   if ((v.sprint || 0) > 0 && rnd() < dt * 18) emit(wx, .3, wz, 'wind', 1, .8, .6);
@@ -428,7 +434,7 @@ function syncHero(i, v, dt) {
     if (rnd() < dt * 2) { const e = pickOf(so); emit(wx, 1.3, wz, e === 'thunder' || e === 'ice' ? 'plain' : e, 1, .4, .6, ELC[e]); }
   }
   h.bar.style.width = (hk * 100).toFixed(1) + '%'; h.bar.style.background = hk > .5 ? '#4ee06a' : hk > .25 ? '#ffd166' : '#ff5a5a';
-  h.labY = v.job === 'mage' ? 3.15 : 2.55;
+  h.labY = h.top || (v.job === 'mage' ? 3.15 : 2.55);
   // 은신: 상대 화면에서는 사라지고, 내 화면에서는 흐리게
   const hid = (v.hide || 0) > 0 && v.hp > 0, foeHid = hid && i !== me && !s.over;
   h.g.visible = !foeHid; if (foeHid) { h.auraG.visible = false; h.soG.visible = false; h.bubble.visible = false; }

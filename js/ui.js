@@ -230,6 +230,16 @@ function drawEls() {
   }
   $('elInfo').textContent = ELN[Game.myEl] + ': ' + ELP[Game.myEl] + ' · ' + ELST[Game.myEl] + ' · ' + ELN[BEATS[Game.myEl]] + '에 강하고 ' + ELN[Object.keys(BEATS).find(k => BEATS[k] === Game.myEl)] + '에 약함';
 }
+function drawHeroes() {
+  const box = $('heroPick'); if (!box || !window.HERO_IDS) return; box.innerHTML = '';
+  for (const id of HERO_IDS) {
+    const b = document.createElement('button'); if (id === Game.myHero) b.className = 'on';
+    b.textContent = HERO_INFO(id).ico + ' ' + HERO_INFO(id).n;
+    b.onclick = () => { Game.myHero = id; try { localStorage.setItem('sfa-hero', id); } catch (er) {} drawHeroes(); };
+    box.append(b);
+  }
+}
+drawHeroes();
 // 시험용: 주소 끝에 ?debug 를 붙이면 콘솔에서 경험치를 줄 수 있다 (SFA.exp(0, 100))
 if (/[?&]debug/.test(location.search)) window.SFA = { Game, exp: (i, n) => { const ev = []; gainExp(Game.s, i, n, ev); ev.forEach(onEv); if (Game.role === 'host') sendSnap(ev); } };
 if (!T3) { $('bHost').disabled = $('bJoin').disabled = $('bBot').disabled = $('bWave').disabled = true; $('lobbyMsg').textContent = '3D 도구를 불러오지 못했어요. 인터넷 연결을 확인하고 새로고침해 주세요.'; }

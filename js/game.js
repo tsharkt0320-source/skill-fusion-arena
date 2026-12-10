@@ -1,6 +1,7 @@
 // 게임 진행: 방 만들기·들어가기·봇 연습, 방장 판정 루프, 스냅샷 주고받기.
 // ---------- 게임 진행 ----------
 const $ = id => document.getElementById(id);
+const HEROS = ['star', 'lion', 'hunter'], heroOk = h => HEROS.includes(h) ? h : 'star', otherHero = h => pickOf(HEROS.filter(x => x !== h));
 const Game = {
   role: '', me: 0, s: null, waiting: false, waitLeft: 0, drops: 0, code: '',
   guestQ: [], keys: {}, joy: { id: null, ox: 0, oy: 0, x: 0, y: 0 }, skPress: -1, pkPress: 0, rrPress: false,
@@ -9,7 +10,9 @@ const Game = {
   rtt: 0, oppRtt: 0, recv: 0, recvRate: 0, lastMsg: 0, corr: 0, link: '', reconnTimer: null,
   gid: Math.random().toString(36).slice(2, 10), guestId: '', guestEl: 'fire', lvFlash: 0,
   lastQ: 0, snapN: 0, lastN: 0, pickSig: '', pickAt: 0, botT: 0,
-  myEl: (() => { try { const e = localStorage.getItem('sfa-el'); return ELS.includes(e) ? e : 'fire'; } catch (er) { return 'fire'; } })()
+  myEl: (() => { try { const e = localStorage.getItem('sfa-el'); return ELS.includes(e) ? e : 'fire'; } catch (er) { return 'fire'; } })(),
+  myHero: (() => { try { const e = localStorage.getItem('sfa-hero'); return HEROS.includes(e) ? e : 'lion'; } catch (er) { return 'lion'; } })(),
+  heroes: ['lion', 'star']
 };
 
 function showLobby(msg) {
@@ -52,10 +55,10 @@ function startHost(load) {
 function hostAccept(d) {
   Game.lastMsg = performance.now();
   if (Game.s && Game.guestId && d.gid !== Game.guestId) { Net.send({ t: 'full' }); return; }
-  Game.guestId = d.gid;
+  Game.guestId = d.gid; Game.heroes = [Game.myHero, heroOk(d.hero)];
   if (!Game.s) { Game.guestEl = ELS.includes(d.el) ? d.el : 'fire'; Game.guestLoad = cleanLoad(d.load); Game.s = newState(Game.myEl, Game.guestEl, '', Game.load, Game.guestLoad); Game.guestQ = []; enterGame(); }
   if (Game.waiting) { Game.waiting = false; hideBanner(); }
-  Net.send({ t: 'start', you: 1, code: Game.code });
+  Net.send({ t: 'start', you: 1, code: Game.code, hr: Game.heroes });
 }
 function hostRecv(d) {
   if (d.t === 'i') {
@@ -80,7 +83,7 @@ function startJoin(code, load) {
     if (e.type === 'peer-unavailable') { if (Game.s) return; showLobby('방 ' + code + '을(를) 찾을 수 없어요'); }
     else if (!Game.s) showLobby('연결 실패: ' + e.type);
   };
-  Net.onOpen = () => { Game.lastMsg = performance.now(); Net.send({ t: 'hello', gid: Game.gid, el: Game.myEl, load: Game.load }); };
+  Net.onOpen = () => { Game.lastMsg = performance.now(); Net.send({ t: 'hello', gid: Game.gid, el: Game.myEl, load: Game.load, hero: Game.myHero }); };
   Net.onData = d => { Game.lastMsg = performance.now(); Game.recv++; guestRecv(d); };
   Net.onClose = () => guestLost();
   Net.join(code);
@@ -88,6 +91,7 @@ function startJoin(code, load) {
 function guestRecv(d) {
   if (d.t === 'start') {
     clearInterval(Game.reconnTimer); Game.reconnTimer = null; hideBanner();
+    Game.heroes = Array.isArray(d.hr) ? d.hr.map(heroOk) : ['lion', Game.myHero];
     if (!Game.s) { Game.s = newState(Game.myEl, Game.myEl); Game.s.p[0].el = ''; Game.pred = null; Game.hist = []; Game.snaps = []; enterGame(); }
   } else if (d.t === 'full') { showLobby('이미 다른 사람이 들어간 방이에요'); }
   else if (d.t === 's') guestSnap(d);
@@ -132,9 +136,11 @@ function guestLost() {
   }, 2000);
 }
 function startWave(load) {
+  Game.heroes = [Game.myHero, otherHero(Game.myHero)];
   Game.load = load || null; Game.role = 'bot'; Game.me = 0; Game.code = ''; Game.s = newState(Game.myEl, 'fire', 'wave', Game.load); Game.botT = 0; enterGame();
 }
 function startBot(load) {
   if (load) Game.load = load; Game.load1 = randLoad();
+  Game.heroes = [Game.myHero, otherHero(Game.myHero)];
   Game.role = 'bot'; Game.me = 0; Game.code = ''; Game.s = newState(Game.myEl, pickOf(EL5), '', Game.load, Game.load1); Game.botT = 0; enterGame();
 }
