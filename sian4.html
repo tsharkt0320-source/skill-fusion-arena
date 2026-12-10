@@ -89,7 +89,7 @@ let sv = 1; const rand = () => { sv = (sv * 16807) % 2147483647; return sv / 214
 const lerp = (a, b, k) => a + (b - a) * k, clamp = (v, a, b) => Math.max(a, Math.min(b, v)), seg = (t, a, b) => clamp((t - a) / (b - a), 0, 1);
 const E = { out: k => 1 - Math.pow(1 - k, 3), io: k => k < .5 ? 4 * k * k * k : 1 - Math.pow(-2 * k + 2, 3) / 2 };
 const R = new T.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true }); R.setPixelRatio(Math.min(2, devicePixelRatio || 1));
-R.outputEncoding = T.sRGBEncoding;
+
 
 // ---------- 재질 ----------
 function canvasTex(draw, n) { n = n || 64; const c = document.createElement('canvas'); c.width = c.height = n; draw(c.getContext('2d'), n); return new T.CanvasTexture(c); }
@@ -127,16 +127,16 @@ const GTEX = (() => { reseed(3); const t = canvasTex((x, n) => {
   x.fillStyle = '#5fb840'; x.fillRect(0, 0, n, n);
   for (let i = 0; i < 26; i++) { x.fillStyle = rand() < .5 ? '#6cc44a' : '#56ab3a'; x.beginPath(); x.arc(rand() * n, rand() * n, 8 + rand() * 22, 0, PI * 2); x.fill(); }
   for (let i = 0; i < 120; i++) { x.fillStyle = rand() < .5 ? '#82d65a' : '#4a9a32'; x.fillRect(rand() * n, rand() * n, 2, 4); }
-}, 256); t.wrapS = t.wrapT = T.RepeatWrapping; t.repeat.set(14, 14); t.encoding = T.sRGBEncoding; return t; })();
+}, 256); t.wrapS = t.wrapT = T.RepeatWrapping; t.repeat.set(14, 14); return t; })();
 const LTEX = (() => { reseed(5); const t = canvasTex((x, n) => {
   x.fillStyle = '#e2c38a'; x.fillRect(0, 0, n, n);
   for (let i = 0; i < 18; i++) { x.fillStyle = rand() < .5 ? '#d8b77c' : '#ecd09a'; x.beginPath(); x.arc(rand() * n, rand() * n, 6 + rand() * 16, 0, PI * 2); x.fill(); }
   for (let i = 0; i < 60; i++) { x.fillStyle = '#c9a56a'; x.fillRect(rand() * n, rand() * n, 3, 3); }
-}, 128); t.wrapS = t.wrapT = T.RepeatWrapping; t.encoding = T.sRGBEncoding; return t; })();
+}, 128); t.wrapS = t.wrapT = T.RepeatWrapping; return t; })();
 const DTEX = (() => { reseed(8); const t = canvasTex((x, n) => {   // 숲 캠프 바닥(진한 풀)
   x.fillStyle = '#4a9a34'; x.fillRect(0, 0, n, n);
   for (let i = 0; i < 40; i++) { x.fillStyle = rand() < .5 ? '#3f8a2c' : '#56a83e'; x.beginPath(); x.arc(rand() * n, rand() * n, 4 + rand() * 10, 0, PI * 2); x.fill(); }
-}, 128); t.wrapS = t.wrapT = T.RepeatWrapping; t.encoding = T.sRGBEncoding; return t; })();
+}, 128); t.wrapS = t.wrapT = T.RepeatWrapping; return t; })();
 function lights(sc, o) {
   o = o || {};
   sc.add(new T.HemisphereLight(0xffffff, 0x4a6a3a, o.hemi || .65));
@@ -515,7 +515,7 @@ function battle(sc, por) {
   MON.beast(sc, 12, .3, 1.15, { yaw: -PI / 2 });
   marks.push({ p: V(14, 2.6, -2.6), t: '웨이브 → 길을 따라 타워로', c: 'big' });
   for (let i = 0; i < 3; i++) gem(sc, -.6 + i * .5, 2 + i * .2, 0x5ae86a, .9);
-  const cam = por ? (() => { const c = new T.PerspectiveCamera(66, 1, .3, 300); c.position.set(-12.5, 18, 0); c.lookAt(3, 0, 0); return c; })() : camAt(1.5, 0, .3, 27, 56, 0, 40);
+  const cam = por ? (() => { const c = new T.PerspectiveCamera(66, 1, .3, 300); c.position.set(-12.5, 18, 0); c.lookAt(3, 0, 0); return c; })() : camAt(2, 0, .3, 22, 54, 0, 40);
   return { cam, marks };
 }
 function hud(por) {
