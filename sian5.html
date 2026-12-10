@@ -1,0 +1,559 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>시안 5 · 영웅 후보 다시</title>
+<style>
+:root{--ink:#2a1450;--yel:#ffd84a;--bg:#16122a;--card:#221c3e}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:#f2eeff;font-family:system-ui,-apple-system,"Malgun Gothic",sans-serif;line-height:1.5}
+header{padding:22px 18px 8px;max-width:1100px;margin:auto}
+header h1{margin:0 0 4px;font-size:26px}
+header p{margin:0;color:#bfb6e0;font-size:14px}
+nav{position:sticky;top:0;z-index:5;background:#16122af0;backdrop-filter:blur(6px);padding:8px 14px;display:flex;gap:6px;overflow-x:auto;border-bottom:1px solid #ffffff14}
+nav a{flex:none;color:#fff;text-decoration:none;font-size:13px;font-weight:700;padding:6px 11px;border-radius:99px;background:#ffffff14}
+section{max-width:1100px;margin:auto;padding:26px 14px 10px}
+section>h2{font-size:21px;margin:0 0 2px}
+section>p.d{margin:0 0 14px;color:#bfb6e0;font-size:14px}
+h3{font-size:17px;margin:18px 0 8px;color:#ffe9a8}
+#prog{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);background:#000c;padding:14px 20px;border-radius:12px;font-weight:700;z-index:9}
+.grid{display:grid;gap:12px}
+.g2{grid-template-columns:repeat(auto-fill,minmax(300px,1fr))}
+.g4{grid-template-columns:repeat(auto-fill,minmax(210px,1fr))}
+figure{margin:0;background:var(--card);border-radius:14px;overflow:hidden;border:1px solid #ffffff12}
+figure figcaption{padding:8px 11px 11px;font-size:13px;color:#d9d2f2}
+figure figcaption b{display:block;color:#fff;font-size:15px;margin-bottom:1px}
+.pic{position:relative;line-height:0}
+.pic img{width:100%;display:block}
+.duo{display:grid;grid-template-columns:1.25fr 1fr;line-height:0}
+.duo .pic+.pic{border-left:1px solid #ffffff14}
+.mk{position:absolute;transform:translate(-50%,-50%);font-weight:900;color:#fff;line-height:1;white-space:nowrap;font-size:16px;text-shadow:0 2px 0 #2a1a3a,1.5px 0 0 #2a1a3a,-1.5px 0 0 #2a1a3a,0 -1.5px 0 #2a1a3a;pointer-events:none}
+.mk.cr{color:#ffe14a;font-size:22px}
+.mk.tag{font-size:12px;font-weight:800;background:#000b;padding:4px 8px;border-radius:7px;text-shadow:none;color:#ffe9a8}
+.mk.big{font-size:14px;background:#2a1450e0;border:2px solid #ffd84a;padding:5px 10px;border-radius:9px;color:#fff;text-shadow:none}
+.info{display:grid;grid-template-columns:auto 1fr;gap:1px 8px;font-size:12.5px;margin-top:5px}
+.info dt{color:#a99fd0}.info dd{margin:0}
+.tagr{display:inline-block;font-size:11px;font-weight:800;padding:1px 7px;border-radius:99px;margin-left:4px;vertical-align:2px}
+.t-n{background:#3a6a3a;color:#d8ffd0}.t-e{background:#6a4a1a;color:#ffe2a8}.t-b{background:#6a1a3a;color:#ffc8dc}.t-c{background:#1a4a6a;color:#c8ecff}
+.fit{position:relative;width:100%;overflow:hidden;border-radius:14px;border:1px solid #ffffff18;background:#000}
+.frame{position:absolute;left:0;top:0;transform-origin:0 0;overflow:hidden}
+.frame>img.bg{position:absolute;inset:0;width:100%;height:100%}
+.two{display:grid;grid-template-columns:2.3fr 1fr;gap:12px;align-items:start}
+@media(max-width:760px){.two{grid-template-columns:1fr}}
+.ui{position:absolute;color:#fff}
+.pill{background:#1d1640d8;border:3px solid var(--ink);border-radius:99px;font-weight:900;padding:4px 14px;box-shadow:0 3px 0 #0006}
+.bar{height:12px;border-radius:99px;background:#0008;border:2px solid var(--ink);overflow:hidden}
+.bar b{display:block;height:100%;border-radius:99px}
+.skb{position:absolute;border-radius:50%;background:#2a1d5ae6;border:3px solid #fff;box-shadow:0 3px 0 #0007;display:flex;flex-direction:column;align-items:center;justify-content:center;font-weight:900;font-size:10.5px;line-height:1.1;text-align:center;overflow:hidden}
+.skb em{font-style:normal;font-size:19px;line-height:1}
+.skb small{font-size:9px;opacity:.8;font-weight:700}
+.skb .k{position:absolute;top:2px;right:9px;font-size:9px;opacity:.7}
+.skb .cdv{position:absolute;inset:0;border-radius:50%}
+.skb span{position:relative}
+.ban{font-weight:900;font-style:italic;-webkit-text-stroke:7px var(--ink);paint-order:stroke fill;text-shadow:0 4px 0 var(--ink),0 0 18px #ffd84a;transform:skewX(-8deg)}
+.cmp{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+@media(max-width:700px){.cmp{grid-template-columns:1fr}}
+.note{background:#2a2350;border:1px solid #ffffff18;border-radius:12px;padding:10px 13px;font-size:13.5px;color:#e6e0ff;margin-top:12px}
+.tri{display:grid;grid-template-columns:repeat(3,1fr);gap:2px;background:#ffffff10}
+.tri+.tri{margin-top:2px}
+.lab{position:absolute;left:8px;top:8px;font-size:12px;font-weight:800;background:#000a;color:#ffe9a8;padding:3px 8px;border-radius:7px;line-height:1.3}
+.cards{display:grid;gap:16px;grid-template-columns:repeat(auto-fill,minmax(440px,1fr))}
+@media(max-width:520px){.cards{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<header>
+  <h1>시안 5 · 영웅 후보 다시</h1>
+  <p>새 영웅 4명을 두 가지 그림체로 그렸어요. <b>치비 툰</b>은 머리가 크고 굵은 외곽선(몬스터 시트와 같은 그림체), <b>영웅 3D</b>는 어깨와 손이 크고 매끈하게 반짝이는 그림체예요.</p>
+</header>
+<nav><a href="#s1">① 그림체 두 가지</a><a href="#s2">② 영웅 4명 자세히</a></nav>
+<div id="prog">그리는 중…</div>
+<section id="s1"><h2>① 그림체 두 가지</h2><p class="d">같은 영웅 4명을 나란히 세웠어요. 왼쪽부터 불꽃 검사 · 별빛 마녀 · 사자 기사 · 숲 사냥꾼.</p>
+  <div class="grid" style="grid-template-columns:1fr">
+    <figure id="ln-toon"><figcaption><b>가. 치비 툰</b>머리 크게, 굵은 외곽선, 큰 눈과 볼터치. 몬스터들과 한 화면에 섞였을 때 잘 어울려요. 작은 폰 화면에서도 누가 누군지 잘 보여요.</figcaption></figure>
+    <figure id="ln-hero"><figcaption><b>나. 영웅 3D</b>어깨·손·무기를 크게 과장한 몸, 금속은 반짝, 천은 부드럽게. 더 멋있고 묵직하지만 화면에서 작아지면 덜 또렷해요.</figcaption></figure>
+  </div>
+</section>
+<section id="s2"><h2>② 영웅 4명 자세히</h2><p class="d">영웅마다 위 줄은 치비 툰, 아래 줄은 영웅 3D. 정면 · 뒷모습 · 공격하는 순간.</p>
+  <div class="cards" id="heroes"></div>
+</section>
+<div style="height:40px"></div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+const T = THREE, PI = Math.PI;
+let sv = 1; const rand = () => { sv = (sv * 16807) % 2147483647; return sv / 2147483647; }; const reseed = s => { sv = s; };
+const lerp = (a, b, k) => a + (b - a) * k, clamp = (v, a, b) => Math.max(a, Math.min(b, v)), seg = (t, a, b) => clamp((t - a) / (b - a), 0, 1);
+const E = { out: k => 1 - Math.pow(1 - k, 3), io: k => k < .5 ? 4 * k * k * k : 1 - Math.pow(-2 * k + 2, 3) / 2 };
+const R = new T.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true }); R.setPixelRatio(Math.min(2, devicePixelRatio || 1));
+
+
+// ---------- 재질 ----------
+function canvasTex(draw, n) { n = n || 64; const c = document.createElement('canvas'); c.width = c.height = n; draw(c.getContext('2d'), n); return new T.CanvasTexture(c); }
+const TX = {
+  soft: canvasTex((x, n) => { const g = x.createRadialGradient(n / 2, n / 2, 0, n / 2, n / 2, n / 2); g.addColorStop(0, 'rgba(255,255,255,1)'); g.addColorStop(.3, 'rgba(255,255,255,.7)'); g.addColorStop(1, 'rgba(255,255,255,0)'); x.fillStyle = g; x.fillRect(0, 0, n, n); }),
+  puff: canvasTex((x, n) => { x.fillStyle = '#fff'; x.beginPath(); x.arc(n / 2, n / 2, n * .44, 0, PI * 2); x.fill(); }),
+  star: canvasTex((x, n) => { x.fillStyle = '#fff'; x.beginPath(); const c = n / 2; for (let i = 0; i < 8; i++) { const r = i % 2 ? n * .14 : n * .48, a = i * PI / 4 - PI / 2; x.lineTo(c + Math.cos(a) * r, c + Math.sin(a) * r); } x.closePath(); x.fill(); })
+};
+const grad = (() => { const c = document.createElement('canvas'); c.width = 3; c.height = 1; const x = c.getContext('2d'); ['#7a7a7a', '#c4c4c4', '#ffffff'].forEach((col, i) => { x.fillStyle = col; x.fillRect(i, 0, 1, 1); }); const t = new T.CanvasTexture(c); t.minFilter = t.magFilter = T.NearestFilter; return t; })();
+const OUTM = new T.MeshBasicMaterial({ color: 0x181424, side: T.BackSide });
+const MC = {}, SMC = {}, KEEP = new Set([OUTM]);
+const toon = (color, em) => { const k = color + '_' + (em || 0); if (!MC[k]) { MC[k] = new T.MeshToonMaterial({ color, gradientMap: grad, emissive: em || 0 }); KEEP.add(MC[k]); } return MC[k]; };
+const std = (color, o) => { o = o || {}; const k = [color, o.m || 0, o.r === undefined ? .55 : o.r, o.e || 0, o.ei || 1].join('_'); if (!SMC[k]) { SMC[k] = new T.MeshStandardMaterial({ color, metalness: o.m || 0, roughness: o.r === undefined ? .55 : o.r, emissive: o.e || 0, emissiveIntensity: o.ei || 1 }); KEEP.add(SMC[k]); } return SMC[k]; };
+const basic = c => { const k = 'b' + c; if (!MC[k]) { MC[k] = new T.MeshBasicMaterial({ color: c }); KEEP.add(MC[k]); } return MC[k]; };
+function outline(m, e) {
+  const g = m.geometry; g.computeBoundingBox(); const s = new T.Vector3(), c = new T.Vector3(); g.boundingBox.getSize(s); g.boundingBox.getCenter(c);
+  const f = new T.Vector3((s.x + e) / Math.max(s.x, .01), (s.y + e) / Math.max(s.y, .01), (s.z + e) / Math.max(s.z, .01)), ol = new T.Mesh(g, OUTM);
+  ol.scale.copy(f); ol.position.set(c.x * (1 - f.x), c.y * (1 - f.y), c.z * (1 - f.z)); m.add(ol); return m;
+}
+// 몬스터용: 만화 음영 + 굵은 외곽선
+const tm = (geo, col, e, em) => outline(new T.Mesh(geo, toon(col, em)), e || .1);
+// 영웅용: 매끈한 3D 음영, 외곽선 없음
+const sm = (geo, col, o) => new T.Mesh(geo, std(col, o));
+const at = (o, x, y, z) => { o.position.set(x, y, z); return o; };
+const rot = (o, x, y, z) => { o.rotation.set(x, y, z); return o; };
+const scl = (o, x, y, z) => { o.scale.set(x, y === undefined ? x : y, z === undefined ? x : z); return o; };
+const SPH = (r, a, b, ...x) => new T.SphereGeometry(r, a || 24, b || 16, ...x), CYL = (t, b, h, n, ...x) => new T.CylinderGeometry(t, b, h, n || 20, ...x), CONE = (r, h, n, ...x) => new T.ConeGeometry(r, h, n || 16, ...x), BOX = (w, h, d) => new T.BoxGeometry(w, h, d), TOR = (r, t) => new T.TorusGeometry(r, t, 10, 28);
+const blobM = new T.MeshBasicMaterial({ color: 0x14280e, transparent: true, opacity: .28, depthWrite: false }); KEEP.add(blobM);
+function blob(r) { const b = new T.Mesh(new T.CircleGeometry(1, 24), blobM); b.rotation.x = -PI / 2; b.position.y = .02; b.scale.setScalar(r); return b; }
+const fm = (color, op, add) => new T.MeshBasicMaterial({ color, transparent: true, opacity: op, side: T.DoubleSide, depthWrite: false, blending: add ? T.AdditiveBlending : T.NormalBlending });
+function grp(sc, x, z, s, yaw, y) { const g = new T.Group(); g.position.set(x, y || 0, z); g.scale.setScalar(s || 1); g.rotation.y = yaw || 0; sc.add(g); return g; }
+
+// ---------- 무대 ----------
+const GTEX = (() => { reseed(3); const t = canvasTex((x, n) => {
+  x.fillStyle = '#5fb840'; x.fillRect(0, 0, n, n);
+  for (let i = 0; i < 26; i++) { x.fillStyle = rand() < .5 ? '#6cc44a' : '#56ab3a'; x.beginPath(); x.arc(rand() * n, rand() * n, 8 + rand() * 22, 0, PI * 2); x.fill(); }
+  for (let i = 0; i < 120; i++) { x.fillStyle = rand() < .5 ? '#82d65a' : '#4a9a32'; x.fillRect(rand() * n, rand() * n, 2, 4); }
+}, 256); t.wrapS = t.wrapT = T.RepeatWrapping; t.repeat.set(14, 14); return t; })();
+const LTEX = (() => { reseed(5); const t = canvasTex((x, n) => {
+  x.fillStyle = '#e2c38a'; x.fillRect(0, 0, n, n);
+  for (let i = 0; i < 18; i++) { x.fillStyle = rand() < .5 ? '#d8b77c' : '#ecd09a'; x.beginPath(); x.arc(rand() * n, rand() * n, 6 + rand() * 16, 0, PI * 2); x.fill(); }
+  for (let i = 0; i < 60; i++) { x.fillStyle = '#c9a56a'; x.fillRect(rand() * n, rand() * n, 3, 3); }
+}, 128); t.wrapS = t.wrapT = T.RepeatWrapping; return t; })();
+const DTEX = (() => { reseed(8); const t = canvasTex((x, n) => {   // 숲 캠프 바닥(진한 풀)
+  x.fillStyle = '#4a9a34'; x.fillRect(0, 0, n, n);
+  for (let i = 0; i < 40; i++) { x.fillStyle = rand() < .5 ? '#3f8a2c' : '#56a83e'; x.beginPath(); x.arc(rand() * n, rand() * n, 4 + rand() * 10, 0, PI * 2); x.fill(); }
+}, 128); t.wrapS = t.wrapT = T.RepeatWrapping; return t; })();
+function lights(sc, o) {
+  o = o || {};
+  sc.add(new T.HemisphereLight(0xffffff, 0x4a6a3a, o.hemi || .65));
+  const sun = new T.DirectionalLight(0xfff4e0, o.sun || .95); sun.position.set(-6, 12, 9); sc.add(sun);
+  const rim = new T.DirectionalLight(0xbfe0ff, o.rim === undefined ? .55 : o.rim); rim.position.set(6, 6, -10); sc.add(rim);
+}
+function env(sc, o) {
+  o = o || {}; reseed(o.seed || 11);
+  sc.background = new T.Color(o.sky || 0x9fe0ff); sc.fog = new T.Fog(o.sky || 0x9fe0ff, o.fog0 || 34, o.fog1 || 80);
+  lights(sc, o);
+  const g = new T.Mesh(new T.PlaneGeometry(200, 200), new T.MeshToonMaterial({ map: GTEX, gradientMap: grad })); g.rotation.x = -PI / 2; sc.add(g);
+  const lw = o.lane || 0, walk = o.walk || 0;
+  if (lw) {
+    const lt = LTEX.clone(); lt.needsUpdate = true; lt.repeat.set(30, lw / 2.5);
+    const ln = new T.Mesh(new T.PlaneGeometry(120, lw), new T.MeshToonMaterial({ map: lt, gradientMap: grad })); ln.rotation.x = -PI / 2; ln.position.y = .015; sc.add(ln);
+    const edge = walk || lw / 2 + .15;   // 돌은 걸을 수 있는 끝에
+    for (const z of [-edge, edge]) for (let x = -40; x < 40; x += .9 + rand() * .7) { const s = .2 + rand() * .16, k = tm(new T.DodecahedronGeometry(1), 0xb8bcc4, .09); k.scale.set(s * 1.5, s, s * 1.5); k.position.set(x, s * .4, z + (rand() - .5) * .3); sc.add(k); }
+  }
+  const fl = [0xffffff, 0xffe14a, 0xff8ab8, 0x8fd0ff], ar = o.area || [-16, 16, -12, 12];
+  for (let i = 0; i < (o.flowers || 90); i++) { const x = lerp(ar[0], ar[1], rand()), z = lerp(ar[2], ar[3], rand()); if (lw && Math.abs(z) < lw / 2 + .4) continue; const f = new T.Mesh(SPH(.09, 6, 4), toon(fl[i % 4])); f.position.set(x, .06, z); sc.add(f); }
+  const ta = o.treeArea || ar;
+  for (let i = 0; i < (o.trees || 0); i++) { const x = lerp(ta[0], ta[1], rand()), z = lerp(ta[2], ta[3], rand()); if (Math.abs(z) < (walk || lw / 2) + 1.4) continue; tree(sc, x, z, .8 + rand() * .7); }
+  return sc;
+}
+function tree(sc, x, z, s) {
+  const t = grp(sc, x, z, 1);
+  t.add(at(tm(CYL(.2 * s, .28 * s, 1 * s, 8), 0x8a5a33, .08), 0, .5 * s, 0));
+  const lc = rand() < .5 ? 0x4fd06a : 0x3fbf5e;
+  t.add(at(tm(CONE(1.2 * s, 1.8 * s, 10), lc, .08), 0, 1.6 * s, 0)); t.add(at(tm(CONE(.85 * s, 1.4 * s, 10), lc, .08), 0, 2.4 * s, 0));
+}
+function tower(sc, x, z, col, s) {
+  const g = grp(sc, x, z, s || 1), st = 0xd8d2c4;
+  g.add(at(tm(CYL(1.15, 1.35, .5, 12), 0xb8b0a0), 0, .25, 0)); g.add(at(tm(CYL(.8, .95, 2.6, 12), st), 0, 1.8, 0));
+  g.add(at(tm(CYL(.84, .84, .26, 12), col), 0, 2.5, 0)); g.add(at(tm(CYL(1.1, .9, .45, 12), 0xb8b0a0), 0, 3.25, 0));
+  for (let k = 0; k < 6; k++) { const a = k / 6 * PI * 2; g.add(at(tm(BOX(.34, .36, .34), st), Math.cos(a) * .9, 3.62, Math.sin(a) * .9)); }
+  g.add(at(tm(CONE(.95, .9, 12), col), 0, 4.3, 0)); g.add(at(tm(new T.OctahedronGeometry(.32), col, .06, col), 0, 5.05, 0)); g.add(blob(1.6));
+}
+
+// ---------- 효과 ----------
+function spr(sc, x, y, z, col, s, op, add, tex) { const m = new T.SpriteMaterial({ map: tex || TX.soft, color: col, transparent: true, opacity: op === undefined ? 1 : op, depthWrite: false, blending: add ? T.AdditiveBlending : T.NormalBlending }); const p = new T.Sprite(m); p.position.set(x, y, z); p.scale.setScalar(s); p.material.rotation = rand() * PI; sc.add(p); return p; }
+function flatM(sc, geo, x, y, z, col, op, add, s) { const m = new T.Mesh(geo, fm(col, op, add)); m.rotation.x = -PI / 2; m.position.set(x, y, z); m.scale.setScalar(s || 1); sc.add(m); return m; }
+const ring = (sc, x, z, r, col, op, thick, y) => flatM(sc, new T.RingGeometry(thick ? .72 : .88, 1, 64), x, y || .06, z, col, op === undefined ? .9 : op, false, r);
+const disc = (sc, x, z, r, col, op, y) => flatM(sc, new T.CircleGeometry(1, 40), x, y || .05, z, col, op, false, r);
+function stars(sc, x, y, z, n, r, col, s) { for (let i = 0; i < n; i++) { const a = rand() * PI * 2, d = r * (.4 + rand() * .6); spr(sc, x + Math.cos(a) * d, y + (rand() - .3) * r * .8, z + Math.sin(a) * d, rand() < .3 ? 0xffffff : col, (s || .4) * (.6 + rand() * .7), 1, false, TX.star); } }
+function puffs(sc, x, y, z, n, r, col, s, op) { for (let i = 0; i < n; i++) { const a = rand() * PI * 2, d = r * (.3 + rand() * .7); spr(sc, x + Math.cos(a) * d, y + rand() * .4, z + Math.sin(a) * d, col, (s || .6) * (.7 + rand() * .6), op || .85, false, TX.puff); } }
+function flash(sc, x, y, z, col, s) { spr(sc, x, y, z, col, s, .8, true); spr(sc, x, y, z, 0xffffff, s * .45, .95, true); }
+function arc(sc, x, y, z, yaw, col, s, sw) {
+  const g = new T.Group(); g.position.set(x, y, z); g.rotation.y = yaw; g.scale.setScalar(s || 1); sc.add(g); sw = sw || 1.1;
+  const a = new T.Mesh(new T.RingGeometry(1.2, 2.5, 28, 1, -PI / 2 - sw, sw * 2), fm(col, .85)), w = new T.Mesh(new T.RingGeometry(1.5, 2.2, 28, 1, -PI / 2 - sw * .8, sw * 1.6), fm(0xffffff, .95));
+  a.rotation.x = w.rotation.x = -PI / 2; g.add(a, w); return g;
+}
+function gem(sc, x, z, col, s) { const m = tm(new T.OctahedronGeometry(.18 * (s || 1)), col, .05, col); m.position.set(x, .35, z); m.scale.y = 1.4; m.rotation.y = rand() * 2; sc.add(m); spr(sc, x, .35, z, col, .9 * (s || 1), .6, true); return m; }
+function chest(sc, x, z, yaw) {
+  const g = grp(sc, x, z, 1, yaw); g.add(blob(.55));
+  g.add(at(tm(BOX(.8, .45, .55), 0xa8662a), 0, .25, 0));
+  const lid = tm(CYL(.28, .28, .8, 16, 1, false, 0, PI), 0xb8722e); lid.rotation.z = PI / 2; lid.position.y = .48; g.add(lid);
+  g.add(at(tm(BOX(.84, .08, .6), 0xffc83a, .05), 0, .44, 0)); g.add(at(tm(BOX(.14, .2, .06), 0xffc83a, .05), 0, .36, .3));
+  for (let i = 0; i < 6; i++) spr(sc, x + (rand() - .5) * .9, .9 + rand() * .6, z + (rand() - .5) * .5, 0xffe14a, .25, 1, false, TX.star);
+  spr(sc, x, .6, z, 0xffe14a, 1.8, .5, true);
+}
+
+// ---------- 몬스터 (1·2·3번째 그림 느낌) ----------
+function angry(p, y, z, w, s, col, pup) {
+  s = s || 1; col = col || 0xff2a2a;
+  for (const sx of [-1, 1]) {
+    p.add(at(tm(SPH(.07 * s, 12, 10), col, .05, col), sx * w, y, z));
+    if (pup !== false) p.add(at(new T.Mesh(SPH(.03 * s, 8, 6), basic(0x1a0a0a)), sx * w, y, z + .06 * s));
+    const b = at(new T.Mesh(BOX(.17 * s, .045 * s, .05), basic(0x181424)), sx * w * 1.05, y + .09 * s, z + .01); b.rotation.z = sx * .5; p.add(b);
+  }
+}
+const MON = {
+  owl(sc, x, z, s, o) { o = o || {}; const g = grp(sc, x, z, s, o.yaw); g.add(blob(.45)); const b = at(new T.Group(), 0, .55, 0); g.add(b); const c = o.col || 0xff6ad5;
+    b.add(scl(tm(SPH(.42), c), 1, 1.05, .9)); b.add(at(scl(tm(SPH(.26), 0xffc0ec, .06), 1, 1, .5), 0, -.08, .26));
+    for (const sx of [-1, 1]) { b.add(at(rot(scl(tm(SPH(.2), c), .45, 1, .8), 0, 0, sx * .35), sx * .42, -.02, 0)); b.add(at(rot(tm(CONE(.1, .26, 8), c), 0, 0, sx * -.5), sx * .26, .42, 0)); b.add(at(tm(BOX(.08, .1, .14), 0xffa020, .05), sx * .12, -.44, .08)); b.add(at(tm(CYL(.12, .12, .04, 16), 0xffd040, .04), sx * .15, .12, .32)); b.children[b.children.length - 1].rotation.x = PI / 2; }
+    b.add(at(rot(tm(CONE(.06, .14, 8), 0xffa020, .05), PI / 2 + .3, 0, 0), 0, .02, .4)); angry(b, .12, .35, .15, 1.1); return g; },
+  puffer(sc, x, z, s, o) { o = o || {}; const g = grp(sc, x, z, s, o.yaw); g.add(blob(.45)); const b = at(new T.Group(), 0, .6, 0); g.add(b); const c = o.col || 0xffb030, sp = o.sp || 0xff6a20;
+    b.add(tm(SPH(.42), c)); b.add(at(scl(tm(SPH(.3), 0xfff0c0, .06), 1, .8, .5), 0, -.12, .22));
+    for (let i = 0; i < 16; i++) { const a = i / 16 * PI * 2, e = (i % 3 - 1) * .5; const sp_ = tm(CONE(.07, .24, 6), sp, .05); const d = new T.Vector3(Math.cos(a) * Math.cos(e), Math.sin(e) + .2, Math.sin(a) * Math.cos(e) * .6 - .3).normalize(); sp_.position.copy(d.clone().multiplyScalar(.44)); sp_.quaternion.setFromUnitVectors(new T.Vector3(0, 1, 0), d); b.add(sp_); }
+    for (const sx of [-1, 1]) b.add(at(rot(scl(tm(CONE(.12, .25, 4), sp), 1, 1, .3), 0, 0, sx * 1.9), sx * .44, -.05, 0));
+    b.add(at(rot(tm(TOR(.06, .03), 0xff5a6a, .04), 0, 0, 0), 0, -.05, .42)); angry(b, .12, .38, .15); return g; },
+  jelly(sc, x, z, s, o) { o = o || {}; const g = grp(sc, x, z, s, o.yaw); g.add(blob(.4)); const b = at(new T.Group(), 0, 1.05, 0); g.add(b); const c = o.col || 0x5ac8ff;
+    if (o.ice) { b.add(scl(tm(new T.IcosahedronGeometry(.42, 0), 0x8ae8ff, .08, 0x2a6a8a), 1, .9, 1)); for (let i = 0; i < 6; i++) { const a = i / 6 * PI * 2; b.add(at(rot(tm(CONE(.12, .34, 5), 0xbff4ff, .06), Math.sin(a) * .6, 0, -Math.cos(a) * .6), Math.cos(a) * .3, .28, Math.sin(a) * .3)); } }
+    else { b.add(scl(tm(SPH(.42, 24, 14, 0, PI * 2, 0, PI / 2), c), 1, 1.05, 1)); b.add(at(scl(tm(SPH(.1), 0xffffff, .03), 1, .7, .5), -.18, .25, .28)); }
+    b.add(at(rot(tm(TOR(.38, .06), o.ice ? 0x6ad0f0 : 0x3aa8e8, .05), PI / 2, 0, 0), 0, 0, 0));
+    for (let i = 0; i < 3; i++) { const sx = (i - 1) * .2, pts = []; for (let k = 0; k <= 8; k++) pts.push(new T.Vector3(sx + Math.sin(k * .8 + i) * .06, -k * .1, Math.cos(k * .7) * .04)); const cv = new T.CatmullRomCurve3(pts); b.add(tm(new T.TubeGeometry(cv, 20, .025, 6), 0x2a88c8, .04)); b.add(at(rot(tm(TOR(.05, .015), 0x2a88c8, .03), 0, 0, 0), pts[8].x + .04, pts[8].y, pts[8].z)); }
+    angry(b, .14, .37, .13); return g; },
+  crab(sc, x, z, s, o) { o = o || {}; const g = grp(sc, x, z, s, o.yaw); g.add(blob(.6)); const c = o.col || 0x6a6878, cl = o.claw || c;
+    const body = o.ice ? at(tm(BOX(.6, .42, .5), 0x9adcff, .08, 0x1a4a6a), 0, .4, 0) : at(scl(tm(SPH(.38), c), 1.15, .7, .9), 0, .38, 0); g.add(body);
+    for (const sx of [-1, 1]) { const cw = at(new T.Group(), sx * .55, .7, .1); g.add(cw); cw.add(scl(tm(o.ice ? new T.IcosahedronGeometry(.3, 1) : SPH(.3), o.ice ? 0xffffff : cl), 1, .9, 1)); if (!o.ice) cw.add(at(rot(tm(CONE(.1, .25, 6), cl), .4, 0, sx * -.5), sx * .08, .28, .1));
+      for (let k = 0; k < 3; k++) g.add(at(rot(tm(CYL(.03, .025, .4, 6), o.ice ? 0x5aa8d8 : 0x3a3848, .04), 0, 0, sx * -.9), sx * .45, .18, -.15 + k * .17));
+      g.add(at(tm(CYL(.025, .025, .2, 6), c, .04), sx * .12, .72, .2)); }
+    angry(g, .84, .22, .12, .9); return g; },
+  snail(sc, x, z, s, o) { o = o || {}; const g = grp(sc, x, z, s, o.yaw); g.add(blob(.55)); const c = o.col || 0xd8d060, sh = o.shell || 0x8a8a3a;
+    g.add(at(scl(tm(SPH(.32), c), 1, .85, 1.7), 0, .26, .05)); const hd = at(new T.Group(), 0, .48, .38); g.add(hd); hd.add(scl(tm(SPH(.26), c), 1, 1.1, 1));
+    for (const sx of [-1, 1]) { hd.add(at(rot(tm(CYL(.03, .03, .32, 6), c, .04), 0, 0, sx * -.3), sx * .1, .32, 0)); hd.add(at(tm(SPH(.06), c, .04), sx * .15, .48, 0)); }
+    const shl = at(new T.Group(), 0, .62, -.2); g.add(shl); shl.add(tm(SPH(.38), sh)); shl.add(at(rot(tm(TOR(.22, .07), o.ring || 0xb8b85a, .05), 0, PI / 2, 0), .3, 0, 0)); shl.add(at(tm(SPH(.1), o.ring || 0xb8b85a, .04), .36, 0, 0));
+    angry(hd, .05, .22, .1, .9); return g; },
+  skelSoldier(sc, x, z, s, o) { o = o || {}; const g = grp(sc, x, z, s, o.yaw); g.add(blob(.5)); const dk = 0x3a3e4a, bone = 0xe8e4d8;
+    for (const sx of [-1, 1]) g.add(at(tm(CYL(.07, .07, .4, 8), bone, .06), sx * .12, .2, 0));
+    g.add(at(scl(tm(SPH(.3), dk), 1, 1, .8), 0, .58, 0)); g.add(at(tm(TOR(.22, .04), 0x8a6a3a, .04), 0, .5, 0)); g.children[g.children.length - 1].rotation.x = PI / 2;
+    const hd = at(new T.Group(), 0, 1.02, 0); g.add(hd); hd.add(scl(tm(SPH(.32), bone), 1, 1, .95)); hd.add(at(scl(tm(SPH(.34, 18, 12, 0, PI * 2, 0, PI / 2.4), 0x4a5a8a), 1, 1, 1), 0, .04, -.03));
+    for (const sx of [-1, 1]) hd.add(at(scl(new T.Mesh(SPH(.08), basic(0x1a1a2a)), 1, 1.2, .5), sx * .11, -.02, .27));
+    angry(hd, -.02, .3, .11, .9, 0x6ad8ff, false); hd.add(at(tm(BOX(.16, .05, .04), 0x1a1a2a, .02), 0, -.16, .28));
+    const sw = at(rot(new T.Group(), .3, 0, -.3), .38, .55, .15); g.add(sw); sw.add(at(tm(BOX(.08, .7, .03), 0xc8ccd4, .05), 0, .35, 0)); sw.add(at(tm(BOX(.22, .05, .07), 0x8a6a3a, .04), 0, 0, 0));
+    g.add(at(rot(tm(CYL(.26, .26, .06, 16), 0x6a4a2a, .06), PI / 2, 0, 0), -.36, .55, .12)); g.add(at(rot(tm(CYL(.08, .08, .08, 10), 0xa0a4b0, .04), PI / 2, 0, 0), -.36, .55, .17)); return g; },
+  wolf(sc, x, z, s, o) { o = o || {}; const g = grp(sc, x, z, s, o.yaw); g.add(blob(.65)); const c = o.col || 0x4a4c58, li = o.light || 0x8a8c98;
+    for (const [sx, sz] of [[-1, 1], [1, 1], [-1, -1], [1, -1]]) g.add(at(tm(CYL(.07, .06, .45, 8), c, .06), sx * .17, .22, sz * .3));
+    g.add(at(scl(tm(SPH(.34), c), .9, .8, 1.45), 0, .62, 0)); g.add(at(scl(tm(SPH(.22), li, .06), 1, .9, 1.2), 0, .55, .18));
+    for (let i = 0; i < 5; i++) g.add(at(rot(tm(CONE(.08, .3, 5), c, .05), -.6 - i * .08, 0, (i % 2 - .5) * .5), (i % 2 - .5) * .15, .86, .3 - i * .16));
+    const hd = at(new T.Group(), 0, .86, .52); g.add(hd); hd.add(scl(tm(SPH(.24), c), 1, .9, 1.05)); hd.add(at(scl(tm(BOX(.2, .15, .28), li, .06), 1, 1, 1), 0, -.06, .22)); hd.add(at(tm(SPH(.05), 0x1a1a1a, .02), 0, -.01, .37));
+    for (const sx of [-1, 1]) hd.add(at(rot(tm(CONE(.08, .22, 4), c, .05), 0, 0, sx * -.3), sx * .14, .22, -.04));
+    hd.add(at(rot(tm(CONE(.025, .07, 4), 0xffffff, .02), PI, 0, 0), .05, -.15, .3));
+    angry(hd, .06, .2, .1, .8, o.eye || 0xffffff, false);
+    g.add(at(rot(tm(CONE(.12, .45, 6), c, .05), -2.2, 0, 0), 0, .72, -.62)); return g; },
+  golem(sc, x, z, s, o) { o = o || {}; const g = grp(sc, x, z, s, o.yaw); g.add(blob(.8)); const c = o.col || 0x8a8a92, gl = o.glow || 0x6ff0ff;
+    for (const sx of [-1, 1]) g.add(at(scl(tm(new T.DodecahedronGeometry(.22), c), 1, 1.2, 1), sx * .24, .22, 0));
+    g.add(at(scl(tm(new T.DodecahedronGeometry(.5), c), 1.1, .9, .85), 0, .8, 0)); g.add(at(scl(tm(new T.DodecahedronGeometry(.18), c), 1, .9, 1), 0, 1.3, .12));
+    for (const sx of [-1, 1]) { g.add(at(tm(new T.DodecahedronGeometry(.25), c), sx * .62, .95, .05)); g.add(at(scl(tm(new T.DodecahedronGeometry(.28), c), 1, 1.2, 1), sx * .72, .5, .12)); }
+    for (let i = 0; i < 4; i++) g.add(at(rot(new T.Mesh(BOX(.04, .22, .02), basic(gl)), 0, 0, (rand() - .5)), (rand() - .5) * .5, .75 + (rand() - .5) * .3, .42));
+    angry({ add: m => { m.position.y += 1.3; m.position.z += .25; g.add(m); } }, 0, 0, .07, .8, gl, false);
+    for (let i = 0; i < 4; i++) g.add(at(rot(tm(CONE(.06, .2, 5), 0x5ad84a, .04), 0, 0, (rand() - .5)), (rand() - .5) * .6, 1.2, -.1));   // 이끼 풀
+    return g; },
+  beast(sc, x, z, s, o) { o = o || {}; const g = MON.wolf(sc, x, z, s, { col: o.col || 0x3a3a44, light: 0x5a5a66, eye: 0xffe14a, yaw: o.yaw });
+    g.add(at(scl(tm(SPH(.36), 0x5a5a68), 1.3, .6, 1.2), 0, .95, -.05));
+    for (const sx of [-1, 1]) { g.add(at(rot(tm(CONE(.08, .5, 8), 0xe8e2d0, .05), -.5, 0, sx * -.7), sx * .26, 1.22, .45)); g.add(at(rot(tm(CONE(.1, .4, 6), 0xe8e2d0, .05), 0, 0, sx * -.4), sx * .35, 1.15, -.15)); }
+    return g; },
+  horse(sc, x, z, s, o) { o = o || {}; const g = grp(sc, x, z, s, o.yaw); g.add(blob(.7)); const c = o.col || 0x6a3a2a;
+    for (const [sx, sz] of [[-1, 1], [1, 1], [-1, -1], [1, -1]]) { g.add(at(tm(CYL(.08, .07, .5, 8), c, .06), sx * .17, .25, sz * .32)); g.add(at(tm(CYL(.09, .09, .08, 8), 0x2a1a14, .04), sx * .17, .04, sz * .32)); }
+    g.add(at(scl(tm(SPH(.36), c), .9, .85, 1.35), 0, .7, 0));
+    const hd = at(rot(new T.Group(), -.3, 0, 0), 0, 1.05, .5); g.add(hd); hd.add(scl(tm(SPH(.24), c), .85, 1.15, 1)); hd.add(at(scl(tm(SPH(.17), o.nose || 0x8a5a4a, .06), 1, .9, 1.1), 0, -.12, .2));
+    for (const sx of [-1, 1]) hd.add(at(rot(tm(CONE(.06, .18, 5), c, .05), 0, 0, sx * -.2), sx * .1, .3, -.05));
+    angry(hd, .08, .18, .11, .85);
+    if (o.horn) hd.add(at(rot(tm(CONE(.05, .38, 8), 0xffe070, .05), .3, 0, 0), 0, .36, .1));
+    const mane = o.mane || 0x2a1a14, fire = !!o.fire;
+    for (let i = 0; i < 6; i++) { const m = tm(CONE(.11, .36, 6), fire ? [0xff4a1a, 0xff8a1a, 0xffc430][i % 3] : mane, .05, fire ? 0xff4a00 : 0); m.position.set(0, 1.18 - i * .08, .38 - i * .13); m.rotation.x = -.7; g.add(m); }
+    const t = tm(CONE(.12, .5, 6), fire ? 0xff8a1a : mane, .05, fire ? 0xff4a00 : 0); t.position.set(0, .7, -.6); t.rotation.x = -2.3; g.add(t);
+    if (fire) { spr(sc, x, 1.3 * s, z + .2 * s, 0xff8a1a, 1.4 * s, .55, true); }
+    if (o.wing) for (const sx of [-1, 1]) g.add(at(rot(scl(tm(SPH(.25), 0xffffff, .06), .3, .7, 1.2), 0, 0, sx * .8), sx * .4, 1, 0));
+    return g; },
+  bombBat(sc, x, z, s, o) { o = o || {}; const g = grp(sc, x, z, s, o.yaw); g.add(blob(.4)); const b = at(new T.Group(), 0, 1.1, 0); g.add(b);
+    b.add(tm(SPH(.34), 0x2a2a3a)); b.add(at(tm(CYL(.08, .1, .12, 10), 0x5a5a6a, .05), 0, .36, 0)); b.add(at(rot(tm(CYL(.02, .02, .18, 6), 0xc8a070, .03), 0, 0, .4), .04, .48, 0));
+    spr(sc, x + .1 * s, (1.1 + .6) * s, z, 0xffc430, .5 * s, 1, true, TX.star); spr(sc, x + .1 * s, (1.1 + .6) * s, z, 0xffffff, .22 * s, 1, true);
+    for (const sx of [-1, 1]) { const sh = new T.Shape(); sh.moveTo(0, 0); sh.lineTo(.6, .3); sh.lineTo(.52, -.02); sh.lineTo(.38, .06); sh.lineTo(.26, -.1); sh.lineTo(.12, -.02); sh.lineTo(0, 0); const w = tm(new T.ExtrudeGeometry(sh, { depth: .04, bevelEnabled: false }), 0x4a3a6a, .06); w.scale.x = sx; w.position.set(sx * .26, .05, -.02); w.rotation.z = sx * .3; b.add(w); }
+    angry(b, .04, .3, .12, .9, 0xffd040); return g; },
+  frog(sc, x, z, s, o) { o = o || {}; const g = grp(sc, x, z, s, o.yaw); g.add(blob(.75)); const c = o.col || 0x6ac04a;
+    g.add(at(scl(tm(SPH(.5), c), 1.2, .75, 1), 0, .4, 0)); g.add(at(scl(tm(SPH(.38), 0xe8f0b0, .06), 1.1, .7, .6), 0, .3, .2));
+    for (const sx of [-1, 1]) { g.add(at(tm(SPH(.17), c), sx * .26, .78, .12)); g.add(at(scl(tm(SPH(.2), c), 1.2, .5, 1.4), sx * .5, .12, .2)); }
+    g.add(at(scl(new T.Mesh(BOX(.5, .04, .04), basic(0x3a1a1a)), 1, 1, 1), 0, .42, .5));
+    angry({ add: m => { m.position.y += .82; m.position.z += .25; g.add(m); } }, 0, 0, .26, .9, 0xffd040);
+    if (o.crown) { const cr = at(new T.Group(), 0, .78, -.02); g.add(cr); cr.add(tm(CYL(.2, .22, .12, 10), 0xffc83a, .05)); for (let k = 0; k < 5; k++) { const a = k / 5 * PI * 2; cr.add(at(tm(CONE(.05, .16, 6), 0xffc83a, .04), Math.cos(a) * .17, .12, Math.sin(a) * .17)); } cr.add(at(tm(new T.OctahedronGeometry(.05), 0xff3a6a, .03), 0, .03, .22)); }
+    return g; },
+  pumpkin(sc, x, z, s, o) { o = o || {}; const g = grp(sc, x, z, s, o.yaw); g.add(blob(.5));
+    for (let i = 0; i < 6; i++) { const a = i / 6 * PI * 2; g.add(at(scl(tm(SPH(.26), 0xff8a2a, .07), .7, 1, 1), Math.cos(a) * .2, .35, Math.sin(a) * .2)); }
+    g.add(at(tm(CYL(.05, .07, .2, 8), 0x5a7a2a, .04), 0, .7, 0)); g.add(at(rot(scl(tm(SPH(.1), 0x6aa83a, .04), 1.6, .3, 1), 0, 0, .3), .12, .68, 0));
+    for (const sx of [-1, 1]) { const e = at(rot(new T.Mesh(CONE(.07, .1, 3), basic(0x2a1408)), 0, 0, sx * .3 + PI), sx * .12, .42, .44); g.add(e); }
+    g.add(at(scl(new T.Mesh(BOX(.28, .07, .04), basic(0x2a1408)), 1, 1, 1), 0, .26, .44)); spr(sc, x, .38 * s, z + .4 * s, 0xffb040, .6 * s, .5, true); return g; },
+  orc(sc, x, z, s, o) { o = o || {}; const g = grp(sc, x, z, s, o.yaw); g.add(blob(.6)); const c = o.col || 0x7ab040;
+    for (const sx of [-1, 1]) g.add(at(scl(tm(SPH(.15), 0x5a4a3a), 1, 1.4, 1.1), sx * .18, .2, 0));
+    g.add(at(scl(tm(SPH(.42), 0x8a6a4a), 1.1, .9, .9), 0, .62, 0)); g.add(at(tm(TOR(.36, .05), 0x5a3a2a, .04), 0, .5, 0)); g.children[g.children.length - 1].rotation.x = PI / 2;
+    const hd = at(new T.Group(), 0, 1.05, .05); g.add(hd); hd.add(scl(tm(SPH(.3), c), 1.1, .95, 1)); hd.add(at(scl(tm(SPH(.32, 18, 12, 0, PI * 2, 0, PI / 2.2), 0x8a8e98), 1.05, 1, 1.05), 0, .06, -.02));
+    for (const sx of [-1, 1]) { hd.add(at(rot(tm(CONE(.04, .12, 6), 0xfff6e0, .03), 0, 0, 0), sx * .1, -.08, .27)); hd.add(at(rot(tm(CONE(.07, .2, 6), c, .04), 0, 0, sx * -1.3), sx * .34, .02, 0)); g.add(at(scl(tm(SPH(.14), c), 1, 1.3, 1), sx * .5, .62, .05)); }
+    angry(hd, .03, .26, .11, .9, 0xffe14a);
+    const cl = at(rot(new T.Group(), .5, 0, -.4), .55, .45, .2); g.add(cl); cl.add(at(tm(CYL(.05, .1, .7, 8), 0x8a5a2a), 0, .3, 0)); for (let k = 0; k < 3; k++) cl.add(at(rot(tm(CONE(.04, .12, 5), 0xd8d8e0, .03), 0, 0, PI / 2), .1, .45 + k * .1, 0));
+    return g; }
+};
+// ---------- 그림 찍기 ----------
+function camAt(tx, ty, tz, dist, elev, yaw, fov) { const c = new T.PerspectiveCamera(fov || 40, 1, .3, 300), e = elev * PI / 180, y = yaw * PI / 180; c.position.set(tx + Math.sin(y) * Math.cos(e) * dist, ty + Math.sin(e) * dist, tz + Math.cos(y) * Math.cos(e) * dist); c.lookAt(tx, ty, tz); return c; }
+function shot(w, h, build) {
+  const sc = new T.Scene(), r = build(sc) || {}, cam = r.cam; cam.aspect = w / h; cam.updateProjectionMatrix();
+  R.setSize(w, h, false); R.render(sc, cam); const url = R.domElement.toDataURL('image/png');
+  const marks = (r.marks || []).map(m => { const v = m.p.clone().project(cam); return { x: (v.x * .5 + .5) * 100, y: (-v.y * .5 + .5) * 100, t: m.t, c: m.c || '' }; });
+  sc.traverse(o => { if (o.geometry) o.geometry.dispose(); if (o.material && !KEEP.has(o.material)) o.material.dispose(); });
+  return { url, marks };
+}
+function pic(res) { const d = document.createElement('div'); d.className = 'pic'; const im = new Image(); im.src = res.url; d.appendChild(im); for (const m of res.marks) { const s = document.createElement('span'); s.className = 'mk ' + m.c; s.style.left = m.x + '%'; s.style.top = m.y + '%'; s.textContent = m.t; d.appendChild(s); } return d; }
+const V = (x, y, z) => new T.Vector3(x, y, z);
+const tick = () => new Promise(r => setTimeout(r, 0));
+function fitFrames() { document.querySelectorAll('.fit').forEach(f => { const fr = f.firstElementChild; if (!fr) return; const w = +fr.dataset.w, h = +fr.dataset.h, s = f.clientWidth / w; fr.style.transform = 'scale(' + s + ')'; f.style.height = h * s + 'px'; }); }
+addEventListener('resize', fitFrames);
+function frame(host, w, h, bg, html) { const fr = document.createElement('div'); fr.className = 'frame'; fr.dataset.w = w; fr.dataset.h = h; fr.style.width = w + 'px'; fr.style.height = h + 'px'; fr.innerHTML = '<img class="bg" src="' + bg + '">' + html; host.appendChild(fr); return fr; }
+const marksHtml = marks => marks.map(m => '<span class="mk ' + m.c + '" style="left:' + m.x + '%;top:' + m.y + '%">' + m.t + '</span>').join('');
+
+// ========== 영웅 시안 5 ==========
+let ST = null;
+const STYLES = {
+  toon: { key: 'toon', toon: true, ol: .035, D: { s: 1.25, L: .36, legR: .085, hipW: .1, torsoW: .26, torsoH: .4, headR: .36, shX: .28, shY: .34, armL: .3, armR: .072, handR: .1, ws: .8, big: true } },
+  hero: { key: 'hero', toon: false, ol: 0, D: { s: 1, L: .56, legR: .1, hipW: .15, torsoW: .36, torsoH: .6, headR: .25, shX: .42, shY: .54, armL: .5, armR: .1, handR: .14, ws: 1, big: false } }
+};
+const KIND = { skin: { r: .6 }, cloth: { r: .85 }, leather: { r: .65 }, metal: { m: .65, r: .3 }, gold: { m: .8, r: .28 }, hair: { r: .55 }, wood: { r: .7 } };
+function matK(col, kind) {
+  if (kind === 'glow') return ST.toon ? basic(col) : std(col, { e: col, ei: 1.1, r: .3 });
+  if (kind === 'eye') return basic(col);
+  return ST.toon ? toon(col, 0) : std(col, KIND[kind] || {});
+}
+function pt(parent, geo, col, kind, pos, rv, sv, o) {
+  o = o || {}; let mt = matK(col, kind); if (o.ds) { mt = mt.clone(); mt.side = T.DoubleSide; }
+  const m = new T.Mesh(geo, mt);
+  if (pos) m.position.set(pos[0], pos[1], pos[2]); if (rv) m.rotation.set(rv[0], rv[1], rv[2]); if (sv) m.scale.set(sv[0], sv[1], sv[2]);
+  if (ST.toon && !o.noOl && kind !== 'glow' && kind !== 'eye') outline(m, o.ol || ST.ol);
+  parent.add(m); return m;
+}
+const wp = o => o.getWorldPosition(new T.Vector3());
+function starGeo(r, d) { const s = new T.Shape(); for (let i = 0; i < 10; i++) { const a = i / 10 * PI * 2 + PI / 2, rr = i % 2 ? r * .45 : r, x = Math.cos(a) * rr, y = Math.sin(a) * rr; if (i) s.lineTo(x, y); else s.moveTo(x, y); } const g = new T.ExtrudeGeometry(s, { depth: d, bevelEnabled: false }); g.translate(0, 0, -d / 2); return g; }
+function seg3(parent, a, b, col, r) { const A = new T.Vector3(a[0], a[1], a[2]), B = new T.Vector3(b[0], b[1], b[2]), d = B.clone().sub(A), m = pt(parent, CYL(r, r, d.length(), 5), col, 'eye'); m.position.copy(A).add(B).multiplyScalar(.5); m.quaternion.setFromUnitVectors(new T.Vector3(0, 1, 0), d.normalize()); return m; }
+function spikes(parent, c, R, list, r, len, col, kind) { for (const d0 of list) { const d = new T.Vector3(d0[0], d0[1], d0[2]).normalize(), m = pt(parent, CONE(r, len, 8), col, kind); m.position.set(c[0] + d.x * R, c[1] + d.y * R, c[2] + d.z * R); m.quaternion.setFromUnitVectors(new T.Vector3(0, 1, 0), d); } }
+// 뒤쪽 반 원통(망토)
+const capeGeo = (r0, r1, len) => CYL(r0, r1, len, 18, 1, true, PI / 2 + .2, PI - .4);
+
+function pose(name) {
+  const P = { hipsY: 1, lean: .03, twist: 0, shLx: .05, shLz: .22, shRx: .05, shRz: -.22, legLx: -.06, legRx: .06, headX: 0, headY: 0, wRx: -.55, spin: 0, draw: 0 };
+  if (name === 'slash') Object.assign(P, { shRx: -.55, shRz: -.3, lean: .32, twist: .6, hipsY: .92, wRx: .85, shLx: .45, shLz: .45, legLx: -.55, legRx: .45, headY: -.35 });
+  if (name === 'cast') Object.assign(P, { shRx: -2.35, shRz: -.25, wRx: -1.1, shLx: -1.35, shLz: .1, lean: -.12, twist: .15, legLx: -.35, legRx: .25 });
+  if (name === 'block') Object.assign(P, { shLx: -1.3, shLz: .3, shRx: -2.75, shRz: -.25, wRx: .2, lean: .12, twist: -.2, hipsY: .93, legLx: -.45, legRx: .35 });
+  if (name === 'bow') Object.assign(P, { shLx: -1.55, shLz: -.08, shRx: -1.45, shRz: .5, twist: -.2, legLx: -.3, legRx: .3, headY: .15, draw: 1 });
+  return P;
+}
+function face(h, def) {
+  const R = h.R, hc = h.hc, head = h.head, big = ST.D.big, ex = R * (big ? .34 : .3), ey = R * (big ? -.08 : .02), ez = Math.sqrt(R * R - ex * ex - ey * ey) * .97, ec = def.eyeCol || 0x2a1a3a;
+  for (const s of [-1, 1]) {
+    if (big) {
+      pt(head, SPH(1, 14, 10), ec, 'eye', [s * ex, hc + ey, ez], null, [R * .1, R * .15, R * .05]);
+      pt(head, SPH(1, 8, 6), 0xffffff, 'eye', [s * ex + R * .035, hc + ey + R * .06, ez + R * .04], null, [R * .04, R * .045, R * .02]);
+      const b = new T.Mesh(SPH(1, 10, 8), fm(0xff7a9a, .55)); b.position.set(s * ex * 1.35, hc + ey - R * .22, ez * .86); b.scale.set(R * .12, R * .06, R * .03); head.add(b);
+      pt(head, BOX(R * .2, R * .05, R * .05), def.c.hair, 'eye', [s * ex, hc + ey + R * .24, ez * .95], [0, 0, s * .18]);
+    } else {
+      pt(head, SPH(1, 14, 10), 0xffffff, 'eye', [s * ex, hc + ey, ez], null, [R * .13, R * .1, R * .05]);
+      pt(head, SPH(1, 10, 8), ec, 'eye', [s * ex, hc + ey, ez + R * .035], null, [R * .065, R * .08, R * .03]);
+      pt(head, BOX(R * .34, R * .08, R * .08), def.c.hair, 'hair', [s * ex, hc + ey + R * .18, ez * .97], [0, 0, s * .28]);
+    }
+  }
+  if (!big) pt(head, SPH(R * .11, 10, 8), def.c.skin, 'skin', [0, hc - R * .1, R * .97]);
+  pt(head, BOX(R * (big ? .16 : .26), R * .045, R * .04), 0x5a2a2a, 'eye', [0, hc - R * (big ? .32 : .4), R * (big ? .92 : .88)]);
+}
+function rig(sc, def, x, z, yaw, P) {
+  const D = ST.D, c = def.c, h = { D, P, def }, g = grp(sc, x, z, D.s * (def.s || 1), yaw + (P.spin || 0)); h.g = g; g.add(blob(D.torsoW * 2.4));
+  const hips = new T.Group(); hips.position.y = D.L * P.hipsY; g.add(hips); h.hips = hips;
+  const leg = side => { const lg = new T.Group(); lg.position.set(side * D.hipW, 0, 0); lg.rotation.x = side < 0 ? P.legRx : P.legLx; hips.add(lg);
+    const len = D.L * .78; pt(lg, CYL(D.legR, D.legR * .85, len, 14), c.pants, def.pantsK || 'cloth', [0, -len / 2, 0]);
+    pt(lg, CYL(D.legR * 1.22, D.legR * 1.15, D.L * .32, 14), c.boots, def.bootK || 'leather', [0, -D.L * .8, 0]);
+    pt(lg, SPH(D.legR * 1.25, 16, 12), c.boots, def.bootK || 'leather', [0, -D.L + D.legR * .95, D.legR * .5], null, [1, .8, 1.45]);
+    return lg; };
+  h.legL = leg(1); h.legR = leg(-1);
+  pt(hips, SPH(D.torsoW * .9, 18, 12), c.pants, def.pantsK || 'cloth', [0, 0, 0], null, [1, .55, .8]);
+  const torso = new T.Group(); torso.rotation.set(P.lean, P.twist, 0); hips.add(torso); h.torso = torso;
+  const w = D.torsoW, th = D.torsoH, prof = [[0, 0], [w * .82, 0], [w * .9, th * .3], [w * 1.04, th * .7], [w * .95, th * .92], [w * .5, th * 1.02], [0, th * 1.04]].map(p => new T.Vector2(p[0], p[1]));
+  pt(torso, new T.LatheGeometry(prof, 22), c.torso, def.torsoK || 'cloth', [0, 0, 0], null, [1, 1, .78]);
+  const head = new T.Group(); head.position.y = th; head.rotation.set(P.headX, P.headY, 0); torso.add(head); h.head = head;
+  const R = D.headR, hc = R * .85; h.R = R; h.hc = hc;
+  pt(head, CYL(R * .3, R * .34, R * .4, 12), c.skin, 'skin', [0, R * .05, 0]);
+  pt(head, SPH(R, 26, 18), c.skin, 'skin', [0, hc, 0], null, [1, .98, .96]);
+  face(h, def);
+  const arm = side => { const sh = new T.Group(); sh.position.set(side * D.shX, D.shY, 0); sh.rotation.set(side < 0 ? P.shRx : P.shLx, 0, side < 0 ? P.shRz : P.shLz); torso.add(sh);
+    pt(sh, SPH(D.armR * 1.25, 14, 10), c.arm, def.armK || 'cloth', [0, 0, 0]);
+    pt(sh, CYL(D.armR * .9, D.armR, D.armL, 14), c.arm, def.armK || 'cloth', [0, -D.armL / 2, 0]);
+    pt(sh, CYL(D.armR * 1.18, D.armR * 1.1, D.armL * .34, 14), c.cuff || c.arm, def.cuffK || def.armK || 'cloth', [0, -D.armL * .8, 0]);
+    const hand = new T.Group(); hand.position.y = -D.armL - D.handR * .55; sh.add(hand);
+    pt(hand, SPH(D.handR, 16, 12), c.hand, def.handK || 'skin', [0, 0, 0], null, [1, 1.05, .95]);
+    pt(hand, SPH(D.handR * .45, 10, 8), c.hand, def.handK || 'skin', [-side * D.handR * .2, D.handR * .3, D.handR * .7]);
+    return { sh, hand }; };
+  const a1 = arm(-1), a2 = arm(1); h.shR = a1.sh; h.handR = a1.hand; h.shL = a2.sh; h.handL = a2.hand;
+  const wpn = new T.Group(); wpn.rotation.x = PI / 2 + P.wRx; wpn.scale.setScalar(D.ws); h.handR.add(wpn); h.wpn = wpn;
+  const off = new T.Group(); off.rotation.x = -P.shLx; off.scale.setScalar(D.ws); h.handL.add(off); h.off = off;
+  def.dress(h, D, c, R, hc);
+  sc.updateMatrixWorld(true);
+  if (def.post) def.post(sc, h);
+  return h;
+}
+
+const RED = 0xe8342a, GOLDC = 0xffc43a, STEELC = 0xd2d8e2;
+const HEROES = [
+  { id: 'flame', n: '불꽃 검사', job: '전사', d: '빨간 머리띠와 목도리, 한쪽 어깨 갑옷, 불꽃이 흐르는 큰 칼. 빠르게 파고들어 베어요.', atk: 'slash', fx: 'fire', bg: 0x5a4a5e,
+    c: { skin: 0xf6c6a0, torso: 0x9a4a28, pants: 0x3a3450, boots: 0x5a3420, arm: 0xf6c6a0, cuff: 0x6a3a20, hand: 0x6a3a20, hair: 0xff6a1a }, armK: 'skin', cuffK: 'leather', handK: 'leather', eyeCol: 0x3a2010,
+    dress(h, D, c, R, hc) {
+      const hd = h.head;
+      pt(hd, SPH(R * 1.06, 22, 14, 0, PI * 2, 0, PI * .5), c.hair, 'hair', [0, hc + R * .02, -R * .06], [-.3, 0, 0]);
+      spikes(hd, [0, hc, -R * .1], R * .85, [[0, 1, -.3], [.5, .8, -.4], [-.5, .8, -.4], [0, .55, -1], [.7, .35, -.7], [-.7, .35, -.7], [.3, .9, .35], [-.35, .85, .3], [0, .95, .6]], R * .28, R * .75, c.hair, 'hair');
+      pt(hd, TOR(R * 1.0, R * .07), RED, 'cloth', [0, hc + R * .3, 0], [PI / 2 - .15, 0, 0]);
+      for (const s of [-1, 1]) pt(hd, BOX(R * .14, R * .65, R * .04), RED, 'cloth', [s * R * .14, hc + R * .02, -R * 1.02], [.35, 0, s * .35]);
+      const t = h.torso, w = D.torsoW, th = D.torsoH;
+      pt(t, TOR(w * .55, w * .17), RED, 'cloth', [0, th * .97, 0], [PI / 2, 0, 0]);
+      pt(t, BOX(w * .42, th * 1.0, w * .08), RED, 'cloth', [w * .3, th * .5, -w * .86], [.28, 0, .18]);
+      pt(t, SPH(w * 1.05, 20, 12, PI / 2 - 1.0, 2.0, PI * .14, PI * .4), STEELC, 'metal', [0, th * .42, 0], null, [1, 1.05, .82]);
+      pt(t, SPH(w * .15, 12, 10), GOLDC, 'gold', [0, th * .66, w * .84], null, [1, 1, .5]);
+      pt(t, SPH(D.armR * 2.3, 16, 12, 0, PI * 2, 0, PI * .55), STEELC, 'metal', [D.shX * 1.02, D.shY + D.armR * .25, 0], [0, 0, -.4], [1.1, 1, 1.15]);
+      pt(t, TOR(D.armR * 2.1, D.armR * .25), GOLDC, 'gold', [D.shX * 1.08, D.shY - D.armR * .25, 0], [PI / 2, 0, -.4]);
+      pt(h.hips, TOR(w * .86, w * .1), 0x4a2a18, 'leather', [0, w * .22, 0], [PI / 2, 0, 0]);
+      pt(h.hips, BOX(w * .3, w * .24, w * .08), GOLDC, 'gold', [0, w * .22, w * .72]);
+      const k = h.wpn;
+      pt(k, CYL(.035, .035, .26, 10), 0x5a3420, 'leather', [0, 0, 0]); pt(k, SPH(.055, 10, 8), GOLDC, 'gold', [0, -.15, 0]);
+      pt(k, BOX(.38, .07, .09), GOLDC, 'gold', [0, .15, 0]);
+      pt(k, BOX(.14, 1.05, .035), 0xe8eef6, 'metal', [0, .7, 0]);
+      pt(k, BOX(.04, .9, .045), 0xff8a2a, 'glow', [0, .66, 0]);
+      pt(k, CONE(.1, .24, 4), 0xe8eef6, 'metal', [0, 1.34, 0], [0, PI / 4, 0], [1, 1, .35]);
+      h.tip = new T.Group(); h.tip.position.y = 1.2; k.add(h.tip);
+    } },
+  { id: 'star', n: '별빛 마녀', job: '마법사', d: '챙 넓은 고깔모자, 금빛 머리, 초승달 지팡이. 하늘에서 별을 떨어뜨려요.', atk: 'cast', fx: 'star', bg: 0x3e3a66, s: 1,
+    c: { skin: 0xffd8c0, torso: 0x7a44d8, pants: 0x4a2a8a, boots: 0x3a2448, arm: 0x7a44d8, cuff: GOLDC, hand: 0xffd8c0, hair: 0xffd36a }, cuffK: 'gold', eyeCol: 0x5a2a9a,
+    dress(h, D, c, R, hc) {
+      const hd = h.head, HAT = 0x3a2470;
+      pt(hd, SPH(R * 1.07, 22, 14, PI / 2 + .8, PI * 2 - 1.6, 0, PI * .78), c.hair, 'hair', [0, hc, 0]);
+      pt(hd, SPH(R * 1.07, 18, 10, PI / 2 - .85, 1.7, 0, PI * .3), c.hair, 'hair', [0, hc, 0]);
+      pt(hd, SPH(R * .8, 16, 12), c.hair, 'hair', [0, hc - R * .55, -R * .42], null, [1.15, 1.35, .6]);
+      for (const s of [-1, 1]) pt(hd, CYL(R * .17, R * .1, R * .95, 10), c.hair, 'hair', [s * R * .88, hc - R * .45, R * .2]);
+      pt(hd, CYL(R * 1.8, R * 1.8, R * .08, 32), HAT, 'cloth', [0, hc + R * .62, -R * .05], [-.12, 0, .08]);
+      pt(hd, CONE(R * .92, R * 1.35, 22), HAT, 'cloth', [0, hc + R * 1.28, -R * .12], [-.15, 0, .06]);
+      pt(hd, CONE(R * .46, R * .95, 16), HAT, 'cloth', [R * .18, hc + R * 2.08, -R * .42], [-.75, 0, -.25]);
+      pt(hd, CYL(R * .9, R * .95, R * .17, 24), GOLDC, 'gold', [0, hc + R * .74, -R * .07], [-.13, 0, .07]);
+      pt(hd, starGeo(R * .22, R * .08), 0xfff070, 'glow', [0, hc + R * .78, R * .86], [-.13, 0, 0]);
+      const t = h.torso, w = D.torsoW, th = D.torsoH;
+      pt(t, TOR(w * .5, w * .12), GOLDC, 'gold', [0, th * .96, 0], [PI / 2, 0, 0]);
+      pt(t, capeGeo(w * .7, w * 1.4, th + D.L * .75), 0x2a1a5a, 'cloth', [0, th - (th + D.L * .75) / 2, -w * .1], null, null, { ds: true, noOl: true });
+      pt(h.hips, CYL(w * .85, w * 1.6, D.L * .85, 22, 1, true), c.pants, 'cloth', [0, -D.L * .36, 0], null, null, { ds: true, noOl: true });
+      pt(h.hips, TOR(w * 1.6, w * .06), GOLDC, 'gold', [0, -D.L * .78, 0], [PI / 2, 0, 0]);
+      const k = h.wpn;
+      pt(k, CYL(.028, .028, 1.6, 10), 0x6a4024, 'wood', [0, .3, 0]);
+      pt(k, new T.TorusGeometry(.17, .035, 8, 20, PI * 1.35), GOLDC, 'gold', [0, 1.24, 0], [0, PI / 2, PI * .82]);
+      pt(k, starGeo(.12, .05), 0xfff070, 'glow', [0, 1.24, 0], [0, PI / 2, 0]);
+      h.tip = new T.Group(); h.tip.position.y = 1.24; k.add(h.tip);
+    },
+    post(sc, h) { const p = wp(h.tip); spr(sc, p.x, p.y, p.z, 0xffe070, .7, .55, true); } },
+  { id: 'lion', n: '사자 기사', job: '기사', d: '깃털 달린 투구, 파란 겉옷, 해 문양 큰 방패. 방패로 막고 빛으로 받아쳐요.', atk: 'block', fx: 'holy', bg: 0x4a5a72,
+    c: { skin: 0xf2c09a, torso: STEELC, pants: 0xb8c0cc, boots: STEELC, arm: STEELC, cuff: GOLDC, hand: 0xb8c0cc, hair: 0x8a5a2a }, torsoK: 'metal', pantsK: 'metal', bootK: 'metal', armK: 'metal', cuffK: 'gold', handK: 'metal', eyeCol: 0x2a4a8a,
+    dress(h, D, c, R, hc) {
+      const hd = h.head, BLUE = 0x2a5ad8;
+      pt(hd, SPH(R * 1.13, 24, 16, PI / 2 + .85, PI * 2 - 1.7, 0, PI * .72), STEELC, 'metal', [0, hc + R * .04, 0]);
+      pt(hd, TOR(R * 1.1, R * .065), GOLDC, 'gold', [0, hc + R * .4, 0], [PI / 2 - .1, 0, 0]);
+      for (const s of [-1, 1]) pt(hd, BOX(R * .22, R * .62, R * .5), STEELC, 'metal', [s * R * .93, hc - R * .2, R * .22], [0, s * .35, 0]);
+      pt(hd, BOX(R * .1, R * .32, R * 1.6), GOLDC, 'gold', [0, hc + R * 1.05, -R * .1]);
+      for (let i = 0; i < 6; i++) pt(hd, SPH(R * .24, 12, 10), RED, 'cloth', [0, hc + R * 1.22 - i * i * R * .035, R * .42 - i * R * .3], null, [.6, 1, 1.25]);
+      const t = h.torso, w = D.torsoW, th = D.torsoH;
+      pt(t, BOX(w * 1.0, th * .82, w * .08), BLUE, 'cloth', [0, th * .45, w * .8]);
+      pt(t, starGeo(w * .26, w * .06), GOLDC, 'gold', [0, th * .55, w * .86]);
+      pt(h.hips, BOX(w * .9, D.L * .7, w * .06), BLUE, 'cloth', [0, -D.L * .28, w * .74]);
+      pt(h.hips, BOX(w * .92, w * .08, w * .08), GOLDC, 'gold', [0, -D.L * .62, w * .76]);
+      for (const s of [-1, 1]) {
+        pt(t, SPH(D.armR * 2.5, 16, 12, 0, PI * 2, 0, PI * .5), STEELC, 'metal', [s * D.shX, D.shY + D.armR * .35, 0], [0, 0, -s * .4]);
+        pt(t, SPH(D.armR * 2.1, 16, 12, 0, PI * 2, 0, PI * .5), STEELC, 'metal', [s * D.shX * 1.08, D.shY - D.armR * .4, 0], [0, 0, -s * .55]);
+        pt(t, TOR(D.armR * 2.45, D.armR * .22), GOLDC, 'gold', [s * D.shX * 1.02, D.shY + D.armR * .3, 0], [PI / 2, 0, -s * .4]);
+      }
+      pt(t, capeGeo(w * .75, w * 1.35, th + D.L * .6), 0xc82a3a, 'cloth', [0, th - (th + D.L * .6) / 2, -w * .1], null, null, { ds: true, noOl: true });
+      const o = h.off, sx = .08;
+      pt(o, CYL(.42, .42, .07, 32), BLUE, 'metal', [sx, .12, .14], [PI / 2, 0, 0]);
+      pt(o, TOR(.42, .045), GOLDC, 'gold', [sx, .12, .18]);
+      pt(o, SPH(.12, 14, 10), GOLDC, 'gold', [sx, .12, .19], null, [1, 1, .5]);
+      for (let i = 0; i < 8; i++) { const a = i / 8 * PI * 2; pt(o, CONE(.045, .16, 6), GOLDC, 'gold', [sx + Math.cos(a) * .22, .12 + Math.sin(a) * .22, .19], [0, 0, a - PI / 2]); }
+      h.shield = new T.Group(); h.shield.position.set(sx, .12, .3); o.add(h.shield);
+      const k = h.wpn;
+      pt(k, CYL(.035, .035, .24, 10), 0x2a3a6a, 'leather', [0, 0, 0]); pt(k, SPH(.055, 10, 8), GOLDC, 'gold', [0, -.14, 0]);
+      pt(k, BOX(.34, .06, .08), GOLDC, 'gold', [0, .14, 0]);
+      pt(k, BOX(.12, .85, .035), 0xeef2f8, 'metal', [0, .6, 0]);
+      pt(k, CONE(.085, .2, 4), 0xeef2f8, 'metal', [0, 1.12, 0], [0, PI / 4, 0], [1, 1, .35]);
+      h.tip = new T.Group(); h.tip.position.y = 1; k.add(h.tip);
+    } },
+  { id: 'hunter', n: '숲 사냥꾼', job: '궁수', d: '뾰족 두건과 얼굴 가리개, 등에 화살통, 긴 활. 멀리서 빛나는 화살을 쏴요.', atk: 'bow', fx: 'arrow', bg: 0x3e5a4a,
+    c: { skin: 0xe8b48a, torso: 0x7a5030, pants: 0x4a5636, boots: 0x4a3220, arm: 0x3a8a4a, cuff: 0x6a4a2a, hand: 0x6a4a2a, hair: 0x3a2a1a }, torsoK: 'leather', cuffK: 'leather', handK: 'leather', eyeCol: 0x2a6a3a,
+    dress(h, D, c, R, hc) {
+      const hd = h.head, HOOD = 0x2f7a3a;
+      pt(hd, SPH(R * 1.03, 18, 10, PI / 2 - .8, 1.6, PI * .1, PI * .22), c.hair, 'hair', [0, hc, 0]);
+      pt(hd, SPH(R * 1.15, 24, 16, PI / 2 + .95, PI * 2 - 1.9, 0, PI * .72), HOOD, 'cloth', [0, hc + R * .05, -R * .02]);
+      pt(hd, CONE(R * .42, R * .85, 12), HOOD, 'cloth', [0, hc + R * .48, -R * .98], [-2.0, 0, 0]);
+      pt(hd, SPH(R * 1.02, 20, 12, PI / 2 - .95, 1.9, PI * .56, PI * .3), 0x24502c, 'cloth', [0, hc, 0]);
+      const t = h.torso, w = D.torsoW, th = D.torsoH;
+      pt(t, TOR(w * .52, w * .14), HOOD, 'cloth', [0, th * .97, 0], [PI / 2, 0, 0]);
+      pt(t, capeGeo(w * .75, w * 1.25, th + D.L * .4), HOOD, 'cloth', [0, th - (th + D.L * .4) / 2, -w * .12], null, null, { ds: true, noOl: true });
+      pt(t, BOX(w * 1.7, w * .12, w * .1), 0x4a2a18, 'leather', [0, th * .55, w * .2], [0, 0, .7]);
+      const q = new T.Group(); q.position.set(-w * .3, th * .62, -w * .95); q.rotation.set(.25, 0, .5); t.add(q);
+      pt(q, CYL(w * .24, w * .2, th * 1.1, 14), 0x6a4024, 'leather', [0, 0, 0]);
+      for (let i = 0; i < 3; i++) { pt(q, CYL(.012, .012, th * .4, 5), 0xd8c8a0, 'wood', [(i - 1) * w * .1, th * .7, 0]); pt(q, CONE(w * .08, w * .22, 4), RED, 'cloth', [(i - 1) * w * .1, th * .82, 0], null, [1, 1, .3]); }
+      pt(h.hips, TOR(w * .86, w * .1), 0x4a2a18, 'leather', [0, w * .22, 0], [PI / 2, 0, 0]);
+      pt(h.hips, BOX(w * .4, w * .35, w * .25), 0x6a4024, 'leather', [w * .6, 0, w * .45], [0, .6, 0]);
+      const bg = new T.Group(); h.off.add(bg); h.bow = bg;
+      pt(bg, new T.TorusGeometry(.6, .035, 8, 28, PI), 0x8a5a2a, 'wood', [0, 0, -.6], [0, -PI / 2, -PI / 2]);
+      for (const s of [-1, 1]) pt(bg, CONE(.05, .14, 6), GOLDC, 'gold', [0, s * .62, -.6], [s < 0 ? PI : 0, 0, 0]);
+      pt(bg, CYL(.05, .05, .2, 10), 0x4a2a18, 'leather', [0, 0, 0]);
+      const dr = h.P.draw ? .5 : 0;
+      seg3(bg, [0, .6, -.6], [0, 0, -.6 - dr], 0xf4f0e0, .009); seg3(bg, [0, -.6, -.6], [0, 0, -.6 - dr], 0xf4f0e0, .009);
+      if (dr) { pt(bg, CYL(.018, .018, 1.2, 6), 0xd8ffb0, 'glow', [0, 0, -.5], [PI / 2, 0, 0]); pt(bg, CONE(.05, .16, 6), 0xffffff, 'glow', [0, 0, .14], [PI / 2, 0, 0]); h.arrow = new T.Group(); h.arrow.position.z = .2; bg.add(h.arrow); }
+    } }
+];
+
+function heroFx(sc, def, h, tx, tz) {
+  const p = h.g.position, yaw = h.g.rotation.y;
+  if (def.fx === 'fire') { const tp = wp(h.tip); arc(sc, p.x, .95, p.z, yaw, 0xff6a1a, .85, 1.3); arc(sc, p.x, 1.0, p.z, yaw, 0xffd040, .7, .95); flash(sc, tp.x, tp.y, tp.z, 0xff8a2a, 1.3); stars(sc, p.x + 1, .9, p.z, 10, 1.1, 0xff8a2a, .3); for (let i = 0; i < 8; i++) spr(sc, p.x + .6 + rand() * 1.4, .4 + rand() * 1.2, p.z + (rand() - .5) * 1.4, i % 2 ? 0xffd040 : 0xff6a1a, .18, 1, true); flash(sc, tx, .7, tz, 0xff8a2a, 1.8); }
+  if (def.fx === 'star') { const sp = wp(h.tip); flash(sc, sp.x, sp.y, sp.z, 0xffe070, 1.5); ring(sc, p.x, p.z, .9, GOLDC, .8, 0); ring(sc, p.x, p.z, .65, 0xb98cff, .7, 0); ring(sc, tx, tz, 1.3, 0xb98cff, .9, 1); disc(sc, tx, tz, 1.2, 0x7a44d8, .28); for (let i = 0; i < 5; i++) { const sx = tx + (rand() - .5) * 1.6, sy = 1.2 + rand() * 1.8, sz = tz + (rand() - .5) * 1; spr(sc, sx, sy, sz, 0xfff070, .55, 1, false, TX.star); for (let k = 1; k < 5; k++) spr(sc, sx - k * .12, sy + k * .22, sz, 0xd0a0ff, .35 - k * .05, .6, true); } flash(sc, tx, .6, tz, 0xd0a0ff, 2.2); stars(sc, tx, .5, tz, 8, 1, 0xfff070, .3); }
+  if (def.fx === 'holy') { const sp = wp(h.shield); ring(sc, p.x, p.z, 1.6, 0xffe070, .9, 1); disc(sc, p.x, p.z, 1.5, 0xffe070, .2); const pl = new T.Mesh(CYL(.95, .95, 4, 24, 1, true), fm(0xfff0a0, .22, true)); pl.position.set(p.x, 2, p.z); sc.add(pl); flash(sc, sp.x, sp.y, sp.z, 0xfff0a0, 1.8); stars(sc, p.x, 1.2, p.z, 10, 1.4, 0xffe070, .3); flash(sc, tx, .7, tz, 0xffffff, 1.4); }
+  if (def.fx === 'arrow') { const ap = wp(h.arrow); for (let i = 0; i < 9; i++) spr(sc, ap.x + .2 + i * .17, ap.y, ap.z, 0xb8ff8a, .42 - i * .03, .75, true); flash(sc, ap.x, ap.y, ap.z, 0xd8ffb0, .9); flash(sc, tx, .75, tz, 0xb8ff8a, 1.6); stars(sc, tx, .7, tz, 6, .7, 0xb8ff8a, .28); }
+}
+function studio(sc, bg) {
+  sc.background = new T.Color(bg); lights(sc, { hemi: .75, sun: 1.15, rim: 1 });
+  const f = new T.Mesh(new T.CircleGeometry(1.4, 40), new T.MeshStandardMaterial({ color: new T.Color(bg).offsetHSL(0, 0, .12), roughness: .85 })); f.rotation.x = -PI / 2; sc.add(f);
+}
+function lineup(sc, key) {
+  ST = STYLES[key];
+  if (key === 'toon') env(sc, { area: [-9, 9, -6, 3], flowers: 50, seed: 7 });
+  else { sc.background = new T.Color(0x4a5266); lights(sc, { hemi: .75, sun: 1.15, rim: 1 }); const f = new T.Mesh(new T.PlaneGeometry(40, 40), new T.MeshStandardMaterial({ color: 0x5e6680, roughness: .9 })); f.rotation.x = -PI / 2; sc.add(f); }
+  const marks = [];
+  HEROES.forEach((d, i) => { const x = (i - 1.5) * 2.3; rig(sc, d, x, 0, .3, pose('idle')); marks.push({ p: V(x, -.05, 1), t: d.n, c: 'tag' }); });
+  return { cam: camAt(0, 1.15, 0, 10, 7, 0, 32), marks };
+}
+
+// ========== 그리기 ==========
+(async () => {
+  const prog = document.getElementById('prog'); let n = 0; const step = async () => { prog.textContent = '그리는 중… ' + (++n); await tick(); };
+  for (const key of ['toon', 'hero']) { const r = shot(1100, 440, sc => lineup(sc, key)); const host = document.getElementById('ln-' + key); host.prepend(pic(r)); await step(); }
+  const hs = document.getElementById('heroes');
+  for (const def of HEROES) {
+    const f = document.createElement('figure');
+    for (const key of ['toon', 'hero']) {
+      const row = document.createElement('div'); row.className = 'tri';
+      const views = [['정면', sc => { ST = STYLES[key]; studio(sc, def.bg); rig(sc, def, 0, 0, .4, pose('idle')); return { cam: camAt(0, 1.1, 0, 5.1, 8, 0, 36) }; }],
+        ['뒷모습', sc => { ST = STYLES[key]; studio(sc, def.bg); rig(sc, def, 0, 0, PI + .5, pose('idle')); return { cam: camAt(0, 1.1, 0, 5.1, 8, 0, 36) }; }],
+        ['공격', sc => { ST = STYLES[key]; env(sc, { area: [-6, 6, -6, 3], flowers: 30, seed: 9 }); const h = rig(sc, def, -.5, 0, PI / 2, pose(def.atk)); const tx = 1.9, tz = -.1; MON.wolf(sc, tx, tz, .8, { yaw: -PI / 2 }); heroFx(sc, def, h, tx, tz); return { cam: camAt(.5, 1.05, 0, 6.2, 14, 26, 40), marks: [{ p: V(tx, 1.6, tz), t: String(40 + ((def.n.length * 7) % 30)), c: 'cr' }] }; }]];
+      for (const [lab, fn] of views) { const p = pic(shot(320, 380, fn)); p.insertAdjacentHTML('beforeend', '<span class="lab">' + (key === 'toon' ? '치비 툰' : '영웅 3D') + ' · ' + lab + '</span>'); row.appendChild(p); await step(); }
+      f.appendChild(row);
+    }
+    f.insertAdjacentHTML('beforeend', '<figcaption><b>' + def.n + ' <small style="color:#ffd84a;font-size:12px">· ' + def.job + '</small></b>' + def.d + '</figcaption>');
+    hs.appendChild(f);
+  }
+  prog.remove();
+})();
+</script>
+</body>
+</html>
