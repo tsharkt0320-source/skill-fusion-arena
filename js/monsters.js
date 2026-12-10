@@ -1,0 +1,127 @@
+// 몬스터 모양 (툰): 미니언·웨이브 몬스터·숲 캠프. 시안 4의 툰 몬스터를 게임용으로 가볍게 줄였다.
+// render.js 다음에 불러온다. 전역으로 내보내는 것은 mkToonMon, TOON_MLY 둘뿐.
+// 종류마다 한 번 만들어 두고 복제해서 쓴다 (모양·재질을 같이 써서 가볍다).
+(() => {
+  const T = window.THREE; if (!T) return;
+  const PI = Math.PI;
+  const SPH = (r, a, b, ...x) => new T.SphereGeometry(r, a || 16, b || 12, ...x), CYL = (t, b, h, n, ...x) => new T.CylinderGeometry(t, b, h, n || 12, ...x),
+    CONE = (r, h, n, ...x) => new T.ConeGeometry(r, h, n || 10, ...x), BOX = (w, h, d) => new T.BoxGeometry(w, h, d), TOR = (r, t) => new T.TorusGeometry(r, t, 8, 20);
+  const grad = (() => { const c = document.createElement('canvas'); c.width = 3; c.height = 1; const x = c.getContext('2d'); ['#7a7a7a', '#c4c4c4', '#ffffff'].forEach((col, i) => { x.fillStyle = col; x.fillRect(i, 0, 1, 1); }); const t = new T.CanvasTexture(c); t.minFilter = t.magFilter = T.NearestFilter; return t; })();
+  const OUTM = new T.MeshBasicMaterial({ color: 0x181424, side: T.BackSide }), MC = {};
+  const toon = (c, em) => MC['t' + c + '_' + (em || 0)] || (MC['t' + c + '_' + (em || 0)] = new T.MeshToonMaterial({ color: c, gradientMap: grad, emissive: em || 0 }));
+  const basic = c => MC['b' + c] || (MC['b' + c] = new T.MeshBasicMaterial({ color: c }));
+  const blobM = new T.MeshBasicMaterial({ color: 0x14280e, transparent: true, opacity: .26, depthWrite: false });
+  // 굵은 외곽선 (작은 조각은 외곽선 없이: 그리는 양을 줄인다)
+  function outline(m, e) {
+    const g = m.geometry; g.computeBoundingBox(); const s = new T.Vector3(), c = new T.Vector3(); g.boundingBox.getSize(s); g.boundingBox.getCenter(c);
+    const f = new T.Vector3((s.x + e) / Math.max(s.x, .01), (s.y + e) / Math.max(s.y, .01), (s.z + e) / Math.max(s.z, .01)), ol = new T.Mesh(g, OUTM);
+    ol.scale.copy(f); ol.position.set(c.x * (1 - f.x), c.y * (1 - f.y), c.z * (1 - f.z)); m.add(ol); return m;
+  }
+  const tm = (geo, col, e, em) => { const m = new T.Mesh(geo, toon(col, em)); if ((e || .1) >= .06) { outline(m, e || .1); m.castShadow = true; } return m; };
+  const at = (o, x, y, z) => { o.position.set(x, y, z); return o; };
+  const rot = (o, x, y, z) => { o.rotation.set(x, y, z); return o; };
+  const scl = (o, x, y, z) => { o.scale.set(x, y === undefined ? x : y, z === undefined ? x : z); return o; };
+  function blob(r) { const b = new T.Mesh(new T.CircleGeometry(1, 20), blobM); b.rotation.x = -PI / 2; b.position.y = .02; b.scale.setScalar(r); return b; }
+  function base(r) { const g = new T.Group(); g.add(blob(r)); return g; }
+  // 성난 눈: 빨간 눈 + 기울어진 눈썹
+  function angry(p, y, z, w, s, col, pup) {
+    s = s || 1; col = col || 0xff2a2a;
+    for (const sx of [-1, 1]) {
+      p.add(at(new T.Mesh(SPH(.075 * s, 10, 8), toon(col, col)), sx * w, y, z));
+      if (pup !== false) p.add(at(new T.Mesh(SPH(.032 * s, 6, 5), basic(0x1a0a0a)), sx * w, y, z + .06 * s));
+      const b = at(new T.Mesh(BOX(.17 * s, .045 * s, .05), basic(0x181424)), sx * w * 1.05, y + .09 * s, z + .01); b.rotation.z = sx * .5; p.add(b);
+    }
+  }
+  const M = {
+    // 해골 병사 (대전 근접 미니언: 투구·방패가 팀 색)
+    skel(c) { const g = base(.5), dk = 0x3a3e4a, bone = 0xe8e4d8;
+      for (const sx of [-1, 1]) g.add(at(tm(CYL(.07, .07, .4, 8), bone, .06), sx * .12, .2, 0));
+      g.add(at(scl(tm(SPH(.3), dk), 1, 1, .8), 0, .58, 0));
+      const hd = at(new T.Group(), 0, 1.02, 0); g.add(hd); hd.add(scl(tm(SPH(.32), bone), 1, 1, .95)); hd.add(at(tm(SPH(.34, 16, 10, 0, PI * 2, 0, PI / 2.4), c), 0, .04, -.03));
+      for (const sx of [-1, 1]) hd.add(at(scl(new T.Mesh(SPH(.08, 8, 6), basic(0x1a1a2a)), 1, 1.2, .5), sx * .11, -.02, .27));
+      angry(hd, -.02, .3, .11, .9, 0x6ad8ff, false);
+      const sw = at(rot(new T.Group(), .3, 0, -.3), .38, .55, .15); g.add(sw); sw.add(at(tm(BOX(.08, .7, .03), 0xc8ccd4, .06), 0, .35, 0)); sw.add(at(tm(BOX(.22, .05, .07), 0x8a6a3a, .04), 0, 0, 0));
+      g.add(at(rot(tm(CYL(.26, .26, .06, 14), c, .06), PI / 2, 0, 0), -.36, .55, .12)); return g; },
+    // 부엉이 (대전 원거리 미니언: 몸이 팀 색)
+    owl(c, belly) { const g = base(.45), b = at(new T.Group(), 0, .55, 0); g.add(b);
+      b.add(scl(tm(SPH(.42), c), 1, 1.05, .9)); b.add(at(scl(tm(SPH(.26), belly, .06), 1, 1, .5), 0, -.08, .26));
+      for (const sx of [-1, 1]) { b.add(at(rot(scl(tm(SPH(.2), c), .45, 1, .8), 0, 0, sx * .35), sx * .42, -.02, 0)); b.add(at(rot(tm(CONE(.1, .26, 8), c, .06), 0, 0, sx * -.5), sx * .26, .42, 0)); b.add(at(tm(BOX(.08, .1, .14), 0xffa020, .05), sx * .12, -.44, .08)); }
+      b.add(at(rot(tm(CONE(.06, .14, 8), 0xffa020, .05), PI / 2 + .3, 0, 0), 0, .02, .4)); angry(b, .12, .35, .15, 1.1); return g; },
+    // 오크 전사 (대전 큰 미니언: 투구가 팀 색)
+    orc(c, helm) { const g = base(.6);
+      for (const sx of [-1, 1]) g.add(at(scl(tm(SPH(.15), 0x5a4a3a), 1, 1.4, 1.1), sx * .18, .2, 0));
+      g.add(at(scl(tm(SPH(.42), 0x8a6a4a), 1.1, .9, .9), 0, .62, 0));
+      const hd = at(new T.Group(), 0, 1.05, .05); g.add(hd); hd.add(scl(tm(SPH(.3), c), 1.1, .95, 1)); hd.add(at(scl(tm(SPH(.32, 16, 10, 0, PI * 2, 0, PI / 2.2), helm), 1.05, 1, 1.05), 0, .06, -.02));
+      for (const sx of [-1, 1]) { hd.add(at(tm(CONE(.04, .12, 6), 0xfff6e0, .03), sx * .1, -.08, .27)); hd.add(at(rot(tm(CONE(.07, .2, 6), c, .06), 0, 0, sx * -1.3), sx * .34, .02, 0)); g.add(at(scl(tm(SPH(.14), c), 1, 1.3, 1), sx * .5, .62, .05)); }
+      angry(hd, .03, .26, .11, .9, 0xffe14a);
+      const cl = at(rot(new T.Group(), .5, 0, -.4), .55, .45, .2); g.add(cl); cl.add(at(tm(CYL(.05, .1, .7, 8), 0x8a5a2a), 0, .3, 0)); for (let k = 0; k < 3; k++) cl.add(at(rot(tm(CONE(.04, .12, 5), 0xd8d8e0, .03), 0, 0, PI / 2), .1, .45 + k * .1, 0));
+      return g; },
+    // 돌게 (웨이브 근접 졸개)
+    crab() { const g = base(.6), c = 0x6a6878;
+      g.add(at(scl(tm(SPH(.38), c), 1.15, .7, .9), 0, .38, 0));
+      for (const sx of [-1, 1]) { const cw = at(new T.Group(), sx * .55, .7, .1); g.add(cw); cw.add(scl(tm(SPH(.3), 0xc85a4a), 1, .9, 1)); cw.add(at(rot(tm(CONE(.1, .25, 6), 0xc85a4a, .06), .4, 0, sx * -.5), sx * .08, .28, .1));
+        for (let k = 0; k < 3; k++) g.add(at(rot(tm(CYL(.03, .025, .4, 5), 0x3a3848, .04), 0, 0, sx * -.9), sx * .45, .18, -.15 + k * .17));
+        g.add(at(tm(CYL(.025, .025, .2, 5), c, .04), sx * .12, .72, .2)); }
+      angry(g, .84, .22, .12, .9); return g; },
+    // 가시 복어 (웨이브 궁수)
+    puffer() { const g = base(.45), b = at(new T.Group(), 0, .62, 0); g.add(b); const c = 0xffb030, sp = 0xff6a20;
+      b.add(tm(SPH(.42), c)); b.add(at(scl(tm(SPH(.3), 0xfff0c0, .06), 1, .8, .5), 0, -.12, .22));
+      const up = new T.Vector3(0, 1, 0);
+      for (let i = 0; i < 10; i++) { const a = i / 10 * PI * 2, e = (i % 2) * .5 - .1; const s_ = tm(CONE(.07, .24, 5), sp, .04); const d = new T.Vector3(Math.cos(a) * Math.cos(e), Math.sin(e) + .2, Math.sin(a) * Math.cos(e) * .6 - .3).normalize(); s_.position.copy(d.clone().multiplyScalar(.44)); s_.quaternion.setFromUnitVectors(up, d); b.add(s_); }
+      for (const sx of [-1, 1]) b.add(at(rot(scl(tm(CONE(.12, .25, 4), sp, .06), 1, 1, .3), 0, 0, sx * 1.9), sx * .44, -.05, 0));
+      b.add(at(tm(TOR(.06, .03), 0xff5a6a, .04), 0, -.05, .42)); angry(b, .12, .38, .15); return g; },
+    // 그림자 늑대 (웨이브 돌격병). horn = 뿔 짐승 (웨이브 정예)
+    wolf(c, li, eye, horn) { const g = base(.65);
+      for (const [sx, sz] of [[-1, 1], [1, 1], [-1, -1], [1, -1]]) g.add(at(tm(CYL(.07, .06, .45, 6), c, .06), sx * .17, .22, sz * .3));
+      g.add(at(scl(tm(SPH(.34), c), .9, .8, 1.45), 0, .62, 0)); g.add(at(scl(tm(SPH(.22), li, .06), 1, .9, 1.2), 0, .55, .18));
+      for (let i = 0; i < 4; i++) g.add(at(rot(tm(CONE(.08, .3, 5), c, .04), -.6 - i * .08, 0, (i % 2 - .5) * .5), (i % 2 - .5) * .15, .86, .3 - i * .18));
+      const hd = at(new T.Group(), 0, .86, .52); g.add(hd); hd.add(scl(tm(SPH(.24), c), 1, .9, 1.05)); hd.add(at(tm(BOX(.2, .15, .28), li, .06), 0, -.06, .22)); hd.add(at(tm(SPH(.05, 6, 5), 0x1a1a1a, .02), 0, -.01, .37));
+      for (const sx of [-1, 1]) hd.add(at(rot(tm(CONE(.08, .22, 4), c, .06), 0, 0, sx * -.3), sx * .14, .22, -.04));
+      angry(hd, .06, .2, .1, .8, eye, false);
+      g.add(at(rot(tm(CONE(.12, .45, 6), c, .06), -2.2, 0, 0), 0, .72, -.62));
+      if (horn) { g.add(at(scl(tm(SPH(.36), 0x5a5a68), 1.3, .6, 1.2), 0, .95, -.05));
+        for (const sx of [-1, 1]) { g.add(at(rot(tm(CONE(.08, .5, 8), 0xe8e2d0, .06), -.5, 0, sx * -.7), sx * .26, 1.22, .45)); g.add(at(rot(tm(CONE(.1, .4, 6), 0xe8e2d0, .06), 0, 0, sx * -.4), sx * .35, 1.15, -.15)); } }
+      return g; },
+    // 이끼 골렘 (웨이브 보스)
+    golem() { const g = base(.8), c = 0x8a8a92, gl = 0x6ff0ff;
+      for (const sx of [-1, 1]) g.add(at(scl(tm(new T.DodecahedronGeometry(.22), c), 1, 1.2, 1), sx * .24, .22, 0));
+      g.add(at(scl(tm(new T.DodecahedronGeometry(.5), c), 1.1, .9, .85), 0, .8, 0)); g.add(at(scl(tm(new T.DodecahedronGeometry(.18), c), 1, .9, 1), 0, 1.3, .12));
+      for (const sx of [-1, 1]) { g.add(at(tm(new T.DodecahedronGeometry(.25), c), sx * .62, .95, .05)); g.add(at(scl(tm(new T.DodecahedronGeometry(.28), c), 1, 1.2, 1), sx * .72, .5, .12)); }
+      for (let i = 0; i < 4; i++) g.add(at(rot(new T.Mesh(BOX(.04, .22, .02), basic(gl)), 0, 0, [.3, -.2, .1, -.4][i]), [-.2, .15, -.05, .22][i], .75 + [.1, -.1, .15, 0][i], .42));
+      angry({ add: m => { m.position.y += 1.3; m.position.z += .25; g.add(m); } }, 0, 0, .07, .8, gl, false);
+      for (let i = 0; i < 5; i++) g.add(at(rot(tm(CONE(.06, .2, 5), 0x5ad84a, .04), 0, 0, [.3, -.2, .1, -.4, .2][i]), [-.25, -.1, .05, .2, .3][i], 1.2, -.1));
+      return g; },
+    // 젤리 (숲 캠프)
+    jelly(c, rim) { const g = base(.4), b = at(new T.Group(), 0, 1.0, 0); g.add(b);
+      b.add(scl(tm(SPH(.42, 18, 10, 0, PI * 2, 0, PI / 2), c), 1, 1.05, 1)); b.add(at(scl(tm(SPH(.1, 8, 6), 0xffffff, .03), 1, .7, .5), -.18, .25, .28));
+      b.add(at(rot(tm(TOR(.38, .06), rim, .06), PI / 2, 0, 0), 0, 0, 0));
+      for (let i = 0; i < 3; i++) b.add(at(rot(tm(CONE(.05, .6, 5), rim, .04), PI, 0, (i - 1) * .2), (i - 1) * .2, -.32, 0));
+      angry(b, .14, .37, .13); return g; },
+    // 두꺼비 왕 (대전 보스 캠프)
+    frog(c) { const g = base(.75);
+      g.add(at(scl(tm(SPH(.5), c), 1.2, .75, 1), 0, .4, 0)); g.add(at(scl(tm(SPH(.38), 0xe8f0b0, .06), 1.1, .7, .6), 0, .3, .2));
+      for (const sx of [-1, 1]) { g.add(at(tm(SPH(.17), c), sx * .26, .78, .12)); g.add(at(scl(tm(SPH(.2), c), 1.2, .5, 1.4), sx * .5, .12, .2)); }
+      g.add(at(new T.Mesh(BOX(.5, .04, .04), basic(0x3a1a1a)), 0, .42, .5));
+      angry({ add: m => { m.position.y += .82; m.position.z += .25; g.add(m); } }, 0, 0, .26, .9, 0xffd040);
+      const cr = at(new T.Group(), 0, .78, -.02); g.add(cr); cr.add(tm(CYL(.2, .22, .12, 10), 0xffc83a, .06)); for (let k = 0; k < 5; k++) { const a = k / 5 * PI * 2; cr.add(at(tm(CONE(.05, .16, 6), 0xffc83a, .04), Math.cos(a) * .17, .12, Math.sin(a) * .17)); }
+      cr.add(at(tm(new T.OctahedronGeometry(.05), 0xff3a6a, .03), 0, .03, .22));
+      return g; }
+  };
+  const TEAM = [0x3d8bff, 0xff4d5e], BELLY = [0xc8e0ff, 0xffd0d6];
+  // 게임 종류 → [만들기, 크기]. 대전 미니언은 팀마다 따로 만든다
+  const DEF = {
+    m: tm_ => [M.skel(TEAM[tm_]), .95], r: tm_ => [M.owl(TEAM[tm_], BELLY[tm_]), .85], b: tm_ => [M.orc(0x7ab040, TEAM[tm_]), 1.25],
+    z: () => [M.crab(), .85], a: () => [M.puffer(), .85], c: () => [M.wolf(0x4a4c58, 0x8a8c98, 0xffffff), 1.0],
+    e: () => [M.wolf(0x3a3a44, 0x5a5a66, 0xffe14a, 1), 1.45], B: () => [M.golem(), 2.1],
+    j: () => [M.jelly(0x6fdc6a, 0x3aa83a), 1.0], K: () => [M.frog(0x8a5ad8), 1.7]
+  };
+  // 이름표 높이
+  window.TOON_MLY = { m: 1.6, r: 1.3, b: 2.0, z: 1.1, a: 1.3, c: 1.5, e: 2.4, B: 3.3, j: 1.65, K: 2.0 };
+  const CACHE = {};
+  window.mkToonMon = m => {
+    const f = DEF[m.ty]; if (!f) return null;
+    const key = m.ty + (/[mrb]/.test(m.ty) ? m.tm : '');
+    if (!CACHE[key]) { const [g, s] = f(m.tm === 1 ? 1 : 0); g.scale.setScalar(s); CACHE[key] = g; }
+    return CACHE[key].clone();
+  };
+})();
