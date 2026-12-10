@@ -40,13 +40,13 @@ const DX = 6.4;   // 허수아비 자리
 
 const STY = {
   A: { name: 'A 다듬은 블록', desc: '지금 블록 캐릭터는 그대로, 움직임만 살림. 준비 동작 → 빠른 타격 → 여운, 무기 궤적, 맞는 순간 멈칫, 흙먼지.',
-       bg: 0x9fd3ff, fog: [0x9fd3ff, 28, 70], ground: 0x77bf55, lane: 0xe6d29a, toon: false, outline: false, head: 1,
+       bg: 0x9fd3ff, fog: [0x9fd3ff, 28, 70], ground: 0x5fa845, lane: 0xc9b47c, toon: false, outline: false, head: 1,
        body: 0x3d7bd9, pants: 0x2b3f66, boot: 0x5a3d26, skin: 0xf2c9a0, hat: 0xffffff, accent: 0xffd166, trail: 0xffffff,
-       dust: 0xcdb98a, num: '#ffffff', glow: 1, hemi: .85, sun: 1.0, sunC: 0xffffff, dark: false },
+       dust: 0xcdb98a, num: '#ffffff', glow: 1, hemi: .55, sun: .9, sunC: 0xffffff, dark: false },
   B: { name: 'B 툰 치비', desc: '큰 머리의 귀여운 캐릭터, 만화처럼 단계 음영과 검은 외곽선. 이펙트는 또렷한 모양과 별 불꽃, 숫자가 크게 튐.',
-       bg: 0xbfe8ff, fog: [0xbfe8ff, 32, 80], ground: 0x8fe06a, lane: 0xffe2a0, toon: true, outline: true, head: 1.5,
+       bg: 0xbfe8ff, fog: [0xbfe8ff, 32, 80], ground: 0x7fcf5a, lane: 0xf0cf88, toon: true, outline: true, head: 1.5,
        body: 0xff6b8a, pants: 0x5a4bd6, boot: 0x3a2a55, skin: 0xffd9b8, hat: 0x6b5cff, accent: 0xfff06a, trail: 0xffffff,
-       dust: 0xffffff, num: '#fff06a', glow: 1, hemi: .9, sun: .95, sunC: 0xffffff, dark: false },
+       dust: 0xffffff, num: '#fff06a', glow: 1, hemi: .6, sun: .85, sunC: 0xffffff, dark: false },
   C: { name: 'C 밤 판타지', desc: '어두운 밤 경기장. 스킬이 빛을 내 주변을 밝히고, 빛 번짐·불꽃·잔상이 강함.',
        bg: 0x070b18, fog: [0x070b18, 16, 48], ground: 0x161c2a, lane: 0x242c3e, toon: false, outline: false, head: 1,
        body: 0x2c3856, pants: 0x1c2236, boot: 0x2a1e18, skin: 0xd8b89a, hat: 0x7a4cff, accent: 0x7fe8ff, trail: 0x9ff2ff,
@@ -95,7 +95,7 @@ function buildWorld() {
   const g = new T.Mesh(new T.PlaneGeometry(90, 60), new T.MeshStandardMaterial({ color: S.ground, roughness: 1 })); g.rotation.x = -PI / 2; g.receiveShadow = true; w.add(g);
   const lane = new T.Mesh(new T.PlaneGeometry(60, 4.2), new T.MeshStandardMaterial({ color: S.lane, roughness: 1 })); lane.rotation.x = -PI / 2; lane.position.y = .01; lane.receiveShadow = true; w.add(lane);
   for (let i = 0; i < 26; i++) {
-    const x = -10 + r() * 28, z = (r() < .5 ? -1 : 1) * (3.4 + r() * 7), s = .7 + r() * .7;
+    const back = i < 20, x = -12 + r() * 32, z = back ? -(3.6 + r() * 9) : 3.4 + r() * 1.2, s = back ? .7 + r() * .7 : .35 + r() * .25;
     if (S.dark) {
       const p = mk(box(.6 * s, 1.8 * s + r(), .6 * s), 0x2a3040); p.position.set(x, .9 * s, z); w.add(p);
       const c = new T.Mesh(new T.OctahedronGeometry(.28 * s), new T.MeshStandardMaterial({ color: S.accent, emissive: i % 3 ? S.accent : 0xb07cff, emissiveIntensity: 1.6, flatShading: true }));
@@ -234,8 +234,9 @@ function sprite(color, size, op, add, tex) {
   const s = new T.Sprite(m); s.scale.setScalar(size); return s;
 }
 function flash(x, y, z, color, size, life) {
+  if (!S.dark) size *= .55;
   const g = new T.Group(); g.position.set(x, y, z);
-  const a = sprite(0xffffff, size * .45, 1, S.dark), b = sprite(color, size, .9, true); g.add(b, a);
+  const a = sprite(0xffffff, size * .45, S.dark ? 1 : .8, true), b = sprite(color, size, .9, true); g.add(b, a);
   fx(g, life || .16, k => { const e = E.out(k); a.scale.setScalar(size * (.35 + e * .5)); b.scale.setScalar(size * (.5 + e)); a.material.opacity = 1 - k; b.material.opacity = .9 * (1 - k); });
 }
 function ringFx(x, z, r, color, life, y) {
@@ -319,15 +320,15 @@ function updDummy(dt) {
   D.tv += (-D.tilt * 95 - D.tv * 7) * dt; D.tilt += D.tv * dt; D.g.rotation.z = -D.tilt * .3;
   D.sq = Math.max(0, D.sq - dt * 2.5); const q = Math.sin(D.sq * 18) * D.sq * .5; D.body.scale.set(1 + q, 1 - q, 1 + q);
   if (D.flash > 0) D.flash -= dt;
-  for (const m of D.mats) m.emissive.setHex(D.flash > 0 ? 0xffffff : 0);
+  for (const m of D.mats) m.emissive.setHex(D.flash > 0 ? (S.dark ? 0xffffff : 0x777777) : 0);
 }
 
 // ---------- 캐릭터 움직임 ----------
 const ST = { x: 2.6, vx: 0, yaw: PI / 2, face: PI / 2, ph: 0, act: null, t: 0, f: {}, queue: [], moveTo: null, path: [], ax0: 0, rollDir: -1, lastS: 0, cur: null };
 const ACT = {
   run:   { label: '달리기' },
-  slash: { label: '강타', pos: 5.0, dur: .62 },
-  spin:  { label: '회전베기', pos: 5.0, dur: .78 },
+  slash: { label: '강타', pos: 4.7, dur: .62 },
+  spin:  { label: '회전베기', pos: 4.8, dur: .78 },
   bolt:  { label: '마력탄', pos: 1.2, dur: .62 },
   light: { label: '번개', pos: 1.2, dur: 1.1 },
   roll:  { label: '구르기', dur: .52 }
@@ -433,7 +434,7 @@ const EVT = {
     if (t >= .225 && !f.hit) {
       f.hit = 1; const p = new T.Vector3(DX - .35, 1.35, .1);
       flash(p.x, p.y, p.z, S.accent, 1.8); crescent(p.x, p.y, .35, S.trail, -.9, 1.2); sparks(p.x, p.y, p.z, 16, S.accent, 5, 1);
-      dust(DX, 0, 6, 1.3, .3); ringFx(DX, 0, 1.6, S.accent, .3); hitDummy(20, 1, S.accent, false, .08);
+      dust(DX, 0, 4, 1.3, .25); ringFx(DX, 0, 1.6, S.accent, .3); hitDummy(20, 1, S.accent, false, .08);
     }
   },
   spin(t, f) {
