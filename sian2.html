@@ -322,7 +322,7 @@ const SGEO = new T.SphereGeometry(.5, 16, 12).translate(0, .5, 0), EYE = box(.09
 const EYEM = new T.MeshBasicMaterial({ color: 0x1a1a2a }), SHM = new T.MeshBasicMaterial({ color: 0xffffff });
 let kills = 0;
 function spawnSlime() {
-  const big = rnd() < .07, col = SLCOL[(rnd() * SLCOL.length) | 0];
+  const big = rnd() < .05, col = SLCOL[(rnd() * SLCOL.length) | 0];
   let x, z, tries = 0; do { const a = rnd() * PI * 2, r = (SL.length < 40 ? 5 : 12) + rnd() * 7; x = HS.x + Math.cos(a) * r; z = HS.z + Math.sin(a) * r; tries++; } while ((Math.abs(x) > BX || Math.abs(z) > BZ) && tries < 20);
   x = clamp(x, -BX, BX); z = clamp(z, -BZ, BZ);
   const g = new T.Group(); g.position.set(x, 0, z); const sh = blob(.5); g.add(sh);
@@ -330,7 +330,7 @@ function spawnSlime() {
   const mat = toon(col, { own: true }), m = new T.Mesh(SGEO, mat); outline(m, .08); m.scale.set(1, .82, 1); body.add(m);
   for (const s of [-1, 1]) { const e = new T.Mesh(EYE, EYEM); e.position.set(s * .14, .5, .44); body.add(e); }
   const shn = new T.Mesh(SHINE, SHM); shn.position.set(-.2, .7, .3); body.add(shn);
-  const sc = big ? 1.9 : .85 + rnd() * .3; g.scale.setScalar(sc);
+  const sc = big ? 1.45 : .8 + rnd() * .25; g.scale.setScalar(sc);
   scene.add(g);
   SL.push({ g, body, mat, col, x, z, vx: 0, vz: 0, kx: 0, kz: 0, t: rnd(), per: .65 + rnd() * .3, hp: big ? 260 : 40, max: big ? 260 : 40, r: .45 * sc, sc, big, flash: 0, stun: 0, y: 0, dead: 0, spd: big ? 1.6 : 2.4 + rnd() * .8 });
 }
