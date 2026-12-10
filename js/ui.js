@@ -120,22 +120,23 @@ function frame(now) {
   requestAnimationFrame(frame);
   if (!rd) return;
   const dt = Math.min(0.05, (now - lastF) / 1000); lastF = now; idleT += dt;
-  const s = Game.s; let focusX = Math.sin(idleT * 0.12) * 7, side = 1;
+  const s = Game.s; let focusX = Math.sin(idleT * 0.12) * 7, focusZ = 0, side = 1;
   if (s) {
     const views = getViews(), me = Game.me; side = me === 1 ? -1 : 1;
     for (let i = 0; i < (s.mode === 'wave' ? 1 : 2); i++) syncHero(i, views[i], dt);
     syncMinions(s, dt); syncTowers(s, views[me]); syncProj(s, now); syncZones(s, now, dt);
-    focusX = X(HV[me].x);
+    focusX = X(HV[me].x); focusZ = Z(HV[me].y);
     updateUI(views[me], s, dt);
     Game.offX *= 0.85; Game.offY *= 0.85;
   } else syncTowers(null, null);
-  const por = VW < VH, tx = por ? Math.max(-15, Math.min(15, focusX)) : Math.max(-7.5, Math.min(7.5, focusX));
-  camX += (tx - camX) * Math.min(1, dt * (s ? 5 : 1));
+  // 넓은 싸움터: 좌우·위아래 모두 나를 따라간다
+  const por = VW < VH, xm = W / U / 2, tx = por ? Math.max(-xm + 3, Math.min(xm - 3, focusX)) : Math.max(-xm + 9, Math.min(xm - 9, focusX)), tz = por ? Math.max(-4.5, Math.min(4.5, focusZ)) : Math.max(-4, Math.min(4, focusZ));
+  camX += (tx - camX) * Math.min(1, dt * (s ? 5 : 1)); camZ += (tz - camZ) * Math.min(1, dt * (s ? 5 : 1));
   shake = Math.max(0, shake - dt); const sh = shake * .7;
   // 가로: 옆에서 본다 (길이 좌우). 세로: 내 타워 쪽 뒤에서 본다 (길이 아래→위)
-  if (por) { cam.position.set(camX - side * 10 + (rnd() - .5) * sh, 16 + (rnd() - .5) * sh, (rnd() - .5) * sh); cam.lookAt(camX + side * 4, 0, 0); }
-  else { cam.position.set(camX + (rnd() - .5) * sh, 14.5 + (rnd() - .5) * sh, side * 12); cam.lookAt(camX, 0, side * 1.1); }
-  sun.position.set(camX + 8, 22, 10); sun.target.position.set(camX, 0, 0);
+  if (por) { cam.position.set(camX - side * 10 + (rnd() - .5) * sh, 15 + (rnd() - .5) * sh, camZ + (rnd() - .5) * sh); cam.lookAt(camX + side * 4, 0, camZ); }
+  else { cam.position.set(camX + (rnd() - .5) * sh, 13 + (rnd() - .5) * sh, camZ + side * 12.5); cam.lookAt(camX, 0, camZ + side * 1.1); }
+  sun.position.set(camX + 8, 22, camZ + 10); sun.target.position.set(camX, 0, camZ);
   stepFx(dt); partStep(dt); flashL.intensity *= Math.pow(0.02, dt);
   rd.render(scene, cam);
   // 이름표 자리 (카메라를 옮긴 뒤 계산)
@@ -143,7 +144,7 @@ function frame(now) {
     for (const h of HV) if (h) place(h.lab, X(h.x), h.labY, Z(h.y));
     for (const v of MV.values()) { place(v.lab, v.wx, v.labY, v.wz); if (v.tl) place(v.tl, v.wx, 0, v.wz, 10); }
   }
-  TV.forEach((t, i) => { if (!s || !t.show) t.lab.style.display = 'none'; else place(t.lab, X(TOWER_X[i]), 5.0, 0); });
+  TV.forEach(t => { if (!s || !t.show) t.lab.style.display = 'none'; else place(t.lab, X(t.x), t.labY, Z(t.y)); });
   for (let i = floats.length - 1; i >= 0; i--) {
     const f = floats[i]; f.t += dt; f.y += dt * 1.3;
     if (f.t > .95) { f.d.remove(); floats.splice(i, 1); continue; }

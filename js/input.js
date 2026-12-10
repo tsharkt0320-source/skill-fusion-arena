@@ -27,15 +27,16 @@ function localInput() {
 function botInput() {
   const s = Game.s, b = s.p[1], me = s.p[0]; Game.botT += DT;
   const own = s.m.filter(m => m.tm === 1);
-  const front = own.length ? Math.min(...own.map(m => m.x)) : TOWER_X[1] - 220;
+  const home = frontTower(s, 1) || { x: TOWER_X[1], y: H / 2 }, mine = frontTower(s, 0) || { x: TOWER_X[0], y: H / 2 };
+  const front = own.length ? Math.min(...own.map(m => m.x)) : home.x - 220;
   let tx = front + 80, ty = H / 2 + Math.sin(Game.botT * 0.9) * 60;
   const d = dist(b, me), hpk = b.hp / b.mhp;
   // 내 체력 비율이 봇보다 확실히 낮을 때만 싸우러 온다 (연습용으로 순하게)
   const engage = me.aggro > 0 || (hpk > 0.6 && me.hp / me.mhp < hpk - 0.15);
   s.peace = [false, !engage];   // 연습 봇은 내가 먼저 때리거나 내가 많이 약할 때만 나를 친다
-  if (engage && hpk > 0.4 && d < 260 && dist(me, towerPos(0)) > TOWER_RANGE + 20) { tx = me.x + 90; ty = me.y; }
-  if (hpk < 0.3) tx = TOWER_X[1] - 120;
-  if (Math.abs(tx - TOWER_X[0]) < TOWER_RANGE + 30 && !s.m.some(m => m.tm === 1 && dist(m, towerPos(0)) < 260)) tx = TOWER_X[0] + TOWER_RANGE + 40;
+  if (engage && hpk > 0.4 && d < 260 && dist(me, mine) > TOWER_RANGE + 20) { tx = me.x + 90; ty = me.y; }
+  if (hpk < 0.3) tx = home.x + 60;
+  if (Math.abs(tx - mine.x) < TOWER_RANGE + 30 && !s.m.some(m => m.tm === 1 && dist(m, mine) < 260)) tx = mine.x + TOWER_RANGE + 40;
   const dx = tx - b.x, dy = ty - b.y, dd = Math.hypot(dx, dy);
   const inp = { mx: dd > 12 ? dx / dd : 0, my: dd > 12 ? dy / dd : 0 };
   if (b.pk.of.length && Math.random() < 0.03) inp.pk = 1 + Math.floor(Math.random() * b.pk.of.length);

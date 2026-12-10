@@ -2,11 +2,11 @@
 // ---------- 3D 화면 (그리기만, 판정 없음) ----------
 const T3 = window.THREE;
 const U = 40, X = x => (x - W / 2) / U, Z = y => (y - H / 2) / U, PI = Math.PI, rnd = Math.random;
-const TEAMC = [0x3d8bff, 0xff4d5e], TEAMS = ['#3d8bff', '#ff4d5e'];
+const TEAMC = [0x3d8bff, 0xff4d5e, 0x8fdc5a], TEAMS = ['#3d8bff', '#ff4d5e', '#8fdc5a'];   // 파랑 팀, 빨강 팀, 숲 캠프
 const ELC = { fire: 0xff6a3d, ice: 0x7fd8ff, earth: 0xc8924e, thunder: 0xffe14a, wind: 0x8ff0b0, poison: 0x9be34a, light: 0xfff3b0, dark: 0x9a63ff };
 const hex = c => '#' + c.toString(16).padStart(6, '0');
 const cv = $('cv'), labs = $('labs');
-let VW = innerWidth, VH = innerHeight, rd = null, scene, cam, sun, flashL, shake = 0, camX = 0, blobM, v3;
+let VW = innerWidth, VH = innerHeight, rd = null, scene, cam, sun, flashL, shake = 0, camX = 0, camZ = 0, blobM, v3;
 const G = {}, MC = {}, BC = {}, GC = {}, SC = {};
 const mat = (c, o) => { const k = c + (o ? JSON.stringify(o) : ''); return MC[k] || (MC[k] = new T3.MeshStandardMaterial(Object.assign({ color: c, flatShading: true, roughness: 0.75 }, o || {}))); };
 const bas = c => BC[c] || (BC[c] = new T3.MeshBasicMaterial({ color: c }));
@@ -40,62 +40,97 @@ function init3D() {
     horn: new T3.ConeGeometry(.08, .3, 6)
   });
   blobM = new T3.MeshBasicMaterial({ color: 0, transparent: true, opacity: 0.22, depthWrite: false });
-  buildWorld(); initParticles(); resize();
+  buildWorld(''); initParticles(); resize();
 }
 
 // 같은 숲이 두 화면에 똑같이 보이도록 정해진 난수를 쓴다
 let seed = 7; const srnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
 const TV = [];
 function canvasTex(w, h, fn, rx, ry) { const c = document.createElement('canvas'); c.width = w; c.height = h; fn(c.getContext('2d'), w, h); const t = new T3.CanvasTexture(c); t.wrapS = t.wrapT = T3.RepeatWrapping; t.repeat.set(rx, ry); return t; }
-function buildWorld() {
+// 싸움터: 대전 = 넓은 한 길(가운데 길 + 위아래 숲 캠프 + 팀마다 타워 2개와 본진), 웨이브 = 가운데 타워 + 동서남북 몬스터 문
+let world = null, worldMode = null;
+const TREE = {};
+function buildWorld(mode) {
+  mode = mode || '';
+  if (world) { scene.remove(world); for (const t of TV) t.lab.remove(); TV.length = 0; }
+  world = new T3.Group(); scene.add(world); worldMode = mode; seed = 7;
+  const wave = mode === 'wave', add = o => (world.add(o), o);
+  if (!TREE.trunk) Object.assign(TREE, { trunk: new T3.CylinderGeometry(.18, .25, 1, 6), c0: new T3.ConeGeometry(1.3, 1.6, 7), c1: new T3.ConeGeometry(.95, 1.6, 7), bush: new T3.IcosahedronGeometry(.6, 0) });
   const gtex = canvasTex(256, 256, (x, w, h) => {
     x.fillStyle = '#6fae58'; x.fillRect(0, 0, w, h);
     for (let i = 0; i < 4; i++) for (let j = 0; j < 4; j++) if ((i + j) % 2) { x.fillStyle = '#68a552'; x.fillRect(i * 64, j * 64, 64, 64); }
     for (let k = 0; k < 300; k++) { x.fillStyle = srnd() < .5 ? '#86c46c' : '#5a9446'; x.fillRect(srnd() * w, srnd() * h, 2, 5); }
-  }, 30, 20);
-  const ground = new T3.Mesh(new T3.PlaneGeometry(160, 100), new T3.MeshStandardMaterial({ map: gtex, roughness: 1 }));
-  ground.rotation.x = -PI / 2; ground.receiveShadow = true; scene.add(ground);
-  const laneW = W / U + 3, laneH = (LANE_B - LANE_T) / U;
-  const ltex = canvasTex(256, 128, (x, w, h) => {
-    x.fillStyle = '#b89a6a'; x.fillRect(0, 0, w, h);
-    for (let k = 0; k < 500; k++) { x.fillStyle = ['#a88a5c', '#c4a878', '#9c7f52'][k % 3]; x.fillRect(srnd() * w, srnd() * h, 3, 3); }
-    x.fillStyle = '#ffffff14'; for (let i = 0; i < w; i += 32) x.fillRect(i, h / 2 - 2, 16, 4);
-  }, 8, 1);
-  const lane = new T3.Mesh(new T3.PlaneGeometry(laneW, laneH), new T3.MeshStandardMaterial({ map: ltex, roughness: 1 }));
-  lane.rotation.x = -PI / 2; lane.position.y = .02; lane.receiveShadow = true; scene.add(lane);
-  // 길 가장자리 돌
-  for (const zz of [Z(LANE_T) - .25, Z(LANE_B) + .25]) for (let x = -laneW / 2; x < laneW / 2; x += .9 + srnd() * .6) {
-    const s = .18 + srnd() * .2, m = mesh(G.dod, 0x9a958a, false); m.scale.set(s * 3, s * 2, s * 3); m.position.set(x, s * .3, zz + (srnd() - .5) * .3); m.rotation.y = srnd() * 3; m.receiveShadow = true; scene.add(m);
+  }, 40, 28);
+  const ground = add(new T3.Mesh(new T3.PlaneGeometry(200, 140), new T3.MeshStandardMaterial({ map: gtex, roughness: 1 })));
+  ground.rotation.x = -PI / 2; ground.receiveShadow = true;
+  const bw = W / U, bh = (LANE_B - LANE_T) / U, zT = Z(LANE_T), zB = Z(LANE_B);
+  // 걸을 수 있는 곳은 조금 밝은 풀밭
+  const lawn = add(new T3.Mesh(new T3.PlaneGeometry(bw, bh), new T3.MeshStandardMaterial({ color: 0x8fd06a, roughness: 1, transparent: true, opacity: .35 })));
+  lawn.rotation.x = -PI / 2; lawn.position.y = .01;
+  const road = (w, h, x, z) => {
+    const t = canvasTex(256, 128, (c, cw, ch) => { c.fillStyle = '#c9ae7c'; c.fillRect(0, 0, cw, ch); for (let k = 0; k < 500; k++) { c.fillStyle = ['#b89c6c', '#d6be8e', '#a88c5e'][k % 3]; c.fillRect(srnd() * cw, srnd() * ch, 3, 3); } }, Math.max(1, w / 6), Math.max(1, h / 6));
+    const m = add(new T3.Mesh(new T3.PlaneGeometry(w, h), new T3.MeshStandardMaterial({ map: t, roughness: 1 }))); m.rotation.x = -PI / 2; m.position.set(x, .02, z); m.receiveShadow = true;
+  };
+  const disc = (x, z, r, c, op, y) => { const m = add(new T3.Mesh(G.disc, fmat(c, op))); m.rotation.x = -PI / 2; m.position.set(x, y || .03, z); m.scale.setScalar(r); return m; };
+  const ring = (x, z, r, c, op) => { const m = add(new T3.Mesh(G.thin, fmat(c, op))); m.rotation.x = -PI / 2; m.position.set(x, .05, z); m.scale.setScalar(r); return m; };
+  const gates = wave ? GATES.map(g => [X(Math.max(20, Math.min(W - 20, g[0]))), Z(Math.max(LANE_T - 10, Math.min(LANE_B + 10, g[1])))]) : [];
+  if (wave) {
+    road(bw + 2, 3.2, 0, 0); road(3.2, bh + 2, 0, 0);
+    disc(0, 0, 4.4, 0xd8bd88, 1, .025); ring(0, 0, 4.4, 0xb89a68, .9);
+    for (const [gx, gz] of gates) {   // 몬스터 문: 보라 소용돌이
+      disc(gx, gz, 1.8, 0x2a0a4a, .55); ring(gx, gz, 1.9, 0xb04aff, .95); ring(gx, gz, 1.25, 0xff6aff, .7);
+      const o = add(new T3.Mesh(G.orb, glow(0xb04aff))); o.position.set(gx, 1, gz); o.scale.setScalar(2.2);
+    }
+  } else {
+    road(bw + 4, 260 / U, 0, 0);
+    for (let i = 0; i < 2; i++) { const pad = add(mesh(new T3.CylinderGeometry(2.6, 2.9, .2, 20), i ? 0x8a5a60 : 0x5a6a8a, false)); pad.position.set(X(TOWER_X[i]), .1, 0); pad.receiveShadow = true; }
   }
-  // 숲: 길 양옆
-  for (let i = 0; i < 90; i++) {
-    const side = i % 2 ? 1 : -1, x = (srnd() - .5) * 52, z = side * (Z(LANE_B) + 1.2 + srnd() * 13), s = .8 + srnd() * .9;
-    const t = mesh(new T3.CylinderGeometry(.18 * s, .25 * s, 1 * s, 6), 0x8b5a33); t.position.set(x, .5 * s, z); scene.add(t);
-    for (let k = 0; k < 2; k++) { const c = mesh(new T3.ConeGeometry((1.3 - k * .35) * s, 1.6 * s, 7), k ? 0x4f9a48 : 0x3f8a3e); c.position.set(x, (1.5 + k * .9) * s, z); scene.add(c); }
+  // 숲 캠프 자리
+  for (const [cx, cy, ty] of CAMPS[wave ? 'wave' : 'pvp']) { const K = ty === 'K'; disc(X(cx), Z(cy), K ? 2.6 : 1.9, K ? 0x6a1a3a : 0x2a6a1a, .3); ring(X(cx), Z(cy), K ? 2.6 : 1.9, K ? 0xffd84a : 0xffffff, K ? .8 : .35); }
+  // 가장자리 돌 (웨이브는 문 자리를 비운다)
+  const gap = (x, z) => gates.some(([gx, gz]) => Math.hypot(x - gx, z - gz) < 2.6);
+  const rock = (x, z) => { if (gap(x, z)) return; const s = .18 + srnd() * .2, m = add(mesh(G.dod, 0x9a958a, false)); m.scale.set(s * 3, s * 2, s * 3); m.position.set(x, s * .3, z); m.rotation.y = srnd() * 3; m.receiveShadow = true; };
+  for (const zz of [zT - .3, zB + .3]) for (let x = -bw / 2 - .3; x < bw / 2 + .3; x += .9 + srnd() * .6) rock(x, zz + (srnd() - .5) * .3);
+  for (const xx of [-bw / 2 - .3, bw / 2 + .3]) for (let z = zT; z < zB; z += .9 + srnd() * .6) rock(xx + (srnd() - .5) * .3, z);
+  // 숲: 싸움터 바깥 (나무 모양은 같이 쓴다)
+  const tree = (x, z, s) => {
+    const t = add(mesh(TREE.trunk, 0x8b5a33)); t.scale.setScalar(s); t.position.set(x, .5 * s, z);
+    for (let k = 0; k < 2; k++) { const c = add(mesh(k ? TREE.c1 : TREE.c0, k ? 0x4f9a48 : 0x3f8a3e)); c.scale.setScalar(s); c.position.set(x, (1.5 + k * .9) * s, z); }
+  };
+  for (let i = 0; i < 260; i++) {
+    const x = (srnd() - .5) * (bw + 26), z = (srnd() - .5) * (bh + 22);
+    if (Math.abs(x) < bw / 2 + 1.2 && Math.abs(z) < bh / 2 + 1.2) continue;
+    if (wave && gates.some(([gx, gz]) => Math.abs(gx) > Math.abs(gz) ? Math.abs(z - gz) < 2.4 && Math.sign(x) === Math.sign(gx) : Math.abs(x - gx) < 2.4 && Math.sign(z) === Math.sign(gz))) continue;
+    tree(x, z, .8 + srnd() * .9);
   }
-  for (let i = 0; i < 26; i++) { const side = i % 2 ? 1 : -1, s = .3 + srnd() * .4, b = mesh(new T3.IcosahedronGeometry(.6, 0), 0x5c9e4a); b.scale.set(s * 1.6, s, s * 1.6); b.position.set((srnd() - .5) * 40, s * .4, side * (Z(LANE_B) + .8 + srnd() * 1.5)); scene.add(b); }
-  // 양 끝 진영 바닥과 타워
-  for (let i = 0; i < 2; i++) {
-    const bx = X(TOWER_X[i]) + (i ? 2.6 : -2.6);
-    const pad = mesh(new T3.CylinderGeometry(2.6, 2.9, .2, 20), i ? 0x8a5a60 : 0x5a6a8a, false); pad.position.set(bx, .1, 0); pad.receiveShadow = true; scene.add(pad);
-    TV.push(mkTower(i));
-  }
+  for (let i = 0; i < 40; i++) { const side = i % 2 ? 1 : -1, s = .3 + srnd() * .4, b = add(mesh(TREE.bush, 0x5c9e4a)); b.scale.set(s * 1.6, s, s * 1.6); const x = (srnd() - .5) * bw, z = side * (bh / 2 + .9 + srnd() * 1.5); if (gap(x, z)) { world.remove(b); continue; } b.position.set(x, s * .4, z); }
+  for (const T of mkTowers(mode)) TV.push(mkTower(T));
 }
-function mkTower(i) {
-  const g = new T3.Group(), alive = new T3.Group(), ruin = new T3.Group(), c = TEAMC[i], stone = 0xa9a397;
-  const base = mesh(new T3.CylinderGeometry(1.05, 1.25, .5, 10), 0x8f897c); base.position.y = .25; alive.add(base);
-  const body = mesh(new T3.CylinderGeometry(.72, .9, 2.6, 10), stone); body.position.y = 1.8; alive.add(body);
-  const band = mesh(new T3.CylinderGeometry(.76, .76, .22, 10), c); band.position.y = 2.6; alive.add(band);
-  const top = mesh(new T3.CylinderGeometry(1.0, .85, .4, 10), 0x8f897c); top.position.y = 3.2; alive.add(top);
-  for (let k = 0; k < 6; k++) { const a = k / 6 * PI * 2, b = box(.3, .32, .3, stone); b.position.set(Math.cos(a) * .82, 3.55, Math.sin(a) * .82); alive.add(b); }
-  const cr = mesh(new T3.OctahedronGeometry(.42, 0), mat(c, { emissive: c, emissiveIntensity: .7 })); cr.position.y = 4.15; alive.add(cr);
+function mkTower(T) {
+  const g = new T3.Group(), alive = new T3.Group(), ruin = new T3.Group(), c = TEAMC[T.tm], stone = 0xa9a397, nexus = T.k === 'n' && worldMode !== 'wave', sc = worldMode === 'wave' ? 1.45 : 1;
+  let cr, top;
+  if (nexus) {   // 본진: 받침 위의 큰 수정
+    const b1 = mesh(new T3.CylinderGeometry(1.9, 2.2, .5, 10), 0xb8b0a0); b1.position.y = .25; alive.add(b1);
+    const b2 = mesh(new T3.CylinderGeometry(1.25, 1.55, .5, 10), 0xd8d2c4); b2.position.y = .75; alive.add(b2);
+    cr = mesh(new T3.OctahedronGeometry(.85, 0), mat(c, { emissive: c, emissiveIntensity: .6 })); cr.scale.set(1, 1.6, 1); cr.position.y = 2.4; alive.add(cr);
+    const h = mesh(G.orb, new T3.MeshBasicMaterial({ color: c, transparent: true, opacity: .25, blending: T3.AdditiveBlending, depthWrite: false }), false); h.position.y = 2.4; h.scale.setScalar(4.5); alive.add(h);
+    top = 2.4;
+  } else {
+    const base = mesh(new T3.CylinderGeometry(1.05, 1.25, .5, 10), 0x8f897c); base.position.y = .25; alive.add(base);
+    const body = mesh(new T3.CylinderGeometry(.72, .9, 2.6, 10), stone); body.position.y = 1.8; alive.add(body);
+    const band = mesh(new T3.CylinderGeometry(.76, .76, .22, 10), c); band.position.y = 2.6; alive.add(band);
+    const tp = mesh(new T3.CylinderGeometry(1.0, .85, .4, 10), 0x8f897c); tp.position.y = 3.2; alive.add(tp);
+    for (let k = 0; k < 6; k++) { const a = k / 6 * PI * 2, b = box(.3, .32, .3, stone); b.position.set(Math.cos(a) * .82, 3.55, Math.sin(a) * .82); alive.add(b); }
+    cr = mesh(new T3.OctahedronGeometry(.42, 0), mat(c, { emissive: c, emissiveIntensity: .7 })); cr.position.y = 4.15; alive.add(cr);
+    top = 4.15;
+  }
   for (let k = 0; k < 5; k++) { const r = mesh(G.dod, 0x8f897c); r.scale.setScalar(1.3 + srnd()); r.position.set((srnd() - .5) * 2, .25, (srnd() - .5) * 2); ruin.add(r); }
   const stump = mesh(new T3.CylinderGeometry(.6, .9, .9, 10), 0x7a756b); stump.position.y = .45; ruin.add(stump);
-  ruin.visible = false; g.add(alive, ruin);
-  g.position.set(X(TOWER_X[i]), 0, Z(H / 2)); scene.add(g);
-  const ring = new T3.Mesh(G.thin, fmat(0xff3b30, .55)); ring.rotation.x = -PI / 2; ring.position.set(X(TOWER_X[i]), .06, 0); ring.scale.setScalar(TOWER_RANGE / U); ring.visible = false; scene.add(ring);
+  ruin.visible = false; g.add(alive, ruin); g.scale.setScalar(sc);
+  g.position.set(X(T.x), 0, Z(T.y)); world.add(g);
+  const ring = new T3.Mesh(G.thin, fmat(0xff3b30, .55)); ring.rotation.x = -PI / 2; ring.position.set(X(T.x), .06, Z(T.y)); ring.scale.setScalar(TOWER_RANGE / U); ring.visible = false; world.add(ring);
   const lab = document.createElement('div'); lab.className = 'tlab'; const n = document.createElement('span'); n.className = 'n'; const bar = document.createElement('span'); bar.className = 'bar'; const b = document.createElement('b'); bar.append(b); lab.append(n, bar); labs.append(lab);
-  return { g, alive, ruin, cr, ring, lab, n, bar: b, last: '' };
+  return { g, alive, ruin, cr, ring, lab, n, bar: b, last: '', x: T.x, y: T.y, tm: T.tm, mhp: T.mhp, top: top * sc, labY: (top + 1) * sc };
 }
 
 // ---- 캐릭터와 미니언 모양 ----
@@ -129,10 +164,16 @@ function mkChar(job, col, ec) {
   }
   return { g, legs, arms };
 }
-const MSC = { b: 1.45, c: 1.15, e: 1.75, B: 2.6, W: .8, G: 1.8, H: .6 }, MLY = { b: 2.0, c: 1.6, e: 2.3, B: 3.4, T: 2.3, S: 1.45, P: 1.45, W: 1.2, G: 2.8, H: 1.2 };   // 몬스터 크기, 이름표 높이
+const MSC = { b: 1.45, c: 1.15, e: 1.75, B: 2.6, W: .8, G: 1.8, H: .6 }, MLY = { j: 1.3, K: 2.9, b: 2.0, c: 1.6, e: 2.3, B: 3.4, T: 2.3, S: 1.45, P: 1.45, W: 1.2, G: 2.8, H: 1.2 };   // 몬스터 크기, 이름표 높이
 function mkMinion(m) {
   const g = new T3.Group(), c = m.ty === 'B' ? 0x6a2f8a : m.ty === 'e' ? 0xc0602a : m.ty === 'S' ? 0xe8e2cf : m.ty === 'P' ? 0x7fd8ff : m.ty === 'W' ? 0x8d96a0 : m.ty === 'G' ? 0x9a7448 : m.ty === 'H' ? 0x9fffd0 : TEAMC[m.tm], dark = m.ty === 'B' ? 0x3a1450 : m.ty === 'S' ? 0x9a937f : m.ty === 'P' ? 0x3a8ac0 : m.ty === 'W' ? 0x4a5058 : m.ty === 'G' ? 0x5a4028 : m.ty === 'H' ? 0x3aa080 : m.tm ? 0xa3303d : 0x2c5aa8;
   const blob = new T3.Mesh(G.blob, blobM); blob.rotation.x = -PI / 2; blob.position.y = .03; blob.scale.setScalar(.7); g.add(blob);
+  if (m.ty === 'j' || m.ty === 'K') {   // 숲 캠프: 동글동글한 젤리, 두꺼비 왕
+    const K = m.ty === 'K', body = mesh(G.sph, K ? 0x8a5ad8 : 0x6fdc6a); body.scale.set(2.4, 1.9, 2.4); body.position.y = .5; g.add(body);
+    for (const s of [-1, 1]) { const e = mesh(G.sph, 0xffffff, false); e.scale.setScalar(.5); e.position.set(s * .2, .68, .5); g.add(e); const p = mesh(G.pupil, 0xd02020, false); p.position.set(s * .2, .68, .63); g.add(p); }
+    if (K) for (let k = 0; k < 5; k++) { const a = k / 5 * PI * 2, sp = mesh(G.spike, 0xffd84a); sp.scale.set(.5, .35, .5); sp.position.set(Math.cos(a) * .22, .95, Math.sin(a) * .22); g.add(sp); }
+    g.scale.setScalar(K ? 2.1 : 1.1); return g;
+  }
   if (m.ty === 'T') {   // 마력 포탑 (소환)
     const base = mesh(new T3.CylinderGeometry(.42, .55, .5, 8), 0x7a7f8a); base.position.y = .25; g.add(base);
     const col = mesh(new T3.CylinderGeometry(.16, .22, 1.0, 6), 0x8a6bd0); col.position.y = 1.0; g.add(col);
@@ -472,14 +513,15 @@ function syncMinions(s, dt) {
   for (const [id, v] of MV) if (!seen.has(id)) { scene.remove(v.g); v.lab.remove(); if (v.tl) v.tl.remove(); MV.delete(id); }
 }
 function syncTowers(s, mv) {
-  for (let i = 0; i < 2; i++) {
-    const t = TV[i], hp = Math.max(0, s ? s.t[i].hp : TOWER_HP);
+  const mode = s ? s.mode || '' : '';
+  if (mode !== worldMode) buildWorld(mode);   // 대전 ↔ 웨이브: 싸움터를 새로 짓는다
+  TV.forEach((t, k) => {
+    const hp = Math.max(0, s && s.t[k] ? s.t[k].hp : t.mhp);
     t.alive.visible = hp > 0; t.ruin.visible = hp <= 0; t.cr.rotation.y += .02;
-    const txt = String(Math.ceil(hp)); if (txt !== t.last) { t.n.textContent = txt; t.bar.style.width = (hp / TOWER_HP * 100).toFixed(1) + '%'; t.last = txt; }
+    const txt = String(Math.ceil(hp)); if (txt !== t.last) { t.n.textContent = txt; t.bar.style.width = (hp / t.mhp * 100).toFixed(1) + '%'; t.last = txt; }
     t.show = hp > 0;
-  }
-  const foe = 1 - Game.me; TV[foe].ring.visible = !!(s && mv && s.t[foe].hp > 0 && dist(mv, towerPos(foe)) < TOWER_RANGE + 90);
-  TV[Game.me].ring.visible = false;
+    t.ring.visible = !!(s && mv && t.tm !== Game.me && hp > 0 && dist(mv, t) < TOWER_RANGE + 90);
+  });
 }
 function syncProj(s, now) {
   const seen = new Set();
@@ -555,9 +597,11 @@ function onEv(e) {
       else slashFx(x1, z1, face, .4, e.a === 0 ? 0x9cc4ff : 0xffb0b8, .7);
       break;
     }
-    case 'tw': { const tx = X(TOWER_X[e.tm]); beam(tx, 4.1, 0, X(e.tx), .9, Z(e.ty), TEAMC[e.tm], .16, .22); emit(X(e.tx), .8, Z(e.ty), 'plain', 5, 2, 2, TEAMC[e.tm]); break; }
+    case 'tw': { const tv = TV.find(t => t.x === e.x && t.y === e.y); beam(X(e.x), tv ? tv.top : 4.1, Z(e.y), X(e.tx), .9, Z(e.ty), TEAMC[e.tm], .16, .22); emit(X(e.tx), .8, Z(e.ty), 'plain', 5, 2, 2, TEAMC[e.tm]); break; }
     case 'sh': beam(X(e.x), .9, Z(e.y), X(e.tx), .7, Z(e.ty), e.tm ? 0xffc4ca : 0xbcd6ff, .05, .1); break;
-    case 'td': float(TOWER_X[e.b], H / 2, '-' + e.d, '', '', 4.6); break;
+    case 'td': float(e.x, e.y, '-' + e.d, '', '', 4.6); break;
+    case 'tx': emit(X(e.x), 2, Z(e.y), 'plain', 30, 4, 3, 0xbfb6a6); shake = Math.max(shake, .6); if (!e.n) flashText(e.tm === me ? '우리 타워가 부서졌어요' : '상대 타워 파괴!', e.tm === me ? '#ff8a8a' : '#7be38f', e.tm === me ? '다음 타워를 지켜요' : '다음 타워로!'); break;
+    case 'cp': emit(X(e.x), .6, Z(e.y), 'plain', e.b ? 24 : 10, 2, 2, e.b ? 0xffd84a : 0x8fdc5a); break;
     case 'boom': if (e.el < 0) emit(X(e.x), 1, Z(e.y), 'plain', 5, 1.5, 1, 0xe8dcff); else impact(X(e.x), Z(e.y), e.big ? 1.1 : .7, ELS[e.el], 0); break;
     case 'hm': emit(X(e.x), .7, Z(e.y), ELS[e.el] || 'plain', 5, 2, 2); if (e.w && performance.now() - affAt > 400) { affAt = performance.now(); float(e.x, e.y, e.w > 0 ? '효과 좋음!' : '효과 약함', e.w > 0 ? 'eff' : 'xp'); } break;
     case 'clash': {   // 탄끼리 부딪힘: 비기면 하얀 불꽃 '상쇄', 상성으로 이기면 이긴 속성 색 '상성 승리'
@@ -570,7 +614,7 @@ function onEv(e) {
     case 'blk': { const h = heroAt(e.b); ringFx(X(h.x), Z(h.y), 1.6, e.orb ? 0xd8c8ff : 0xffffff, .3); emit(X(h.x), 1.1, Z(h.y), 'plain', 6, 3, 2, 0xffffff); float(h.x, h.y, e.orb ? '구슬이 막음' : e.sh ? '보호막' : '막음', 'res'); break; }
     case 'dg': { const h = heroAt(e.b); if (e.pf) { float(h.x, h.y, '완벽 회피!', 'gold', '다음 스킬 +30%', 3.0); ringFx(X(h.x), Z(h.y), 2.2, 0xffd166, .45); emit(X(h.x), 1, Z(h.y), 'light', 14, 3, 3); } else { float(h.x, h.y, '회피', 'res'); ringFx(X(h.x), Z(h.y), 1.4, 0xcfeaff, .3); } break; }
     case 'cx': if (e.m) { float(e.x, e.y, '끊음!', 'eff', '', 2.4); break; } { const h = heroAt(e.b); float(h.x, h.y, '취소', 'res', '', 2.2); } break;
-    case 'wv': flashText('웨이브 ' + e.w + (e.w === WAVE_N ? ' (마지막)' : ''), e.big === 2 ? '#d08cff' : e.big ? '#ffb347' : '#fff', (e.els || []).map(k => ELI[ELS[k]] + ' ' + ELN[ELS[k]]).join(' · ') + ' 몬스터' + (e.big === 2 ? ' · 보스 등장!' : e.big ? ' · 정예 등장' : '')); break;
+    case 'wv': flashText('웨이브 ' + e.w + (e.w === WAVE_N ? ' (마지막)' : ''), e.big === 2 ? '#d08cff' : e.big ? '#ffb347' : '#fff', (e.els || []).map(k => ELI[ELS[k]] + ' ' + ELN[ELS[k]]).join(' · ') + ' 몬스터' + (e.big === 2 ? ' · 보스 등장!' : e.big ? ' · 정예 등장' : '') + (e.g ? ' · ' + e.g.map(k => GATE_N[k]).join('·') + '쪽 문에서 와요' : '')); break;
     case 'wc': flashText('웨이브 ' + e.w + ' 막음', '#7be38f', e.w < WAVE_N ? '잠깐 쉬어요 · 카드를 고르세요' : ''); break;
     case 'die': flashText('쓰러짐', '#ff7b7b', e.t + '초 뒤 타워 앞에서 다시 일어나요'); break;
     case 'rs': { const h = heroAt(0); ringFx(X(h.x), Z(h.y), 2, 0xffe070, .5); emit(X(h.x), .3, Z(h.y), 'light', 16, 2, 4); break; }
