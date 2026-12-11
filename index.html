@@ -205,15 +205,15 @@ input.code{flex:1 1 120px;min-height:46px;border-radius:12px;border:1px solid #f
 </div>
 
 
-<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
-<script src="js/rules.js?v=31"></script>
-<script src="js/net.js?v=31"></script>
-<script src="js/game.js?v=31"></script>
-<script src="js/input.js?v=31"></script>
-<script src="js/render.js?v=31"></script>
-<script src="js/monsters.js?v=31"></script>
-<script src="js/hero.js?v=31"></script>
-<script src="js/ui.js?v=31"></script>
+<script type="importmap">{ "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.module.min.js", "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.187.0/examples/jsm/" } }</script>
+<script type="module">
+// 최신 three.js는 모듈로만 나온다. 모듈로 불러와 window.THREE에 넣고, 게임 파일들을 순서대로 하나씩 붙인다
+import * as THREE from 'three';
+window.THREE = THREE;
+THREE.ColorManagement.enabled = false;   // 예전(r128)처럼 색 번호를 그대로 쓴다 (색이 바뀌지 않게)
+const V = 32, FILES = ['rules', 'net', 'game', 'input', 'render', 'monsters', 'hero', 'ui'];
+for (const f of FILES) await new Promise((ok, bad) => { const sc = document.createElement('script'); sc.src = 'js/' + f + '.js?v=' + V; sc.async = false; sc.onload = ok; sc.onerror = () => bad(new Error(f + '.js 불러오기 실패')); document.body.appendChild(sc); });
+</script>
 </body>
 </html>

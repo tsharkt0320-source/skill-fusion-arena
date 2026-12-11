@@ -6,6 +6,8 @@ const TEAMC = [0x3d8bff, 0xff4d5e, 0x8fdc5a], TEAMS = ['#3d8bff', '#ff4d5e', '#8
 const ELC = { fire: 0xff6a3d, ice: 0x7fd8ff, earth: 0xc8924e, thunder: 0xffe14a, wind: 0x8ff0b0, poison: 0x9be34a, light: 0xfff3b0, dark: 0x9a63ff };
 const hex = c => '#' + c.toString(16).padStart(6, '0');
 const cv = $('cv'), labs = $('labs');
+// 최신 three.js는 빛 세기 단위가 바뀌어서, 예전과 같은 밝기가 되도록 π배 한다
+const LK = Math.PI * 1.03;
 let VW = innerWidth, VH = innerHeight, rd = null, scene, cam, sun, flashL, shake = 0, camX = 0, camZ = 0, blobM, v3;
 const G = {}, MC = {}, BC = {}, GC = {}, SC = {};
 const mat = (c, o) => { const k = c + (o ? JSON.stringify(o) : ''); return MC[k] || (MC[k] = new T3.MeshStandardMaterial(Object.assign({ color: c, flatShading: true, roughness: 0.75 }, o || {}))); };
@@ -19,13 +21,14 @@ function box(w, h, d, c) { return mesh(new T3.BoxGeometry(w, h, d), c); }
 function init3D() {
   rd = new T3.WebGLRenderer({ canvas: cv, antialias: true });
   rd.setPixelRatio(Math.min(devicePixelRatio || 1, 2));
-  rd.shadowMap.enabled = true; rd.shadowMap.type = T3.PCFSoftShadowMap;
+  rd.outputColorSpace = T3.LinearSRGBColorSpace;   // 예전(r128)과 같은 색으로 내보낸다
+  rd.shadowMap.enabled = true; rd.shadowMap.type = T3.PCFShadowMap;   // 최신 three.js에서는 이게 부드러운 그림자
   scene = new T3.Scene(); scene.background = new T3.Color(0x9fd3ff); scene.fog = new T3.Fog(0x9fd3ff, 38, 80);
   cam = new T3.PerspectiveCamera(42, 1, 0.1, 200);
-  scene.add(new T3.HemisphereLight(0xe8f6ff, 0x58783a, 0.85));
-  sun = new T3.DirectionalLight(0xfff0d0, 0.95); sun.castShadow = true; sun.shadow.mapSize.set(1024, 1024);
+  scene.add(new T3.HemisphereLight(0xe8f6ff, 0x58783a, 0.85 * LK));
+  sun = new T3.DirectionalLight(0xfff0d0, 0.95 * LK); sun.castShadow = true; sun.shadow.mapSize.set(1024, 1024);
   Object.assign(sun.shadow.camera, { left: -22, right: 22, top: 16, bottom: -16, near: 1, far: 60 }); scene.add(sun, sun.target);
-  flashL = new T3.PointLight(0xffffff, 0, 14, 2); scene.add(flashL);
+  flashL = new T3.PointLight(0xffffff, 0, 14, 1); scene.add(flashL);
   v3 = new T3.Vector3();
   Object.assign(G, {
     part: new T3.BoxGeometry(.16, .16, .16), orb: new T3.IcosahedronGeometry(.28, 0), ring: new T3.RingGeometry(.86, 1, 48), thin: new T3.RingGeometry(.96, 1, 64),
@@ -226,7 +229,7 @@ function partStep(dt) {
     if (p.life <= 0) m.visible = false;
   }
 }
-function doFlash(x, z, c, i) { flashL.color.setHex(c); flashL.intensity = Math.max(flashL.intensity, i || 2.5); flashL.position.set(x, 2.2, z); }
+function doFlash(x, z, c, i) { flashL.color.setHex(c); flashL.intensity = Math.max(flashL.intensity, (i || 2.5) * LK * 1.6); flashL.position.set(x, 2.2, z); }
 const fx = [];
 function addFx(o, life, up, end, delay) { if (o) scene.add(o); fx.push({ o, t: -(delay || 0), life, up, end }); }
 function killFx(f) { if (f.o) { scene.remove(f.o); f.o.traverse(n => { if (n.material && n.material.userData && n.material.userData.own) n.material.dispose(); }); } }
