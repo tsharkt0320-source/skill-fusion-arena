@@ -89,7 +89,7 @@ figure figcaption b{display:block;color:#fff;font-size:15px;margin-bottom:1px}
 <div id="prog">그리는 중…</div>
 <section id="s1"><h2>① 세로 화면: 좌우로 넓힌 싸움터</h2><p class="d">세로로 들면 길이 위아래로 놓여서 좌우 폭이 좁아 보였어요. 길과 걸을 수 있는 폭을 넓히고, 세로 화면 카메라를 조금 높여 양옆이 더 보이게 해요.</p>
   <div class="por2"><figure><div class="fit" id="porA"></div><figcaption><b>지금</b>길 폭 6.5칸 · 걸을 수 있는 폭 16칸 · 화면 양옆에 숲이 금방 보여요</figcaption></figure>
-  <figure><div class="fit" id="porB"></div><figcaption><b>바꾼 뒤</b>길 폭 11칸 · 걸을 수 있는 폭 26칸 · 카메라를 높여 좌우가 더 보여요 (캐릭터는 조금 작아져요)</figcaption></figure></div>
+  <figure><div class="fit" id="porB"></div><figcaption><b>바꾼 뒤</b>길 폭 9칸 · 걸을 수 있는 폭 26칸 · 카메라를 높여 좌우가 더 보여요 (캐릭터는 조금 작아져요)</figcaption></figure></div>
 </section>
 <section id="s2"><h2>② 1:1 대전: 둥근 경기장 + 테두리 타워</h2><p class="d">보내 주신 블로그는 제 쪽에서 열리지 않아서, 말씀하신 설명대로 그렸어요. 다르면 그 글의 그림을 캡처해서 보내 주세요.</p>
   <figure id="arTop"><figcaption><b>위에서 본 모습</b>경기장 둘레를 타워 8개가 둘러싸요. 누구든 테두리 가까이(빨간 띠) 가면 타워가 쏴요. 스킬과 넉백으로 상대를 테두리 쪽으로 밀어 내면 타워가 마무리해 줘요.</figcaption></figure>
@@ -666,8 +666,8 @@ function rocksRow(sc, x1, x2, z) { for (let x = x1; x < x2; x += 1 + rand() * .6
 // ---- ① 세로 화면 ----
 function portField(sc, wide) {
   ground(sc); laneN = 0; reseed(81);
-  const half = wide ? 13 : 8, lw = wide ? 11 : 6.5;
-  path(sc, [[-34, 0], [34, 0]], lw);
+  const half = wide ? 13 : 8, lw = wide ? 9 : 6.5;
+  { const m = new T.Mesh(new T.PlaneGeometry(68, lw), new T.MeshToonMaterial({ color: 0xd9b77a, gradientMap: grad })); m.rotation.x = -PI / 2; m.position.y = .02; sc.add(m); }
   rocksRow(sc, -30, 30, -half - .4); rocksRow(sc, -30, 30, half + .4);
   forest(sc, 320, [-36, 36, -30, 30], (x, z) => Math.abs(z) < half + 1.4, 3);
   flowers(sc, 160, [-30, 30, -half, half], (x, z) => Math.abs(z) < lw / 2 + .3);
@@ -678,7 +678,7 @@ function portField(sc, wide) {
   for (let i = 0; i < 3; i++) MON.skelSoldier(sc, 1.5 + i * .9, -1 + i * .8, .55, { yaw: PI / 2 });
   for (let i = 0; i < 3; i++) MON.owl(sc, 8 - i * .9, .5 - i * .9, .5, { yaw: -PI / 2 });
   const marks = [{ p: V(-1.5, 3, 0), t: '나', c: 'tag' }, { p: V(-5, .3, -half), t: '↔ 걸을 수 있는 끝', c: 'tag' }];
-  return { cam: camAt(1.5, 0, 0, wide ? 34 : 24, 57, -90, 50), marks };
+  return { cam: camAt(1.5, 0, 0, wide ? 29 : 24, 57, -90, 50), marks };
 }
 
 // ---- ② 1:1 아레나 ----
