@@ -178,7 +178,7 @@ const SK2 = ['smash', 'whirl', 'mbolt', 'arrows', 'strike', 'aPow', 'aHp', 'turr
   'tremor', 'drop', 'snipe', 'aAtk', 'aThorn', 'aRes', 'golem', 'ward', 'stealth', 'mirror'];   // 지금 고를 수 있는 스킬 (10개씩 늘려 간다)
 const LOAD_N = 8, ULT_K = 8, MP_MAX = 100, MP_REG = 4, V2_ULT = 'meteor';   // 8칸, 궁극기 키 번호, 마나
 // 기술을 쓰면 이만큼 제자리에 묶인다 (돌진은 돌진 시간 + 빈틈)
-const lockOf = D => (D.kind === 'dash' ? D.t : 0) + (D.wind || D.delay || 0) + (D.rec || 0) + (D.cnt > 1 ? (D.cnt - 1) * D.gap : 0);
+const lockOf = D => (D.kind === 'dash' ? D.t : 0) + (D.wind || D.delay || 0) + (D.rec || 0) + (D.cnt > 1 ? (D.cnt - 1) * (D.gap || 0) : 0);
 const SKI = Object.keys(SK);
 const JOB = {
   none: { n: '무직', rng: 120 },
@@ -308,7 +308,7 @@ function foesIn(s, i, x, y, r) {
 // 자동 조준: 사거리 안 상대 영웅 → 가까운 미니언 → 보는 방향
 function autoAim(s, i, rng) {
   const p = s.p[i], o = s.p[1 - i];
-  if (o.hp > 0 && dist(p, o) <= rng + 60 && !(s.peace && s.peace[i])) return dirTo(p, o);
+  if (o.hp > 0 && !(o.hide > 0) && dist(p, o) <= rng + 60 && !(s.peace && s.peace[i])) return dirTo(p, o);   // 은신한 상대는 노리지 않는다
   let best = null, bd = rng + 40;
   for (const m of s.m) if (m.tm !== i && m.hp > 0) { const d = dist(p, m); if (d < bd) { bd = d; best = m; } }
   if (best) return dirTo(p, best);
@@ -356,6 +356,7 @@ function offer2(p) {
   p.sk.forEach((x, k) => { if (x.lv < SK_MAX) { all.push(['p', k]); if (SK[x.id].cat !== 'aura') all.push(['f', k]); } });
   const out = [], used = new Set();
   for (const c of shuffle(all)) if (out.length < 3 && !used.has(c[1])) { out.push(c); used.add(c[1]); }
+  if (out.length && out.length < 3) out.push(['h']);   // 칸이 모자라면 같은 칸 카드 대신 체력 카드
   for (const c of all) if (out.length < 3 && !out.includes(c)) out.push(c);
   return out.length ? out : [['h']];
 }
@@ -602,7 +603,7 @@ function useSkill(s, i, inp, ev) {
 // 번개치기 같은 지점 기술: 사거리 안 가장 가까운 적 자리, 없으면 앞쪽
 function aimPoint(s, i, rng) {
   const p = s.p[i], o = s.p[1 - i]; let best = null, bd = rng + 1;
-  if (o.hp > 0 && !(s.peace && s.peace[i]) && dist(p, o) < bd) { best = o; bd = dist(p, o); }
+  if (o.hp > 0 && !(o.hide > 0) && !(s.peace && s.peace[i]) && dist(p, o) < bd) { best = o; bd = dist(p, o); }
   for (const m of s.m) if (m.tm !== i && m.hp > 0 && dist(p, m) < bd) { best = m; bd = dist(p, m); }
   if (best) return { x: best.x, y: best.y };
   const f = Math.hypot(p.fx, p.fy) || 1; return { x: p.x + p.fx / f * 200, y: p.y + p.fy / f * 200 };
