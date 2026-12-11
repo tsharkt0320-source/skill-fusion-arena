@@ -148,7 +148,7 @@
   };
   window.HERO_IDS = ['star', 'lion', 'hunter'];
   window.HERO_INFO = id => DEF[id] || DEF.lion;
-  // render.js의 mkChar 대신 쓴다. legs·arms는 [왼, 오른], arms[1]이 무기 든 팔.
+  // 영웅 모양 만들기 (render.js가 부른다). legs·arms는 [왼, 오른], arms[1]이 무기 든 팔.
   window.mkHero = (id, team, ec) => {
     const def = DEF[id] || DEF.lion, h = body(def, team, ec);
     return { g: h.g, legs: [h.legL, h.legR], arms: [h.shL, h.shR], hips: h.hips, torso: h.torso, head: h.head, hipY0: h.hips.position.y, top: def.top };
