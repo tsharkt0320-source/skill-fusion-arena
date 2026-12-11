@@ -667,7 +667,7 @@ function rocksRow(sc, x1, x2, z) { for (let x = x1; x < x2; x += 1 + rand() * .6
 function portField(sc, wide) {
   ground(sc); laneN = 0; reseed(81);
   const half = wide ? 13 : 8, lw = wide ? 9 : 6.5;
-  { const m = new T.Mesh(new T.PlaneGeometry(68, lw), new T.MeshToonMaterial({ color: 0xd9b77a, gradientMap: grad })); m.rotation.x = -PI / 2; m.position.y = .02; sc.add(m); }
+  { const m = new T.Mesh(new T.PlaneGeometry(68, lw), new T.MeshBasicMaterial({ color: 0xd9b77a })); m.rotation.x = -PI / 2; m.position.y = .02; sc.add(m); }
   rocksRow(sc, -30, 30, -half - .4); rocksRow(sc, -30, 30, half + .4);
   forest(sc, 320, [-36, 36, -30, 30], (x, z) => Math.abs(z) < half + 1.4, 3);
   flowers(sc, 160, [-30, 30, -half, half], (x, z) => Math.abs(z) < lw / 2 + .3);
@@ -686,7 +686,7 @@ const AR = 11;
 function arena(sc, close) {
   ground(sc); reseed(91); laneN = 0;
   disc(sc, 0, 0, AR + .4, 0xe2c38a, 1, .03);
-  const band = new T.Mesh(new T.RingGeometry(AR - 2.6, AR + .4, 64), fm(TRED, .22)); band.rotation.x = -PI / 2; band.position.y = .045; sc.add(band);
+  const band = new T.Mesh(new T.RingGeometry(AR - 2.6, AR + .4, 64), fm(TRED, .38)); band.rotation.x = -PI / 2; band.position.y = .045; sc.add(band);
   ring(sc, 0, 0, AR - 2.6, 0xffffff, .55, 0, .05);
   for (let i = 0; i < 64; i++) { const a = i / 64 * PI * 2, k = tm(BOX(1.05, .55, .45), 0x9a9aa6, .08); k.position.set(Math.cos(a) * (AR + .9), .27, Math.sin(a) * (AR + .9)); k.rotation.y = -a; sc.add(k); }
   ring(sc, 0, 0, 2.2, 0xc9a56a, .8, 0, .04);
