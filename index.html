@@ -212,7 +212,12 @@ input.code{flex:1 1 120px;min-height:46px;border-radius:12px;border:1px solid #f
 import * as THREE from 'three';
 window.THREE = THREE;
 THREE.ColorManagement.enabled = false;   // 예전(r128)처럼 색 번호를 그대로 쓴다 (색이 바뀌지 않게)
-const V = 32, FILES = ['rules', 'net', 'game', 'input', 'render', 'monsters', 'hero', 'ui'];
+// 빛 번짐 도구 (못 불러오면 빛 번짐 없이 그냥 돈다)
+try {
+  const [a, b, c] = await Promise.all(['EffectComposer', 'RenderPass', 'UnrealBloomPass'].map(n => import('three/addons/postprocessing/' + n + '.js')));
+  window.PP = { EffectComposer: a.EffectComposer, RenderPass: b.RenderPass, UnrealBloomPass: c.UnrealBloomPass };
+} catch (e) { window.PP = null; }
+const V = 33, FILES = ['rules', 'net', 'game', 'input', 'render', 'monsters', 'hero', 'ui'];
 for (const f of FILES) await new Promise((ok, bad) => { const sc = document.createElement('script'); sc.src = 'js/' + f + '.js?v=' + V; sc.async = false; sc.onload = ok; sc.onerror = () => bad(new Error(f + '.js 불러오기 실패')); document.body.appendChild(sc); });
 </script>
 </body>

@@ -43,7 +43,41 @@ function init3D() {
     horn: new T3.ConeGeometry(.08, .3, 6)
   });
   blobM = new T3.MeshBasicMaterial({ color: 0, transparent: true, opacity: 0.22, depthWrite: false });
-  buildWorld(''); initParticles(); initStars(); resize();
+  buildWorld(''); initBloom(); initParticles(); initStars(); resize();
+}
+
+// ---------- 빛 번짐 (시안 10 "다") ----------
+// 스킬 이펙트(더하기로 빛나는 재질)만 작은 화면에 따로 그려 번지게 하고, 보통 화면 위에 더한다. 색은 그대로.
+// ?nobloom 이면 끈다. 화면이 계속 느리면(평균 45ms 넘음, 초당 22장 아래) 저절로 끈다.
+let bloomOn = false, bloomC = null, bloomQ = null, bloomCam = null, blT = 0, blN = 0, blS = 0;
+const BL_HID = [];
+function initBloom() {
+  const P = window.PP; if (!P || /nobloom/.test(location.search)) return;
+  try {
+    bloomC = new P.EffectComposer(rd); bloomC.renderToScreen = false; bloomC.setPixelRatio(0.5);
+    bloomC.addPass(new P.RenderPass(scene, cam));
+    bloomC.addPass(new P.UnrealBloomPass(new T3.Vector2(256, 256), 0.38, 0.4, 0.35));
+    const m = new T3.MeshBasicMaterial({ map: bloomC.renderTarget2.texture, blending: T3.AdditiveBlending, depthTest: false, depthWrite: false, transparent: true, toneMapped: false });
+    bloomQ = new T3.Scene(); bloomQ.add(new T3.Mesh(new T3.PlaneGeometry(2, 2), m)); bloomCam = new T3.OrthographicCamera(-1, 1, 1, -1, 0, 1);
+    bloomOn = true;
+  } catch (e) { bloomOn = false; }
+}
+function bloomSize(w, h) { if (bloomC) bloomC.setSize(w, h); }
+const notGlow = o =>   // 빛 번짐 그림에서 숨길 것 (빛나는 재질이 아닌 것)
+  (o.isMesh || o.isSprite) && !(o.material && o.material.blending === T3.AdditiveBlending);
+// 한 장면 그리기 (ui.js의 frame에서 부른다)
+function drawFrame() {
+  if (!bloomOn) { rd.render(scene, cam); return; }
+  const now = performance.now(), gap = now - blT; blT = now;
+  if (gap < 200) { blS += gap; if (++blN >= 180) { if (blS / blN > 45) bloomOn = false; blN = 0; blS = 0; } }
+  const bg = scene.background, au = rd.shadowMap.autoUpdate;
+  scene.background = null; rd.shadowMap.autoUpdate = false;
+  scene.traverse(o => { if (o.visible && notGlow(o)) { o.visible = false; BL_HID.push(o); } });
+  bloomC.render();
+  for (const o of BL_HID) o.visible = true; BL_HID.length = 0;
+  scene.background = bg; rd.shadowMap.autoUpdate = au;
+  rd.render(scene, cam);
+  const ac = rd.autoClear; rd.autoClear = false; rd.render(bloomQ, bloomCam); rd.autoClear = ac;
 }
 
 // 같은 숲이 두 화면에 똑같이 보이도록 정해진 난수를 쓴다

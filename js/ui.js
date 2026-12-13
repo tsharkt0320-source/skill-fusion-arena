@@ -87,7 +87,7 @@ function chooseReroll() { const s = Game.s; if (!s || s.over) return; const v = 
 
 function resize() {
   VW = innerWidth; VH = innerHeight;
-  if (rd) { rd.setSize(VW, VH, false); cam.aspect = VW / VH; cam.fov = VW < VH ? 66 : 42; cam.updateProjectionMatrix(); }   // 세로 화면도 된다 (카메라가 길을 따라 본다)
+  if (rd) { rd.setSize(VW, VH, false); bloomSize(VW, VH); cam.aspect = VW / VH; cam.fov = VW < VH ? 66 : 42; cam.updateProjectionMatrix(); }   // 세로 화면도 된다 (카메라가 길을 따라 본다)
 }
 addEventListener('resize', resize);
 
@@ -114,7 +114,7 @@ function frame(now) {
   else { cam.position.set(camX + (rnd() - .5) * sh, 18 + (rnd() - .5) * sh, camZ + side * 15.5); cam.lookAt(camX, 0, camZ + side * 1.4); }
   sun.position.set(camX + 8, 22, camZ + 10); sun.target.position.set(camX, 0, camZ);
   stepFx(dt); partStep(dt); starStep(dt); flashL.intensity *= Math.pow(0.02, dt);
-  rd.render(scene, cam);
+  drawFrame();
   // 이름표 자리 (카메라를 옮긴 뒤 계산)
   if (s) {
     for (const h of HV) if (h) place(h.lab, X(h.x), h.labY, Z(h.y));
