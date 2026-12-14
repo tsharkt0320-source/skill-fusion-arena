@@ -1,0 +1,159 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>시안 11 · 스킬 카드 틀 (B4)</title>
+<style>
+:root{--bg:#14202b;--pan:#1d2d3b;--line:#2f4558;--tx:#eef4f8;--mut:#9fb3c4;--atk:#ff7a4d;--def:#5fb4ff;--sum:#b77cff;--pas:#ffd34d;--uti:#4fd6a0;--warn:#ff5d6c}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--tx);font:15px/1.6 system-ui,'Apple SD Gothic Neo','Malgun Gothic',sans-serif}
+.wrap{max-width:1100px;margin:0 auto;padding:20px 16px 60px}
+h1{font-size:24px;margin:0 0 4px}h2{font-size:19px;margin:34px 0 10px;padding-top:8px;border-top:1px solid var(--line)}
+p.sub{color:var(--mut);margin:0 0 14px}
+.box{background:var(--pan);border:1px solid var(--line);border-radius:14px;padding:14px 16px}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:14px}@media(max-width:760px){.two{grid-template-columns:1fr}}
+.files{display:flex;flex-direction:column;gap:6px;margin-top:8px}
+.file{border-radius:10px;padding:8px 10px;background:#0f1922;border:1px solid var(--line);font-size:14px}
+.file b{color:#fff}.file.hot{border-color:var(--warn)}.file.ok{border-color:var(--uti)}
+.tag{display:inline-block;font-size:12px;font-weight:700;padding:1px 8px;border-radius:99px;color:#111}
+.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:14px}
+.card{background:var(--pan);border:2px solid var(--line);border-radius:16px;padding:14px;position:relative}
+.card h3{margin:0 0 2px;font-size:18px}.card .id{color:var(--mut);font:12px monospace}
+.row{display:flex;gap:8px;margin-top:7px;font-size:14px}.row .k{flex:0 0 76px;color:var(--mut)}.row .v{flex:1}
+.act{font-weight:700;color:#fff;background:#0f1922;border-radius:8px;padding:1px 7px}
+.nums{display:flex;flex-wrap:wrap;gap:5px}.nums span{background:#0f1922;border-radius:7px;padding:0 7px;font-size:13px}
+.fx{display:flex;gap:4px;flex-wrap:wrap}.fx span{font-size:12.5px;border-radius:7px;padding:1px 7px;background:#26384a}
+.fx span i{font-style:normal;color:var(--mut)}
+.ult{margin-top:9px;border-radius:10px;padding:7px 9px;background:linear-gradient(90deg,#3a2a10,#2a1d36);border:1px solid #6b5420;font-size:14px}
+.ult b{color:#ffd34d}
+pre{background:#0b131a;border:1px solid var(--line);border-radius:12px;padding:12px;overflow:auto;font:13px/1.55 ui-monospace,Consolas,monospace;color:#d6e5f0;margin:8px 0 0}
+pre .c{color:#7f97ab}pre .s{color:#ffd59a}pre .k{color:#8fd0ff}
+table{border-collapse:collapse;width:100%;font-size:14px}th,td{border-bottom:1px solid var(--line);padding:7px 8px;text-align:left;vertical-align:top}th{color:var(--mut);font-weight:600}
+.bad{color:var(--warn);font-weight:700}.good{color:var(--uti);font-weight:700}
+.note{color:var(--mut);font-size:13.5px}
+nav{position:sticky;top:0;background:#14202bee;padding:8px 0;z-index:5;display:flex;gap:6px;flex-wrap:wrap}
+nav a{color:#fff;text-decoration:none;font-size:13px;background:#26384a;border-radius:99px;padding:3px 11px}
+</style>
+</head>
+<body>
+<div class="wrap">
+<h1>시안 11 · 스킬 카드 틀 (B4)</h1>
+<p class="sub">스킬 하나 = 카드 한 장. 하는 일·이펙트·설명·궁극기가 한곳에 모여요. 게임 화면은 바뀌지 않는 안쪽 정리예요.</p>
+<nav><a href="#s1">① 지금과 바뀐 뒤</a><a href="#s2">② 카드 칸</a><a href="#s3">③ 카드 예시 10장</a><a href="#s4">④ 비슷한 스킬 검사</a><a href="#s5">⑤ 실제 코드 모양</a><a href="#s6">⑥ 정할 것</a></nav>
+
+<h2 id="s1">① 스킬 하나를 고칠 때: 지금 vs 바뀐 뒤</h2>
+<div class="two">
+  <div class="box"><b>지금</b> — 회전베기를 바꾸려면 세 군데를 따로 고쳐요
+    <div class="files">
+      <div class="file hot"><b>rules.js</b> · 수치 표(SK) + 하는 일(갈래 16개 중 'spin')</div>
+      <div class="file hot"><b>render.js</b> · 이펙트(갈래 68개 중 'whirl', 'spin')</div>
+      <div class="file hot"><b>ui.js</b> · 버튼·설명·처음 묶음</div>
+    </div>
+    <p class="note">스킬 100개가 되면 갈래가 수백 개로 길어지고, 한 곳을 빠뜨리기 쉬워요.</p>
+  </div>
+  <div class="box"><b>바뀐 뒤</b> — 카드 한 장만 고쳐요
+    <div class="files">
+      <div class="file ok"><b>skills.js (새 파일)</b> · 스킬 카드 100장이 모이는 곳</div>
+      <div class="file"><b>rules.js</b> · "행동 조각"만 (둘레 베기, 쏘기, 떨어뜨리기 …) — 카드를 읽어서 돎</div>
+      <div class="file"><b>render.js</b> · "이펙트 조각"만 (칼날 고리, 충격파, 빛기둥 …) — 카드를 읽어서 그림</div>
+      <div class="file"><b>ui.js</b> · 카드의 탭·이름·설명을 읽어서 고르기 화면을 만듦</div>
+    </div>
+    <p class="note">새 스킬 = 카드 한 장 + (필요하면) 새 조각 하나. 조각은 여러 스킬이 같이 써요.</p>
+  </div>
+</div>
+
+<h2 id="s2">② 카드에 들어가는 칸</h2>
+<div class="box">
+<table>
+<tr><th>칸</th><th>뜻</th><th>예 (회전베기)</th></tr>
+<tr><td><b>이름</b></td><td>화면에 보이는 이름</td><td>회전베기</td></tr>
+<tr><td><b>탭</b></td><td>고르기 화면의 탭: 공격 · 방어 · 소환 · 패시브 · 유틸</td><td><span class="tag" style="background:var(--atk)">공격</span></td></tr>
+<tr><td><b>행동</b></td><td>플레이어가 실제로 하는 일. <b>비슷한 스킬 검사</b>는 이 칸으로 해요 (숫자가 아니라 행동이 달라야 다른 스킬)</td><td><span class="act">내 둘레를 한 번에 친다</span></td></tr>
+<tr><td><b>조각</b></td><td>규칙 쪽에서 어떤 동작 조각으로 도는지</td><td>spin</td></tr>
+<tr><td><b>수치</b></td><td>마나, 쿨타임, 피해, 범위 …</td><td>마나 15 · 쿨 3.8초 · 피해 16 · 범위 120</td></tr>
+<tr><td><b>손맛</b></td><td>준비(선딜) → 타격 → 빈틈(후딜). 빗나가면 빈틈이 더 길어짐</td><td>준비 0.33 · 빈틈 0.18 · 빗나감 +0.35</td></tr>
+<tr><td><b>이펙트</b></td><td>준비 · 타격 · 여운 세 단계에 어떤 이펙트 조각을 쓸지</td><td>준비: 바닥 예고 원 / 타격: 칼날 고리 2겹 + 하얀 충격파 / 여운: 흙먼지</td></tr>
+<tr><td><b>설명</b></td><td>카드에 보이는 한 줄</td><td>주위를 한 바퀴 벤다 (빗나가면 빈틈)</td></tr>
+<tr><td><b>궁극기</b></td><td>마스터(Lv5)하면 바뀌는 모습: 이름 + 무엇이 달라지는지</td><td>칼날 폭풍 — 2초 동안 돌며 적을 끌어당김</td></tr>
+</table>
+<p class="note">탭은 사용자님이 정하신 5개로 나눠요. 지금 코드의 "이동·방어" 묶음은 <b>방어</b>(보호막·방패·반사막)와 <b>유틸</b>(순간이동·질주·은신·갈고리 …)로 갈라져요.</p>
+</div>
+
+<h2 id="s3">③ 카드 예시 10장 (지금 게임에 있는 스킬로)</h2>
+<p class="note">수치·설명은 지금 게임 그대로예요. <b>궁극기 칸은 제가 처음 제안하는 예시</b>라 바꿔도 돼요.</p>
+<div class="cards" id="cards"></div>
+
+<h2 id="s4">④ 비슷한 스킬 검사 (행동 칸으로)</h2>
+<div class="box">
+<p>지금 코드에서는 마력탄·부메랑·갈고리·산탄·관통 창·저격·화살 3연발이 <b>같은 조각(shot)</b>으로 돌아요. 조각이 같아도 <b>행동</b>이 다르면 다른 스킬로 인정해요.</p>
+<table>
+<tr><th>스킬</th><th>조각</th><th>행동</th><th>결과</th></tr>
+<tr><td>마력탄</td><td>shot</td><td>빠른 탄 하나를 맞힌다</td><td class="good">통과</td></tr>
+<tr><td>부메랑</td><td>shot</td><td>던지면 돌아오며 두 번 맞힌다</td><td class="good">통과</td></tr>
+<tr><td>갈고리</td><td>shot</td><td>맞힌 적을 내 앞으로 끌어온다</td><td class="good">통과</td></tr>
+<tr><td>보호막</td><td>barrier</td><td>어느 쪽이든 피해를 일정량 대신 받는다</td><td class="good">통과</td></tr>
+<tr><td>방패 막기</td><td>shield</td><td>정면을 막고 일부를 되돌린다 (몸을 돌려야 함)</td><td class="good">통과</td></tr>
+<tr><td>반사막</td><td>mirror</td><td>날아오는 탄을 되돌려 보낸다 (타이밍)</td><td class="good">통과</td></tr>
+<tr><td>(새 스킬 후보) 덫</td><td>trap</td><td>바닥에 놓고 적이 밟기를 기다린다</td><td rowspan="2" class="bad">겹침! 행동이 같아요 → 하나로 합치거나 하나를 바꿔요</td></tr>
+<tr><td>(새 스킬 후보) 지뢰</td><td>trap</td><td>바닥에 놓고 적이 밟기를 기다린다</td></tr>
+</table>
+<p class="note">검사는 <code>balance-check</code> 스킬이 카드의 행동 칸을 읽어서 자동으로 해요. 수치가 다르다는 이유로는 통과시키지 않아요.</p>
+</div>
+
+<h2 id="s5">⑤ 실제 코드 모양 (skills.js의 카드 한 장)</h2>
+<pre><span class="c">// 회전베기 — 이 덩어리 하나가 스킬 하나</span>
+<span class="k">whirl</span>: {
+  n: <span class="s">'회전베기'</span>, tab: <span class="s">'atk'</span>,
+  act: <span class="s">'내 둘레를 한 번에 친다'</span>,            <span class="c">// 비슷한 스킬 검사에 씀</span>
+  run: <span class="s">'spin'</span>,                               <span class="c">// 규칙 조각 (rules.js)</span>
+  mana: 15, cd: 3.8, d: 16, rng: 120,
+  wind: 0.33, rec: 0.18, miss: 0.35,             <span class="c">// 손맛: 준비 · 빈틈 · 빗나감</span>
+  fx: { warn: <span class="s">'groundRing'</span>, hit: [<span class="s">'bladeRing2'</span>, <span class="s">'shockWhite'</span>], after: <span class="s">'dust'</span> },   <span class="c">// 이펙트 조각 (render.js)</span>
+  desc: <span class="s">'주위를 한 바퀴 벤다 (빗나가면 빈틈)'</span>,
+  ult: { n: <span class="s">'칼날 폭풍'</span>, run: <span class="s">'spinHold'</span>, t: 2, pull: 1, d: 9,
+         desc: <span class="s">'2초 동안 돌며 적을 끌어당긴다'</span> }
+},</pre>
+<p class="note"><code>skills.js</code>도 <code>rules.js</code>처럼 브라우저와 봇 시험(node) 양쪽에서 돌게 만들어요. 봇 시험으로 바꾸기 전과 후의 결과가 같은지 확인해요.</p>
+
+<h2 id="s6">⑥ 정할 것</h2>
+<div class="box">
+<table>
+<tr><th>질문</th><th>제 추천</th></tr>
+<tr><td>탭 5개로 나누기 (이동·방어 → 방어 / 유틸)</td><td>추천대로. 순간이동·질주·은신·돌진·갈고리·밀쳐내기 함성은 유틸, 보호막·방패 막기·반사막은 방어</td></tr>
+<tr><td>궁극기 칸을 지금 같이 만들지</td><td>칸만 만들어 두고 내용은 G4(마스터 → 궁극기) 때 시안으로 따로 정하기</td></tr>
+<tr><td>이번 작업에서 게임이 바뀌는지</td><td>안 바뀜. 같은 난수로 돌린 봇 판 결과가 전과 똑같아야 통과</td></tr>
+</table>
+</div>
+</div>
+
+<script>
+const C = { atk: ['공격', 'var(--atk)'], def: ['방어', 'var(--def)'], sum: ['소환', 'var(--sum)'], pas: ['패시브', 'var(--pas)'], uti: ['유틸', 'var(--uti)'] };
+const CARDS = [
+  { id: 'whirl', n: '회전베기', tab: 'atk', act: '내 둘레를 한 번에 친다', run: 'spin', nums: ['마나 15', '쿨 3.8초', '피해 16', '범위 120'], feel: '준비 0.33 · 빈틈 0.18 · 빗나감 +0.35', fx: [['준비', '바닥 예고 원'], ['타격', '칼날 고리 2겹 + 하얀 충격파'], ['여운', '흙먼지']], desc: '주위를 한 바퀴 벤다 (빗나가면 빈틈)', ult: ['칼날 폭풍', '2초 동안 돌며 적을 끌어당긴다'] },
+  { id: 'mbolt', n: '마력탄', tab: 'atk', act: '빠른 탄 하나를 맞힌다', run: 'shot', nums: ['마나 10', '쿨 3.2초', '피해 10', '사거리 520'], feel: '준비 0.15 · 빈틈 0.08', fx: [['준비', '손끝 번쩍'], ['타격', '보라 구슬 + 꼬리'], ['여운', '작은 불꽃']], desc: '빠른 마법 탄 하나', ult: ['거대 마력포', '굵은 광선이 일직선으로 꿰뚫는다'] },
+  { id: 'boomer', n: '부메랑', tab: 'atk', act: '던지면 돌아오며 두 번 맞힌다', run: 'shot (돌아옴)', nums: ['마나 15', '쿨 5초', '피해 8 ×2', '사거리 400'], feel: '준비 0.15 · 빈틈 0.1', fx: [['준비', '손끝 번쩍'], ['타격', '도는 금빛 날개'], ['여운', '잔상 호']], desc: '날아갔다 돌아오며 두 번 맞힌다', ult: ['쌍 부메랑', '두 개가 엇갈려 날아갔다 돌아온다'] },
+  { id: 'drop', n: '유성 낙하', tab: 'atk', act: '먼 자리를 찍어 늦게 큰 피해', run: 'drop', nums: ['마나 30', '쿨 9초', '피해 32', '반경 90'], feel: '준비 1.0 (예고 1초) · 빈틈 0.25', fx: [['준비', '빨간 예고 원'], ['타격', '주황 폭발 + 충격파 + 화면 흔들림'], ['여운', '그을음 + 연기']], desc: '먼 적 자리에 1초 뒤 큰 유성이 떨어진다', ult: ['유성우', '5개가 차례로 떨어진다'] },
+  { id: 'hook', n: '갈고리', tab: 'uti', act: '맞힌 적을 내 앞으로 끌어온다', run: 'shot (끌어옴)', nums: ['마나 25', '쿨 10초', '피해 6', '사거리 450'], feel: '준비 0.15 · 빈틈 0.15', fx: [['준비', '사슬 감기'], ['타격', '사슬 + 끌림 선'], ['여운', '먼지 줄']], desc: '맞힌 적을 내 앞으로 끌어온다 (피해 6)', ult: ['사슬 감옥', '끌어온 뒤 1초 묶는다'] },
+  { id: 'barrier', n: '보호막', tab: 'def', act: '어느 쪽이든 피해를 일정량 대신 받는다', run: 'barrier', nums: ['마나 20', '쿨 10초', '흡수 25', '3초'], feel: '바로 켜짐', fx: [['준비', '-'], ['타격', '하늘색 둥근 막'], ['여운', '깨질 때 유리 조각']], desc: '3초 동안 피해 25 흡수', ult: ['수정 요새', '흡수가 다 차면 터지며 주위를 밀친다'] },
+  { id: 'guard', n: '방패 막기', tab: 'def', act: '정면을 막고 일부를 되돌린다', run: 'shield', nums: ['마나 15', '쿨 9초', '피해 -70%', '1.5초'], feel: '바로 켜짐 · 몸을 적 쪽으로', fx: [['준비', '-'], ['타격', '앞쪽 반원 방패'], ['여운', '막을 때 불꽃']], desc: '1.5초 동안 받는 피해 -70%, 막은 피해 일부 반사', ult: ['철벽 돌진', '방패를 든 채 앞으로 밀고 나간다'] },
+  { id: 'mirror', n: '반사막', tab: 'def', act: '날아오는 탄을 되돌려 보낸다', run: 'mirror', nums: ['마나 20', '쿨 10초', '2초'], feel: '타이밍이 중요', fx: [['준비', '-'], ['타격', '금빛 거울 고리'], ['여운', '되돌린 탄 꼬리']], desc: '2초 동안 날아오는 탄을 되돌려 보냄', ult: ['거울 감옥', '되돌린 탄이 2배로 세진다'] },
+  { id: 'wolf', n: '늑대 무리', tab: 'sum', act: '빠른 졸개 여럿이 대신 문다', run: 'summon', nums: ['마나 30', '쿨 18초', '3마리', '12초'], feel: '빈틈 0.15', fx: [['준비', '바닥 빛 원'], ['타격', '빛기둥 + 늑대 등장'], ['여운', '발자국 먼지']], desc: '늑대 3마리가 12초 동안 빠르게 물어뜯음', ult: ['늑대 왕', '큰 늑대 한 마리 + 울부짖어 적을 겁줌'] },
+  { id: 'aPow', n: '힘 오라', tab: 'pas', act: '늘 켜져서 내 피해를 올린다', run: 'aura', nums: ['피해 +10%', '마나 없음'], feel: '누를 버튼 없음', fx: [['늘', '발밑 불꽃 고리 (패시브 모습)']], desc: '주는 피해 +10%', ult: ['분노', '적을 쓰러뜨리면 3초 동안 피해 +30%'] }
+];
+const box = document.getElementById('cards');
+for (const c of CARDS) {
+  const [tn, col] = C[c.tab];
+  const el = document.createElement('div'); el.className = 'card'; el.style.borderColor = col;
+  el.innerHTML = `<span class="tag" style="background:${col};position:absolute;right:12px;top:12px">${tn}</span>
+    <h3>${c.n}</h3><div class="id">${c.id} · 조각 ${c.run}</div>
+    <div class="row"><span class="k">행동</span><span class="v"><span class="act">${c.act}</span></span></div>
+    <div class="row"><span class="k">수치</span><span class="v nums">${c.nums.map(x => '<span>' + x + '</span>').join('')}</span></div>
+    <div class="row"><span class="k">손맛</span><span class="v">${c.feel}</span></div>
+    <div class="row"><span class="k">이펙트</span><span class="v fx">${c.fx.map(([a, b]) => '<span><i>' + a + '</i> ' + b + '</span>').join('')}</span></div>
+    <div class="row"><span class="k">설명</span><span class="v">${c.desc}</span></div>
+    <div class="ult">⭐ 마스터 → <b>${c.ult[0]}</b> · ${c.ult[1]}</div>`;
+  box.appendChild(el);
+}
+</script>
+</body>
+</html>
