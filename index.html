@@ -74,11 +74,37 @@ canvas{position:fixed;inset:0;width:100%;height:100%;display:block}
 .bar.mp{height:4px;margin-top:1px}.bar.mp b{background:#4fa8ff}
 .stm{position:absolute;left:0;top:0;width:34px;height:5px;background:#000a;border:1px solid #ffffff55;border-radius:4px;overflow:hidden;will-change:transform}.stm i{display:block;height:100%;width:100%;background:#b98cff}
 .panel.wide{width:min(940px,100%)}
-.loads{display:flex;gap:6px;margin-top:8px}.loads button{background:#0d1611;color:#fff;border:2px solid transparent;border-radius:10px;padding:5px 12px;font-weight:700;cursor:pointer}.loads button.on{border-color:#fff;background:#24382c}
-.skgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:8px;margin-top:10px}
-.skc{position:relative;text-align:left;background:#0d1611;color:#fff;border:3px solid #ffffff1a;border-radius:12px;padding:6px 9px;cursor:pointer;font-size:11px;line-height:1.35}
-.skc.on{background:#1f3328}.skc b{display:block;font-size:15px}.skc .cat{font-weight:700}.skc .st{display:block;color:#ffd166}.skc .ds{display:block;opacity:.8}
-.skc em{position:absolute;right:7px;top:5px;font-style:normal;font-weight:800;background:#000a;border-radius:6px;padding:0 6px;font-size:12px}
+/* 스킬 고르기 (시안 12 "나": 왼쪽 탭 · 가운데 카드 · 오른쪽 내 버튼 판) */
+#pickRoom{padding:max(6px,env(safe-area-inset-top)) max(8px,env(safe-area-inset-right)) max(6px,env(safe-area-inset-bottom)) max(8px,env(safe-area-inset-left))}
+.pkp{width:min(1100px,100%);height:min(680px,100%);display:flex;flex-direction:column;background:radial-gradient(circle at 30% 0,#22382c,#0d1611 70%);border:1px solid #ffffff22;border-radius:16px;overflow:hidden}
+.pkh{display:flex;align-items:center;gap:8px;padding:8px 12px 6px;flex-wrap:wrap}
+.pkh h1{font-size:17px;margin:0}.pkh p{margin:0;font-size:12px;color:#bfe3c8}
+.pkh .sp{flex:1}
+.loads{display:flex;gap:4px}.loads button{background:#0d1611;color:#fff;border:2px solid transparent;border-radius:9px;padding:2px 9px;font-weight:700;font-size:12px;cursor:pointer}.loads button.on{border-color:#fff;background:#24382c}
+.pkh .back{background:#33403a;color:#fff;border:0;border-radius:9px;padding:4px 12px;font-weight:700;font-size:12px;cursor:pointer}
+.pkm{flex:1;min-height:0;display:flex}
+.pktabs{display:flex;flex-direction:column;gap:4px;padding:4px 0 8px 10px;width:112px;flex:0 0 auto}
+.pktab{position:relative;text-align:left;cursor:pointer;background:#16241c;color:#cfe0d4;font-weight:900;font-size:13px;border:2px solid #2a3d31;border-right:none;border-radius:10px 0 0 10px;padding:6px 8px;line-height:1.2;white-space:nowrap}
+.pktab small{display:block;font-size:10px;opacity:.75;font-weight:700}
+.pktab.on{background:#24382c;color:#fff;border-color:var(--c)}
+.pktab i{font-style:normal;display:inline-block;min-width:16px;text-align:center;border-radius:99px;background:var(--c);color:#111;font-size:10px;padding:0 4px;margin-left:3px}
+.skgrid{flex:1;min-width:0;overflow:auto;display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));grid-auto-rows:max-content;align-content:start;gap:6px;padding:8px 10px;margin-bottom:8px;background:#24382c55;border-left:2px solid var(--c)}
+.skc{position:relative;text-align:left;background:#0d1611;color:#fff;border:2px solid #ffffff1a;border-radius:11px;padding:5px 9px 6px;cursor:pointer;font-size:11px;line-height:1.35}
+.skc b{display:block;font-size:14px}.skc .act{display:block;font-weight:700}.skc .st{display:block;color:#ffd166}.skc .ds{display:block;opacity:.7}
+.skc.on{background:#1f3328;border-color:var(--c)}.skc.full{opacity:.45}
+.skc em{position:absolute;right:7px;top:5px;font-style:normal;font-weight:900;background:var(--c);color:#111;border-radius:6px;padding:0 6px;font-size:11px}
+.pks{width:232px;flex:0 0 auto;display:flex;flex-direction:column;gap:6px;padding:4px 12px 10px}
+.pks .lb{font-weight:900;font-size:13px}
+.pkaur{display:flex;gap:5px;flex-wrap:wrap;min-height:26px;align-items:center}
+.pkaur .none{font-size:11px;color:#9ab}
+.pkaur button{height:26px;border-radius:99px;border:2px solid #ffd34d;background:#18221d;color:#fff;font-size:11px;font-weight:700;padding:0 9px;cursor:pointer}
+.pkpad{display:grid;grid-template-columns:repeat(4,46px);gap:7px;justify-content:end}
+.pkpad .sl{position:relative;width:46px;height:46px;border-radius:50%;border:2px solid var(--c,#ffffff40);background:radial-gradient(circle at 35% 30%,#45564c,#18221d);color:#fff;font-size:10px;font-weight:700;line-height:1.05;display:grid;place-items:center;text-align:center;padding:2px;cursor:pointer}
+.pkpad .sl.e{border-style:dashed;opacity:.4;background:transparent;cursor:default}
+.pkpad .sl.x{visibility:hidden}
+.pkpad .sl em{position:absolute;top:-6px;right:-4px;font-style:normal;font-size:9px;background:#000c;border-radius:5px;padding:0 3px}
+.pks .note{font-size:10.5px;color:#9ab;text-align:right;margin:0}
+.pks .big{flex:0 0 auto;margin-top:auto;background:#e8b730;color:#111;font-size:15px}
 .big:disabled{opacity:.5}
 #joy{position:fixed;left:0;top:0;width:120px;height:120px;margin:-60px 0 0 -60px;border:3px solid #ffffff66;border-radius:50%;pointer-events:none}
 #knob{position:absolute;left:50%;top:50%;width:52px;height:52px;margin:-26px;border-radius:50%;background:#ffffff99}
@@ -116,7 +142,14 @@ input.code{flex:1 1 120px;min-height:46px;border-radius:12px;border:1px solid #f
   .stat div{gap:4px}.stat .sl{width:24px}.hpb,.mpb{width:60px}.stat b{min-width:36px}
   .card3{width:94px;font-size:10px;padding:3px 5px 5px}.card3 b{font-size:12px}
   .auras{max-width:60vw}
-  .skgrid{grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}.panel.wide{padding:14px}
+  .panel.wide{padding:14px}
+  .pkm{flex-direction:column}
+  .pktabs{flex-direction:row;width:auto;padding:0 10px}
+  .pktab{flex:1;text-align:center;border:2px solid #2a3d31;border-bottom:none;border-radius:10px 10px 0 0;padding:5px 1px;font-size:11px;white-space:normal;min-width:0}
+  .skgrid{grid-template-columns:repeat(2,minmax(0,1fr));border-left:0;border-top:2px solid var(--c);margin:0;padding:8px}
+  .pks{width:auto;background:#0b130e;padding:8px 12px 10px}
+  .pkpad{grid-template-columns:repeat(4,44px);justify-content:center}.pkpad .sl{width:44px;height:44px}
+  .pks .note{text-align:center}
   .net{top:auto;bottom:calc(max(6px,env(safe-area-inset-bottom)) + 66px)}
 }
 @media (prefers-reduced-motion:reduce){#flash.go{animation-duration:2.4s}}
@@ -186,12 +219,19 @@ input.code{flex:1 1 120px;min-height:46px;border-radius:12px;border:1px solid #f
 </div>
 
 <div class="overlay" id="pickRoom" hidden>
-  <div class="panel wide">
-    <h1 id="pickT">스킬 8개를 고르세요.</h1>
-    <p id="pickD">적들의 웨이브를 막아 타워를 지키세요.</p>
-    <div class="loads" id="loads"></div>
-    <div class="skgrid" id="skgrid"></div>
-    <div class="row"><button class="big" id="bGo">시작</button><button class="big ghost" id="bBack">뒤로</button></div>
+  <div class="pkp">
+    <div class="pkh"><h1 id="pickT">스킬 8개를 고르세요.</h1><p id="pickD">적들의 웨이브를 막아 타워를 지키세요.</p><span class="sp"></span><div class="loads" id="loads"></div><button class="back" id="bBack">뒤로</button></div>
+    <div class="pkm">
+      <div class="pktabs" id="pkTabs"></div>
+      <div class="skgrid" id="skgrid"></div>
+      <div class="pks">
+        <span class="lb" id="pkN">내 버튼</span>
+        <div class="pkaur" id="pkAur"></div>
+        <div class="pkpad" id="pkPad"></div>
+        <p class="note">게임 속 버튼 자리 그대로예요 · 누르면 빠져요</p>
+        <button class="big" id="bGo">시작</button>
+      </div>
+    </div>
   </div>
 </div>
 
@@ -217,7 +257,7 @@ try {
   const [a, b, c] = await Promise.all(['EffectComposer', 'RenderPass', 'UnrealBloomPass'].map(n => import('three/addons/postprocessing/' + n + '.js')));
   window.PP = { EffectComposer: a.EffectComposer, RenderPass: b.RenderPass, UnrealBloomPass: c.UnrealBloomPass };
 } catch (e) { window.PP = null; }
-const V = 34, FILES = ['skills', 'rules', 'net', 'game', 'input', 'render', 'monsters', 'hero', 'ui'];
+const V = 35, FILES = ['skills', 'rules', 'net', 'game', 'input', 'render', 'monsters', 'hero', 'ui'];
 for (const f of FILES) await new Promise((ok, bad) => { const sc = document.createElement('script'); sc.src = 'js/' + f + '.js?v=' + V; sc.async = false; sc.onload = ok; sc.onerror = () => bad(new Error(f + '.js 불러오기 실패')); document.body.appendChild(sc); });
 </script>
 </body>

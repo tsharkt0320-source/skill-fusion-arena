@@ -1,0 +1,371 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>시안 12 · 탭 스킬 고르기 (V7) + 회피 스킬 (G6)</title>
+<style>
+:root{--bg:#14202b;--pan:#1d2d3b;--line:#2f4558;--tx:#eef4f8;--mut:#9fb3c4;--atk:#ff7a4d;--def:#5fb4ff;--sum:#b77cff;--pas:#ffd34d;--uti:#4fd6a0;--warn:#ff5d6c}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--tx);font:15px/1.6 system-ui,'Apple SD Gothic Neo','Malgun Gothic',sans-serif}
+.wrap{max-width:1100px;margin:0 auto;padding:20px 16px 60px}
+h1{font-size:24px;margin:0 0 4px}h2{font-size:19px;margin:34px 0 10px;padding-top:8px;border-top:1px solid var(--line)}h3{font-size:16px;margin:18px 0 6px}
+p.sub{color:var(--mut);margin:0 0 14px}.note{color:var(--mut);font-size:13.5px}
+nav{position:sticky;top:0;background:#14202bee;padding:8px 0;z-index:9;display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+nav a{color:#fff;text-decoration:none;font-size:13px;background:#26384a;border-radius:99px;padding:3px 11px}
+.tg{display:inline-flex;background:#0f1922;border:1px solid var(--line);border-radius:99px;padding:2px;margin-left:4px}
+.tg button{background:none;border:0;color:var(--mut);font:inherit;font-size:12.5px;padding:2px 10px;border-radius:99px;cursor:pointer}
+.tg button.on{background:#ffd34d;color:#111;font-weight:800}
+.ctl{display:flex;gap:14px;flex-wrap:wrap;align-items:center;font-size:13.5px;margin-left:auto}
+.box{background:var(--pan);border:1px solid var(--line);border-radius:14px;padding:14px 16px}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:14px}@media(max-width:760px){.two{grid-template-columns:1fr}}
+table{border-collapse:collapse;width:100%;font-size:14px}th,td{border-bottom:1px solid var(--line);padding:7px 8px;text-align:left;vertical-align:top}th{color:var(--mut);font-weight:600}
+.opt{display:inline-block;background:#ffd34d;color:#111;font-weight:900;border-radius:8px;padding:0 8px;margin-right:6px}
+.shots{display:flex;gap:16px;flex-wrap:wrap;align-items:flex-start}
+.shot{flex:0 0 auto}.shot .cap{font-size:13px;color:var(--mut);margin-top:4px}
+.fr{position:relative;overflow:hidden;border-radius:18px;border:3px solid #000;box-shadow:0 0 0 2px #3a4c5c}
+.fr>.in{position:absolute;left:0;top:0;transform-origin:0 0}
+
+/* ===== 고르기 화면 (게임 안 모습) ===== */
+.pk{width:100%;height:100%;background:radial-gradient(circle at 30% 0,#22382c,#0d1611 70%);color:#fff;display:flex;flex-direction:column;font-size:12px;line-height:1.35;user-select:none}
+.pk .hd{display:flex;align-items:center;gap:8px;padding:8px 12px 6px}
+.pk .hd b{font-size:15px}.pk .hd .md{color:#bfe3c8;font-size:11px}
+.pk .lds{display:flex;gap:4px;margin-left:auto}.pk .lds span{border:2px solid transparent;background:#0d1611;border-radius:8px;padding:1px 8px;font-weight:700;font-size:11px}.pk .lds span.on{border-color:#fff;background:#24382c}
+.pk .tabs{display:flex;gap:4px;padding:0 10px}
+.pk .tab{flex:1;cursor:pointer;text-align:center;padding:5px 2px 4px;border-radius:10px 10px 0 0;background:#16241c;font-weight:900;font-size:12.5px;color:#cfe0d4;border:2px solid #2a3d31;border-bottom:none;white-space:nowrap}
+.pk .tab small{display:block;font-size:10px;opacity:.75;font-weight:700}
+.pk .tab.on{background:#24382c;color:#fff;border-color:var(--c)}
+.pk .tab i{font-style:normal;display:inline-block;min-width:15px;border-radius:99px;background:var(--c);color:#111;font-size:10px;padding:0 4px;margin-left:3px}
+.pk .mid{flex:1;min-height:0;display:flex}
+.pk .grid{flex:1;min-height:0;overflow:auto;display:grid;gap:6px;padding:8px 10px;align-content:start;grid-auto-rows:max-content;background:#24382c55;border-top:2px solid var(--c)}
+.pk .cd{position:relative;cursor:pointer;background:#0d1611;border:2px solid #ffffff1a;border-radius:11px;padding:5px 8px 6px;min-height:58px}
+.pk .cd b{display:block;font-size:13.5px}.pk .cd .act{display:block;color:#fff;font-weight:700;font-size:11px}
+.pk .cd .st{display:block;color:#ffd166;font-size:10.5px}.pk .cd .ds{display:block;opacity:.7;font-size:10.5px}
+.pk .cd.on{background:#1f3328;border-color:var(--c)}
+.pk .cd em{position:absolute;right:6px;top:5px;font-style:normal;font-weight:900;background:var(--c);color:#111;border-radius:6px;padding:0 6px;font-size:11px}
+.pk .cd.new::after{content:'새 스킬';position:absolute;right:6px;bottom:5px;font-size:9.5px;font-weight:800;color:#111;background:#fff;border-radius:5px;padding:0 4px}
+.pk .cd.full{opacity:.45}
+.pk .bar{display:flex;align-items:center;gap:6px;padding:6px 10px 8px;background:#0b130e}
+.pk .bar .lb{font-weight:900;font-size:12px;white-space:nowrap}
+.pk .sl{width:40px;height:40px;border-radius:50%;border:2px solid var(--c,#ffffff40);background:radial-gradient(circle at 35% 30%,#45564c,#18221d);display:grid;place-items:center;font-size:9px;font-weight:700;text-align:center;line-height:1.05;position:relative;cursor:pointer;flex:0 0 auto}
+.pk .sl.e{border-style:dashed;opacity:.4;background:transparent;cursor:default}
+.pk .sl.aura{border-radius:10px}
+.pk .sl em{position:absolute;top:-6px;right:-4px;font-style:normal;font-size:9px;background:#000c;border-radius:5px;padding:0 3px}
+.pk .sl.dg{width:46px;height:46px;border-width:3px}
+.pk .go{margin-left:auto;background:#ffd34d;color:#111;font-weight:900;border-radius:12px;padding:8px 14px;white-space:nowrap;font-size:13px}
+.pk .go.no{background:#3a4a3f;color:#aab}
+/* 나: 옆 탭 + 오른쪽 내 버튼 */
+.pk.side .vt{display:flex;flex-direction:column;gap:4px;padding:6px 0 8px 10px;width:96px}
+.pk.side .vt .tab{border-radius:10px 0 0 10px;border:2px solid #2a3d31;border-right:none;text-align:left;padding:6px 8px;flex:0 0 auto}
+.pk.side .grid{border-top:0;border-left:2px solid var(--c);margin-bottom:8px}
+.pk.side .rp{width:214px;padding:4px 10px 8px;display:flex;flex-direction:column;gap:6px}
+.pk.side .rp .lb{font-weight:900;font-size:12px}
+.pk.side .rp .aur{display:flex;gap:5px;min-height:30px;flex-wrap:wrap}
+.pk.side .rp .aur .sl{width:auto;height:26px;font-size:10px;padding:0 8px;border-radius:99px}.pk.side .rp .aur .sl em{display:none}
+.pk.side .rp .pad2{display:grid;grid-template-columns:repeat(4,44px);gap:6px;justify-content:end}
+.pk.side .rp .pad2 .sl{width:44px;height:44px}
+.pk.side .rp .dgrow{display:flex;justify-content:flex-end;align-items:center;gap:6px;min-height:0}
+.pk.side .rp .go{margin:auto 0 0;text-align:center}
+.pk.por .grid{grid-template-columns:1fr 1fr !important}
+.pk.por .bar{flex-wrap:wrap}.pk.por .bar .go{width:100%;text-align:center;margin-top:2px}
+.pk.side.por .vt{flex-direction:row;width:auto;padding:0 10px;overflow:auto}
+.pk.side.por .vt .tab{border-radius:10px 10px 0 0;border:2px solid #2a3d31;border-bottom:none;text-align:center;flex:1}
+.pk.side.por .grid{border-left:0;border-top:2px solid var(--c);margin:0}
+
+/* ===== 회피 HUD 시험 ===== */
+.hud{width:100%;height:100%;position:relative;background:radial-gradient(ellipse at 50% 40%,#3d6a45,#1d3a24 70%);overflow:hidden;user-select:none;font-size:12px;color:#fff}
+.hud .lane{position:absolute;left:0;right:0;top:120px;height:150px;background:#c9b48a33;border-top:2px dashed #ffffff22;border-bottom:2px dashed #ffffff22}
+.hud .hero{position:absolute;width:38px;height:38px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#ffe6a8,#d98a3a);border:3px solid #fff;left:300px;top:176px;transform:translate(-50%,-50%)}
+.hud .hero.inv{box-shadow:0 0 0 6px #9fd8ffaa,0 0 24px #9fd8ff;background:radial-gradient(circle at 35% 30%,#e8f6ff,#7fb8e8)}
+.hud .ghost{position:absolute;width:34px;height:34px;border-radius:50%;background:#9fd8ff;opacity:.4;transform:translate(-50%,-50%);pointer-events:none;transition:opacity .35s}
+.hud .wave{position:absolute;top:110px;height:170px;width:14px;border-radius:7px;background:linear-gradient(90deg,#ff5d6c00,#ff5d6c,#ffd0d4);box-shadow:0 0 18px #ff5d6c}
+.hud .warn{position:absolute;top:110px;height:170px;right:0;width:0;background:#ff5d6c22;border-left:2px solid #ff5d6c88}
+.hud .joy{position:absolute;left:46px;bottom:34px;width:110px;height:110px;border:3px solid #ffffff55;border-radius:50%}
+.hud .joy::after{content:'';position:absolute;left:30px;top:30px;width:44px;height:44px;border-radius:50%;background:#ffffff44}
+.hud .pad{position:absolute;right:16px;bottom:14px;display:grid;grid-template-columns:repeat(4,56px);gap:8px}
+.hud .sk{width:56px;height:56px;border-radius:50%;border:3px solid #ffffff55;background:radial-gradient(circle at 35% 30%,#45564c,#18221d);display:grid;place-items:center;font-size:10px;font-weight:700;text-align:center;line-height:1.1;position:relative;cursor:pointer}
+.hud .sk em{position:absolute;top:-7px;right:-3px;font-style:normal;font-size:10px;background:#000a;border-radius:6px;padding:0 4px}
+.hud .sk.e{border-style:dashed;opacity:.4;background:transparent}
+.hud .dodge{border-color:#9fd8ff;color:#dff3ff}
+.hud .dodge.big{position:absolute;right:270px;bottom:22px;width:74px;height:74px;font-size:12px;border-width:4px}
+.hud .pips{position:absolute;bottom:-9px;left:50%;transform:translateX(-50%);display:flex;gap:3px}
+.hud .pips i{width:13px;height:6px;border-radius:3px;background:#9fd8ff;border:1px solid #000}
+.hud .pips i.off{background:#2a3a48}
+.hud .cdr{position:absolute;inset:0;border-radius:50%;pointer-events:none}
+.hud .msg{position:absolute;left:300px;top:120px;transform:translate(-50%,-50%);font-weight:900;font-size:20px;text-shadow:0 2px 0 #000,0 0 10px #000;pointer-events:none;white-space:nowrap}
+.hud .buff{position:absolute;left:12px;top:10px;background:#000a;border-radius:8px;padding:2px 8px;font-weight:800;color:#ffd34d}
+.hud .hp{position:absolute;left:12px;top:36px;width:160px;height:10px;background:#000a;border-radius:5px;overflow:hidden}.hud .hp i{display:block;height:100%;background:#6fdc7c;width:100%}
+.hud .score{position:absolute;right:12px;top:10px;background:#000a;border-radius:8px;padding:2px 10px;font-size:12px}
+.hud .tip{position:absolute;left:50%;top:10px;transform:translateX(-50%);background:#000a;border-radius:8px;padding:2px 10px;font-size:12px;color:#dff3ff}
+.tl{position:relative;height:96px;margin:10px 0 4px;background:#0f1922;border:1px solid var(--line);border-radius:12px}
+.tl .ax{position:absolute;left:40px;right:20px;top:70px;border-top:2px solid #557}
+.tl .tk{position:absolute;top:74px;font-size:11px;color:var(--mut);transform:translateX(-50%)}
+.tl .bd{position:absolute;height:16px;border-radius:5px;font-size:11px;font-weight:800;color:#111;padding:0 6px;white-space:nowrap;line-height:16px}
+</style>
+</head>
+<body>
+<div class="wrap">
+<h1>시안 12 · 탭 스킬 고르기 (V7) + 회피 스킬 (G6)</h1>
+<p class="sub">로비의 "스킬 8개 고르기" 화면을 탭으로 나누고, 꺼 두었던 회피를 <b>고르는 스킬 「구르기」</b>로 다시 넣는 시안이에요. 카드는 실제 <code>js/skills.js</code>의 40장을 그대로 읽어요. 화면 속 카드·탭·버튼은 눌러 볼 수 있어요.</p>
+<nav>
+  <a href="#s1">① 바뀌는 것</a><a href="#s2">② 탭 고르기 화면</a><a href="#s3">③ 구르기 카드</a><a href="#s4">④ 회피 버튼 해 보기</a><a href="#s5">⑤ 정할 것</a>
+  <span class="ctl">
+    <span>구르기 탭<span class="tg" id="tgTab"><button data-v="def" class="on">방어</button><button data-v="uti">유틸</button></span></span>
+    <span>회피 버튼<span class="tg" id="tgBtn"><button data-v="own" class="on">나 · 따로 큰 버튼</button><button data-v="slot">가 · 일반 칸</button></span></span>
+  </span>
+</nav>
+
+<h2 id="s1">① 바뀌는 것</h2>
+<div class="two">
+  <div class="box"><b>지금</b>
+    <ul style="margin:6px 0 0;padding-left:20px">
+      <li>스킬 40장이 한 화면에 섞여서 길게 늘어서요. 폰 가로 화면에선 한참 내려야 해요.</li>
+      <li>분류는 예전 4갈래(공격·오라·소환·이동·방어)로 적혀 있어요.</li>
+      <li>고른 스킬이 어느 버튼(Q~F)에 들어가는지는 카드 귀퉁이 글자로만 보여요.</li>
+      <li>회피는 꺼져 있어요 (예전 공통 회피는 B5에서 지웠어요).</li>
+    </ul>
+  </div>
+  <div class="box"><b>바뀐 뒤</b>
+    <ul style="margin:6px 0 0;padding-left:20px">
+      <li><b>공격 · 방어 · 소환 · 패시브 · 유틸</b> 5개 탭. 탭에 "전체 수 · 고른 수"가 붙어요.</li>
+      <li>카드마다 굵은 한 줄 = <b>이 스킬만 하는 일</b>(카드의 <code>act</code>). 비슷한 스킬을 한눈에 가를 수 있게요.</li>
+      <li>아래(또는 오른쪽)에 <b>내 8칸</b>이 늘 보여요. 칸을 누르면 빠져요.</li>
+      <li>「구르기」 카드가 하나 생겨요. 고르면 회피 버튼이 생기고, 안 고르면 없어요.</li>
+      <li>나중에 정비 화면(G3)이 같은 화면을 다시 써요 (포인트 찍기만 더함).</li>
+    </ul>
+  </div>
+</div>
+
+<h2 id="s2">② 탭 고르기 화면 — 두 가지 모양</h2>
+<p class="note">폰 가로(844×390)와 세로(390×844) 크기 그대로예요. 탭을 눌러 바꾸고, 카드를 눌러 넣고 빼 보세요. 두 모양은 같은 고른 목록을 같이 써요.</p>
+<h3><span class="opt">가</span>위쪽 탭 + 아래 8칸 줄 <span class="note">(시안 8에서 보인 모양)</span></h3>
+<div class="shots"><div class="shot"><div class="fr" id="fA1"></div><div class="cap">가로</div></div><div class="shot"><div class="fr" id="fA2"></div><div class="cap">세로</div></div></div>
+<h3><span class="opt">나</span>왼쪽 탭 + 오른쪽 "내 버튼" 판 <span class="note">(게임 속 버튼 자리 그대로 보여 줌)</span></h3>
+<div class="shots"><div class="shot"><div class="fr" id="fB1"></div><div class="cap">가로 — 오른쪽 판이 실제 버튼 배치(위 Q W E R, 아래 A S D F)와 같아요</div></div><div class="shot"><div class="fr" id="fB2"></div><div class="cap">세로 — 탭이 위로, 판이 아래로 가요</div></div></div>
+<table style="margin-top:12px">
+  <tr><th></th><th>가 · 위쪽 탭</th><th>나 · 왼쪽 탭 + 버튼 판</th></tr>
+  <tr><td>카드 보이는 수 (가로)</td><td>한 번에 9~12장 (3열)</td><td>한 번에 6~8장 (2열)</td></tr>
+  <tr><td>좋은 점</td><td>카드가 많이 보임, 단순함</td><td>고른 스킬이 <b>어느 버튼 자리</b>에 갈지 그대로 보임. 오라·회피도 따로 보임</td></tr>
+  <tr><td>아쉬운 점</td><td>8칸 줄이 작아서 버튼 자리는 감으로</td><td>카드 칸이 좁아 스크롤이 조금 더</td></tr>
+</table>
+
+<h2 id="s3">③ 「구르기」 카드 (기획서 회피 표 그대로)</h2>
+<div class="two">
+  <div class="box">
+    <table>
+      <tr><th style="width:110px">칸</th><th>값</th></tr>
+      <tr><td>이름 · 탭</td><td><b>구르기</b> · <span id="rollTab">방어</span></td></tr>
+      <tr><td>하는 일 (act)</td><td>짧게 굴러 그 순간의 공격을 몸으로 흘린다</td></tr>
+      <tr><td>마나</td><td><b>0</b> (기획서: 회피는 마나를 쓰지 않음)</td></tr>
+      <tr><td>충전</td><td><b>2번</b>까지 쌓임, 1번 차는 데 <b>3.2초</b></td></tr>
+      <tr><td>움직임</td><td>조이스틱 방향으로 <b>0.2초 동안 150</b> (안 밀면 보는 쪽)</td></tr>
+      <tr><td>무적</td><td>처음 <b>0.25초</b> — 탄은 몸을 뚫고 지나감</td></tr>
+      <tr><td>완벽 회피</td><td>맞기 직전 <b>0.15초</b> 안에 구르면 → 1.5초 동안 <b>다음 스킬 피해 +30%</b>, "완벽 회피!" 글자</td></tr>
+      <tr><td>스킬 취소</td><td>준비 동작(wind) 중에 구르면 그 스킬을 취소하고 <b>쿨타임 절반</b>을 돌려받음</td></tr>
+      <tr><td>못 쓸 때</td><td>스킬 쓴 뒤 빈틈(rec) 중, 기절 중</td></tr>
+      <tr><td>이펙트</td><td>잔상 (기획서: 구르기·순간이동·돌진 = 잔상) + 무적 동안 몸이 하늘색</td></tr>
+    </table>
+  </div>
+  <div class="box">
+    <b>0.25초 안에서 일어나는 일</b>
+    <div class="tl" id="tl"></div>
+    <p class="note" style="margin:4px 0 10px">0초 = 구르기 누른 때. 공격이 <b>파란 칸</b> 안에 몸에 닿으면 피하고, 그중 <b>노란 칸</b>(맞기 0.15초 전 안)이면 완벽 회피예요.</p>
+    <b>순간이동·질주와 다른 점</b>
+    <table style="margin-top:4px">
+      <tr><th>스킬</th><th>하는 일</th><th>쿨·마나</th></tr>
+      <tr><td>구르기</td><td><b>무적</b>으로 공격을 흘림, 짧은 거리</td><td>2번 충전 · 마나 0</td></tr>
+      <tr><td>순간이동</td><td>멀리 자리를 옮김, 무적 없음</td><td id="teleNum"></td></tr>
+      <tr><td>질주</td><td>몇 초 동안 빨리 걸음</td><td id="sprintNum"></td></tr>
+    </table>
+  </div>
+</div>
+
+<h2 id="s4">④ 회피 버튼 해 보기</h2>
+<p class="note">빨간 충격파가 오른쪽에서 와요. 피할 수 없는 벽이라 <b>무적 타이밍</b>으로만 넘길 수 있어요. 회피 버튼(또는 <b>Space</b>)을 눌러 보세요. 위쪽 "회피 버튼" 단추로 가/나 자리를 바꿀 수 있어요.</p>
+<div class="shots"><div class="shot"><div class="fr" id="fH"></div><div class="cap" id="hCap"></div></div></div>
+<div class="two" style="margin-top:12px">
+  <div class="box"><span class="opt">가</span><b>일반 칸</b> — 구르기도 Q~F 중 한 칸을 차지해요 (고른 순서대로). PC는 그 글자 키.
+    <p class="note" style="margin:6px 0 0">버튼 모양이 하나로 같아서 단순해요. 대신 회피가 W나 S처럼 엄지에서 먼 칸에 갈 수 있어요.</p></div>
+  <div class="box"><span class="opt">나</span><b>따로 큰 버튼</b> — 구르기를 고르면 스킬판 왼쪽에 큰 회피 버튼이 생겨요. PC는 <b>Space</b>. 8개 중 하나로 치는 건 같아요.
+    <p class="note" style="margin:6px 0 0">급할 때 늘 같은 자리라 누르기 쉬워요 (기획서의 "오른쪽 아래 회피 버튼"과 같은 생각). 스킬판은 최대 7칸.</p></div>
+</div>
+
+<h2 id="s5">⑤ 정할 것 (하나씩 여쭤볼게요)</h2>
+<table>
+  <tr><th style="width:36px">#</th><th>물어볼 것</th><th>제 추천</th></tr>
+  <tr><td>1</td><td>고르기 화면 모양: <b>가</b>(위쪽 탭) / <b>나</b>(왼쪽 탭 + 버튼 판)</td><td>나 — 버튼 자리가 보이고, 나중에 정비 화면에도 잘 맞아요</td></tr>
+  <tr><td>2</td><td>구르기를 넣을 탭: <b>방어</b> / <b>유틸</b></td><td>방어 — 방어 탭이 3장뿐이라 4장이 돼요 (유틸 5장)</td></tr>
+  <tr><td>3</td><td>회피 버튼 자리: <b>가</b> 일반 칸 / <b>나</b> 따로 큰 버튼 + Space</td><td>나</td></tr>
+  <tr><td>4</td><td>구르기 수치: 2번 충전 · 3.2초 · 150 거리 · 무적 0.25초 · 완벽 회피 0.15초 → +30% 1.5초</td><td>기획서 값 그대로 시작, 봇 시험 뒤 다듬기</td></tr>
+  <tr><td>5</td><td>봇도 구르기를 쓰게 할까요? (빨간 예고·날아오는 탄을 보면 구름)</td><td>예 — 안 그러면 봇 시험에서 구르기 값이 안 보여요</td></tr>
+</table>
+<p class="note">게임에 넣을 때 바뀌는 곳: <code>skills.js</code>(구르기 카드 1장), <code>rules.js</code>(충전·무적·완벽 회피, 방장↔손님 주고받는 값에 3개 추가 → 연결 접두어 <code>sfa7-</code>→<code>sfa8-</code>), <code>input.js</code>(Space·회피 버튼), <code>ui.js</code>(탭 고르기 화면), <code>render.js</code>(잔상). 넣은 뒤 봇 시뮬레이션으로 전후를 비교해요.</p>
+</div>
+
+<script src="js/skills.js?v=34"></script>
+<script>
+const TABS = [['atk', '⚔️ 공격', '--atk'], ['def', '🛡 방어', '--def'], ['sum', '🐺 소환', '--sum'], ['pas', '✨ 패시브', '--pas'], ['uti', '🌀 유틸', '--uti']];
+const TCOL = { atk: '#ff7a4d', def: '#5fb4ff', sum: '#b77cff', pas: '#ffd34d', uti: '#4fd6a0' };
+const KEYS = ['Q', 'W', 'E', 'R', 'A', 'S', 'D', 'F'];
+const S = { rollTab: 'def', btn: 'own', sel: ['smash', 'whirl', 'mbolt', 'strike', 'roll', 'barrier', 'turret', 'aPow'], tabs: {} };
+const CARDS = Object.assign({}, SKILL_CARDS, {
+  roll: { n: '구르기', tab: 'def', act: '짧게 굴러 그 순간의 공격을 몸으로 흘린다', mana: 0, cd: 3.2, chg: 2, kind: 'dodge', desc: '2번 충전 · 0.25초 무적 · 맞기 직전이면 완벽 회피', isNew: 1 }
+});
+const tabOf = id => id === 'roll' ? S.rollTab : CARDS[id].tab;
+const isAura = id => CARDS[id].tab === 'pas';
+const isOwnDodge = id => id === 'roll' && S.btn === 'own';
+function stLine(D) {
+  if (D.tab === 'pas') return '마나 없음 · 늘 켜짐';
+  if (D.kind === 'dodge') return '마나 없음 · 2번 충전 (3.2초)';
+  return '마나 ' + D.mana + ' · ' + D.cd + '초' + (D.d ? ' · 피해 ' + D.d + (D.cnt > 1 ? '×' + D.cnt : '') : '');
+}
+// 고른 목록 → 버튼 자리 (오라 = 오라 칸, 구르기(나) = 회피 버튼, 나머지 = Q~F 순서)
+function layout() {
+  const keys = {}, btns = [], auras = []; let dg = null;
+  for (const id of S.sel) { if (isAura(id)) { auras.push(id); keys[id] = '오라'; } else if (isOwnDodge(id)) { dg = id; keys[id] = '회피'; } else { keys[id] = KEYS[btns.length]; btns.push(id); } }
+  return { keys, btns, auras, dg };
+}
+const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+function slotHtml(id, key, cls) {
+  if (!id) return '<div class="sl e ' + (cls || '') + '">' + (key ? '<em>' + key + '</em>' : '') + '</div>';
+  const c = TCOL[tabOf(id)];
+  return '<div class="sl ' + (cls || '') + '" data-rm="' + id + '" style="--c:' + c + '">' + esc(CARDS[id].n) + '<em>' + key + '</em></div>';
+}
+function cardsHtml(tab) {
+  const L = layout(), full = S.sel.length >= 8;
+  return Object.keys(CARDS).filter(id => tabOf(id) === tab).map(id => {
+    const D = CARDS[id], on = S.sel.includes(id);
+    return '<div class="cd' + (on ? ' on' : '') + (D.isNew ? ' new' : '') + (!on && full ? ' full' : '') + '" data-id="' + id + '"><b>' + esc(D.n) + '</b><span class="act">' + esc(D.act) + '</span><span class="st">' + stLine(D) + '</span><span class="ds">' + esc(D.desc) + '</span>' + (on ? '<em>' + L.keys[id] + '</em>' : '') + '</div>';
+  }).join('');
+}
+function tabsHtml(cur) {
+  return TABS.map(([k, n, v]) => { const all = Object.keys(CARDS).filter(id => tabOf(id) === k).length, got = S.sel.filter(id => tabOf(id) === k).length;
+    return '<div class="tab' + (k === cur ? ' on' : '') + '" data-tab="' + k + '" style="--c:var(' + v + ')">' + n + (got ? '<i>' + got + '</i>' : '') + '<small>' + all + '장</small></div>'; }).join('');
+}
+function head() { return '<div class="hd"><b>스킬 8개 고르기</b><span class="md">혼자 웨이브</span><span class="lds"><span class="on">묶음 1 (' + S.sel.length + ')</span><span>묶음 2</span><span>묶음 3</span></span></div>'; }
+function goHtml() { return S.sel.length === 8 ? '<span class="go">이 8개로 시작 ▶</span>' : '<span class="go no">' + S.sel.length + '/8 골라 주세요</span>'; }
+function pickA(f, por) {
+  const cur = S.tabs[f.id] || 'atk', L = layout(), cols = por ? 2 : 3;
+  const slots = S.sel.map(id => slotHtml(id, L.keys[id], (isAura(id) ? 'aura' : '') + (isOwnDodge(id) ? ' dg' : ''))).concat(Array.from({ length: 8 - S.sel.length }, () => slotHtml(null))).join('');
+  return '<div class="pk' + (por ? ' por' : '') + '" style="--c:' + TCOL[cur] + '">' + head() + '<div class="tabs">' + tabsHtml(cur) + '</div>' +
+    '<div class="mid"><div class="grid" style="grid-template-columns:repeat(' + cols + ',1fr)">' + cardsHtml(cur) + '</div></div>' +
+    '<div class="bar"><span class="lb">내 스킬 ' + S.sel.length + '/8</span>' + slots + goHtml() + '</div></div>';
+}
+function pickB(f, por) {
+  const cur = S.tabs[f.id] || 'atk', L = layout();
+  const nBtn = S.btn === 'own' && L.dg ? 7 : 8;
+  const pad = Array.from({ length: 8 }, (_, k) => k < nBtn ? slotHtml(L.btns[k], KEYS[k]) : '<div></div>').join('');
+  const aur = L.auras.map(id => slotHtml(id, '오라', 'aura')).join('') || '<span class="note" style="font-size:10.5px;color:#9ab">패시브(오라)는 버튼 없이 늘 켜져요</span>';
+  const dg = S.btn === 'own' ? '<div class="dgrow"><span style="font-size:10.5px;color:#9fd8ff">회피 버튼 (Space)</span>' + (L.dg ? slotHtml('roll', '회피', 'dg') : '<div class="sl e dg"></div>') + '</div>' : '';
+  const rp = '<div class="rp"><span class="lb">내 버튼 ' + S.sel.length + '/8</span><div class="aur">' + aur + '</div>' + dg + '<div class="pad2">' + pad + '</div>' + goHtml() + '</div>';
+  if (por) return '<div class="pk side por" style="--c:' + TCOL[cur] + '">' + head() + '<div class="vt">' + tabsHtml(cur) + '</div><div class="mid"><div class="grid">' + cardsHtml(cur) + '</div></div>' + rp.replace('class="rp"', 'class="rp" style="width:auto;padding:8px 12px 12px;background:#0b130e"') + '</div>';
+  return '<div class="pk side" style="--c:' + TCOL[cur] + '">' + head() + '<div class="mid"><div class="vt">' + tabsHtml(cur) + '</div><div class="grid" style="grid-template-columns:1fr 1fr">' + cardsHtml(cur) + '</div>' + rp + '</div></div>';
+}
+const FR = [['fA1', 844, 390, f => pickA(f, 0)], ['fA2', 390, 844, f => pickA(f, 1)], ['fB1', 844, 390, f => pickB(f, 0)], ['fB2', 390, 844, f => pickB(f, 1)]];
+function fit() {
+  const W = document.querySelector('.wrap').clientWidth;
+  for (const [id, w, h] of FR.concat([['fH', 844, 390]])) {
+    const f = document.getElementById(id), land = w > h, max = land ? Math.min(W, 844) : Math.min(W, 300), k = max / w;
+    f.style.width = w * k + 'px'; f.style.height = h * k + 'px'; const i = f.firstElementChild; if (i) { i.style.width = w + 'px'; i.style.height = h + 'px'; i.style.transform = 'scale(' + k + ')'; }
+  }
+}
+function drawPicks() {
+  for (const [id, w, h, fn] of FR) { const f = document.getElementById(id); let i = f.firstElementChild; if (!i) { i = document.createElement('div'); i.className = 'in'; f.append(i); } i.innerHTML = fn(f); }
+  fit();
+}
+document.addEventListener('click', e => {
+  const fr = e.target.closest('.fr'); if (!fr || fr.id === 'fH') return;
+  const t = e.target.closest('[data-tab]'), c = e.target.closest('[data-id]'), r = e.target.closest('[data-rm]');
+  if (t) S.tabs[fr.id] = t.dataset.tab;
+  else if (c) { const id = c.dataset.id, i = S.sel.indexOf(id); if (i >= 0) S.sel.splice(i, 1); else if (S.sel.length < 8) S.sel.push(id); }
+  else if (r) S.sel.splice(S.sel.indexOf(r.dataset.rm), 1);
+  else return;
+  drawPicks(); drawHud();
+});
+function toggle(id, key, after) {
+  const g = document.getElementById(id);
+  g.onclick = e => { const b = e.target.closest('button'); if (!b) return; S[key] = b.dataset.v; for (const x of g.children) x.classList.toggle('on', x === b); after(); };
+}
+toggle('tgTab', 'rollTab', () => { document.getElementById('rollTab').textContent = S.rollTab === 'def' ? '방어' : '유틸'; drawPicks(); });
+toggle('tgBtn', 'btn', () => { drawPicks(); drawHud(); });
+document.getElementById('teleNum').textContent = '마나 ' + CARDS.tele.mana + ' · ' + CARDS.tele.cd + '초';
+document.getElementById('sprintNum').textContent = '마나 ' + CARDS.sprint.mana + ' · ' + CARDS.sprint.cd + '초';
+
+// 시간 띠
+(function () {
+  const tl = document.getElementById('tl'), x0 = 40, span = 0.35, px = t => 'calc(' + x0 + 'px + (100% - ' + (x0 + 20) + 'px) * ' + (t / span) + ')';
+  const band = (a, b, top, col, txt) => '<div class="bd" style="left:' + px(a) + ';width:calc((100% - 60px) * ' + ((b - a) / span) + ');top:' + top + 'px;background:' + col + '">' + txt + '</div>';
+  tl.innerHTML = '<div class="ax"></div>' + [0, .05, .1, .15, .2, .25, .3, .35].map(t => '<div class="tk" style="left:' + px(t) + '">' + t + '초</div>').join('') +
+    band(0, .2, 8, '#c8d6e0', '구르며 150 이동') + band(0, .25, 28, '#9fd8ff', '무적 (맞아도 안 아픔)') + band(0, .15, 48, '#ffd34d', '완벽 회피');
+})();
+
+// ===== 회피 시험 =====
+const H = { chg: 2, rech: 0, inv: 0, age: 9, pf: 0, x: 300, rollT: 0, hp: 100, sc: { pf: 0, ok: 0, hit: 0 }, wave: null, nextW: 1.2, msg: '', msgT: 0, last: 0 };
+const CH_MAX = 2, CH_T = 3.2, ROLL_T = 0.2, ROLL_D = 150, INV = 0.25, PERF = 0.15, PF_T = 1.5, WAVE_V = 330;
+function drawHud() {
+  const f = document.getElementById('fH'); let i = f.firstElementChild; if (!i) { i = document.createElement('div'); i.className = 'in'; f.append(i); }
+  const own = S.btn === 'own';
+  const btns = own ? ['smash', 'whirl', 'mbolt', 'strike', 'barrier', 'turret', null] : ['smash', 'roll', 'whirl', 'mbolt', 'strike', 'barrier', 'turret'];
+  const pad = Array.from({ length: own ? 7 : 8 }, (_, k) => { const id = btns[k];
+    if (id === 'roll') return '<div class="sk dodge" data-dodge="1">구르기<em>' + KEYS[k] + '</em><div class="cdr"></div><div class="pips"><i></i><i></i></div></div>';
+    return id ? '<div class="sk" style="border-color:' + TCOL[CARDS[id].tab] + '">' + CARDS[id].n + '<em>' + KEYS[k] + '</em></div>' : '<div class="sk e"><em>' + KEYS[k] + '</em></div>'; }).join('');
+  i.innerHTML = '<div class="hud"><div class="lane"></div><div class="warn" id="hWarn"></div><div id="hGh"></div><div class="hero" id="hHero"></div><div class="wave" id="hWave" hidden></div>' +
+    '<div class="buff" id="hBuff" hidden>완벽 회피 · 다음 스킬 +30%</div><div class="hp"><i id="hHp"></i></div><div class="score" id="hSc"></div>' +
+    '<div class="tip">회피 버튼 또는 Space</div><div class="joy"></div><div class="pad">' + pad + '</div>' +
+    (own ? '<div class="sk dodge big" data-dodge="1">구르기<em>Space</em><div class="cdr"></div><div class="pips"><i></i><i></i></div></div>' : '') +
+    '<div class="msg" id="hMsg"></div></div>';
+  document.getElementById('hCap').textContent = own ? '나 · 따로 큰 버튼 (스킬판 왼쪽, Space)' : '가 · 일반 칸 (고른 순서대로 W 자리)';
+  fit();
+}
+function dodge() {
+  if (H.chg < 1 || H.rollT > 0) return;
+  H.chg -= 1; if (H.chg < CH_MAX - 1 + 1e-9 && H.rech <= 0) H.rech = CH_T;
+  H.age = 0; H.inv = INV; H.rollT = ROLL_T; H.dgHit = 0;
+  const gh = document.getElementById('hGh');
+  for (let k = 0; k < 4; k++) { const g = document.createElement('div'); g.className = 'ghost'; g.style.left = (H.x + k * ROLL_D / 4) + 'px'; g.style.top = '176px'; gh.append(g); setTimeout(() => g.style.opacity = 0, 60 + k * 50); setTimeout(() => g.remove(), 600); }
+}
+document.addEventListener('pointerdown', e => { if (e.target.closest('[data-dodge]')) { e.preventDefault(); dodge(); } });
+document.addEventListener('keydown', e => { if (e.code === 'Space' && document.getElementById('fH').getBoundingClientRect().top < innerHeight) { e.preventDefault(); dodge(); } });
+function say(t, c) { H.msg = t; H.msgT = 0.9; const m = document.getElementById('hMsg'); m.textContent = t; m.style.color = c; }
+function step(now) {
+  const dt = Math.min(0.05, (now - (H.last || now)) / 1000); H.last = now;
+  // 충전
+  if (H.chg < CH_MAX) { H.rech -= dt; if (H.rech <= 0) { H.chg += 1; H.rech = H.chg < CH_MAX ? CH_T : 0; } }
+  // 구르기 움직임 (앞으로 굴렀다가 천천히 제자리로)
+  if (H.rollT > 0) { H.rollT -= dt; H.x += ROLL_D / ROLL_T * dt; } else if (H.x > 300) H.x = Math.max(300, H.x - 120 * dt);
+  H.inv = Math.max(0, H.inv - dt); H.age += dt; H.pf = Math.max(0, H.pf - dt);
+  // 충격파
+  H.nextW -= dt;
+  if (!H.wave && H.nextW <= 0) H.wave = { x: 844 + 20, warn: 0.6 };
+  if (H.wave) {
+    const w = H.wave;
+    if (w.warn > 0) w.warn -= dt; else {
+      const px = w.x; w.x -= WAVE_V * dt;
+      if (px > H.x && w.x <= H.x) {   // 몸에 닿는 순간
+        if (H.inv > 0) { if (H.age <= PERF) { H.pf = PF_T; H.sc.pf++; say('완벽 회피!', '#ffd34d'); } else { H.sc.ok++; say('회피', '#9fd8ff'); } }
+        else { H.hp = Math.max(0, H.hp - 12); H.sc.hit++; say('맞음 -12', '#ff8a8a'); if (H.hp <= 0) H.hp = 100; }
+      }
+      if (w.x < -30) { H.wave = null; H.nextW = 0.9 + Math.random() * 1.2; }
+    }
+  }
+  // 그리기
+  const hero = document.getElementById('hHero'); if (hero) {
+    hero.style.left = H.x + 'px'; hero.classList.toggle('inv', H.inv > 0); hero.style.transform = 'translate(-50%,-50%)' + (H.rollT > 0 ? ' rotate(' + ((1 - H.rollT / ROLL_T) * 360) + 'deg) scale(.85)' : '');
+    const wv = document.getElementById('hWave'), wn = document.getElementById('hWarn');
+    if (H.wave && H.wave.warn <= 0) { wv.hidden = false; wv.style.left = H.wave.x + 'px'; } else wv.hidden = true;
+    wn.style.width = H.wave && H.wave.warn > 0 ? (844 - 0) * (1 - H.wave.warn / 0.6) * 0.25 + 'px' : '0';
+    document.getElementById('hHp').style.width = H.hp + '%';
+    document.getElementById('hBuff').hidden = !(H.pf > 0);
+    document.getElementById('hSc').textContent = '완벽 ' + H.sc.pf + ' · 회피 ' + H.sc.ok + ' · 맞음 ' + H.sc.hit;
+    for (const b of document.querySelectorAll('[data-dodge]')) {
+      b.querySelectorAll('.pips i').forEach((p, k) => p.classList.toggle('off', k >= H.chg));
+      const r = b.querySelector('.cdr'), frac = H.chg < CH_MAX ? 1 - H.rech / CH_T : 1;
+      r.style.background = H.chg < CH_MAX ? 'conic-gradient(transparent ' + frac * 360 + 'deg, rgba(0,0,0,' + (H.chg ? .35 : .62) + ') 0)' : 'none';
+    }
+    if (H.msgT > 0) { H.msgT -= dt; const m = document.getElementById('hMsg'); m.style.left = H.x + 'px'; m.style.opacity = Math.min(1, H.msgT * 2); }
+  }
+  requestAnimationFrame(step);
+}
+drawPicks(); drawHud(); addEventListener('resize', fit); requestAnimationFrame(step);
+</script>
+</body>
+</html>
