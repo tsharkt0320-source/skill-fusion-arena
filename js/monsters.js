@@ -110,13 +110,13 @@
   const TEAM = [0x3d8bff, 0xff4d5e], BELLY = [0xc8e0ff, 0xffd0d6];
   // 게임 종류 → [만들기, 크기]. 대전 미니언은 팀마다 따로 만든다
   const DEF = {
-    m: tm_ => [M.skel(TEAM[tm_]), .95], r: tm_ => [M.owl(TEAM[tm_], BELLY[tm_]), .85], b: tm_ => [M.orc(0x7ab040, TEAM[tm_]), 1.25],
+    m: tm_ => [M.skel(TEAM[tm_]), 1.27], r: tm_ => [M.owl(TEAM[tm_], BELLY[tm_]), 1.13], b: tm_ => [M.orc(0x7ab040, TEAM[tm_]), 1.67],   // 미니언 40 (시안 13, 예전 30)
     z: () => [M.crab(), .85], a: () => [M.puffer(), .85], c: () => [M.wolf(0x4a4c58, 0x8a8c98, 0xffffff), 1.0],
     e: () => [M.wolf(0x3a3a44, 0x5a5a66, 0xffe14a, 1), 1.45], B: () => [M.golem(), 2.1],
     j: () => [M.jelly(0x6fdc6a, 0x3aa83a), 1.0], K: () => [M.frog(0x8a5ad8), 1.7]
   };
   // 이름표 높이
-  window.TOON_MLY = { m: 1.6, r: 1.3, b: 2.0, z: 1.1, a: 1.3, c: 1.5, e: 2.4, B: 3.3, j: 1.65, K: 2.0 };
+  window.TOON_MLY = { m: 2.13, r: 1.73, b: 2.67, z: 1.1, a: 1.3, c: 1.5, e: 2.4, B: 3.3, j: 1.65, K: 2.0 };
   const CACHE = {};
   window.mkToonMon = m => {
     const f = DEF[m.ty]; if (!f) return null;

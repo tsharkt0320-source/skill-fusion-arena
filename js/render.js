@@ -112,14 +112,14 @@ function buildWorld(mode) {
   const ring = (x, z, r, c, op) => { const m = add(new T3.Mesh(G.thin, fmat(c, op))); m.rotation.x = -PI / 2; m.position.set(x, .05, z); m.scale.setScalar(r); return m; };
   const gates = wave ? GATES.map(g => [X(Math.max(20, Math.min(W - 20, g[0]))), Z(Math.max(LANE_T - 10, Math.min(LANE_B + 10, g[1])))]) : [];
   if (wave) {
-    road(bw + 2, 3.2, 0, 0); road(3.2, bh + 2, 0, 0);
-    disc(0, 0, 4.4, 0xd8bd88, 1, .025); ring(0, 0, 4.4, 0xb89a68, .9);
+    road(bw + 2, 4, 0, 0); road(4, bh + 2, 0, 0);
+    disc(0, 0, 5.5, 0xd8bd88, 1, .025); ring(0, 0, 5.5, 0xb89a68, .9);
     for (const [gx, gz] of gates) {   // 몬스터 문: 보라 소용돌이
       disc(gx, gz, 1.8, 0x2a0a4a, .55); ring(gx, gz, 1.9, 0xb04aff, .95); ring(gx, gz, 1.25, 0xff6aff, .7);
       const o = add(new T3.Mesh(G.orb, glow(0xb04aff))); o.position.set(gx, 1, gz); o.scale.setScalar(2.2);
     }
   } else {
-    road(bw + 4, 260 / U, 0, 0);
+    road(bw + 4, 325 / U, 0, 0);   // 흙길 8.1칸 (시안 13, 예전 6.5칸)
     for (let i = 0; i < 2; i++) { const pad = add(mesh(new T3.CylinderGeometry(2.6, 2.9, .2, 20), i ? 0x8a5a60 : 0x5a6a8a, false)); pad.position.set(X(TOWER_X[i]), .1, 0); pad.receiveShadow = true; }
   }
   // 숲 캠프 자리

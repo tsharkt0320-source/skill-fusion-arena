@@ -1,15 +1,18 @@
 // 게임 규칙 (판정): 화면과 분리. 방장만 판정하고, 손님은 이동만 미리 계산한다.
 // 브라우저와 node(봇 시뮬레이션 tools/sim.js) 양쪽에서 쓴다. window·document를 쓰지 않는다.
 // ---------- 공통 규칙 (판정 코드: 화면과 분리. 방장만 판정하고, 손님은 이동만 미리 계산한다) ----------
-const W = 2000, H = 800, LANE_T = 80, LANE_B = 720;   // 넓은 한 길: 예전 1400×520(걸을 수 있는 폭 300) → 2000×800(폭 640)
+// 맵 크기는 모드마다 다르다 (시안 13 "라"): 대전 2500×1000 (예전 2000×800의 1.25배), 웨이브 1360×1540 (네 문 모두 가운데 타워에서 18칸)
+// newState가 setMap(mode)로 바꾼다. 다른 파일은 W·H·LANE_T·LANE_B·TOWER_X·GATES를 실행 중에만 읽는다
+const MAPS = { pvp: [2500, 1000, 100, 900], wave: [1360, 1540, 100, 1440] };
+let W = 2500, H = 1000, LANE_T = 100, LANE_B = 900;
 const DT = 1 / 30, SPEED = 260, R = 20;
 const ATK_CD = 0.8, ATK_DMG = 4, ATK_RNG = 120, BASE_HP = 100, HP_PER_LV = 25, MAX_LV = 18;
 const VS_MINION = 2.5, VS_TOWER = 3, MINION_VS_P = 0.4;              // 플레이어가 미니언·타워에 주는 피해 배수 (시험값)
 const GAME_T = 600, FIRST_WAVE = 15, WAVE_T = 30;
-const TOWER_X = [90, W - 90], TOWER_HP = 1200, TOWER_RANGE = 230, TOWER_CD = 1, TOWER_R = 34;
-// 대전 타워: 팀마다 바깥 타워 → 안쪽 타워 → 본진 순서로만 부술 수 있다 [x, 체력, 종류]. 본진이 부서지면 진다. 웨이브는 가운데 타워 하나
+const TOWER_X = [113, W - 113], TOWER_HP = 1200, TOWER_RANGE = 230, TOWER_CD = 1, TOWER_R = 34;
+// 대전 타워: 팀마다 본진 하나 (시안 13 "라", 예전 바깥 800 → 안쪽 900 → 본진 1100) [x, 체력, 종류]. 본진이 부서지면 진다. 웨이브는 가운데 타워 하나
 const WAVE_TOWER_HP = 3000, WAVE_TOWER_DMG = 40;   // 웨이브 가운데 타워: 사방에서 오니 예전(1200, 한 방 25)보다 튼튼하게 (봇 시험 24판 중 10판 승, 예전 맵 8판)
-const TW_PVP = [[440, 800, 'o'], [250, 900, 'i'], [90, 1100, 'n']];
+const TW_PVP = [[113, 2000, 'n']];
 function mkTowers(mode) {
   if (mode === 'wave') return [{ tm: 0, x: W / 2, y: H / 2, hp: WAVE_TOWER_HP, mhp: WAVE_TOWER_HP, cd: 0, k: 'n' }];   // 사방에서 오니 예전(1200)보다 튼튼하게
   const out = [];
@@ -19,12 +22,17 @@ function mkTowers(mode) {
 const frontTower = (s, tm) => s.t.find(t => t.tm === tm && t.hp > 0) || null;
 // 숲 캠프 (중립 몬스터, tm 2): 잡은 영웅이 경험치를 받는다. 다 잡으면 다시 나온다 [x, y, 종류, 마리 수, 다시 나오는 초]
 const CAMPS = {
-  pvp: [[720, 180, 'j', 2, 60], [1280, 180, 'j', 2, 60], [720, 620, 'j', 2, 60], [1280, 620, 'j', 2, 60], [1000, 165, 'K', 1, 90]],
-  wave: [[560, 210, 'j', 2, 60], [1440, 210, 'j', 2, 60], [560, 590, 'j', 2, 60], [1440, 590, 'j', 2, 60]]
+  pvp: [[900, 225, 'j', 2, 60], [1600, 225, 'j', 2, 60], [900, 775, 'j', 2, 60], [1600, 775, 'j', 2, 60], [1250, 206, 'K', 1, 90]],
+  wave: [[350, 440, 'j', 2, 60], [1010, 440, 'j', 2, 60], [350, 1100, 'j', 2, 60], [1010, 1100, 'j', 2, 60]]
 };
 const CAMP_FIRST = 20, CAMP_LEASH = 320;   // 처음 나오는 시간, 캠프에서 이만큼 멀어지면 쫓기를 멈추고 돌아간다
 // 혼자 웨이브 몬스터 문: 동, 서, 북, 남
 const GATES = [[W + 40, H / 2], [-40, H / 2], [W / 2, LANE_T - 50], [W / 2, LANE_B + 50]], GATE_N = ['동', '서', '북', '남'];
+function setMap(mode) {   // 배열은 그 자리에서 바꾼다 (node 도구가 받아 둔 것도 같이 바뀌게)
+  [W, H, LANE_T, LANE_B] = MAPS[mode === 'wave' ? 'wave' : 'pvp'];
+  TOWER_X[0] = 113; TOWER_X[1] = W - 113;
+  GATES.splice(0, 4, [W + 40, H / 2], [-40, H / 2], [W / 2, LANE_T - 50], [W / 2, LANE_B + 50]);
+}
 const MT = {                                       // 미니언 종류 (시험값)
   m: { hp: 45, dmg: 5, rng: 42, cd: 1, spd: 95, r: 12, exp: 20 },
   r: { hp: 30, dmg: 6, rng: 150, cd: 1.3, spd: 95, r: 11, exp: 18 },
@@ -48,7 +56,7 @@ const WAVE_HP2 = 0.7;   // 웨이브 몬스터 체력 배수 (마나 스킬 기�
 const WAVE_N = 20, WAVE_GAP = 6, WAVE_MAX = 36, WAVE_FIRST = 5;   // 다 잡으면 6초 뒤, 아니면 36초마다 다음 웨이브
 const EXP_NEED = lv => 30 + 12 * lv;              // lv → lv+1에 필요한 경험치 (Lv3 약 1분, Lv8 약 3분, Lv10 약 4분 목표)
 const lvScale = lv => 1 + (lv - 1) * HP_PER_LV / BASE_HP;
-const PREFIX = 'sfa8-';                            // 버전이 다른 화면끼리는 서로 못 찾게 한다
+const PREFIX = 'sfa9-';                            // 버전이 다른 화면끼리는 서로 못 찾게 한다
 
 // 속성 8개. 상성: 불 → 얼음 → 대지 → 번개 → 바람 → 불 순환, 빛과 어둠은 서로에게 강하다
 const ELS = ['fire', 'ice', 'earth', 'thunder', 'wind', 'poison', 'light', 'dark'];
@@ -124,7 +132,7 @@ const PICK_MAX = 3, REROLLS = 2, SK_MAX = 5;
 
 // 캐릭터: 고른 8칸(sk), 속성 소켓(so), 마나. 몸 속성(el)은 소켓에서 정해진다
 function newPlayer(i) {
-  return { x: i ? W - 190 : 190, y: H / 2, fx: i ? -1 : 1, fy: 0, hp: BASE_HP, mhp: BASE_HP, lv: 1, exp: 0, atk: 0.4,
+  return { x: i ? W - 238 : 238, y: H / 2, fx: i ? -1 : 1, fy: 0, hp: BASE_HP, mhp: BASE_HP, lv: 1, exp: 0, atk: 0.4,
     dashT: 0, dx: 0, dy: 0, dv: 0, mv: '', seq: 0, aggro: 0, calm: 0, el: '', lock: 0, sk: [], so: [],
     mp: MP_MAX, mmp: MP_MAX, bar: 0, barT: 0, teleT: 0, tp: 0, pend: null,
     slow: 0, slowK: 0, stun: 0, burn: 0, burnD: 0, burnBy: -1, burnAcc: 0, kt: 0, kx: 0, ky: 0,
@@ -144,11 +152,12 @@ function randLoad() {
 // 받은 8개가 맞는지 확인 (틀리면 무작위)
 function cleanLoad(l) { const a = Array.isArray(l) ? [...new Set(l.filter(id => SK2.includes(id)))] : []; return a.length === LOAD_N ? a : randLoad(); }
 function newState(mode, load, load1) {
+  setMap(mode);
   const s = { tick: 0, time: 0, wave: 0, next: FIRST_WAVE, p: [newPlayer(0), newPlayer(1)], pr: [], zn: [], m: [], t: mkTowers(mode), nid: 1, over: false, winner: -1, why: '' };
   if (mode === 'wave') {   // 혼자 웨이브: 상대 영웅·상대 타워 없음. 내 타워를 지킨다
     s.mode = 'wave'; s.next = WAVE_FIRST; s.clr = 1; s.dead = 0; s.rsp = 0;
     // 상대 자리(p[1])는 쓰러진 채 맵 밖에 둔다 = 몬스터 편. 몬스터 바닥 예고 공격의 속성 효과(addStatus)는 이 자리의 속성(불) 기준
-    Object.assign(s.p[1], { hp: 0, x: W + 600, el: 'fire' }); s.p[0].x = W / 2 + 110;
+    Object.assign(s.p[1], { hp: 0, x: W + 600, el: 'fire' }); s.p[0].x = W / 2 + 138;
   }
   s.cp = CAMPS[mode === 'wave' ? 'wave' : 'pvp'].map(c => ({ c, t: CAMP_FIRST, ids: [] }));
   if (load) setLoadout(s.p[0], load);
@@ -710,7 +719,7 @@ function stepWaves(s, ev) {
     if (!s.dead) { s.dead = 1; s.rsp = 5 + s.wave * 0.25; s.deaths = (s.deaths || 0) + 1; ev.push({ k: 'die', t: Math.round(s.rsp) }); }
     else if ((s.rsp -= DT) <= 0) {
       s.dead = 0; s.rsp = 0;
-      Object.assign(p, { hp: p.mhp, x: W / 2 + 110, y: H / 2, slow: 0, stun: 0, burn: 0, kt: 0, lock: 0, dashT: 0 });
+      Object.assign(p, { hp: p.mhp, x: W / 2 + 138, y: H / 2, slow: 0, stun: 0, burn: 0, kt: 0, lock: 0, dashT: 0 });
       ev.push({ k: 'rs' });
     }
   }
@@ -870,4 +879,4 @@ function unpack(a) {
 const pkCount = p => p.pk.q ? p.pk.q.length : p.pk.n;
 
 // node에서 불러 쓸 때 (봇 시뮬레이션)
-if (typeof module !== 'undefined') module.exports = { mkTowers, frontTower, CAMPS, GATES, GATE_N, LANE_T, LANE_B, randLoad, cleanLoad, SOD, soN, SO_LV, newState, stepMove, useSkill, stepWorld, pack, unpack, SK, ELS, DT, dist, towerPos, TOWER_X, H, W, pickOf, EXP_NEED, threatDir, rollSlot, WAVE_N, MT, SK2, LOAD_N, manaOf, SKILL_CARDS: SKC, TAB_CAT: SKT };
+if (typeof module !== 'undefined') module.exports = { setMap, MAPS, mkTowers, frontTower, CAMPS, GATES, GATE_N, LANE_T, LANE_B, randLoad, cleanLoad, SOD, soN, SO_LV, newState, stepMove, useSkill, stepWorld, pack, unpack, SK, ELS, DT, dist, towerPos, TOWER_X, H, W, pickOf, EXP_NEED, threatDir, rollSlot, WAVE_N, MT, SK2, LOAD_N, manaOf, SKILL_CARDS: SKC, TAB_CAT: SKT };

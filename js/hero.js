@@ -29,7 +29,7 @@
   const capeGeo = (r0, r1, len) => CYL(r0, r1, len, 16, 1, true, PI / 2 + .2, PI - .4);
   // 몸 비율 (치비): 다리 짧고 머리 큼
   const D = { L: .36, legR: .085, hipW: .1, torsoW: .26, torsoH: .4, headR: .36, shX: .28, shY: .34, armL: .3, armR: .072, handR: .1, ws: .8 };
-  const RED = 0xe8342a, GOLD = 0xffc43a, STEEL = 0xd2d8e2, SCALE = 1.55;
+  const RED = 0xe8342a, GOLD = 0xffc43a, STEEL = 0xd2d8e2, SCALE = 1.06;   // 타워 100 기준 영웅 65 (시안 13, 예전 1.55 = 95)
 
   function face(h, c) {
     const R = D.headR, hc = h.hc, hd = h.head, ex = R * .34, ey = -R * .08, ez = Math.sqrt(R * R - ex * ex - ey * ey) * .97;
