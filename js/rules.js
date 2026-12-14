@@ -110,53 +110,11 @@ function dotTick(t) { let d = 0; if (t.psn > 0) { t.psnT -= DT; d = t.psn * t.ps
 
 // 스킬 (시험값). d = 기본 피해, cd = 쿨타임(초)
 // 액션 전투: wind/delay = 준비 시간(바닥 예고, 그동안 제자리), rec = 쓴 뒤 빈틈(못 움직임), miss = 상대를 노렸는데 빗나가면 더 생기는 빈틈
-const SK = {
-  // 로비에서 8개를 고른다 (기획서 숫자). cat: atk 공격 · aura 오라 · sum 소환 · move 이동·방어 ----
-  smash:   { n: '강타', cat: 'atk', mana: 15, cd: 4.5, d: 20, kind: 'arc', rng: 110, ang: 0.6, wind: 0.3, rec: 0.2, desc: '앞의 적을 세게 내리친다' },
-  whirl:   { n: '회전베기', cat: 'atk', mana: 15, cd: 3.8, d: 16, kind: 'spin', rng: 120, wind: 0.33, rec: 0.18, miss: 0.35, desc: '주위를 한 바퀴 벤다 (빗나가면 빈틈)' },
-  mbolt:   { n: '마력탄', cat: 'atk', mana: 10, cd: 3.2, d: 10, kind: 'shot', v: 560, rng: 520, r: 12, cnt: 1, wind: 0.15, rec: 0.08, desc: '빠른 마법 탄 하나' },
-  arrows:  { n: '화살 3연발', cat: 'atk', mana: 15, cd: 4.5, d: 5, kind: 'shot', v: 600, rng: 500, r: 9, cnt: 3, gap: 0.1, wind: 0.15, rec: 0.15, desc: '화살 3발을 연달아 쏜다' },
-  strike:  { n: '번개치기', cat: 'atk', mana: 20, cd: 5, d: 16, kind: 'strike', rng: 450, r: 75, wind: 0.6, rec: 0.1, desc: '먼 적 자리에 예고 뒤 번개' },
-  aPow:    { n: '힘 오라', cat: 'aura', kind: 'aura', val: 0.10, desc: '주는 피해 +10%' },
-  aHp:     { n: '체력 오라', cat: 'aura', kind: 'aura', val: 1, desc: '초당 체력 1 회복 (레벨 따라 늘어남)' },
-  turret:  { n: '마력 포탑', cat: 'sum', mana: 25, cd: 16, d: 4, kind: 'turret', hp: 40, life: 15, rng: 450, rec: 0.15, desc: '15초 동안 가까운 적을 쏘는 포탑' },
-  tele:    { n: '순간이동', cat: 'move', mana: 20, cd: 7, kind: 'tele', dist: 200, wind: 0.3, desc: '0.3초 뒤 앞으로 200 이동' },
-  barrier: { n: '보호막', cat: 'move', mana: 20, cd: 10, kind: 'barrier', amt: 25, t: 3, desc: '3초 동안 피해 25 흡수' },
-  rush:    { n: '돌진 베기', cat: 'atk', mana: 20, cd: 6, d: 14, kind: 'dash', v: 1220, t: 0.18, rec: 0.25, desc: '앞으로 220 돌진하며 벤다' },
-  hammer:  { n: '망치 내려찍기', cat: 'atk', mana: 25, cd: 7, d: 22, kind: 'slam', rng: 140, wind: 0.5, rec: 0.25, miss: 0.5, stun: 0.5, desc: '주위를 내려찍어 기절 0.5초 (빗나가면 빈틈)' },
-  buck:    { n: '산탄', cat: 'atk', mana: 15, cd: 5, d: 4, kind: 'shot', v: 500, rng: 300, r: 8, cnt: 5, fan: 0.5, wind: 0.15, rec: 0.15, desc: '부채꼴로 탄 5개' },
-  spear:   { n: '관통 창', cat: 'atk', mana: 15, cd: 4, d: 13, kind: 'shot', v: 600, rng: 560, r: 10, cnt: 1, pierce: 1, wind: 0.2, rec: 0.1, desc: '적을 뚫고 지나가는 창' },
-  aSpd:    { n: '이속 오라', cat: 'aura', kind: 'aura', val: 0.10, desc: '이동 속도 +10%' },
-  aLeech:  { n: '흡혈 오라', cat: 'aura', kind: 'aura', val: 0.08, desc: '준 피해의 8% 회복' },
-  skel:    { n: '해골 병사', cat: 'sum', mana: 30, cd: 20, d: 3, kind: 'summon', st: 'S', cnt: 2, hp: 30, life: 20, rec: 0.15, desc: '해골 2마리가 20초 동안 따라다니며 싸움' },
-  sprite:  { n: '정령 궁수', cat: 'sum', mana: 30, cd: 20, d: 4, kind: 'summon', st: 'P', cnt: 1, hp: 25, life: 20, rec: 0.15, desc: '궁수 1마리가 20초 동안 멀리서 쏨' },
-  sprint:  { n: '질주', cat: 'move', mana: 10, cd: 9, kind: 'sprint', t: 2, val: 0.4, desc: '2초 동안 이동 속도 +40%' },
-  shout:   { n: '밀쳐내기 함성', cat: 'move', mana: 15, cd: 8, d: 4, kind: 'shout', rng: 160, push: 180, rec: 0.1, desc: '주위 적을 밀어내고 피해 4' },
-  stab:    { n: '연속 찌르기', cat: 'atk', mana: 10, cd: 3.5, d: 5, kind: 'stab', rng: 130, ang: 0.35, cnt: 3, gap: 0.15, wind: 0.15, rec: 0.2, desc: '앞을 빠르게 3번 찌른다' },
-  vamp:    { n: '흡혈 베기', cat: 'atk', mana: 20, cd: 5, d: 14, kind: 'arc', rng: 120, ang: 0.6, heal: 0.4, wind: 0.25, rec: 0.15, desc: '앞을 베고 준 피해의 40% 회복' },
-  fissure: { n: '대지 가르기', cat: 'atk', mana: 20, cd: 5.5, d: 20, kind: 'line', len: 340, w: 70, delay: 0.42, rec: 0.25, miss: 0.5, rng: 340, desc: '앞으로 뻗는 충격파 (빗나가면 빈틈)' },
-  boomer:  { n: '부메랑', cat: 'atk', mana: 15, cd: 5, d: 8, kind: 'shot', v: 450, rng: 400, r: 12, cnt: 1, ret: 1, wind: 0.15, rec: 0.1, desc: '날아갔다 돌아오며 두 번 맞힌다' },
-  aDef:    { n: '방어 오라', cat: 'aura', kind: 'aura', val: 0.10, desc: '받는 피해 -10%' },
-  aMana:   { n: '마나충전 오라', cat: 'aura', kind: 'aura', val: 0.5, desc: '마나 차는 속도 +50%' },
-  aCd:     { n: '집중 오라', cat: 'aura', kind: 'aura', val: 0.10, desc: '쿨타임 -10%' },
-  wolf:    { n: '늑대 무리', cat: 'sum', mana: 30, cd: 18, d: 3, kind: 'summon', st: 'W', cnt: 3, hp: 15, life: 12, rec: 0.15, desc: '늑대 3마리가 12초 동안 빠르게 물어뜯음' },
-  guard:   { n: '방패 막기', cat: 'move', mana: 15, cd: 9, kind: 'shield', t: 1.5, desc: '1.5초 동안 받는 피해 -70%, 막은 피해 일부 반사' },
-  hook:    { n: '갈고리', cat: 'move', mana: 25, cd: 10, d: 6, kind: 'shot', v: 650, rng: 450, r: 12, cnt: 1, pull: 1, wind: 0.15, rec: 0.15, desc: '맞힌 적을 내 앞으로 끌어온다 (피해 6)' },
-  tremor:  { n: '흔들린 대지', cat: 'atk', mana: 20, cd: 7, d: 7, kind: 'tremor', rng: 150, pulse: 3, every: 0.5, wind: 0.3, rec: 0.2, desc: '내 주위 땅이 3번 흔들려 피해와 둔화' },
-  drop:    { n: '유성 낙하', cat: 'atk', mana: 30, cd: 9, d: 32, kind: 'drop', rng: 450, r: 90, wind: 1.0, rec: 0.25, desc: '먼 적 자리에 1초 뒤 큰 유성이 떨어진다' },
-  snipe:   { n: '저격', cat: 'atk', mana: 25, cd: 7, d: 26, kind: 'shot', v: 1100, rng: 800, r: 8, cnt: 1, wind: 0.6, rec: 0.15, desc: '0.6초 조준 뒤 아주 멀리 빠른 탄' },
-  aAtk:    { n: '공속 오라', cat: 'aura', kind: 'aura', val: 0.15, desc: '기본 공격 속도 +15%' },
-  aThorn:  { n: '가시 오라', cat: 'aura', kind: 'aura', val: 0.3, desc: '나를 때린 적에게 받은 피해의 30% 되돌림' },
-  aRes:    { n: '저항 오라', cat: 'aura', kind: 'aura', val: 0.3, desc: '둔화·기절·화상 시간 -30%' },
-  golem:   { n: '바위 골렘', cat: 'sum', mana: 35, cd: 22, d: 5, kind: 'summon', st: 'G', cnt: 1, hp: 90, life: 18, rec: 0.2, desc: '단단한 골렘이 18초 동안 앞에서 버팀' },
-  ward:    { n: '수호 정령', cat: 'sum', mana: 25, cd: 18, d: 4, kind: 'summon', st: 'H', cnt: 1, hp: 20, life: 15, rec: 0.15, desc: '정령이 15초 동안 따라다니며 1초마다 체력 회복' },
-  stealth: { n: '은신', cat: 'move', mana: 20, cd: 12, kind: 'stealth', t: 3, desc: '3초 동안 적이 나를 못 노림, 이동 +20% (스킬을 쓰면 풀림)' },
-  mirror:  { n: '반사막', cat: 'move', mana: 20, cd: 10, kind: 'mirror', t: 2, desc: '2초 동안 날아오는 탄을 되돌려 보냄' }
-};
-const SK2 = ['smash', 'whirl', 'mbolt', 'arrows', 'strike', 'aPow', 'aHp', 'turret', 'tele', 'barrier',
-  'rush', 'hammer', 'buck', 'spear', 'aSpd', 'aLeech', 'skel', 'sprite', 'sprint', 'shout',
-  'stab', 'vamp', 'fissure', 'boomer', 'aDef', 'aMana', 'aCd', 'wolf', 'guard', 'hook',
-  'tremor', 'drop', 'snipe', 'aAtk', 'aThorn', 'aRes', 'golem', 'ward', 'stealth', 'mirror'];   // 지금 고를 수 있는 스킬 (10개씩 늘려 간다)
+// 스킬 표는 skills.js의 카드에서 만든다 (브라우저: 먼저 불러온 SKILL_CARDS / node: require). 카드의 tab → cat (atk 공격 · aura 오라 · sum 소환 · move 이동·방어)
+const { SKILL_CARDS: SKC, TAB_CAT: SKT } = typeof SKILL_CARDS !== 'undefined' ? { SKILL_CARDS, TAB_CAT } : require('./skills.js');
+const SK = {};
+for (const id in SKC) { const { n, tab, act, fx, ult, ...f } = SKC[id]; SK[id] = { n, cat: SKT[tab], ...f }; }
+const SK2 = Object.keys(SKC);   // 지금 고를 수 있는 스킬 (10개씩 늘려 간다)
 const LOAD_N = 8, MP_MAX = 100, MP_REG = 4;   // 8칸, 마나
 // 기술을 쓰면 이만큼 제자리에 묶인다 (돌진은 돌진 시간 + 빈틈)
 const lockOf = D => (D.kind === 'dash' ? D.t : 0) + (D.wind || D.delay || 0) + (D.rec || 0) + (D.cnt > 1 ? (D.cnt - 1) * (D.gap || 0) : 0);
@@ -897,4 +855,4 @@ function unpack(a) {
 const pkCount = p => p.pk.q ? p.pk.q.length : p.pk.n;
 
 // node에서 불러 쓸 때 (봇 시뮬레이션)
-if (typeof module !== 'undefined') module.exports = { mkTowers, frontTower, CAMPS, GATES, GATE_N, LANE_T, LANE_B, randLoad, cleanLoad, SOD, soN, SO_LV, newState, stepMove, useSkill, stepWorld, pack, unpack, SK, ELS, DT, dist, towerPos, TOWER_X, H, W, pickOf, EXP_NEED, threatDir, WAVE_N, MT, SK2, LOAD_N, manaOf };
+if (typeof module !== 'undefined') module.exports = { mkTowers, frontTower, CAMPS, GATES, GATE_N, LANE_T, LANE_B, randLoad, cleanLoad, SOD, soN, SO_LV, newState, stepMove, useSkill, stepWorld, pack, unpack, SK, ELS, DT, dist, towerPos, TOWER_X, H, W, pickOf, EXP_NEED, threatDir, WAVE_N, MT, SK2, LOAD_N, manaOf, SKILL_CARDS: SKC, TAB_CAT: SKT };

@@ -687,41 +687,6 @@ function onEv(e) {
     case 'pk': if (e.b === me) { const h = heroAt(e.b); float(h.x, h.y, (e.auto ? '(자동) ' : '') + '+ ' + e.n, 'gold', '', 3.4); } break;
   }
 }
-function castFx0(e) {
-  const id = SKI[e.id], el = ELS[e.el] || 'fire', c = ELC[el], x = X(e.x), z = Z(e.y), face = Math.atan2(e.dx, e.dy), h = HV[e.a];
-  if (h) h.swing = .22;
-  switch (id) {
-    case 'smash': case 'whirl': if (h) h.swing = .08; emit(x, 1.2, z, 'plain', 5, 1, 2, 0xffc39a); break;
-    case 'mbolt': vring(x + e.dx * .9, 1.1, z + e.dy * .9, face, 0xb98cff, .9, .2); break;
-    case 'arrows': vring(x + e.dx * .8, 1.1, z + e.dy * .8, face, 0xe8d8b0, .7, .2); break;
-    case 'strike': emit(x, 2.2, z, 'thunder', 6, 1, 1); break;
-    case 'turret': ringFx(x + e.dx * 1.25, z + e.dy * 1.25, 1.2, 0xb98cff, .4); emit(x + e.dx * 1.25, .4, z + e.dy * 1.25, 'light', 10, 2, 3); break;
-    case 'tele': emit(x, .8, z, 'dark', 8, 1.5, 1); break;
-    case 'stab': for (let n = 0; n < 3; n++) later(() => { const hh = heroAt(e.a); streak(X(hh.x), Z(hh.y), X(hh.x) + e.dx * 1.6, Z(hh.y) + e.dy * 1.6, 0xe8f4ff, .5, .12); }, SK.stab.wind + n * SK.stab.gap); break;
-    case 'vamp': later(() => { slashFx(x, z, face, -.4, 0xff4d6a, 1.1); emit(x, 1, z, 'plain', 8, 1.5, 2, 0xff4d6a); }, SK.vamp.wind); break;
-    case 'fissure': emit(x, .3, z, 'earth', 8, 2, 3); break;
-    case 'boomer': vring(x + e.dx * .8, 1.1, z + e.dy * .8, face, 0xffd166, .9, .2); break;
-    case 'hook': vring(x + e.dx * .8, 1.1, z + e.dy * .8, face, 0xc9d1d9, .8, .2); break;
-    case 'wolf': ringFx(x + e.dx, z + e.dy, 1.6, 0x8d96a0, .45); emit(x + e.dx, .4, z + e.dy, 'dark', 14, 2.5, 1.5); break;
-    case 'guard': ringFx(x, z, 1.3, 0xcfeaff, .35); emit(x, 1, z, 'plain', 8, 1.5, 1, 0xcfeaff); break;
-    case 'tremor': emit(x, .3, z, 'earth', 10, 2.5, 3); shake = Math.max(shake, .08); break;
-    case 'drop': emit(x, 2.2, z, 'fire', 8, 1.5, 2); break;
-    case 'snipe': vring(x + e.dx * .8, 1.1, z + e.dy * .8, face, 0xff5a5a, .6, .6); break;
-    case 'golem': ringFx(x + e.dx, z + e.dy, 1.8, 0x9a7448, .5); emit(x + e.dx, .4, z + e.dy, 'earth', 16, 3, 3); shake = Math.max(shake, .12); break;
-    case 'ward': ringFx(x + e.dx, z + e.dy, 1.2, 0x9fffd0, .45); emit(x + e.dx, .8, z + e.dy, 'light', 12, 2, 2); break;
-    case 'stealth': emit(x, 1, z, 'dark', 18, 2.5, 1.5); ringFx(x, z, 1.4, 0x6a4a8a, .35); break;
-    case 'mirror': ringFx(x, z, 1.4, 0xffd166, .35); emit(x, 1, z, 'light', 10, 2, 1); break;
-    case 'rush': streak(X(e.ox), Z(e.oy), X(e.ox) + e.dx * SK.rush.v * SK.rush.t / U, Z(e.oy) + e.dy * SK.rush.v * SK.rush.t / U, 0xffc39a, .7, .45); later(() => { const hh = heroAt(e.a); slashFx(X(hh.x), Z(hh.y), face, -.4, 0xffc39a, 1.1); }, .15); break;
-    case 'hammer': if (h) h.swing = .08; emit(x, 1.6, z, 'earth', 6, 1, 2); break;
-    case 'buck': vring(x + e.dx * .8, 1.1, z + e.dy * .8, face, 0xffd28a, 1.0, .18); emit(x + e.dx, 1.1, z + e.dy, 'plain', 6, 3, 1, 0xffd28a); break;
-    case 'spear': vring(x + e.dx * .8, 1.1, z + e.dy * .8, face, 0xc9d1d9, .8, .2); break;
-    case 'skel': ringFx(x + e.dx * 1, z + e.dy * 1, 1.4, 0xe8e2cf, .45); emit(x + e.dx, .3, z + e.dy, 'dark', 12, 2, 2); break;
-    case 'sprite': ringFx(x + e.dx * 1, z + e.dy * 1, 1.2, 0x7fd8ff, .45); emit(x + e.dx, .5, z + e.dy, 'light', 12, 2, 3); break;
-    case 'sprint': ringFx(x, z, 1.2, 0x8ff0b0, .3); emit(x, .3, z, 'wind', 10, 2, 1); break;
-    case 'shout': for (let i = 0; i < 3; i++) later(() => ringFx(x, z, SK.shout.rng / U * (.5 + i * .25), 0xffffff, .35), i * .06); emit(x, 1, z, 'wind', 14, 5, 1); shake = Math.max(shake, .08); break;
-    case 'barrier': ringFx(x, z, 1.5, 0x9fd8ff, .35); emit(x, 1.1, z, 'plain', 10, 2, 2, 0x9fd8ff); break;
-  }
-}
 function zoneFx(e) {
   const k = ZK[e.z], el = ELS[e.el] || 'earth', c = ELC[el], x = X(e.x), z = Z(e.y), face = Math.atan2(e.dx, e.dy), r = e.r / U;
   if ((k === 'arc' || k === 'spin' || k === 'nova') && e.a !== undefined && HV[e.a]) HV[e.a].swing = .22;
@@ -762,16 +727,31 @@ function zoneFx(e) {
     later(() => emit(x, .8, z, 'dark', 10, 2, 1.5, 0x5a4a48), .12); shake = Math.max(shake, .45); doFlash(x, z, 0xff8a1a, 3.5);
   }
 }
-// 스킬 쓸 때 더하는 것: 내 스킬 이름, 쏘는 손 번쩍, 잔상, 소환 빛
-const SHOTS = { mbolt: 0xb98cff, arrows: 0xffe9b0, buck: 0xffd28a, spear: 0xc9d1d9, snipe: 0xff5a5a, hook: 0xc9d1d9, boomer: 0xffd166 };
-const SUMS = { skel: 0xe8e2cf, sprite: 0x7fd8ff, wolf: 0x8d96a0, golem: 0xc8924e, ward: 0x9fffd0, turret: 0xb98cff };
-const BUFFS = { barrier: 0x9fd8ff, guard: 0xcfeaff, mirror: 0xffd166, sprint: 0x8ff0b0, stealth: 0x9a7ad8, shout: 0xffffff };
+// 스킬 쓸 때 이펙트: 카드(skills.js)의 fx 단계를 차례로 돈다. 단계 = ['조각 이름', 값...]
+// 자리 o: null = 쓴 자리, 숫자 = 쓴 자리에서 앞으로 o, 'hero' = 지금 영웅 자리. 'rng' 같은 글자 = 그 스킬의 수치(SK)
+function fxAt(e, c, o) { if (o == null) return [c.x, c.z]; if (o === 'hero') { const hh = heroAt(e.a); return [X(hh.x), Z(hh.y)]; } return [c.x + e.dx * o, c.z + e.dy * o]; }
+function runFx(e, c, steps) { for (const s of steps) { const f = FX_PIECES[s[0]]; if (f) f(e, c, s.slice(1)); } }
+const FX_PIECES = {
+  swing: (e, c, [v]) => { if (c.h) c.h.swing = v; },   // 영웅 휘두르기 자세 (기본 .22)
+  shake: (e, c, [v]) => { shake = Math.max(shake, v); },   // 화면 흔들림
+  banner: (e, c) => { if (e.a === Game.me && c.S.cat !== 'aura') skillBanner(c.S.n + '!!', '', BANC[c.S.cat] || '#ffb347'); },   // 내 스킬 이름 크게
+  emit: (e, c, [o, y, ...r]) => { const [px, pz] = fxAt(e, c, o); emit(px, y, pz, ...r); },   // 알갱이 뿌리기
+  ring: (e, c, [o, ...r]) => { const [px, pz] = fxAt(e, c, o); ringFx(px, pz, ...r); },   // 바닥 고리
+  vring: (e, c, [o, y, ...r]) => { const [px, pz] = fxAt(e, c, o); vring(px, y, pz, c.face, ...r); },   // 앞을 향한 세운 고리 (쏘는 손)
+  slash: (e, c, [o, ...r]) => { const [px, pz] = fxAt(e, c, o); slashFx(px, pz, c.face, ...r); },   // 칼자국
+  later: (e, c, [t, steps]) => { later(() => runFx(e, c, steps), typeof t === 'string' ? c.S[t] : t); },   // 조금 뒤에 단계들
+  muzzle: (e, c, [col, size, n]) => { const hx = c.x + e.dx * .9, hz = c.z + e.dy * .9; burst(hx, 1.15, hz, col, size, .16); stars(hx, 1.15, hz, n, [col, 0xffffff], 3, 1.5, .35); },   // 쏘는 손 번쩍
+  summon: (e, c, [o, col]) => { const [sx, sz] = fxAt(e, c, o); pillar(sx, sz, col, .9, .45); shock(sx, sz, 1.8, 0xffffff, .35); stars(sx, .6, sz, 12, [col, 0xffffff], 4, 4, .5); },   // 소환 빛기둥
+  buff: (e, c, [col, r]) => { shock(c.x, c.z, typeof r === 'string' ? c.S[r] / U : r, col, .38); burst(c.x, 1, c.z, col, 2.4, .25); stars(c.x, 1, c.z, 8, [col, 0xffffff], 3, 3, .45); },   // 내 몸 둘레 번쩍
+  ghosts: (e, c, [n, life, gap]) => { for (let i = 0; i < n; i++) later(() => ghost(e.a, life), i * gap); },   // 잔상 여러 개
+  leave: (e, c, [col, size, life, n, col2]) => { const ox = X(e.ox) || c.x, oz = Z(e.oy) || c.z; burst(ox, 1, oz, col, size, life); stars(ox, 1, oz, n, [col2, 0xffffff], 4, 3, .5); },   // 떠난 자리 번쩍 (순간이동)
+  trail: (e, c, [col, w, life]) => { streak(X(e.ox), Z(e.oy), X(e.ox) + e.dx * c.S.v * c.S.t / U, Z(e.oy) + e.dy * c.S.v * c.S.t / U, col, w, life); },   // 돌진 길 (SK v·t)
+  stabs: (e, c, [n, len, col, w, life]) => { for (let i = 0; i < n; i++) later(() => { const hh = heroAt(e.a); streak(X(hh.x), Z(hh.y), X(hh.x) + e.dx * len, Z(hh.y) + e.dy * len, col, w, life); }, c.S.wind + i * c.S.gap); },   // 찌르기 줄 (SK wind·gap)
+  rings: (e, c, [n, gap, base, step, col, life]) => { for (let i = 0; i < n; i++) later(() => ringFx(c.x, c.z, c.S.rng / U * (base + i * step), col, life), i * gap); }   // 퍼지는 고리 여러 겹 (SK rng)
+};
 function castFx(e) {
-  castFx0(e);
-  const id = SKI[e.id], S = SK[id], x = X(e.x), z = Z(e.y); if (!S) return;
-  if (e.a === Game.me && S.cat !== 'aura') skillBanner(S.n + '!!', '', BANC[S.cat] || '#ffb347');
-  if (SHOTS[id] !== undefined) { const c = SHOTS[id], hx = x + e.dx * .9, hz = z + e.dy * .9; burst(hx, 1.15, hz, c, id === 'snipe' ? 2.6 : 1.7, .16); stars(hx, 1.15, hz, id === 'buck' ? 8 : 4, [c, 0xffffff], 3, 1.5, .35); }
-  if (SUMS[id] !== undefined) { const c = SUMS[id], sx = x + e.dx * (id === 'turret' ? 1.25 : 1), sz = z + e.dy * (id === 'turret' ? 1.25 : 1); pillar(sx, sz, c, .9, .45); shock(sx, sz, 1.8, 0xffffff, .35); stars(sx, .6, sz, 12, [c, 0xffffff], 4, 4, .5); }
-  if (BUFFS[id] !== undefined) { const c = BUFFS[id]; shock(x, z, id === 'shout' ? SK.shout.rng / U : 1.7, c, .38); burst(x, 1, z, c, 2.4, .25); stars(x, 1, z, 8, [c, 0xffffff], 3, 3, .45); }
-  if (id === 'tele' || id === 'rush') { for (let n = 0; n < 4; n++) later(() => ghost(e.a, .3), n * .045); if (id === 'tele') { burst(X(e.ox) || x, 1, Z(e.oy) || z, 0x9a7ad8, 2.6, .25); stars(X(e.ox) || x, 1, Z(e.oy) || z, 10, [0xc9a0ff, 0xffffff], 4, 3, .5); } }
+  const id = SKI[e.id], h = HV[e.a];
+  if (h) h.swing = .22;
+  const S = SK[id], card = S && SKILL_CARDS[id]; if (!card) return;
+  runFx(e, { x: X(e.x), z: Z(e.y), face: Math.atan2(e.dx, e.dy), h, S }, card.fx);
 }
