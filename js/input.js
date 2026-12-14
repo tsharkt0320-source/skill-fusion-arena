@@ -23,6 +23,7 @@ function localInput() {
 // 봇: 자기 미니언 조금 뒤에서 막타를 치고, 체력이 많으면 싸우러 온다. 카드는 아무거나 고른다
 function botInput() {
   const s = Game.s, b = s.p[1], me = s.p[0]; Game.botT += DT;
+  if (s.mode === 'arena') return arenaBot(s, b, me, 1);
   const own = s.m.filter(m => m.tm === 1);
   const home = frontTower(s, 1) || { x: TOWER_X[1], y: H / 2 }, mine = frontTower(s, 0) || { x: TOWER_X[0], y: H / 2 };
   const front = own.length ? Math.min(...own.map(m => m.x)) : home.x - 220;
@@ -45,6 +46,23 @@ function botInput() {
   // 날아오는 탄·바닥 예고를 보면 비켜선다
   const th = threatDir(s, 1);
   if (th) { inp.mx = th[0]; inp.my = th[1]; const rk = !(b.lock > 0) && !(b.stun > 0) ? rollSlot(b) : -1; if (rk >= 0) inp.sk = rk; }   // 구르기가 있으면 굴러서 피한다
+  return inp;
+}
+// 아레나 봇 (시안 14): 상대보다 가운데 쪽에 서서 바깥으로 밀어낸다. 안전한 땅 끝에 가까우면 가운데로 돌아온다
+function arenaBot(s, b, me, idx) {
+  const c = { x: W / 2, y: H / 2 }, dc = dist(b, c), d = dist(b, me), a = dirTo(c, me);
+  let tx = me.x - a[0] * 100, ty = me.y - a[1] * 100;
+  if (dc > s.safe - 70) { tx = c.x; ty = c.y; }
+  const dx = tx - b.x, dy = ty - b.y, dd = Math.hypot(dx, dy);
+  const inp = { mx: dd > 12 ? dx / dd : 0, my: dd > 12 ? dy / dd : 0 };
+  s.peace = [false, false];
+  if (b.pk.of.length && Math.random() < 0.03) inp.pk = 1 + Math.floor(Math.random() * b.pk.of.length);
+  if (!(b.stun > 0)) {
+    const ready = b.sk.map((x, k) => (x.cd <= 0 && !SK[x.id].inv && SK[x.id].cat !== 'aura' && b.mp >= manaOf(b, x)) ? k : -1).filter(k => k >= 0);
+    if (ready.length && d < 240 && Math.random() < 0.06) inp.sk = pickOf(ready);
+  }
+  const th = threatDir(s, idx);
+  if (th && dist({ x: b.x + th[0] * 120, y: b.y + th[1] * 120 }, c) < s.safe - 30) { inp.mx = th[0]; inp.my = th[1]; const rk = !(b.lock > 0) && !(b.stun > 0) ? rollSlot(b) : -1; if (rk >= 0) inp.sk = rk; }
   return inp;
 }
 
@@ -89,15 +107,16 @@ function sendSnap(ev) {
     p: [pack(s.p[0]), pack(s.p[1])],
     pr: s.pr.map(q => [q.id, q.o, Math.round(q.x), Math.round(q.y), Math.round(q.vx), Math.round(q.vy), ELS.indexOf(q.el), SKI.indexOf(q.sk)]),
     z: s.zn.map(z => [z.id, ZK.indexOf(z.k), Math.round(z.x), Math.round(z.y), r2(z.dx), r2(z.dy), r2(z.t), r2(z.t0), z.r, z.w || 0, ELS.indexOf(z.el), z.o]),
+    a: s.mode === 'arena' ? [s.rw[0], s.rw[1], s.rd, Math.round(s.safe), r2(s.hold), r2(s.rt)] : 0,   // 아레나: 이긴 판 수, 라운드, 안전한 땅 반지름, 준비 시간, 라운드 시간
     ev, over: s.over, w: s.winner, why: s.why });
 }
 function endGame(w, why) { const s = Game.s; if (!s || s.over) return; s.over = true; s.winner = w; s.why = why; sendSnap([]); showOver(); }
 function restart() {
   if (Game.role === 'guest') return;
   const gs = Game.s ? Game.s.p[1].seq : 0;
-  const wave = Game.s && Game.s.mode === 'wave';
+  const mode = Game.s && Game.s.mode || '', wave = mode === 'wave';
   if (Game.role === 'bot' && !wave) Game.load1 = randLoad();
-  Game.s = newState(wave ? 'wave' : '', Game.load, wave ? null : Game.role === 'bot' ? Game.load1 : Game.guestLoad); Game.s.p[1].seq = gs; Game.guestQ = []; hideBanner(); resetScene();
+  Game.s = newState(mode, Game.load, wave ? null : Game.role === 'bot' ? Game.load1 : Game.guestLoad); Game.s.p[1].seq = gs; Game.guestQ = []; hideBanner(); resetScene();
 }
 function showOver() {
   const s = Game.s; if (!$('banner').hidden && $('bannerText').dataset.k === 'over') return;

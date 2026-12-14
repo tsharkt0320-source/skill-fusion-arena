@@ -118,7 +118,12 @@ h1{font-size:23px;line-height:1.15;margin:0 0 6px}
 p{margin:6px 0;color:#c8d4cb}
 .row{display:flex;gap:10px;flex-wrap:wrap;margin-top:12px}
 .big{flex:1 1 150px;min-height:46px;border-radius:12px;border:0;font-weight:700;font-size:16px;color:#fff;background:#2f7d4f;cursor:pointer}
-.big.alt{background:#2b4a7a}.big.ghost{background:#33403a}
+.big.alt{background:#2b4a7a}
+.modes{display:flex;gap:10px;flex-wrap:wrap;margin-top:12px}
+.mode{flex:1 1 200px;display:flex;flex-direction:column;gap:6px;background:#0d1611;border:1px solid #ffffff22;border-radius:12px;padding:8px 10px 10px}
+.mode b{font-size:16px}.mode small{font-size:12px;line-height:1.35;color:#c8d4cb}
+.mode .big{flex:0 0 auto;min-height:42px}
+.mode.ar{border-color:#ff8a3d88;background:linear-gradient(#2a160e,#0d1611)}.mode.ar b{color:#ffb37a}.mode.ar .big:not(.ghost){background:#b4532a}.big.ghost{background:#33403a}
 input.code{flex:1 1 120px;min-height:46px;border-radius:12px;border:1px solid #ffffff33;background:#0d1611;color:#fff;font-weight:700;font-size:22px;text-align:center;letter-spacing:.3em;font-family:inherit}
 .codebig{font-size:52px;font-weight:800;letter-spacing:.2em;text-align:center;margin:10px 0;color:#ffd166}
 .msg{min-height:1.5em;color:#ffd166}
@@ -199,12 +204,20 @@ input.code{flex:1 1 120px;min-height:46px;border-radius:12px;border:1px solid #f
 <div class="overlay" id="lobby">
   <div class="panel">
     <h1>스킬 퓨전 아레나 · 라인전 시험</h1>
-    <p>시작 전에 스킬 40개 중 8개를 골라 들어가요. 레벨업마다 화면 위 카드로 고른 스킬을 강화하고, Lv5·10·15엔 속성을 넣어요. 상대를 한 번 쓰러뜨리거나 타워를 부수면 이겨요.</p>
+    <p>시작 전에 스킬 40개 중 8개를 골라 들어가요. 레벨업마다 화면 위 카드로 고른 스킬을 강화하고, Lv5·10·15엔 속성을 넣어요. 라인전과 아레나 중 골라 시작해요. 방 들어가기는 방장이 고른 쪽으로 들어가요.</p>
     <p style="margin:8px 0 0;font-weight:700">내 영웅</p>
     <div class="els" id="heroPick"></div>
-    <div class="row">
-      <button class="big" id="bHost">방 만들기</button>
-      <button class="big ghost" id="bBot">봇과 대전</button>
+    <div class="modes">
+      <div class="mode">
+        <b>라인전</b><small>본진을 부수거나 상대를 한 번 쓰러뜨리면 이겨요</small>
+        <button class="big" id="bHost">방 만들기</button>
+        <button class="big ghost" id="bBot">봇과 대전</button>
+      </div>
+      <div class="mode ar">
+        <b>아레나 1:1</b><small>둥근 땅 · 3판 2선승 · 밖은 용암, 스킬로 밀어내요</small>
+        <button class="big" id="bHostA">방 만들기</button>
+        <button class="big ghost" id="bBotA">봇과 아레나</button>
+      </div>
     </div>
     <div class="row">
       <button class="big" id="bWave" style="background:#7a4a1e">혼자 웨이브 (20웨이브 막기)</button>
@@ -214,7 +227,7 @@ input.code{flex:1 1 120px;min-height:46px;border-radius:12px;border:1px solid #f
       <button class="big alt" id="bJoin">방 들어가기</button>
     </div>
     <p class="msg" id="lobbyMsg"></p>
-    <p class="keys">스킬 40개 중 8개를 골라 마나로 써요. 레벨업마다 강화 카드를 고르고, Lv5·10·15에는 속성 소켓을 넣어요.<br>혼자 웨이브: 왼쪽 내 타워를 20웨이브 동안 지켜요. 10·20웨이브에 보스, 쓰러지면 잠시 뒤 다시 일어나요.<br>PC: 방향키 이동 · Q W E R A S D F 스킬 · 1 2 3 카드 고르기 · 4 다시 뽑기 · 기본 공격은 가까우면 자동<br>폰: 화면 왼쪽을 끌어 이동 · 오른쪽 버튼으로 스킬 · 위 카드를 눌러 고르기 · 세로·가로 모두 돼요 (세로는 화면 어디서든 끌어 이동)</p>
+    <p class="keys">스킬 40개 중 8개를 골라 마나로 써요. 레벨업마다 강화 카드를 고르고, Lv5·10·15에는 속성 소켓을 넣어요.<br>아레나: 둥근 땅에서 3판 2선승. 땅 밖은 용암이고, 15초 뒤부터 땅이 줄어요. 강한 스킬은 상대를 밀어내요.<br>혼자 웨이브: 왼쪽 내 타워를 20웨이브 동안 지켜요. 10·20웨이브에 보스, 쓰러지면 잠시 뒤 다시 일어나요.<br>PC: 방향키 이동 · Q W E R A S D F 스킬 · 1 2 3 카드 고르기 · 4 다시 뽑기 · 기본 공격은 가까우면 자동<br>폰: 화면 왼쪽을 끌어 이동 · 오른쪽 버튼으로 스킬 · 위 카드를 눌러 고르기 · 세로·가로 모두 돼요 (세로는 화면 어디서든 끌어 이동)</p>
   </div>
 </div>
 
@@ -257,7 +270,7 @@ try {
   const [a, b, c] = await Promise.all(['EffectComposer', 'RenderPass', 'UnrealBloomPass'].map(n => import('three/addons/postprocessing/' + n + '.js')));
   window.PP = { EffectComposer: a.EffectComposer, RenderPass: b.RenderPass, UnrealBloomPass: c.UnrealBloomPass };
 } catch (e) { window.PP = null; }
-const V = 37, FILES = ['skills', 'rules', 'net', 'game', 'input', 'render', 'monsters', 'hero', 'ui'];
+const V = 38, FILES = ['skills', 'rules', 'net', 'game', 'input', 'render', 'monsters', 'hero', 'ui'];
 for (const f of FILES) await new Promise((ok, bad) => { const sc = document.createElement('script'); sc.src = 'js/' + f + '.js?v=' + V; sc.async = false; sc.onload = ok; sc.onerror = () => bad(new Error(f + '.js 불러오기 실패')); document.body.appendChild(sc); });
 </script>
 </body>

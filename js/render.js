@@ -103,7 +103,7 @@ function buildWorld(mode) {
   const bw = W / U, bh = (LANE_B - LANE_T) / U, zT = Z(LANE_T), zB = Z(LANE_B);
   // 걸을 수 있는 곳은 조금 밝은 풀밭
   const lawn = add(new T3.Mesh(new T3.PlaneGeometry(bw, bh), new T3.MeshStandardMaterial({ color: 0x8fd06a, roughness: 1, transparent: true, opacity: .35 })));
-  lawn.rotation.x = -PI / 2; lawn.position.y = .01;
+  lawn.rotation.x = -PI / 2; lawn.position.y = .01; lawn.visible = mode !== 'arena';
   const road = (w, h, x, z) => {
     const t = canvasTex(256, 128, (c, cw, ch) => { c.fillStyle = '#c9ae7c'; c.fillRect(0, 0, cw, ch); for (let k = 0; k < 500; k++) { c.fillStyle = ['#b89c6c', '#d6be8e', '#a88c5e'][k % 3]; c.fillRect(srnd() * cw, srnd() * ch, 3, 3); } }, Math.max(1, w / 6), Math.max(1, h / 6));
     const m = add(new T3.Mesh(new T3.PlaneGeometry(w, h), new T3.MeshStandardMaterial({ map: t, roughness: 1 }))); m.rotation.x = -PI / 2; m.position.set(x, .02, z); m.receiveShadow = true;
@@ -118,14 +118,15 @@ function buildWorld(mode) {
       disc(gx, gz, 1.8, 0x2a0a4a, .55); ring(gx, gz, 1.9, 0xb04aff, .95); ring(gx, gz, 1.25, 0xff6aff, .7);
       const o = add(new T3.Mesh(G.orb, glow(0xb04aff))); o.position.set(gx, 1, gz); o.scale.setScalar(2.2);
     }
-  } else {
+  } else if (mode === 'arena') buildArena();   // 아레나: 둥근 돌바닥 + 용암 (흙길·본진 없음)
+  else {
     road(bw + 4, 325 / U, 0, 0);   // 흙길 8.1칸 (시안 13, 예전 6.5칸)
     for (let i = 0; i < 2; i++) { const pad = add(mesh(new T3.CylinderGeometry(2.6, 2.9, .2, 20), i ? 0x8a5a60 : 0x5a6a8a, false)); pad.position.set(X(TOWER_X[i]), .1, 0); pad.receiveShadow = true; }
   }
   // 숲 캠프 자리
-  for (const [cx, cy, ty] of CAMPS[wave ? 'wave' : 'pvp']) { const K = ty === 'K'; disc(X(cx), Z(cy), K ? 2.6 : 1.9, K ? 0x6a1a3a : 0x2a6a1a, .3); ring(X(cx), Z(cy), K ? 2.6 : 1.9, K ? 0xffd84a : 0xffffff, K ? .8 : .35); }
+  for (const [cx, cy, ty] of (mode === 'arena' ? [] : CAMPS[wave ? 'wave' : 'pvp'])) { const K = ty === 'K'; disc(X(cx), Z(cy), K ? 2.6 : 1.9, K ? 0x6a1a3a : 0x2a6a1a, .3); ring(X(cx), Z(cy), K ? 2.6 : 1.9, K ? 0xffd84a : 0xffffff, K ? .8 : .35); }
   // 가장자리 돌 (웨이브는 문 자리를 비운다)
-  const gap = (x, z) => gates.some(([gx, gz]) => Math.hypot(x - gx, z - gz) < 2.6);
+  const gap = (x, z) => mode === 'arena' || gates.some(([gx, gz]) => Math.hypot(x - gx, z - gz) < 2.6);
   const rock = (x, z) => { if (gap(x, z)) return; const s = .18 + srnd() * .2, m = add(mesh(G.dod, 0x9a958a, false)); m.scale.set(s * 3, s * 2, s * 3); m.position.set(x, s * .3, z); m.rotation.y = srnd() * 3; m.receiveShadow = true; };
   for (const zz of [zT - .3, zB + .3]) for (let x = -bw / 2 - .3; x < bw / 2 + .3; x += .9 + srnd() * .6) rock(x, zz + (srnd() - .5) * .3);
   for (const xx of [-bw / 2 - .3, bw / 2 + .3]) for (let z = zT; z < zB; z += .9 + srnd() * .6) rock(xx + (srnd() - .5) * .3, z);
@@ -142,6 +143,24 @@ function buildWorld(mode) {
   }
   for (let i = 0; i < 40; i++) { const side = i % 2 ? 1 : -1, s = .3 + srnd() * .4, b = add(mesh(TREE.bush, 0x5c9e4a)); b.scale.set(s * 1.6, s, s * 1.6); const x = (srnd() - .5) * bw, z = side * (bh / 2 + .9 + srnd() * 1.5); if (gap(x, z)) { world.remove(b); continue; } b.position.set(x, s * .4, z); }
   for (const T of mkTowers(mode)) TV.push(mkTower(T));
+}
+// 아레나 (시안 14): 돌바닥, 처음 경기장 선, 바깥 용암. 땅이 줄면 용암이 안쪽으로 번지고 흰 선이 안전한 땅 끝을 보여 준다
+const ARN = { lava: null, edge: null, mat: null, r: 0 };
+const flatM = (geo, mat, y) => { const m = new T3.Mesh(geo, mat); m.rotation.x = -PI / 2; m.position.y = y; world.add(m); return m; };
+function buildArena() {
+  flatM(new T3.CircleGeometry(ARENA_OUT / U, 72), new T3.MeshStandardMaterial({ color: 0xcbb98f, roughness: 1 }), .015).receiveShadow = true;
+  flatM(new T3.RingGeometry(ARENA_R0 / U - .12, ARENA_R0 / U, 72), new T3.MeshBasicMaterial({ color: 0x9c8a62 }), .02);
+  for (let k = 0; k < 6; k++) flatM(new T3.RingGeometry(k * 1.8 + .9, k * 1.8 + 1, 64), new T3.MeshBasicMaterial({ color: 0xb8a67c, transparent: true, opacity: .5 }), .018);
+  flatM(new T3.RingGeometry(ARENA_OUT / U, ARENA_OUT / U + .6, 72), new T3.MeshBasicMaterial({ color: 0x5a2a1a }), .02);
+  ARN.mat = new T3.MeshBasicMaterial({ color: 0xff5a1f, transparent: true, opacity: .95 }); ARN.lava = null; ARN.r = 0;
+  ARN.edge = flatM(new T3.RingGeometry(.97, 1, 96), new T3.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: .85 }), .035);
+}
+function syncArena(s) {
+  if (worldMode !== 'arena' || !ARN.edge) return;
+  const sf = s && s.safe || ARENA_R0;
+  if (Math.abs(sf - ARN.r) > 1) { ARN.r = sf; if (ARN.lava) { world.remove(ARN.lava); ARN.lava.geometry.dispose(); } ARN.lava = flatM(new T3.RingGeometry(sf / U, ARENA_OUT / U, 72), ARN.mat, .03); }
+  ARN.edge.scale.setScalar(sf / U);
+  const now = performance.now(); ARN.mat.color.setHSL(.04 + Math.sin(now / 300) * .01, 1, .5 + Math.sin(now / 200) * .05);   // 용암이 일렁인다
 }
 function mkTower(T) {
   const g = new T3.Group(), alive = new T3.Group(), ruin = new T3.Group(), c = TEAMC[T.tm], stone = 0xa9a397, nexus = T.k === 'n' && worldMode !== 'wave', sc = worldMode === 'wave' ? 1.2 : 1;
@@ -578,7 +597,8 @@ function syncMinions(s, dt) {
 }
 function syncTowers(s, mv) {
   const mode = s ? s.mode || '' : '';
-  if (mode !== worldMode) buildWorld(mode);   // 대전 ↔ 웨이브: 싸움터를 새로 짓는다
+  if (mode !== worldMode) buildWorld(mode);   // 대전 ↔ 웨이브 ↔ 아레나: 싸움터를 새로 짓는다
+  syncArena(s);
   TV.forEach((t, k) => {
     const hp = Math.max(0, s && s.t[k] ? s.t[k].hp : t.mhp);
     t.alive.visible = hp > 0; t.ruin.visible = hp <= 0; t.cr.rotation.y += .02;

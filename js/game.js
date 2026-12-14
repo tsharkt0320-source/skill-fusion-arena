@@ -3,7 +3,7 @@
 const $ = id => document.getElementById(id);
 const HEROS = ['star', 'lion', 'hunter'], heroOk = h => HEROS.includes(h) ? h : 'star', otherHero = h => pickOf(HEROS.filter(x => x !== h));
 const Game = {
-  role: '', me: 0, s: null, waiting: false, waitLeft: 0, drops: 0, code: '',
+  role: '', mode: '', me: 0, s: null, waiting: false, waitLeft: 0, drops: 0, code: '',
   guestQ: [], keys: {}, joy: { id: null, ox: 0, oy: 0, x: 0, y: 0 }, skPress: -1, pkPress: 0, rrPress: false,
   skBuf: -1, skAt: 0,
   seq: 0, hist: [], pred: null, offX: 0, offY: 0, snaps: [],
@@ -22,13 +22,15 @@ function showLobby(msg) {
 function enterGame() {
   $('lobby').hidden = true; $('waitRoom').hidden = true; for (const id of ['net', 'tr', 'topc', 'pad', 'hud']) $(id).hidden = false;
   $('net').hidden = Game.role === 'bot';   // 혼자 웨이브·봇 연습에서는 연결 상태를 안 보인다
-  $('hRoom').textContent = Game.role === 'bot' ? (Game.s && Game.s.mode === 'wave' ? '혼자 웨이브' : '혼자 연습') : '방 ' + Game.code + (Game.role === 'host' ? ' (방장)' : '');
+  const md = Game.s && Game.s.mode;
+  $('hRoom').textContent = Game.role === 'bot' ? (md === 'wave' ? '혼자 웨이브' : md === 'arena' ? '아레나 연습' : '혼자 연습') : '방 ' + Game.code + (md === 'arena' ? ' · 아레나' : '') + (Game.role === 'host' ? ' (방장)' : '');
   $('fakeLag').hidden = Game.role !== 'guest'; $('btnGiveUp').hidden = false;
   resetScene();
 }
 
-function startHost(load) {
+function startHost(load, mode) {
   if (load) Game.load = load;
+  if (mode !== undefined) Game.mode = mode === 'arena' ? 'arena' : '';   // 방장이 고른 모드 (다시 연결할 때는 그대로)
   Game.role = 'host'; Game.me = 0; Game.guestId = '';
   const code = String(1000 + Math.floor(Math.random() * 9000)); Game.code = code;
   $('lobby').hidden = true; $('waitRoom').hidden = false; $('codeOut').textContent = '····'; $('waitMsg').textContent = '연결 서버에 접속 중…';
@@ -55,9 +57,9 @@ function hostAccept(d) {
   Game.lastMsg = performance.now();
   if (Game.s && Game.guestId && d.gid !== Game.guestId) { Net.send({ t: 'full' }); return; }
   Game.guestId = d.gid; Game.heroes = [Game.myHero, heroOk(d.hero)];
-  if (!Game.s) { Game.guestLoad = cleanLoad(d.load); Game.s = newState('', Game.load, Game.guestLoad); Game.guestQ = []; enterGame(); }
+  if (!Game.s) { Game.guestLoad = cleanLoad(d.load); Game.s = newState(Game.mode, Game.load, Game.guestLoad); Game.guestQ = []; enterGame(); }
   if (Game.waiting) { Game.waiting = false; hideBanner(); }
-  Net.send({ t: 'start', you: 1, code: Game.code, hr: Game.heroes });
+  Net.send({ t: 'start', you: 1, code: Game.code, hr: Game.heroes, mode: Game.s.mode || '' });   // 손님은 방장이 고른 모드(라인전·아레나)로 들어간다
 }
 function hostRecv(d) {
   if (d.t === 'i') {
@@ -91,7 +93,7 @@ function guestRecv(d) {
   if (d.t === 'start') {
     clearInterval(Game.reconnTimer); Game.reconnTimer = null; hideBanner();
     Game.heroes = Array.isArray(d.hr) ? d.hr.map(heroOk) : ['lion', Game.myHero];
-    if (!Game.s) { Game.s = newState(''); Game.pred = null; Game.hist = []; Game.snaps = []; enterGame(); }
+    if (!Game.s) { Game.s = newState(d.mode === 'arena' ? 'arena' : ''); Game.pred = null; Game.hist = []; Game.snaps = []; enterGame(); }
   } else if (d.t === 'full') { showLobby('이미 다른 사람이 들어간 방이에요'); }
   else if (d.t === 's') guestSnap(d);
   else if (d.t === 'pong') { Game.rtt = Math.round(performance.now() - d.c); Net.send({ t: 'rtt', v: Game.rtt }); }
@@ -104,6 +106,7 @@ function guestSnap(d) {
   s.p[0] = other; s.p[1] = mine;
   s.pr = d.pr.map(a => ({ id: a[0], o: a[1], x: a[2], y: a[3], vx: a[4], vy: a[5], el: ELS[a[6]], sk: SKI[a[7]], at: now }));
   s.zn = d.z.map(a => ({ id: a[0], k: ZK[a[1]], x: a[2], y: a[3], dx: a[4], dy: a[5], t: a[6], t0: a[7], r: a[8], w: a[9], el: ELS[a[10]], o: a[11], at: now }));
+  if (d.a) { s.rw = [d.a[0], d.a[1]]; s.rd = d.a[2]; s.safe = d.a[3]; s.hold = d.a[4]; s.rt = d.a[5]; }
   s.over = d.over; s.winner = d.w; s.why = d.why; s.time = d.tm; s.t = mkTowers(s.mode).map((t, k) => Object.assign(t, { hp: d.t2[k] }));
   s.m = d.m.map(a => ({ id: a[0], tm: a[1], ty: a[2], x: a[3], y: a[4], hp: a[5], mhp: a[6], f: a[7] & 7, psn: a[7] & 8 ? 1 : 0, crs: a[7] & 16 ? 1 : 0, summon: a[8] >= 0 ? 1 : 0, life: a[8], life0: 100 }));
   Game.snaps.push({ at: now, x: other.x, y: other.y }); if (Game.snaps.length > 30) Game.snaps.shift();
@@ -138,8 +141,8 @@ function startWave(load) {
   Game.heroes = [Game.myHero, otherHero(Game.myHero)];
   Game.load = load || null; Game.role = 'bot'; Game.me = 0; Game.code = ''; Game.s = newState('wave', Game.load); Game.botT = 0; enterGame();
 }
-function startBot(load) {
+function startBot(load, mode) {
   if (load) Game.load = load; Game.load1 = randLoad();
   Game.heroes = [Game.myHero, otherHero(Game.myHero)];
-  Game.role = 'bot'; Game.me = 0; Game.code = ''; Game.s = newState('', Game.load, Game.load1); Game.botT = 0; enterGame();
+  Game.role = 'bot'; Game.me = 0; Game.code = ''; Game.s = newState(mode === 'arena' ? 'arena' : '', Game.load, Game.load1); Game.botT = 0; enterGame();
 }

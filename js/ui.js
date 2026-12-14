@@ -26,6 +26,11 @@ function updateUI(v, s, dt) {
     const n = s.m.filter(m => m.hp > 0 && m.tm === 1).length;
     setText('clock', '웨이브 ' + s.wave + '/' + WAVE_N + (s.wel && s.wel.length ? ' ' + s.wel.map(e => ELI[e]).join('') : ''));
     setText('wave', s.dead ? '다시 일어나기 ' + Math.ceil(s.rsp) + '초' : n ? '남은 적 ' + n : s.wave >= WAVE_N ? '' : '다음 웨이브 ' + Math.max(0, Math.ceil(s.next - s.time)) + '초');
+  } else if (s.mode === 'arena') {   // 아레나: 라운드 시간, 이긴 판 수, 땅이 줄어드는지
+    const rt = Math.floor(s.rt || 0);
+    setText('clock', Math.floor(rt / 60) + ':' + String(rt % 60).padStart(2, '0'));
+    setText('wave', s.rd + '라운드 · ' + s.rw[0] + ' : ' + s.rw[1] + (s.hold > 0 ? ' · 준비' : s.safe < ARENA_R0 ? ' · 땅이 줄어드는 중' : ' · ' + Math.max(0, Math.ceil(ARENA_SHRINK_T - s.rt)) + '초 뒤 땅이 줄어듦'));
+    if (s.rdShown !== s.rd) { s.rdShown = s.rd; flashText(s.rd + '라운드!', '#ffd166', s.rw[0] + ' : ' + s.rw[1]); }
   } else {
   setText('clock', mm + ':' + String(ss).padStart(2, '0'));
   setText('wave', (s.time || 0) < FIRST_WAVE ? '첫 웨이브 ' + Math.ceil(FIRST_WAVE - s.time) + '초' : '다음 웨이브 ' + Math.ceil(WAVE_T - ((s.time - FIRST_WAVE) % WAVE_T)) + '초');
@@ -157,13 +162,15 @@ SLOTS.forEach((id, k) => $(id).addEventListener('pointerdown', e => { e.preventD
 $('bHost').onclick = () => openPick('host');
 $('bBot').onclick = () => openPick('bot');
 $('bWave').onclick = () => openPick('wave');
+$('bHostA').onclick = () => openPick('hostA');   // 아레나 방 만들기
+$('bBotA').onclick = () => openPick('botA');     // 봇과 아레나
 // ---- 로비: 스킬 8개 고르기 (묶음 3개를 기기에 저장) ----
 const Pick = { loads: [[], [], []], cur: 0 };
 try { const L = JSON.parse(localStorage.getItem('sfa-loads') || 'null'); if (Array.isArray(L) && L.length === 3) Pick.loads = L.map(a => (Array.isArray(a) ? a : []).filter(id => SK2.includes(id)).slice(0, LOAD_N)); Pick.cur = Math.min(2, Math.max(0, +localStorage.getItem('sfa-loadi') || 0)); } catch (er) {}
 if (!Pick.loads.some(a => a.length)) Pick.loads[0] = ['smash', 'whirl', 'mbolt', 'strike', 'tele', 'barrier', 'turret', 'aPow'];
 function savePick() { try { localStorage.setItem('sfa-loads', JSON.stringify(Pick.loads)); localStorage.setItem('sfa-loadi', String(Pick.cur)); } catch (er) {} }
-const PICKN = { wave: ['혼자 웨이브', '웨이브 시작'], bot: ['봇과 대전', '봇과 대전 시작'], host: ['방 만들기', '방 만들기'], join: ['방 들어가기', '방 들어가기'] };
-function openPick(mode) { Pick.mode = mode; $('pickT').textContent = '스킬 8개를 고르세요.'; $('pickD').textContent = mode === 'wave' ? '적들의 웨이브를 막아 타워를 지키세요.' : '상대 타워를 부수거나 상대를 쓰러뜨리세요.'; $('lobby').hidden = true; $('pickRoom').hidden = false; drawPick(); }
+const PICKN = { wave: ['혼자 웨이브', '웨이브 시작'], bot: ['봇과 대전', '봇과 대전 시작'], host: ['방 만들기', '방 만들기'], botA: ['봇과 아레나', '봇과 아레나 시작'], hostA: ['아레나 방 만들기', '아레나 방 만들기'], join: ['방 들어가기', '방 들어가기'] };
+function openPick(mode) { Pick.mode = mode; $('pickT').textContent = '스킬 8개를 고르세요.'; $('pickD').textContent = mode === 'wave' ? '적들의 웨이브를 막아 타워를 지키세요.' : /A$/.test(mode) ? '아레나: 둥근 땅에서 상대를 쓰러뜨리세요. 3판 2선승, 밖은 용암.' : mode === 'join' ? '방장이 고른 모드(라인전·아레나)로 들어가요.' : '상대 타워를 부수거나 상대를 쓰러뜨리세요.'; $('lobby').hidden = true; $('pickRoom').hidden = false; drawPick(); }
 function skLine(D) {
   if (D.cat === 'aura') return '마나 없음 · 늘 켜짐';
   return '마나 ' + D.mana + ' · ' + D.cd + '초' + (D.d ? ' · 피해 ' + D.d + (D.cnt > 1 ? '×' + D.cnt : '') : '');
@@ -210,7 +217,7 @@ function drawPick() {
   $('bGo').textContent = sel.length === LOAD_N ? '이 8개로 ' + PICKN[Pick.mode || 'wave'][1] + ' ▶' : '8개를 골라 주세요 (' + sel.length + '/' + LOAD_N + ')'; $('bGo').disabled = sel.length !== LOAD_N;
 }
 $('bGo').onclick = () => { const sel = Pick.loads[Pick.cur]; if (sel.length !== LOAD_N) return; $('pickRoom').hidden = true; const l = sel.slice(), m = Pick.mode || 'wave';
-  if (m === 'wave') startWave(l); else if (m === 'bot') startBot(l); else if (m === 'host') startHost(l); else { $('lobby').hidden = false; startJoin(Pick.code, l); } };
+  if (m === 'wave') startWave(l); else if (m === 'bot' || m === 'botA') startBot(l, m === 'botA' ? 'arena' : ''); else if (m === 'host' || m === 'hostA') startHost(l, m === 'hostA' ? 'arena' : ''); else { $('lobby').hidden = false; startJoin(Pick.code, l); } };
 $('bBack').onclick = () => { $('pickRoom').hidden = true; $('lobby').hidden = false; };
 $('bJoin').onclick = () => { const c = $('codeIn').value.trim(); if (!/^\d{4}$/.test(c)) { $('lobbyMsg').textContent = '4자리 숫자 코드를 넣어 주세요'; return; } Pick.code = c; openPick('join'); };
 $('bCancel').onclick = () => showLobby();
@@ -231,9 +238,9 @@ function drawHeroes() {
 drawHeroes();
 // 시험용: 주소 끝에 ?debug 를 붙이면 콘솔에서 경험치를 줄 수 있다 (SFA.exp(0, 100))
 if (/[?&]debug/.test(location.search)) window.SFA = { Game, exp: (i, n) => { const ev = []; gainExp(Game.s, i, n, ev); ev.forEach(onEv); if (Game.role === 'host') sendSnap(ev); } };
-if (!T3) { $('bHost').disabled = $('bJoin').disabled = $('bBot').disabled = $('bWave').disabled = true; $('lobbyMsg').textContent = '3D 도구를 불러오지 못했어요. 인터넷 연결을 확인하고 새로고침해 주세요.'; }
+if (!T3) { $('bHost').disabled = $('bJoin').disabled = $('bBot').disabled = $('bWave').disabled = $('bHostA').disabled = $('bBotA').disabled = true; $('lobbyMsg').textContent = '3D 도구를 불러오지 못했어요. 인터넷 연결을 확인하고 새로고침해 주세요.'; }
 else {
   try { init3D(); requestAnimationFrame(frame); }
-  catch (er) { rd = null; $('bHost').disabled = $('bJoin').disabled = $('bBot').disabled = $('bWave').disabled = true; $('lobbyMsg').textContent = '이 기기에서 3D 화면을 켜지 못했어요 (WebGL).'; }
-  if (typeof Peer === 'undefined') { $('bHost').disabled = true; $('bJoin').disabled = true; $('lobbyMsg').textContent = '연결 도구를 불러오지 못했어요. 혼자 연습만 할 수 있어요.'; }
+  catch (er) { rd = null; $('bHost').disabled = $('bJoin').disabled = $('bBot').disabled = $('bWave').disabled = $('bHostA').disabled = $('bBotA').disabled = true; $('lobbyMsg').textContent = '이 기기에서 3D 화면을 켜지 못했어요 (WebGL).'; }
+  if (typeof Peer === 'undefined') { $('bHost').disabled = $('bHostA').disabled = true; $('bJoin').disabled = true; $('lobbyMsg').textContent = '연결 도구를 불러오지 못했어요. 혼자 연습만 할 수 있어요.'; }
 }
