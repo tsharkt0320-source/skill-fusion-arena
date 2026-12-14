@@ -124,7 +124,11 @@ const SKILL_CARDS = {
     fx: [['emit', null, 1, 'dark', 18, 2.5, 1.5], ['ring', null, 1.4, 0x6a4a8a, .35], ['banner'], ['buff', 0x9a7ad8, 1.7]], ult: null },
   mirror: { n: '반사막', tab: 'def', act: '날아오는 탄을 되돌려 보낸다',
     mana: 20, cd: 10, kind: 'mirror', t: 2, desc: '2초 동안 날아오는 탄을 되돌려 보냄',
-    fx: [['ring', null, 1.4, 0xffd166, .35], ['emit', null, 1, 'light', 10, 2, 1], ['banner'], ['buff', 0xffd166, 1.7]], ult: null }
+    fx: [['ring', null, 1.4, 0xffd166, .35], ['emit', null, 1, 'light', 10, 2, 1], ['banner'], ['buff', 0xffd166, 1.7]], ult: null },
+  // 시안 12 (G6): 예전 공통 회피 대신 고르는 카드. 무적이 있어서 유틸 탭 (맞으면 멈추거나 닳는 스킬은 방어 탭)
+  roll: { n: '구르기', tab: 'uti', act: '짧게 굴러 그 순간의 공격을 몸으로 흘린다',
+    mana: 10, cd: 5, kind: 'dash', v: 750, t: 0.19, inv: 0.25, rec: 0.1, desc: '앞으로 150 구르며 0.25초 무적. 맞기 직전이면 완벽 회피 (1.5초 동안 다음 스킬 +30%)',
+    fx: [['trail', 0x9fd8ff, .5, .35], ['ghosts', 4, .3, .04], ['emit', null, .3, 'wind', 8, 1.5, 1, 0xcfeaff]], ult: null }
 };
 // 탭 → 지금 규칙 코드가 쓰는 묶음 (cat)
 const TAB_CAT = { atk: 'atk', def: 'move', uti: 'move', sum: 'sum', pas: 'aura' };

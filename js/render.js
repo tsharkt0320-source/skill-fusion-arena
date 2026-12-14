@@ -487,7 +487,7 @@ function syncHero(i, v, dt) {
   h.swing = Math.max(0, (h.swing || 0) - dt);
   h.fall = v.hp <= 0 ? Math.min(1, h.fall + dt * 2.5) : 0; h.g.rotation.z = h.fall * PI / 2.2; h.g.position.y = h.fall * .3;
   if ((v.sprint || 0) > 0 && rnd() < dt * 18) emit(wx, .3, wz, 'wind', 1, .8, .6);
-  if (v.dashT > 0 && rnd() < .7) emit(wx, .3, wz, v.mv === 'rush' ? 'earth' : 'plain', 1, 1, 1, 0xcfc6b0);
+  if (v.dashT > 0 && rnd() < .7) emit(wx, .3, wz, v.mv === 'rush' ? 'earth' : 'plain', 1, 1, 1, v.mv === 'roll' ? 0x9fd8ff : 0xcfc6b0);
   // 상태 표시: 방패·보호막·반사막, 기절, 둔화, 화상
   // 순간이동: 도착 자리에 보라 고리, 도착하면 연기
   h.tpR.visible = (v.teleT || 0) > 0;
@@ -543,6 +543,8 @@ function syncHero(i, v, dt) {
   h.g.visible = !foeHid; if (foeHid) { h.auraG.visible = false; h.soG.visible = false; h.bubble.visible = false; }
   h.lab.style.opacity = foeHid ? 0 : hid ? .55 : '';
   if (hid && !foeHid && rnd() < dt * 12) emit(wx, 1, wz, 'dark', 1, .6, .8);
+  // 구르기: 무적 동안 하늘빛, 완벽 회피 뒤 다음 스킬 +30% 동안 금빛
+  if (v.hp > 0 && !foeHid) { if ((v.inv || 0) > 0 && rnd() < dt * 40) emit(wx, .9, wz, 'plain', 1, .7, .5, 0x9fd8ff); if ((v.pf || 0) > 0 && rnd() < dt * 10) emit(wx, 1.2, wz, 'light', 1, .6, .7); }
 }
 const AURAC = { aPow: 0xff8a3d, aHp: 0x6fdc7c, aSpd: 0x8ff0b0, aLeech: 0xff4d6a, aDef: 0xb8c4d0, aMana: 0x4fa8ff, aCd: 0xd08cff };   // 오라 색
 let affAt = 0;   // 상성 글자를 너무 자주 띄우지 않게
@@ -672,6 +674,7 @@ function onEv(e) {
       break;
     }
     case 'zap': arcTo(X(e.x), Z(e.y), X(e.tx), Z(e.ty)); break;
+    case 'dg': { const h = heroAt(e.b); if (e.pf) { float(h.x, h.y, '완벽 회피!', 'gold', '다음 스킬 +30%', 3.0); ringFx(X(h.x), Z(h.y), 2.2, 0xffd166, .45); emit(X(h.x), 1, Z(h.y), 'light', 14, 3, 3); } else { float(h.x, h.y, '회피', 'res'); ringFx(X(h.x), Z(h.y), 1.4, 0xcfeaff, .3); } break; }
     case 'blk': { const h = heroAt(e.b); ringFx(X(h.x), Z(h.y), 1.6, 0xffffff, .3); emit(X(h.x), 1.1, Z(h.y), 'plain', 6, 3, 2, 0xffffff); float(h.x, h.y, e.sh ? '보호막' : '막음', 'res'); break; }
     case 'cx': float(e.x, e.y, '끊음!', 'eff', '', 2.4); break;   // 기절로 몬스터의 바닥 예고를 끊음
     case 'wv': flashText('웨이브 ' + e.w + (e.w === WAVE_N ? ' (마지막)' : ''), e.big === 2 ? '#d08cff' : e.big ? '#ffb347' : '#fff', (e.els || []).map(k => ELI[ELS[k]] + ' ' + ELN[ELS[k]]).join(' · ') + ' 몬스터' + (e.big === 2 ? ' · 보스 등장!' : e.big ? ' · 정예 등장' : '') + (e.g ? ' · ' + e.g.map(k => GATE_N[k]).join('·') + '쪽 문에서 와요' : '')); break;

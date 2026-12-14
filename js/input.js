@@ -38,13 +38,13 @@ function botInput() {
   const inp = { mx: dd > 12 ? dx / dd : 0, my: dd > 12 ? dy / dd : 0 };
   if (b.pk.of.length && Math.random() < 0.03) inp.pk = 1 + Math.floor(Math.random() * b.pk.of.length);
   if (!(b.stun > 0)) {
-    const ready = b.sk.map((x, k) => (x.cd <= 0 && x.id !== 'tele' && SK[x.id].cat !== 'aura' && b.mp >= manaOf(b, x)) ? k : -1).filter(k => k >= 0);
+    const ready = b.sk.map((x, k) => (x.cd <= 0 && x.id !== 'tele' && !SK[x.id].inv && SK[x.id].cat !== 'aura' && b.mp >= manaOf(b, x)) ? k : -1).filter(k => k >= 0);
     const nearM = s.m.some(m => m.tm === 0 && dist(b, m) < 170);
     if (ready.length && ((engage && d < 300 && Math.random() < 0.035) || (nearM && Math.random() < 0.012))) inp.sk = pickOf(ready);
   }
   // 날아오는 탄·바닥 예고를 보면 비켜선다
   const th = threatDir(s, 1);
-  if (th) { inp.mx = th[0]; inp.my = th[1]; }
+  if (th) { inp.mx = th[0]; inp.my = th[1]; const rk = !(b.lock > 0) && !(b.stun > 0) ? rollSlot(b) : -1; if (rk >= 0) inp.sk = rk; }   // 구르기가 있으면 굴러서 피한다
   return inp;
 }
 
