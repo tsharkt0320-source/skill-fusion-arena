@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
-<title>시안 18 · 무료 3D 모델 영웅 (KayKit 기사)</title>
+<title>시안 18 · 무료 3D 모델 영웅 (기사·마법사·도적)</title>
 <meta name="claude:search" content="스킬 퓨전 아레나의 라인전 시험판. 3D 툰 캐릭터가 넓은 길에서 미니언과 함께 1:1로 싸운다. 로비에서 스킬 40개 중 8개를 골라 마나로 쓰고, 레벨업마다 강화 카드 3장 중 하나를 고르며, Lv5·10·15에 속성 8개 중 하나를 소켓에 넣는다. 혼자 웨이브 모드도 있다. 폰은 세로·가로 모두 되고, PC와 폰을 방 코드로 연결하거나 봇과 연습한다.">
 <style>
 /* VOICE: 친구끼리 하는 시험판, 짧고 분명하게
@@ -287,40 +287,47 @@ try {
 const V = 38, FILES = ['skills', 'rules', 'net', 'game', 'input', 'render', 'monsters', 'hero', 'ui'];
 for (const f of FILES) await new Promise((ok, bad) => { const sc = document.createElement('script'); sc.src = 'js/' + f + '.js?v=' + V; sc.async = false; sc.onload = ok; sc.onerror = () => bad(new Error(f + '.js 불러오기 실패')); document.body.appendChild(sc); });
 
-// ===================== 시안 18: 무료 3D 모델 영웅 (사자 기사 ↔ KayKit 기사) =====================
-// 모델: KayKit Adventurers Character Pack 1.0 의 Knight.glb (Kay Lousberg, CC0 · 출처 표기는 필요 없지만 README에 적음)
-// 실제 게임 파일(v38)은 그대로 두고, mkHero·syncHero를 감싸서 사자 기사만 모델로 바꾼다. 뼈대(리깅)와 동작은 모델에 들어 있는 것을 쓴다
+// ===================== 시안 18: 무료 3D 모델 영웅 (기사·마법사·두건 도적) =====================
+// 모델: KayKit Adventurers Character Pack 1.0 (Kay Lousberg, CC0 · 출처 표기는 필요 없지만 README에 적음)
+// 사자 기사 = Knight, 별빛 마녀 = Mage, 숲 사냥꾼 = Rogue_Hooded
+// 실제 게임 파일(v38)은 그대로 두고, mkHero·syncHero를 감싸서 영웅 모습을 모델로 바꾼다. 뼈대(리깅)와 동작은 모델에 들어 있는 것을 쓴다
 await new Promise(r => { const t = () => (typeof rd !== 'undefined' && rd) ? r() : setTimeout(t, 50); t(); });
 const { GLTFLoader } = await import('three/addons/loaders/GLTFLoader.js');
 const SkU = await import('three/addons/utils/SkeletonUtils.js');
 const OPT = { model: 1, foe: 1 }; try { Object.assign(OPT, JSON.parse(localStorage.getItem('sfa-sian18') || '{}')); } catch (e) {}
-const KEEP = new Set(['1H_Sword', 'Round_Shield']);   // 무기·방패는 이것만 보이게 (나머지 칼·방패는 숨긴다)
-let KN = null, loadMs = 0, loadErr = '';
+// 영웅마다: 모델 파일, 보이게 둘 무기 (나머지 무기는 숨긴다), 키, 기본 공격·탄 쏘기 동작
+const MODELS = {
+  lion: { f: 'Knight', n: '기사', keep: ['1H_Sword', 'Round_Shield'], hgt: 2.7, sw: '1H_Melee_Attack_Slice_Horizontal', shot: 'Spellcast_Shoot' },
+  star: { f: 'Mage', n: '마법사', keep: ['2H_Staff'], hgt: 2.85, sw: 'Spellcast_Shoot', shot: 'Spellcast_Shoot' },
+  hunter: { f: 'Rogue_Hooded', n: '두건 도적', keep: ['2H_Crossbow'], hgt: 2.55, sw: '2H_Ranged_Shoot', shot: '2H_Ranged_Shoot' }
+};
+const KN = {}; let loadMs = 0, loadErr = '';
 const t0 = performance.now();
-new GLTFLoader().load('models/kaykit/Knight.glb', g => {
-  loadMs = performance.now() - t0;
+for (const id in MODELS) new GLTFLoader().load('models/kaykit/' + MODELS[id].f + '.glb', g => {
   const box = new THREE.Box3().setFromObject(g.scene), hgt = box.max.y - box.min.y;
-  KN = { scene: g.scene, clips: g.animations, scale: 2.7 / hgt, tris: 0 };
-  g.scene.traverse(o => { if (o.isMesh) { KN.tris += (o.geometry.index ? o.geometry.index.count : o.geometry.attributes.position.count) / 3; } });
-  for (const h of HV) if (h && h.hero === 'lion') h.hero = '';   // 이미 상자 영웅이면 모델로 다시 만든다
+  const k = { scene: g.scene, clips: g.animations, scale: MODELS[id].hgt / hgt, tris: 0, keep: new Set(MODELS[id].keep) };
+  g.scene.traverse(o => { if (o.isMesh && (k.keep.has(o.name) || !/Sword|Shield|Spellbook|Wand|Staff|Crossbow|Knife|Throwable/.test(o.name))) k.tris += (o.geometry.index ? o.geometry.index.count : o.geometry.attributes.position.count) / 3; });
+  KN[id] = k; loadMs = Math.max(loadMs, performance.now() - t0);
+  for (const h of HV) if (h && h.hero === id) h.hero = '';   // 이미 상자 영웅이면 모델로 다시 만든다
   drawPanel();
-}, undefined, e => { loadErr = String(e && e.message || e); drawPanel(); });
+}, undefined, e => { loadErr = MODELS[id].f + ': ' + String(e && e.message || e); drawPanel(); });
 // ---- 영웅 만들기: 사자 기사 + 모델이 준비됐으면 모델로 ----
 const mkHero0 = window.mkHero;
 window.mkHero = (id, team, ec) => {
-  if (id !== 'lion' || !OPT.model || !KN) return Object.assign(mkHero0(id, team, ec), { kn: null });   // 예전 모델의 동작이 남지 않게
-  const g = new THREE.Group(), m = SkU.clone(KN.scene);
-  m.scale.setScalar(KN.scale);
+  const K = KN[id];
+  if (!OPT.model || !K) return Object.assign(mkHero0(id, team, ec), { kn: null });   // 예전 모델의 동작이 남지 않게
+  const g = new THREE.Group(), m = SkU.clone(K.scene);
+  m.scale.setScalar(K.scale);
   m.traverse(o => {
     if (o.isMesh) { o.castShadow = true; o.receiveShadow = false; o.frustumCulled = false; }
-    if (o.isMesh && !KEEP.has(o.name) && /Sword|Shield/.test(o.name)) o.visible = false;   // 투구·망토는 그대로
+    if (o.isMesh && !K.keep.has(o.name) && /Sword|Shield|Spellbook|Wand|Staff|Crossbow|Knife|Throwable/.test(o.name)) o.visible = false;   // 모자·두건·망토는 그대로
   });
   g.add(m);
   const ring = new THREE.Mesh(new THREE.RingGeometry(.55, .72, 32), new THREE.MeshBasicMaterial({ color: team, transparent: true, opacity: .75, depthWrite: false }));
   ring.rotation.x = -PI / 2; ring.position.y = .04; g.add(ring);   // 팀 색: 발밑 고리
   const dummy = () => new THREE.Object3D(), mixer = new THREE.AnimationMixer(m), acts = {};
-  for (const c of KN.clips) acts[c.name] = mixer.clipAction(c);
-  const kn = { mixer, acts, cur: null, base: '', once: null, onceEnd: 0 };
+  for (const c of K.clips) acts[c.name] = mixer.clipAction(c);
+  const kn = { mixer, acts, cur: null, base: '', once: null, onceEnd: 0, M: MODELS[id] };
   play(kn, 'Idle', 0);
   return { g, legs: [dummy(), dummy()], arms: [dummy(), dummy()], hips: null, torso: null, head: dummy(), hipY0: 0, top: 2.85, kn };
 };
@@ -345,7 +352,7 @@ const IMPACT = { arc: .45, stab: .4, slam: .5, spin: .35, line: .45, shot: .5 };
 function castAnim(e) {
   const h = HV[e.a]; if (!h || !h.kn) return;
   const id = SKI[e.id], D = SK[id]; if (!D || D.cat === 'aura') return;
-  const name = ATK[D.kind] || 'Spellcast_Shoot', a = h.kn.acts[name]; if (!a) return;
+  const name = D.kind === 'shot' || D.kind === 'c16' ? h.kn.M.shot : ATK[D.kind] || h.kn.M.shot, a = h.kn.acts[name]; if (!a) return;
   const w = D.wind || D.delay || 0, dur = a.getClip().duration;
   const ts = w > .05 && IMPACT[D.kind] ? Math.max(.7, Math.min(3, dur * IMPACT[D.kind] / w)) : Math.max(1, Math.min(2.2, dur / .6));
   oneShot(e.a, name, ts, true);
@@ -381,7 +388,7 @@ window.onEv = function (e) {
   onEv0(e);
   if (!Game.s || !rd) return;
   if (e.k === 'cs') castAnim(e);
-  else if (e.k === 'sw') oneShot(e.a, '1H_Melee_Attack_Slice_Horizontal', 1.6, true);   // 기본 공격
+  else if (e.k === 'sw') { const h = HV[e.a]; if (h && h.kn) oneShot(e.a, h.kn.M.sw, 1.6, true); }   // 기본 공격 (영웅마다 다른 동작)
   else if (e.k === 'atk' && !e.burn && e.d >= 3) oneShot(e.b, e.d >= 20 ? 'Hit_B' : 'Hit_A', 1.4);
 };
 // ---- 고르기 판 ----
@@ -390,9 +397,10 @@ const tog = document.createElement('button'); tog.id = 'opt18t'; document.body.a
 let open = innerWidth > 900; tog.onclick = () => { open = !open; drawPanel(); };
 function rebuild() { for (const h of HV) if (h) h.hero = ''; }
 function setOpt(k, v) { OPT[k] = v; try { localStorage.setItem('sfa-sian18', JSON.stringify(OPT)); } catch (e) {} rebuild(); drawPanel(); }
-function start(mode) {
-  Game.myHero = 'lion'; showLobby(); startBot(null, mode);
-  if (OPT.foe) Game.heroes[1] = 'lion';
+function start(mode, hero) {
+  if (hero) { Game.myHero = hero; try { localStorage.setItem('sfa-hero', hero); } catch (e) {} }
+  showLobby(); startBot(null, mode);
+  if (OPT.foe) Game.heroes[1] = Game.myHero;
 }
 function drawPanel() {
   panel.hidden = !open; tog.textContent = open ? '시안 18 ◂' : '시안 18 ▸';
@@ -402,21 +410,23 @@ function drawPanel() {
     for (const [v, t] of items) { const b = document.createElement('button'); b.textContent = t; if (OPT[k] === v) b.className = 'on'; b.onclick = () => setOpt(k, v); row.append(b); }
     panel.append(row);
   };
-  add('사자 기사 모습', [[0, '지금 (상자)'], [1, '기사 모델']], 'model');
-  add('상대 영웅', [[0, '다른 영웅'], [1, '상대도 사자 기사']], 'foe');
-  const q = document.createElement('div'); q.className = 'r all'; q.innerHTML = '<span>봇과 바로 시작</span>';
-  for (const [t, m] of [['아레나', 'arena'], ['라인전', '']]) { const b = document.createElement('button'); b.textContent = t; b.onclick = () => start(m); q.append(b); }
-  panel.append(q);
-  const p = document.createElement('p');
-  p.textContent = loadErr ? '모델을 못 불러왔어요: ' + loadErr
-    : KN ? '모델 불러오기 ' + (loadMs / 1000).toFixed(1) + '초 · 3.6MB · 삼각형 ' + Math.round(KN.tris).toLocaleString() + '개 · 동작 ' + KN.clips.length + '개. 모델: KayKit 기사 (Kay Lousberg, CC0 무료)'
-    : '모델 불러오는 중… (3.6MB)';
+  add('영웅 모습', [[0, '지금 (상자)'], [1, '3D 모델']], 'model');
+  add('상대 영웅', [[0, '다른 영웅'], [1, '나와 같은 영웅']], 'foe');
+  for (const [t, m] of [['봇과 아레나', 'arena'], ['봇과 라인전', '']]) {
+    const q = document.createElement('div'); q.className = 'r all'; q.innerHTML = '<span></span>'; q.firstChild.textContent = t;
+    for (const id of ['lion', 'star', 'hunter']) { const b = document.createElement('button'); b.textContent = HERO_INFO(id).ico + ' ' + HERO_INFO(id).n; if (id === Game.myHero) b.className = 'on'; b.onclick = () => { start(m, id); drawPanel(); }; q.append(b); }
+    panel.append(q);
+  }
+  const n = Object.keys(KN).length, p = document.createElement('p');
+  p.textContent = (loadErr ? '모델을 못 불러왔어요: ' + loadErr + ' · ' : '')
+    + (n < 3 ? '모델 불러오는 중… ' + n + '/3 (모두 10.8MB)'
+      : '모델 3개 불러오기 ' + (loadMs / 1000).toFixed(1) + '초 · 모두 10.8MB · 삼각형 ' + ['lion', 'star', 'hunter'].map(id => MODELS[id].n + ' ' + Math.round(KN[id].tris).toLocaleString()).join(' / ') + '. 모델: KayKit (Kay Lousberg, CC0 무료)');
   panel.append(p);
 }
 drawPanel();
-window.S18 = { OPT, get KN() { return KN; }, get loadMs() { return loadMs; } };   // 시험용
+window.S18 = { OPT, KN, get loadMs() { return loadMs; } };   // 시험용
 requestAnimationFrame(function loop() { requestAnimationFrame(loop); const pk = !$('pickRoom').hidden; panel.hidden = !open || pk; tog.hidden = pk; });
-// 열면 바로 봇과 아레나 (내 영웅 = 사자 기사)
+// 열면 바로 봇과 아레나 (내 영웅 = 저장된 영웅, 상대 = 다른 영웅)
 start('arena');
 
 </script>

@@ -27,4 +27,4 @@
 
 ## 사용한 무료 모델
 
-- `models/kaykit/Knight.glb`: KayKit Adventurers Character Pack 1.0, Kay Lousberg (www.kaylousberg.com). CC0 (출처 표기 의무 없음). 원본: https://github.com/KayKit-Game-Assets/KayKit-Character-Pack-Adventures-1.0 . 시안 18에서 사자 기사 모습으로 시험 중.
+- `models/kaykit/Knight.glb`, `Mage.glb`, `Rogue_Hooded.glb`: KayKit Adventurers Character Pack 1.0, Kay Lousberg (www.kaylousberg.com). CC0 (출처 표기 의무 없음). 원본: https://github.com/KayKit-Game-Assets/KayKit-Character-Pack-Adventures-1.0 . 시안 18에서 사자 기사·별빛 마녀·숲 사냥꾼 모습으로 시험 중.
