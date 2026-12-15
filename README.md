@@ -24,3 +24,7 @@
 ## 예전 버전
 
 올린 버전은 모두 GitHub 기록(커밋)에 남아 있습니다. 저장소의 **Commits**에서 날짜별로 볼 수 있습니다.
+
+## 사용한 무료 모델
+
+- `models/kaykit/Knight.glb`: KayKit Adventurers Character Pack 1.0, Kay Lousberg (www.kaylousberg.com). CC0 (출처 표기 의무 없음). 원본: https://github.com/KayKit-Game-Assets/KayKit-Character-Pack-Adventures-1.0 . 시안 18에서 사자 기사 모습으로 시험 중.
