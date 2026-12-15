@@ -16,6 +16,9 @@
 | `js/input.js` | 입력(키보드·조이스틱), 1/30초 시계, 연결 상태 표시 |
 | `js/render.js` | 3D 화면(three.js), 캐릭터, 이펙트 |
 | `js/ui.js` | 시간·레벨·카드·스킬 버튼, 매 프레임 그리기, 조작 연결 |
+| `js/skills.js` | 스킬 카드 (스킬 하나 = 카드 한 장) |
+| `js/monsters.js` · `js/hero.js` | 몬스터 모양, 영웅 모양(3D 모델·동작) |
+| `js/feel.js` | 손맛: 번쩍·멈칫·흔들림·효과음·진동·시전 바 (수치는 맨 위 `FEEL` 한곳에) |
 
 ## 받아서 열기
 
@@ -27,4 +30,8 @@
 
 ## 사용한 무료 모델
 
-- `models/kaykit/Knight.glb`, `Mage.glb`, `Rogue_Hooded.glb`: KayKit Adventurers Character Pack 1.0, Kay Lousberg (www.kaylousberg.com). CC0 (출처 표기 의무 없음). 원본: https://github.com/KayKit-Game-Assets/KayKit-Character-Pack-Adventures-1.0 . 시안 18에서 사자 기사·별빛 마녀·숲 사냥꾼 모습으로 시험 중.
+- `models/kaykit/Knight.glb`, `Mage.glb`, `Rogue_Hooded.glb`: KayKit Adventurers Character Pack 1.0, Kay Lousberg (www.kaylousberg.com). CC0 (출처 표기 의무 없음). 원본: https://github.com/KayKit-Game-Assets/KayKit-Character-Pack-Adventures-1.0 . v39부터 사자 기사·별빛 마녀·숲 사냥꾼 모습으로 쓴다. 쓰는 동작·무기만 남겨 파일을 줄였다(약 3.6MB → 1.3MB).
+
+## 사용한 무료 라이브러리
+
+- `js/vendor/plinkfx/`: plinkfx 0.3.0, Maximilian Feix. 코드 MIT(`LICENSE`), 효과음 CC0(`LICENSE-SOUNDS`). 원본: https://github.com/maximilianfeix/plinkfx . v39부터 게임 효과음으로 쓴다(`js/feel.js`).

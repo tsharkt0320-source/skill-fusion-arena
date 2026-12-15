@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <title>스킬 퓨전 아레나 · 라인전 시험</title>
-<meta name="claude:search" content="스킬 퓨전 아레나의 라인전 시험판. 3D 툰 캐릭터가 넓은 길에서 미니언과 함께 1:1로 싸운다. 로비에서 스킬 40개 중 8개를 골라 마나로 쓰고, 레벨업마다 강화 카드 3장 중 하나를 고르며, Lv5·10·15에 속성 8개 중 하나를 소켓에 넣는다. 혼자 웨이브 모드도 있다. 폰은 세로·가로 모두 되고, PC와 폰을 방 코드로 연결하거나 봇과 연습한다.">
+<meta name="claude:search" content="스킬 퓨전 아레나의 라인전 시험판. 3D 툰 캐릭터가 넓은 길에서 미니언과 함께 1:1로 싸운다. 로비에서 스킬 56개 중 8개를 골라 마나로 쓰고, 레벨업마다 강화 카드 3장 중 하나를 고르며, Lv5·10·15에 속성 8개 중 하나를 소켓에 넣는다. 혼자 웨이브 모드도 있다. 폰은 세로·가로 모두 되고, PC와 폰을 방 코드로 연결하거나 봇과 연습한다.">
 <style>
 /* VOICE: 친구끼리 하는 시험판, 짧고 분명하게
    IDEA: 숲 사이 한 줄짜리 길을 비스듬히 내려다보는 장난감 같은 3D 전장
@@ -159,6 +159,31 @@ input.code{flex:1 1 120px;min-height:46px;border-radius:12px;border:1px solid #f
 }
 @media (prefers-reduced-motion:reduce){#flash.go{animation-duration:2.4s}}
 .mel{font-style:normal;font-size:11px;margin-right:2px}
+/* 손맛 (시안 15·17, js/feel.js): 발밑 시전 바, 누른 버튼 빛남, 안 나갈 때 흔들림, 연속 도약 남은 횟수, 봉인 */
+#cbars{position:fixed;inset:0;pointer-events:none;z-index:5}
+.cbar{position:absolute;left:0;top:0;width:84px}
+.cbar b{display:block;text-align:center;font:800 11px/1.3 sans-serif;color:#fff;text-shadow:0 1px 2px #000,0 0 3px #000;white-space:nowrap}
+.cbar .tk{height:9px;border-radius:5px;background:#000b;border:1.5px solid #ffffffaa;overflow:hidden}
+.cbar i{display:block;height:100%;width:0;background:linear-gradient(90deg,#ffb020,#fff1b8)}
+.cbar.foe i{background:linear-gradient(90deg,#ff4d5e,#ffc0c6)}
+.cbar.full .tk{border-color:#fff;box-shadow:0 0 12px 3px #fff8}.cbar.full{animation:cbf .3s ease-out forwards}
+@keyframes cbf{0%{opacity:1;filter:brightness(2)}100%{opacity:0;filter:brightness(1)}}
+.sk.go{transform:scale(1.14);box-shadow:0 0 0 3px #fff,0 0 22px 8px var(--gc,#ffd166);transition:transform .06s}
+.sk.no{animation:skno .28s}
+@keyframes skno{20%{transform:translateX(-6px)}50%{transform:translateX(6px)}80%{transform:translateX(-3px)}}
+.sk .ch{position:absolute;right:3px;bottom:2px;font:900 13px sans-serif;color:#fff;background:#0a6;border-radius:8px;padding:0 5px;text-shadow:0 1px 2px #000;pointer-events:none}
+.sk.chok{filter:none!important}
+.sk.sil{filter:grayscale(1) brightness(.45)!important}
+/* 새 카드 표시 (시안 16) */
+.skc.nw{border-color:#7dfcff55}.skc.on.nw{border-color:var(--c)}
+.skc i.nw{font:900 10px sans-serif;font-style:normal;background:#7dfcff;color:#032;padding:1px 5px;border-radius:6px;vertical-align:2px}
+.pktab .nwt{color:#7dfcff}
+/* 아레나 땅 줄어듦 초시계 (시안 19): 위 가운데 카드 줄 아래 */
+#cdown{position:fixed;left:50%;top:calc(max(4px,env(safe-area-inset-top)) + 104px);transform:translateX(-50%);z-index:20;pointer-events:none;white-space:nowrap;font-weight:900;font-size:17px;color:#fff;text-shadow:0 2px 0 #2a1450,0 0 10px #ff6a1a;-webkit-text-stroke:1px #2a1450}
+#cdown b{display:inline-block;font-size:48px;line-height:1;color:#ffd166;margin-right:6px;-webkit-text-stroke:2px #2a1450}
+#cdown.go b{animation:cdpop .6s ease-out}
+@keyframes cdpop{0%{transform:scale(1.7)}100%{transform:scale(1)}}
+@media (max-height:430px){#cdown{top:calc(max(4px,env(safe-area-inset-top)) + 92px);font-size:14px}#cdown b{font-size:36px}}
 </style>
 </head>
 <body>
@@ -171,8 +196,10 @@ input.code{flex:1 1 120px;min-height:46px;border-radius:12px;border:1px solid #f
   <select class="small" id="fakeLag" title="가짜 지연 (같은 PC에서 시험할 때)">
     <option value="0">가짜 지연 없음</option><option value="60">+60ms</option><option value="120">+120ms</option><option value="200">+200ms</option>
   </select>
+  <button class="small" id="btnSnd">🔊 소리 켬</button>
   <button class="small" id="btnGiveUp">항복</button>
 </div>
+<div id="cdown" hidden></div>
 <div class="topc" id="topc" hidden>
   <div class="clock"><b id="clock">10:00</b><span id="wave"></span></div>
   <div class="cards" id="cards" hidden></div>
@@ -204,7 +231,7 @@ input.code{flex:1 1 120px;min-height:46px;border-radius:12px;border:1px solid #f
 <div class="overlay" id="lobby">
   <div class="panel">
     <h1>스킬 퓨전 아레나 · 라인전 시험</h1>
-    <p>시작 전에 스킬 40개 중 8개를 골라 들어가요. 레벨업마다 화면 위 카드로 고른 스킬을 강화하고, Lv5·10·15엔 속성을 넣어요. 라인전과 아레나 중 골라 시작해요. 방 들어가기는 방장이 고른 쪽으로 들어가요.</p>
+    <p>시작 전에 스킬 56개 중 8개를 골라 들어가요. 레벨업마다 화면 위 카드로 고른 스킬을 강화하고, Lv5·10·15엔 속성을 넣어요. 라인전과 아레나 중 골라 시작해요. 방 들어가기는 방장이 고른 쪽으로 들어가요.</p>
     <p style="margin:8px 0 0;font-weight:700">내 영웅</p>
     <div class="els" id="heroPick"></div>
     <div class="modes">
@@ -226,8 +253,9 @@ input.code{flex:1 1 120px;min-height:46px;border-radius:12px;border:1px solid #f
       <input class="code" id="codeIn" inputmode="numeric" maxlength="4" placeholder="0000" autocomplete="off">
       <button class="big alt" id="bJoin">방 들어가기</button>
     </div>
+    <div class="row" style="margin-top:6px"><button class="small" id="bSndL">🔊 소리 켬</button></div>
     <p class="msg" id="lobbyMsg"></p>
-    <p class="keys">스킬 40개 중 8개를 골라 마나로 써요. 레벨업마다 강화 카드를 고르고, Lv5·10·15에는 속성 소켓을 넣어요.<br>아레나: 둥근 땅에서 3판 2선승. 땅 밖은 용암이고, 15초 뒤부터 땅이 줄어요. 강한 스킬은 상대를 밀어내요.<br>혼자 웨이브: 왼쪽 내 타워를 20웨이브 동안 지켜요. 10·20웨이브에 보스, 쓰러지면 잠시 뒤 다시 일어나요.<br>PC: 방향키 이동 · Q W E R A S D F 스킬 · 1 2 3 카드 고르기 · 4 다시 뽑기 · 기본 공격은 가까우면 자동<br>폰: 화면 왼쪽을 끌어 이동 · 오른쪽 버튼으로 스킬 · 위 카드를 눌러 고르기 · 세로·가로 모두 돼요 (세로는 화면 어디서든 끌어 이동)</p>
+    <p class="keys">스킬 56개 중 8개를 골라 마나로 써요. 레벨업마다 강화 카드를 고르고, Lv5·10·15에는 속성 소켓을 넣어요.<br>아레나: 둥근 땅에서 3판 2선승. 땅 밖은 용암이고, 15초 뒤부터 땅이 줄어요. 기본 공격 없이 스킬로만 싸우고, 오래 모은 스킬일수록 멀리 밀어내요.<br>혼자 웨이브: 왼쪽 내 타워를 20웨이브 동안 지켜요. 10·20웨이브에 보스, 쓰러지면 잠시 뒤 다시 일어나요.<br>PC: 방향키 이동 · Q W E R A S D F 스킬 · 1 2 3 카드 고르기 · 4 다시 뽑기 · 기본 공격은 가까우면 자동<br>폰: 화면 왼쪽을 끌어 이동 · 오른쪽 버튼으로 스킬 · 위 카드를 눌러 고르기 · 세로·가로 모두 돼요 (세로는 화면 어디서든 끌어 이동)</p>
   </div>
 </div>
 
@@ -270,7 +298,10 @@ try {
   const [a, b, c] = await Promise.all(['EffectComposer', 'RenderPass', 'UnrealBloomPass'].map(n => import('three/addons/postprocessing/' + n + '.js')));
   window.PP = { EffectComposer: a.EffectComposer, RenderPass: b.RenderPass, UnrealBloomPass: c.UnrealBloomPass };
 } catch (e) { window.PP = null; }
-const V = 38, FILES = ['skills', 'rules', 'net', 'game', 'input', 'render', 'monsters', 'hero', 'ui'];
+const V = 39, FILES = ['skills', 'rules', 'net', 'game', 'input', 'render', 'monsters', 'hero', 'feel', 'ui'];
+// 3D 모델 영웅 도구 (hero.js), 효과음 플링크FX (feel.js). 못 불러오면 상자 영웅·소리 없이 그냥 돈다
+try { const [a, b] = await Promise.all([import('three/addons/loaders/GLTFLoader.js'), import('three/addons/utils/SkeletonUtils.js')]); window.GLTF = { GLTFLoader: a.GLTFLoader, SkU: b }; } catch (e) { window.GLTF = null; }
+try { window.SFX = await import('./js/vendor/plinkfx/index.js?v=' + V); } catch (e) { window.SFX = null; }
 for (const f of FILES) await new Promise((ok, bad) => { const sc = document.createElement('script'); sc.src = 'js/' + f + '.js?v=' + V; sc.async = false; sc.onload = ok; sc.onerror = () => bad(new Error(f + '.js 불러오기 실패')); document.body.appendChild(sc); });
 </script>
 </body>

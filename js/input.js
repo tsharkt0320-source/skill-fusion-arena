@@ -105,7 +105,8 @@ function sendSnap(ev) {
   Net.sendFast({ t: 's', n: ++Game.snapN, k: s.tick, tm: Math.round(s.time * 10) / 10, t2: s.t.map(t => Math.round(t.hp)),
     m: s.m.map(m => [m.id, m.tm, m.ty, Math.round(m.x), Math.round(m.y), Math.round(m.hp), Math.round(m.mhp), (m.slow > 0 ? 1 : 0) | (m.stun > 0 ? 2 : 0) | (m.burn > 0 ? 4 : 0) | (m.psn > 0 ? 8 : 0) | (m.crs > 0 ? 16 : 0), m.summon ? Math.round(Math.max(0, m.life) / (m.life0 || 1) * 100) : -1]),
     p: [pack(s.p[0]), pack(s.p[1])],
-    pr: s.pr.map(q => [q.id, q.o, Math.round(q.x), Math.round(q.y), Math.round(q.vx), Math.round(q.vy), ELS.indexOf(q.el), SKI.indexOf(q.sk)]),
+    pr: s.pr.concat(s.cpr || []).map(q => [q.id, q.o, Math.round(q.x), Math.round(q.y), Math.round(q.vx), Math.round(q.vy), ELS.indexOf(q.el), SKI.indexOf(q.sk), q.shard ? 1 : 0]),   // 새 특수 탄(cpr)도 같이
+    sx: packSx(s),   // 사슬·흡수 줄, 중력 구슬 자리
     z: s.zn.map(z => [z.id, ZK.indexOf(z.k), Math.round(z.x), Math.round(z.y), r2(z.dx), r2(z.dy), r2(z.t), r2(z.t0), z.r, z.w || 0, ELS.indexOf(z.el), z.o]),
     a: s.mode === 'arena' ? [s.rw[0], s.rw[1], s.rd, Math.round(s.safe), r2(s.hold), r2(s.rt)] : 0,   // 아레나: 이긴 판 수, 라운드, 안전한 땅 반지름, 준비 시간, 라운드 시간
     ev, over: s.over, w: s.winner, why: s.why });
@@ -134,9 +135,16 @@ function banner(t, btns, k, sub) {
 function hideBanner() { $('banner').hidden = true; $('bannerText').dataset.k = ''; }
 
 // 1/30초마다 흐르는 시계: 숨은 탭에서도 멈추지 않게 Worker 타이머를 쓴다
+// 봇전만: 손맛(feel.js)이 게임 전체를 잠깐 멈추거나(stop 초) 느리게(ts 배) 할 수 있다. 방 연결에서는 방장 시간을 건드리지 않는다
+const Clock = { ts: 1, stop: 0, acc: 0 };
+function clockTick() {
+  if (Game.role !== 'bot' || (Clock.ts >= 1 && Clock.stop <= 0)) { Clock.acc = 0; return tick(); }
+  if (Clock.stop > 0) return;
+  Clock.acc += Clock.ts; while (Clock.acc >= 1) { Clock.acc -= 1; tick(); }
+}
 let worker;
-try { worker = new Worker(URL.createObjectURL(new Blob(['setInterval(()=>postMessage(0),' + Math.round(DT * 1000) + ')'], { type: 'text/javascript' }))); worker.onmessage = tick; worker.onerror = () => { worker.terminate(); setInterval(tick, DT * 1000); }; }
-catch (e) { setInterval(tick, DT * 1000); }
+try { worker = new Worker(URL.createObjectURL(new Blob(['setInterval(()=>postMessage(0),' + Math.round(DT * 1000) + ')'], { type: 'text/javascript' }))); worker.onmessage = clockTick; worker.onerror = () => { worker.terminate(); setInterval(clockTick, DT * 1000); }; }
+catch (e) { setInterval(clockTick, DT * 1000); }
 setInterval(() => {
   if (Game.role === 'guest' && Net.conn && Net.conn.open) Net.send({ t: 'ping', c: performance.now() });
   Game.recvRate = Game.recv; Game.recv = 0;

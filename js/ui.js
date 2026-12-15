@@ -104,12 +104,13 @@ function frame(now) {
   const s = Game.s; let focusX = Math.sin(idleT * 0.12) * 7, focusZ = 0, side = 1;
   if (s) {
     const views = getViews(), me = Game.me; side = me === 1 ? -1 : 1;
-    for (let i = 0; i < (s.mode === 'wave' ? 1 : 2); i++) syncHero(i, views[i], dt);
-    syncMinions(s, dt); syncTowers(s, views[me]); syncProj(s, now); syncZones(s, now, dt);
+    for (let i = 0; i < (s.mode === 'wave' ? 1 : 2); i++) { if (feelFrozen(i)) continue; syncHero(i, views[i], dt); heroAnim(i, views[i], dt); feelHero(i, views[i], dt); }   // 히트 스톱 동안은 영웅 그림을 멈춘다
+    syncMinions(s, dt); syncTowers(s, views[me]); syncProj(s, now); syncZones(s, now, dt); syncSpecial(s, now, dt);
     focusX = X(HV[me].x); focusZ = Z(HV[me].y);
     updateUI(views[me], s, dt);
     Game.offX *= 0.85; Game.offY *= 0.85;
-  } else syncTowers(null, null);
+  } else { syncTowers(null, null); syncSpecial(null); }
+  arenaCd(s);
   // 넓은 싸움터: 좌우·위아래 모두 나를 따라간다
   const por = VW < VH, xm = W / U / 2, tx = por ? Math.max(-xm + 3, Math.min(xm - 3, focusX)) : Math.max(-xm + 12, Math.min(xm - 12, focusX)), zc = worldMode === 'wave' ? [12, 12] : [6.5, 5], tz = por ? Math.max(-zc[0], Math.min(zc[0], focusZ)) : Math.max(-zc[1], Math.min(zc[1], focusZ));
   camX += (tx - camX) * Math.min(1, dt * (s ? 5 : 1)); camZ += (tz - camZ) * Math.min(1, dt * (s ? 5 : 1));
@@ -118,8 +119,8 @@ function frame(now) {
   if (por) { cam.position.set(camX - side * 12 + (rnd() - .5) * sh, 19 + (rnd() - .5) * sh, camZ + (rnd() - .5) * sh); cam.lookAt(camX + side * 4.5, 0, camZ); }
   else { cam.position.set(camX + (rnd() - .5) * sh, 18 + (rnd() - .5) * sh, camZ + side * 15.5); cam.lookAt(camX, 0, camZ + side * 1.4); }
   sun.position.set(camX + 8, 22, camZ + 10); sun.target.position.set(camX, 0, camZ);
-  stepFx(dt); partStep(dt); starStep(dt); flashL.intensity *= Math.pow(0.02, dt);
-  drawFrame();
+  const fdt = dt * feelFx(); stepFx(fdt); partStep(fdt); starStep(fdt); flashL.intensity *= Math.pow(0.02, dt);
+  drawFrame(); feelPost(); feelFrame(dt);
   // 이름표 자리 (카메라를 옮긴 뒤 계산)
   if (s) {
     for (const h of HV) if (h) place(h.lab, X(h.x), h.labY, Z(h.y));
@@ -127,10 +128,25 @@ function frame(now) {
   }
   TV.forEach(t => { if (!s || !t.show) t.lab.style.display = 'none'; else place(t.lab, X(t.x), t.labY, Z(t.y)); });
   for (let i = floats.length - 1; i >= 0; i--) {
-    const f = floats[i]; f.t += dt; f.y += dt * (f.t < .2 ? 4 : .9);
+    const f = floats[i]; f.t += dt; f.y += dt * (f.t < .2 ? 4 : .9); if (f.vx) f.x += f.vx * dt * Math.max(0, 1 - f.t * 1.4);   // 튀어오르는 숫자는 옆으로도
     if (f.t > .95) { f.d.remove(); floats.splice(i, 1); continue; }
     place(f.d, f.x, f.y, f.z, -50, f.t < .07 ? .5 + f.t / .07 * (f.cr ? 1.1 : .75) : Math.max(1, (f.cr ? 1.6 : 1.25) - (f.t - .07) * 3)); f.d.style.opacity = f.t < .7 ? 1 : (1 - (f.t - .7) / .25);
   }
+}
+
+// 아레나: 땅이 줄기 5초 전부터 크게 초시계 (시안 19). 라운드 시간(s.rt)만 보고 그려서 몇 라운드든, 손님 화면에서도 같다
+const CD_LEAD = 5; let cdKey = '';
+function arenaCd(s) {
+  let key = '', html = '';
+  if (s && s.mode === 'arena' && !s.over && s.hold <= 0) {
+    const left = ARENA_SHRINK_T - (s.rt || 0);
+    if (left > 0 && left <= CD_LEAD) { const k = Math.ceil(left); key = 'n' + k; html = '<b>' + k + '</b>초 뒤 땅이 줄어요'; }
+    else if (left <= 0 && left > -2) { key = 'm'; html = '땅이 줄어들어요!'; }
+  }
+  const el = $('cdown');
+  if (!key) { if (!el.hidden) el.hidden = true; cdKey = ''; return; }
+  if (key !== cdKey) { cdKey = key; el.innerHTML = html; el.classList.remove('go'); void el.offsetWidth; el.classList.add('go'); }
+  el.hidden = false;
 }
 
 // ---------- 조작 연결 ----------
@@ -190,7 +206,8 @@ function drawPick() {
   for (const [k, n] of PKTABS) {
     const all = SK2.filter(id => tabOf(id) === k).length, got = sel.filter(id => tabOf(id) === k).length, b = document.createElement('button');
     b.className = 'pktab' + (k === cur ? ' on' : ''); b.style.setProperty('--c', TABC[k]);
-    b.innerHTML = n + (got ? '<i>' + got + '</i>' : '') + '<small>' + all + '장</small>';
+    const nn = SK2.filter(id => tabOf(id) === k && SKILL_CARDS[id].nw).length;
+    b.innerHTML = n + (got ? '<i>' + got + '</i>' : '') + '<small>' + all + '장' + (nn ? ' · <span class="nwt">새 ' + nn + '</span>' : '') + '</small>';
     b.onclick = () => { Pick.tab = k; drawPick(); $('skgrid').scrollTop = 0; }; tb.append(b);
   }
   // 카드: 굵은 줄 = 이 스킬만 하는 일 (act)
@@ -200,7 +217,8 @@ function drawPick() {
     const D = SK[id], on = sel.includes(id), b = document.createElement('button');
     b.className = 'skc' + (on ? ' on' : '') + (!on && sel.length >= LOAD_N ? ' full' : '');
     b.innerHTML = '<b></b><span class="act"></span><span class="st"></span><span class="ds"></span>' + (on ? '<em>' + (D.cat === 'aura' ? '오라' : KEYS[act.indexOf(id)]) + '</em>' : '');
-    b.querySelector('b').textContent = D.n; b.querySelector('.act').textContent = SKILL_CARDS[id].act; b.querySelector('.st').textContent = skLine(D); b.querySelector('.ds').textContent = D.desc;
+    b.querySelector('b').textContent = D.n; if (SKILL_CARDS[id].nw) { b.classList.add('nw'); b.querySelector('b').insertAdjacentHTML('beforeend', ' <i class="nw">새로</i>'); }   // 시안 16 새 카드
+    b.querySelector('.act').textContent = SKILL_CARDS[id].act; b.querySelector('.st').textContent = skLine(D); b.querySelector('.ds').textContent = D.desc;
     b.onclick = () => pickSel(id); g.append(b);
   }
   // 오른쪽 판: 오라 + 버튼 8자리 (오라가 차지한 만큼 뒤 칸은 없음, 게임 화면과 같음)

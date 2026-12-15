@@ -1,0 +1,260 @@
+// 손맛 (시안 15·17 → v39): 타격감 · 시전 표시 · 시전 바 · 공격 모션 · 탄 판정 미리 보기 · 쇼크웨이브·색수차 · 진동 · 소리(플링크FX)
+// 보이는 것·소리만 바꾼다 (규칙은 rules.js). render.js의 onEv가 feelEv를, ui.js의 frame이 feelHero·feelFx·feelPost·feelFrame을 부른다.
+// 수치는 모두 아래 FEEL 한곳에 모았다 → 나중에 "토탈 시안"(실제 게임 위 조절판)에서 이 값만 고치면 된다
+const FEEL = {
+  tier: [9, 25],              // 피해가 9 이상이면 중간 타격, 25 이상이면 큰 타격
+  flash: 0.09,                // 맞으면 몸이 하얗게 번쩍 (초)
+  stop: [0, 0.05, 0.1],       // 히트 스톱 (그림이 멈칫, 초): 작음·중간·큼
+  stopAll: 1,                 // 봇전만: 멈칫할 때 게임 전체도 멈춘다 (방 연결은 방장 시간을 건드리지 않음)
+  stopFx: 0.08,               // 멈칫 동안 이펙트가 흐르는 빠르기
+  shake: [0, 0.25, 0.45],     // 타격 흔들림: 작음·중간·큼
+  shakeBig: 0.3,              // 센 공격만 흔들림: 한 사건의 흔들림이 이보다 작으면 뺀다 (큰 타격은 늘 흔들림)
+  knockShake: 0.2,            // 밀려나기 시작할 때 흔들림·먼지
+  spark: [5, 10, 16],         // 맞은 방향으로 튀는 불꽃 개수
+  squash: [0.15, 0.18, 0.22], // 맞으면 찌그러짐 (초, 옆으로, 아래로)
+  recoil: [0.15, 0.3],        // 맞으면 뒤로 움찔 (초, 칸)
+  lunge: [0.2, 0.45],         // 기본 공격 때 몸 내밀기 (초, 칸)
+  numSize: ['', '24px', '30px'], numPop: 1,   // 데미지 숫자: 크기(작음·중간·큼), 옆으로 튀어오르기
+  slowDie: [0.25, 0.9],       // 봇전만: 쓰러질 때 슬로 모션 (빠르기, 초)
+  wave: [0.45, 0.8, 1.2],     // 쇼크웨이브: 길이(초), 큰 타격 세기, 쓰러짐 세기
+  ca: [0.45, 0.8, 1.2, 1.3, 3.2],   // 색수차: 내가 맞음 작음·중간·큼, 쓰러짐, 줄어드는 빠르기
+  hap: [15, 35, 70],          // 진동(ms, 안드로이드): 내가 맞음 작음·중간·큼
+  hapDie: [[90, 50, 90], [40, 30, 40]],   // 쓰러짐 진동: 나 · 상대
+  tele: 1,                    // 탄 판정 미리 보기 (준비 중 바닥에 길)
+  barMin: 0.1,                // 준비가 이만큼 이상이면 발밑 시전 바
+  pitch: 0.14,                // 소리 높낮이 변주
+  vol: 1                      // 소리 크기 (플링크FX 전체)
+};
+// 소리 이름 짝 (사용자 결정 2026-12-15, 시안 20에서 고름)
+const SND = { swing: 'whoosh', hit: ['hit', 'sword-hit', 'crit'], charge: 'charge-up', cast: 'magic-missile', fire: 'magic-missile', knock: 'land-heavy', lava: 'fire-crackle',
+  no: 'error', round: 'confirm', zap: 'lightning', meteor: 'explosion', hammer: 'hit-heavy', ice: 'ice', seal: 'glitch', warp: 'teleport' };
+
+// ---------- 소리 ----------
+let sndOn = (() => { try { return localStorage.getItem('sfa-sound') !== '0'; } catch (e) { return true; } })();
+const sndAt = {};
+function sfx(name, vol, gap) {
+  if (!sndOn || !window.SFX) return;
+  const n = performance.now(); if (gap && n - (sndAt[name] || 0) < gap) return; sndAt[name] = n;
+  try { SFX.play(name, { volume: vol || 1, rate: 1 + (Math.random() - 0.5) * FEEL.pitch }); } catch (e) {}
+}
+function drawSnd() { for (const id of ['btnSnd', 'bSndL']) { const b = $(id); if (b) b.textContent = sndOn ? '🔊 소리 켬' : '🔇 소리 끔'; } }
+function setSnd(on) { sndOn = on; try { localStorage.setItem('sfa-sound', on ? '1' : '0'); } catch (e) {} if (window.SFX) SFX.muted(!on); drawSnd(); }
+if (window.SFX) {
+  SFX.volume(FEEL.vol); SFX.muted(!sndOn); SFX.unlockAudio();   // 첫 터치·키를 누르면 소리가 열린다 (폰 브라우저 규칙)
+  SFX.preload([...new Set(Object.values(SND).flat())]);   // 쉬는 틈에 미리 만들어 둔다
+}
+for (const id of ['btnSnd', 'bSndL']) { const b = $(id); if (b) b.onclick = () => setSnd(!sndOn); }
+drawSnd();
+
+// ---------- 진동 ----------
+const buzz = ms => { if (navigator.vibrate && !(navigator.userActivation && !navigator.userActivation.hasBeenActive)) try { navigator.vibrate(ms); } catch (e) {} };
+
+// ---------- 히트 스톱 · 흰 번쩍 ----------
+let HS = 0;   // 남은 멈칫 (그림만)
+const feelFrozen = i => HS > 0 && !!HV[i];                                   // 멈칫 동안 영웅 그림을 멈춘다
+const feelFx = () => (HS > 0 ? FEEL.stopFx : 1) * (Game.role === 'bot' ? Clock.ts : 1);   // 이펙트 흐르는 빠르기
+const WHITE = new T3.MeshBasicMaterial({ color: 0xffffff });
+function flashHero(h) { h.fl = FEEL.flash; h.g.traverse(o => { if (o.isMesh && o.material && !o.material.transparent && !o.userData.m0) { o.userData.m0 = o.material; o.material = WHITE; } }); }
+function unflash(h) { h.g.traverse(o => { if (o.userData.m0) { o.material = o.userData.m0; delete o.userData.m0; } }); }
+
+// ---------- 영웅 자세 (상자 영웅: 팔·몸통을 돌린다. 3D 모델은 hero.js의 동작을 쓴다) ----------
+const GROUND = ['strike', 'drop', 'tremor', 'nova', 'quake', 'shout', 'line'];
+function poseHero(h, dt) {
+  const p = h.pose; p.t += dt; const w = Math.max(p.w, 0.12), k = p.kind, after = p.t - w, A = h.arms, T = h.torso;
+  if (after > 0.32) { h.pose = null; return; }
+  if (k === 'spin') {
+    if (after < 0) { A[1].rotation.x = -1.3; if (T) T.rotation.y = 0.9 * Math.min(1, p.t / w); }
+    else { h.g.rotation.y = h.face + Math.min(1, after / 0.22) * PI * 2; A[1].rotation.x = -1.6; }
+  } else if (k === 'arc' || k === 'slam' || k === 'stab') {   // 위로 치켜들었다가 내려치기
+    if (after < 0) { const q = Math.min(1, p.t / w); A[1].rotation.x = -2.9 * q; if (T) T.rotation.x = -0.25 * q; }
+    else { const q = Math.min(1, after / 0.1); A[1].rotation.x = -2.9 + 3.7 * q; if (T) T.rotation.x = 0.4 * q; }
+  } else if (GROUND.includes(k)) {   // 두 손을 들었다가 땅으로
+    if (after < 0) { const q = Math.min(1, p.t / w); A[0].rotation.x = A[1].rotation.x = -2.8 * q; if (T) T.rotation.x = -0.2 * q; }
+    else { const q = Math.min(1, after / 0.1); A[0].rotation.x = A[1].rotation.x = -2.8 + 3.4 * q; if (T) T.rotation.x = 0.35 * q; }
+  } else {   // 쏘기: 두 손을 앞으로 내밀었다가 반동
+    const q = Math.min(1, p.t / Math.max(w, 0.1)), r = after < 0.15 ? q : Math.max(0, 1 - (after - 0.15) / 0.15);
+    A[0].rotation.x = A[1].rotation.x = -1.55 * r; if (T) T.rotation.x = (after >= 0 && after < 0.1 ? -0.25 : 0);
+  }
+}
+// syncHero 다음에 (ui.js frame): 밀림 먼지·소리, 기본 공격 내밀기, 시전 자세, 맞으면 움찔·찌그러짐
+function feelHero(i, v, dt) {
+  const h = HV[i]; if (!h) return;
+  if (h.gRef !== h.g) { h.gRef = h.g; h.s0 = h.g.scale.x; }
+  const kt = v.kt || 0;
+  if (kt > (h.kt0 || 0) + 0.05 && v.hp > 0) { sfx(SND.knock, 1, 90); emit(X(h.x), 0.3, Z(h.y), 'plain', 10, 2.5, 1.5, 0xd8cdb4); shake = Math.max(shake, FEEL.knockShake); }
+  h.kt0 = kt;
+  if (kt > 0 && rnd() < 0.9) emit(X(h.x), 0.25, Z(h.y), 'plain', 1, 0.6, 0.8, 0xd8cdb4);   // 밀리는 동안 발밑 먼지
+  let ox = 0, oz = 0; const fx = Math.sin(h.face), fz = Math.cos(h.face);
+  if (h.lg > 0) {   // 기본 공격: 몸을 앞으로 내밀며 크게 휘두르기
+    h.lg -= dt; const q = Math.max(0, h.lg) / FEEL.lunge[0], k = Math.sin(PI * q);
+    ox += fx * k * FEEL.lunge[1]; oz += fz * k * FEEL.lunge[1]; h.arms[1].rotation.x = -2.3 + 3.1 * (1 - q); if (h.torso) { h.torso.rotation.x = 0.35 * k; h.torso.rotation.y = -0.6 * k; }
+  }
+  if (h.pose) poseHero(h, dt);
+  if (h.rc > 0) { h.rc -= dt; const k = Math.max(0, h.rc) / FEEL.recoil[0]; ox += h.rdx * k * FEEL.recoil[1]; oz += h.rdz * k * FEEL.recoil[1]; if (h.torso) h.torso.rotation.x = -0.45 * k; }
+  h.g.position.x += ox; h.g.position.z += oz;
+  if (h.sq > 0) { h.sq -= dt; const k = Math.max(0, h.sq) / FEEL.squash[0]; h.g.scale.set(h.s0 * (1 + FEEL.squash[1] * k), h.s0 * (1 - FEEL.squash[2] * k), h.s0 * (1 + FEEL.squash[1] * k)); }
+  else h.g.scale.setScalar(h.s0);
+}
+
+// ---------- 시전 바 (발밑) ----------
+const bars = [], barBox = document.createElement('div'); barBox.id = 'cbars'; document.body.append(barBox);
+function startBar(a, w, name) {
+  for (const b of bars) if (b.a === a) b.t = 99;
+  const el = document.createElement('div'); el.className = 'cbar' + (a === Game.me ? '' : ' foe'); el.innerHTML = '<b></b><div class="tk"><i></i></div>'; el.querySelector('b').textContent = name;
+  barBox.append(el); bars.push({ a, w, t: 0, el, fill: el.querySelector('i') });
+}
+function drawBars(dt) {
+  for (const b of bars) {
+    b.t += dt * feelFx();
+    const k = Math.min(1, b.t / b.w); b.fill.style.width = (k * 100).toFixed(1) + '%';
+    if (k >= 1 && !b.done) { b.done = 1; b.el.classList.add('full'); if (b.a === Game.me && b.w >= 0.3) sfx(SND.fire, 0.8); }
+    const h = HV[b.a]; if (!h) b.t = 99; else { const p = scr(X(h.x), 0, Z(h.y)); b.el.style.transform = 'translate(' + p[0].toFixed(1) + 'px,' + (p[1] + 10).toFixed(1) + 'px) translateX(-50%)'; }
+  }
+  for (let i = bars.length - 1; i >= 0; i--) if (bars[i].t > bars[i].w + 0.3 || !Game.s) { bars[i].el.remove(); bars.splice(i, 1); }
+}
+
+// ---------- 시전 표시: 누른 버튼 빛남, 발밑 고리, 안 나갈 때 까닭 ----------
+const hexN = c => typeof c === 'string' ? parseInt(c.replace('#', ''), 16) : (c || 0xffd166);
+const SLOT_IDS = ['s0', 's1', 's2', 's3', 's4', 's5', 's6', 's7'];
+function castStart(e) {
+  const id = SKI[e.id], D = SK[id]; if (!D || D.cat === 'aura') return;
+  const dur = D.wind || D.delay || 0, col = hexN(CATC[D.cat]), h = HV[e.a];
+  ringFx(X(e.x), Z(e.y), 1.5, col, 0.35); burst(X(e.x), 1.1, Z(e.y), col, 1.3, 0.22);
+  if (e.a === Game.me) { const v = Game.s.p[Game.me], k = v.sk.findIndex(o => o.id === id), b = k >= 0 && $(SLOT_IDS[k]); if (b) { b.style.setProperty('--gc', CATC[D.cat] || '#ffd166'); b.classList.remove('go'); void b.offsetWidth; b.classList.add('go'); setTimeout(() => b.classList.remove('go'), 320); } }
+  if (h && !h.kn && D.kind !== 'dash' && D.kind !== 'tele' && D.kind !== 'blink' && !D.inv) h.pose = { kind: D.kind, t: 0, w: dur };
+  if (dur >= FEEL.barMin && !D.inv && (D.cat !== 'move' || D.kind === 'proj')) startBar(e.a, dur, D.n);
+  if (D.kind === 'tele' || D.kind === 'blink') sfx(SND.warp); else sfx(dur >= 0.3 ? SND.charge : SND.cast, 0.8);
+  if (FEEL.tele && (D.kind === 'shot' || D.kind === 'proj') && !D.inv) teleShot(e, D);
+}
+function tryPress(k) {
+  const s = Game.s; if (!s || s.over) return;
+  const v = s.p[Game.me], sl = v && v.sk[k]; if (!sl || SK[sl.id].cat === 'aura' || v.hp <= 0) return;
+  let msg = '';
+  if (v.sil > 0) msg = '봉인 중';
+  else if (sl.cd > 0.05 && !(SK[sl.id].kind === 'blink' && sl.ch > 0)) msg = '쿨타임 ' + (sl.cd < 1 ? sl.cd.toFixed(1) : Math.ceil(sl.cd)) + '초';
+  else if ((v.mp || 0) < manaOf(v, sl)) msg = '마나 부족';
+  if (!msg) return;
+  const h = heroAt(Game.me), b = $(SLOT_IDS[k]); float(h.x, h.y, msg, 'res', '', 3.2);
+  b.classList.remove('no'); void b.offsetWidth; b.classList.add('no'); sfx(SND.no, 0.7, 150);
+}
+SLOT_IDS.forEach((id, k) => $(id).addEventListener('pointerdown', () => tryPress(k)));
+addEventListener('keydown', e => { if (!e.repeat && typeof KEYMAP !== 'undefined' && KEYMAP[e.code] !== undefined && e.target.tagName !== 'INPUT') tryPress(KEYMAP[e.code]); });
+
+// ---------- 탄 판정 미리 보기 (준비하는 동안 바닥에 길) ----------
+const TELE = [];
+function teleShot(e, D) {
+  const len = Math.min(D.rng || 400, 700) / U, wd = Math.max(0.35, (D.r || 12) * 2 / U), col = e.a === Game.me ? 0x7dfcff : 0xff4455, x1 = X(e.x), z1 = Z(e.y);
+  const m = new T3.Mesh(new T3.PlaneGeometry(wd, len), new T3.MeshBasicMaterial({ color: col, transparent: true, opacity: 0, depthWrite: false }));
+  m.rotation.x = -PI / 2; const g = new T3.Group(); g.add(m); m.position.z = len / 2; g.position.set(x1, 0.06, z1); g.rotation.y = Math.atan2(X(e.x + e.dx * 100) - x1, Z(e.y + e.dy * 100) - z1);
+  scene.add(g); TELE.push({ g, m, t: 0, w: Math.max(0.15, D.wind || 0) + 0.08 });
+}
+
+// ---------- 쇼크웨이브 · 색수차: 다 그린 화면을 복사해 한 번 더 그린다 (효과가 있을 때만) ----------
+const WV = [];   // {x, z, t, life, amp}
+let CA = 0, fbTex = null, fbW = 0, fbH = 0, ppScene = null, ppCam = null, ppMat = null;
+const fbSize = new T3.Vector2();
+function ppInit() {
+  ppMat = new T3.ShaderMaterial({
+    uniforms: { t: { value: null }, c: { value: [new T3.Vector2(), new T3.Vector2()] }, r: { value: [0, 0] }, a: { value: [0, 0] }, ca: { value: 0 }, asp: { value: 1 } },
+    vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = vec4(position.xy, 0., 1.); }',
+    fragmentShader: `uniform sampler2D t; uniform vec2 c[2]; uniform float r[2]; uniform float a[2]; uniform float ca; uniform float asp; varying vec2 vUv;
+      void main(){ vec2 uv = vUv;
+        for (int i = 0; i < 2; i++) { vec2 d = uv - c[i]; d.x *= asp; float L = length(d) + 1e-5; float k = a[i] * smoothstep(.07, 0., abs(L - r[i])); vec2 n = d / L; n.x /= asp; uv -= n * k * .035; }
+        vec2 o = (uv - .5) * ca * .012;
+        gl_FragColor = vec4(texture2D(t, uv + o).r, texture2D(t, uv).g, texture2D(t, uv - o).b, 1.); }`,
+    depthTest: false, depthWrite: false, toneMapped: false
+  });
+  ppScene = new T3.Scene(); ppScene.add(new T3.Mesh(new T3.PlaneGeometry(2, 2), ppMat)); ppCam = new T3.OrthographicCamera(-1, 1, 1, -1, 0, 1);
+}
+function feelPost() {   // drawFrame 바로 뒤 (ui.js frame)
+  if (!WV.length && CA <= 0.01) return;
+  try {
+    if (!ppMat) ppInit();
+    rd.getDrawingBufferSize(fbSize);
+    if (!fbTex || fbW !== fbSize.x || fbH !== fbSize.y) { if (fbTex) fbTex.dispose(); fbW = fbSize.x; fbH = fbSize.y; fbTex = new T3.FramebufferTexture(fbW, fbH); }
+    rd.setRenderTarget(null); rd.copyFramebufferToTexture(fbTex);
+    const P = ppMat.uniforms; P.t.value = fbTex; P.asp.value = fbW / fbH; P.ca.value = CA;
+    for (let i = 0; i < 2; i++) {
+      const w = WV[i]; if (!w) { P.a.value[i] = 0; continue; }
+      const p = scr(w.x, 0, w.z), k = w.t / w.life; P.c.value[i].set(p[0] / VW, 1 - p[1] / VH); P.r.value[i] = 0.02 + k * 0.32; P.a.value[i] = w.amp * (1 - k);
+    }
+    const ac0 = rd.autoClear; rd.autoClear = false; rd.render(ppScene, ppCam); rd.autoClear = ac0;
+  } catch (e) { WV.length = 0; CA = 0; }
+}
+function wave(gx, gy, amp) { WV.push({ x: X(gx), z: Z(gy), t: 0, life: FEEL.wave[0], amp }); if (WV.length > 2) WV.shift(); }
+// 봇전만: 슬로 모션 (input.js의 Clock)
+let slowLeft = 0;
+function slowMo(k, sec) { if (Game.role !== 'bot') return; Clock.ts = Math.min(Clock.ts, k); slowLeft = Math.max(slowLeft, sec); }
+
+// ---------- 타격 ----------
+function hitFx(e, nf) {
+  const b = e.b, d = e.d, tier = d >= FEEL.tier[1] ? 2 : d >= FEEL.tier[0] ? 1 : 0, h = HV[b], o = HV[1 - b];
+  sfx(SND.hit[tier], 1, 40);
+  const f = floats[nf];   // 이번 사건이 띄운 숫자
+  if (f) { if (tier) { f.d.classList.add('cr'); f.d.style.fontSize = FEEL.numSize[tier]; } if (FEEL.numPop) { f.cr = true; f.vx = (rnd() < 0.5 ? -1 : 1) * (0.8 + rnd() * 0.8); } }
+  if (!h) return;
+  flashHero(h); h.sq = FEEL.squash[0];
+  if (o) { const dx = h.x - o.x, dy = h.y - o.y, l = Math.hypot(dx, dy) || 1; h.rdx = dx / l; h.rdz = dy / l; h.rc = FEEL.recoil[0]; }
+  const hs = FEEL.stop[tier]; HS = Math.max(HS, hs); if (FEEL.stopAll && hs > 0 && Game.role === 'bot') Clock.stop = Math.max(Clock.stop, hs);
+  shake = Math.max(shake, FEEL.shake[tier]);
+  if (o) {   // 맞은 방향으로 불꽃
+    const n = FEEL.spark[tier], ux = X(h.x) - X(o.x), uz = Z(h.y) - Z(o.y), l = Math.hypot(ux, uz) || 1;
+    for (let k = 0; k < 3; k++) stars(X(h.x) + ux / l * 0.35 * k, 1.1, Z(h.y) + uz / l * 0.35 * k, Math.ceil(n / 3), [0xffffff, 0xffe14a, 0xff9a3c], 4 + k * 2, 2, 0.45);
+  }
+  if (tier === 2) wave(h.x, h.y, FEEL.wave[1]);
+  if (b === Game.me) { CA = Math.max(CA, FEEL.ca[tier]); buzz(FEEL.hap[tier]); }
+}
+
+// ---------- 사건 (render.js onEv 뒤) ----------
+function feelEv(e, sh0, nf) {
+  const s = Game.s;
+  switch (e.k) {
+    case 'atk':
+      if (!e.burn) hitFx(e, nf);
+      else if (s.mode === 'arena') { const p = s.p[e.b]; if (p && Math.hypot(p.x - W / 2, p.y - H / 2) > s.safe) sfx(SND.lava, 0.8, 220); }
+      break;
+    case 'sw': {
+      sfx(SND.swing, 0.7, 60);
+      const h = HV[e.a]; if (h) { h.lg = FEEL.lunge[0]; const x1 = X(h.x), z1 = Z(h.y); slashFx(x1, z1, Math.atan2(X(e.tx) - x1, Z(e.ty) - z1), 0.2, 0xffffff, 1.25); }
+      break;
+    }
+    case 'cs': castStart(e); break;
+    case 'rdx': sfx(SND.round); break;
+    case 'zap': sfx(SND.zap, 1, 60); break;
+    case 'zb': if (ZK[e.z] === 'met') sfx(SND.meteor); else if (ZK[e.z] === 'slam') sfx(SND.hammer); break;
+    case 'sx': if (e.w === 'rw' || e.w === 'swap') sfx(SND.warp); else if (e.w === 'sil') sfx(SND.seal); else if (e.w === 'frz') sfx(SND.ice); break;
+  }
+  if (shake > sh0) {   // 흔들림은 센 공격만
+    const kick = shake - sh0, big = kick >= FEEL.shakeBig || (e.k === 'atk' && e.d >= FEEL.tier[1]);
+    if (!big) shake = sh0;
+  }
+}
+
+// ---------- 매 장면 (ui.js frame, 실제 시간) ----------
+let hpWas = [0, 0];
+function feelFrame(dt) {
+  HS = Math.max(0, HS - dt);
+  Clock.stop = Math.max(0, Clock.stop - dt);
+  if (slowLeft > 0) { slowLeft -= dt; Clock.ts = slowLeft <= 0 ? 1 : Math.min(1, Clock.ts + dt * 0.6); }
+  for (const h of HV) if (h && h.fl > 0) { h.fl -= dt; if (h.fl <= 0) unflash(h); }
+  drawBars(dt);
+  CA = Math.max(0, CA - dt * FEEL.ca[4]);
+  for (let i = WV.length - 1; i >= 0; i--) { WV[i].t += dt; if (WV[i].t > WV[i].life) WV.splice(i, 1); }
+  for (let i = TELE.length - 1; i >= 0; i--) { const q = TELE[i]; q.t += dt; q.m.material.opacity = q.t < q.w ? 0.14 + 0.2 * (q.t / q.w) : Math.max(0, 0.34 - (q.t - q.w) * 3); if (q.t > q.w + 0.12 || !Game.s) { scene.remove(q.g); q.m.geometry.dispose(); q.m.material.dispose(); TELE.splice(i, 1); } }
+  const s = Game.s;
+  if (s) for (let i = 0; i < 2; i++) {   // 쓰러짐: 슬로 모션(봇전) + 쇼크웨이브 + 색수차 + 진동
+    const p = s.p[i]; if (!p) continue;
+    if (hpWas[i] > 0 && p.hp <= 0 && s.mode !== 'wave') { slowMo(FEEL.slowDie[0], FEEL.slowDie[1]); wave(p.x, p.y, FEEL.wave[2]); CA = Math.max(CA, FEEL.ca[3]); buzz(FEEL.hapDie[i === Game.me ? 0 : 1]); }
+    hpWas[i] = p.hp;
+  } else hpWas = [0, 0];
+  if (!s || Game.role !== 'bot') { Clock.ts = 1; Clock.stop = 0; slowLeft = 0; }
+  // 내 버튼: 봉인 중이면 어둡게, 연속 도약은 남은 횟수
+  const me = s && s.p[Game.me];
+  if (me) me.sk.forEach((sl, k) => {
+    const b = $(SLOT_IDS[k]); if (!b) return;
+    b.classList.toggle('sil', me.sil > 0);
+    let c = b.querySelector('.ch');
+    if (SK[sl.id].kind === 'blink') { if (!c) { c = document.createElement('span'); c.className = 'ch'; b.append(c); } const t = String(sl.ch === undefined ? 2 : sl.ch); if (c.textContent !== t) c.textContent = t; b.classList.toggle('chok', sl.ch > 0); }
+    else if (c) { c.remove(); b.classList.remove('chok'); }
+  });
+}
