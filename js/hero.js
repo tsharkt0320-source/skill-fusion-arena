@@ -157,16 +157,17 @@
   // ---- 3D 모델 영웅 (시안 18 → v39) ----
   // 모델: KayKit Adventurers Character Pack 1.0 (Kay Lousberg, CC0). 사자 기사 = Knight, 별빛 마녀 = Mage, 숲 사냥꾼 = Rogue_Hooded
   // 파일은 쓰는 동작·무기만 남겨 줄였다 (tools/glb-trim.js). 다 불러오기 전에는 위의 상자 영웅. ?nomodel 이면 상자 영웅만
-  // hgt = 모델 키 (상자 영웅 키 1.7~2.1에 맞춘 값: 모델이 더 홀쭉해 키만 조금 크게), top = 이름표 높이, keep = 보이게 둘 무기, sw = 기본 공격 동작, shot = 탄 쏘기 동작
+  // head = 머리 뼈 크기 (시안 22: 마녀는 머리+모자를 0.8배로 → 모자 모양 그대로 작게, 챙이 발밑 고리 안), hgt = 모델 키 (상자 영웅 키 1.7~2.1에 맞춘 값: 모델이 더 홀쭉해 키만 조금 크게), top = 이름표 높이, keep = 보이게 둘 무기, sw = 기본 공격 동작, shot = 탄 쏘기 동작
   const MODELS = {
     lion: { f: 'Knight', keep: ['1H_Sword', 'Round_Shield'], hgt: 1.85, top: 2.85, sw: '1H_Melee_Attack_Slice_Horizontal', shot: 'Spellcast_Shoot' },
-    star: { f: 'Mage', keep: ['2H_Staff'], hgt: 2.45, top: 3.4, sw: 'Spellcast_Shoot', shot: 'Spellcast_Shoot' },
+    star: { f: 'Mage', keep: ['2H_Staff'], hgt: 2.45, top: 3.1, head: .8, sw: 'Spellcast_Shoot', shot: 'Spellcast_Shoot' },
     hunter: { f: 'Rogue_Hooded', keep: ['2H_Crossbow'], hgt: 1.95, top: 2.6, sw: '2H_Ranged_Shoot', shot: '2H_Ranged_Shoot' }
   };
   const WPN = /Sword|Shield|Spellbook|Wand|Staff|Crossbow|Knife|Throwable/, KN = {};
   if (window.GLTF && !/[?&]nomodel/.test(location.search)) for (const id in MODELS) new GLTF.GLTFLoader().load('models/kaykit/' + MODELS[id].f + '.glb?v=39', g => {
     const box = new T.Box3().setFromObject(g.scene);
     KN[id] = { scene: g.scene, clips: g.animations, scale: MODELS[id].hgt / (box.max.y - box.min.y), keep: new Set(MODELS[id].keep) };
+    if (MODELS[id].head) for (const c of g.animations) c.tracks = c.tracks.filter(t => t.name !== 'head.scale');   // 동작이 머리 크기를 1로 되돌리지 않게 (값은 늘 1)
     if (typeof HV !== 'undefined') for (const h of HV) if (h && h.hero === id) h.hero = '';   // 이미 상자 영웅이면 모델로 다시 만든다
   }, undefined, e => console.warn('모델을 못 불러왔어요', MODELS[id].f, e));
   window.mkHero = (id, team, ec) => {
@@ -178,6 +179,7 @@
       if (o.isMesh && !K.keep.has(o.name) && WPN.test(o.name)) o.visible = false;   // 모자·두건·망토는 그대로
     });
     g.add(m);
+    if (MODELS[id].head) { const hd = m.getObjectByName('head'); if (hd && hd.isBone) hd.scale.setScalar(MODELS[id].head); }
     const ring = new T.Mesh(new T.RingGeometry(.55, .72, 32), new T.MeshBasicMaterial({ color: team, transparent: true, opacity: .75, depthWrite: false }));
     ring.rotation.x = -PI / 2; ring.position.y = .04; g.add(ring);   // 팀 색: 발밑 고리
     const dummy = () => new T.Object3D(), mixer = new T.AnimationMixer(m), acts = {};
