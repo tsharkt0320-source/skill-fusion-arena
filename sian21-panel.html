@@ -1,0 +1,197 @@
+<!DOCTYPE html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>시안 21 · 아레나 스탯 찍기 (다)</title>
+<style>
+[hidden]{display:none!important}*{box-sizing:border-box}
+body{margin:0;background:#2a2722;font:13px/1.4 "Noto Sans KR",system-ui,sans-serif;color:#f3ece0;padding:12px 12px 40px}
+button{font-family:inherit;cursor:pointer;border:0;color:#fff}
+.w{max-width:900px;margin:0 auto}
+h1{font-size:18px;margin:0 0 6px;color:#ffd166}
+.flow{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:10px}
+.flow div{background:#1a1712;border:1px solid #ffffff18;border-radius:11px;padding:7px 10px;font-size:12.5px;color:#d6cbb8}
+.flow b{display:block;color:#fff;font-size:13.5px;margin-bottom:1px}
+.flow .new{border-color:#ffd16699}.flow .new b{color:#ffd166}
+.opts{display:flex;gap:14px;flex-wrap:wrap;margin:0 0 8px;font-size:12.5px;align-items:center}
+.opts .g{display:flex;gap:4px;align-items:center}.opts .g>span{color:#c8b9a4;margin-right:2px}
+.opts button{background:#3b352c;color:#ffe9a8;border-radius:8px;padding:3px 10px;font-weight:700;font-size:12px}
+.opts button.on{background:#ffd166;color:#2a1e00}
+.ph{background:#0c0a08;border-radius:24px;padding:11px}
+.sc{background:#120f0b;border:1px solid #ffb37a55;border-radius:14px;padding:8px 11px;aspect-ratio:844/390;display:flex;flex-direction:column;gap:5px;position:relative;overflow:hidden}
+.hd{display:flex;align-items:center;gap:10px}
+.hd .t{font-size:15px;font-weight:800}.hd .s{color:#ffe9a8;font-size:12px;font-weight:700}
+.pts{margin-left:auto;display:flex;align-items:center;gap:6px;font-weight:800;color:#ffe9a8;font-size:12.5px}
+.pts big{font-size:20px;color:#ffd166;min-width:24px;text-align:right}
+.bar10{display:flex;gap:2px}.bar10 i{width:7px;height:16px;border-radius:2px;background:#ffd166}.bar10 i.u{background:#3a342a}
+.help{display:flex;gap:6px;align-items:center;font-size:11px;color:#c8b9a4;flex-wrap:wrap}
+.help b{font-weight:800}
+.guide{background:#ffd166;color:#2a1e00;font-weight:900;border-radius:8px;padding:1px 9px;font-size:12px}
+.auto{background:#2b4a7a;border-radius:8px;padding:2px 9px;font-size:11.5px;font-weight:700;margin-left:auto}
+.rows{flex:1;display:flex;flex-direction:column;gap:3px;min-height:0}
+.rw{flex:1;display:grid;grid-template-columns:96px repeat(3,minmax(0,1fr));gap:5px;align-items:center;background:#0d0b08;border:1px solid #ffffff12;border-left:4px solid var(--c);border-radius:8px;padding:0 6px;min-height:0}
+.rw .nm{font-weight:800;font-size:12.5px;line-height:1.1}.rw .nm small{display:block;font-weight:400;font-size:10px;color:#9a8f7d}
+.cell{display:flex;align-items:center;gap:4px;min-width:0}
+.cell .lb{font-size:11.5px;font-weight:800;width:30px;flex:0 0 auto;color:var(--tc)}
+.pips{display:flex;gap:2px}.pip{width:11px;height:13px;border-radius:2px;background:#2a241c;border:1px solid #4d4434}
+.pip.f{background:var(--tc);border-color:#fff8}
+.pm{width:22px;height:20px;border-radius:6px;background:#8a4a1e;font-size:14px;font-weight:900;line-height:1;padding:0;flex:0 0 auto}
+.pm.m{background:#3a342a;color:#c8b9a4}
+.pm.off{background:#221e18;color:#4d4434;cursor:default}
+.cell .v{font-size:10.5px;color:#ffe9a8;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+.cell.none{color:#5d5446;font-size:11px;padding-left:4px}
+.rw.body{--c:#9be37a}
+.ft{display:flex;align-items:center;gap:8px}
+.ft .fo{flex:1;font-size:11.5px;color:#c8b9a4}
+.ft .tm{color:#ffe9a8;font-weight:800}.tb{width:80px;height:8px;background:#000;border-radius:4px;overflow:hidden}.tb i{display:block;height:100%;width:70%;background:#ffd166}
+.ft .ud{font-size:12px;font-weight:700;border-radius:10px;padding:6px 11px;background:#33403a}
+.go{font-size:13px;border-radius:10px;padding:7px 16px;background:#e8b730;color:#2a1e00!important;font-weight:900}
+.go.pulse{animation:pu 1s infinite}@keyframes pu{50%{box-shadow:0 0 0 4px #ffd16688}}
+.tip{margin-top:10px;display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.tip div{background:#1a1712;border:1px solid #ffffff14;border-radius:10px;padding:7px 9px;font-size:12px;color:#d6cbb8}.tip b{display:block;color:#ffd166}
+</style></head><body><div class="w">
+<h1>시안 21 · 아레나 "스탯 찍기" (다 · 한눈에 표)</h1><div class="nav" style="display:flex;gap:14px;margin-bottom:6px"><a href="#ST" style="color:#ffe9a8">① 스탯 찍기 화면</a><a href="#SU" style="color:#ffe9a8">② 소환수 움직임 시안</a></div>
+<div class="flow">
+  <div><b>라인전 · 웨이브전 (지금 그대로)</b>경험치 → 레벨업 → 화면 위 카드 3장(위력·마나·쿨) · Lv5·10·15 속성</div>
+  <div class="new"><b>아레나 · 보스전 (새로)</b>레벨 없음 → 1라운드는 고른 스킬 기본 그대로 → 판(라운드·보스)이 끝날 때마다 둘 다 <b>점수 15</b> → 이 화면에서 찍기 (남으면 다음 판에)</div>
+</div>
+<div class="opts">
+  
+  <div class="g"><span>한 칸 최대</span><button data-o="mx" data-v="3">3</button><button data-o="mx" data-v="5" class="on">5</button></div>
+  <div class="g"><span>몸 줄 (체력·이동)</span><button data-o="body" data-v="0" class="on">없음</button><button data-o="body" data-v="1">있음</button></div>
+</div>
+<div class="ph" id="ST"><div class="sc" id="sc"></div></div>
+<div class="tip">
+  <div><b>밀기 · 휘청 · 범위</b>미는 공격 스킬(강타·회전베기·마력탄·번개치기 등)에 찍어요. 범위 = 맞는 곳이 점수마다 6% 넓어짐.</div>
+  <div><b>세기 · 쿨</b>밀지 않는 스킬(순간이동·보호막·포탑 등)은 효과 크기와 쿨타임을 키워요. 바꾸기는 없어졌어요.</div>
+  <div><b>오라 세기</b>오라는 효과 숫자가 커져요. 예: 힘 오라 피해 +10% → 점수마다 +2%. 오라는 소환수에게도 들어가요(마나충전·집중 빼고).</div>
+</div>
+</div>
+<script>
+const O={third:'rng',mx:5,body:0};
+const C={atk:'#ff8a5c',move:'#7fd8ff',sum:'#b98cff',aura:'#ffd166'},K=['Q','W','E','R','A','S','D',''];
+const T={ /* 칸 종류: 이름, 색, 점수당 효과 */
+  kb:['밀기','#ff8a3c',n=>'+'+n*10+'% 멀리'],
+  st:['휘청','#c69cff',n=>'+'+(n*0.05).toFixed(2)+'초'],
+  rng:['범위','#5ddcb0',n=>'+'+n*6+'% 넓게'],
+  cd:['쿨','#7fb8ff',n=>'-'+n*5+'%'],
+  pow:['위력','#ff6b6b',n=>'+'+n*6+'% 피해'],
+  hp:['체력','#9be37a',n=>'+'+n*4+'%'],
+  spd:['이동','#9be37a',n=>'+'+n*2+'%'],
+};
+const SKL=[
+  {n:'강타',c:'atk',d:'앞을 세게 내리침',t:['kb','st','*']},
+  {n:'회전베기',c:'atk',d:'주위를 한 바퀴',t:['kb','st','*']},
+  {n:'마력탄',c:'atk',d:'빠른 탄 하나',t:['kb','st','*']},
+  {n:'번개치기',c:'atk',d:'먼 자리 번개',t:['kb','st','*']},
+  {n:'순간이동',c:'move',d:'앞으로 200',t:['pw','cd'],pw:n=>'거리 +'+n*8+'%'},
+  {n:'보호막',c:'move',d:'피해 25 흡수',t:['pw','cd'],pw:n=>'흡수 +'+n*4},
+  {n:'마력 포탑',c:'sum',d:'15초 쏘는 포탑',t:['pw','cd'],pw:n=>'시간 +'+(n*1.5).toFixed(1)+'초'},
+  {n:'힘 오라',c:'aura',d:'오라 · 주는 피해',t:['pw'],pw:n=>'피해 +'+(10+n*2)+'%'},
+];
+const PTS=15;let st,ready,bot;
+const reset=()=>{st=SKL.map(()=>({}));st.body={};ready=false;bot=false;};reset();
+const used=()=>{let u=0;for(const r of [...st,st.body])for(const k in r)u+=r[k];return u;};
+const left=()=>PTS-used();
+function cell(key,r,col,lb,vf){
+  const n=r[key]||0,full=n>=O.mx,np=left()<=0;
+  return '<div class="cell" style="--tc:'+col+'"><span class="lb">'+lb+'</span><span class="pips">'+Array.from({length:O.mx},(_,i)=>'<i class="pip'+(i<n?' f':'')+'"></i>').join('')+'</span>'+
+    '<button class="pm m'+(n?'':' off')+'" data-k="'+key+'" data-d="-1">−</button><button class="pm'+(full||np?' off':'')+'" data-k="'+key+'" data-d="1">+</button><span class="v">'+(n?vf(n):'')+'</span></div>';
+}
+function render(){
+  const sc=document.getElementById('sc'),L=left();
+  let h='<div class="hd"><span class="t">1라운드 끝 · 내가 이겼어요</span><span class="s">1 : 0 · 다음 2라운드</span><span class="pts">남은 점수 <big>'+L+'</big><span class="bar10" style="gap:1px">'+Array.from({length:PTS},(_,i)=>'<i class="'+(i<L?'':'u')+'"></i>').join('')+'</span></span></div>';
+  h+='<div class="help"><span class="guide">'+(L>0?'[+]를 눌러 점수 '+L+'개를 넣으세요':'다 넣었어요! "준비 끝"을 누르세요')+'</span><span><b style="color:#ff8a3c">밀기</b> 더 멀리 날아감</span><span><b style="color:#c69cff">휘청</b> 더 오래 못 움직임</span><span><b style="color:'+T[O.third][1]+'">'+T[O.third][0]+'</b> '+({rng:'맞는 곳이 넓어짐',cd:'더 자주 씀',pow:'피해가 커짐'})[O.third]+'</span><span><b style="color:#ffe08a">세기</b> 효과가 커짐</span><button class="auto" data-a="auto">추천대로 찍기</button></div>';
+  h+='<div class="rows">';
+  SKL.forEach((s,i)=>{const r=st[i];
+    h+='<div class="rw" data-r="'+i+'" style="--c:'+C[s.c]+'"><span class="nm">'+s.n+(K[i]?' <span style="color:#9a8f7d;font-weight:400">'+K[i]+'</span>':'')+'<small>'+s.d+'</small></span>';
+    for(let j=0;j<3;j++){let t=s.t[j];if(t==='*')t=O.third;
+      if(!t){h+='<div class="cell none">'+(s.c==='aura'&&j===1?'오라는 세기만 있어요':'')+'</div>';continue;}
+      if(t==='pw')h+=cell('pw',r,'#ffe08a','세기',s.pw);else h+=cell(t,r,T[t][1],T[t][0],T[t][2]);}
+    h+='</div>';});
+  if(O.body)h+='<div class="rw body" data-r="body"><span class="nm">몸<small>내 캐릭터</small></span>'+cell('hp',st.body,T.hp[1],'체력',T.hp[2])+cell('spd',st.body,T.spd[1],'이동',T.spd[2])+'<div class="cell none"></div></div>';
+  h+='</div><div class="ft"><span class="fo">'+(bot?'<b style="color:#ff9aa4">상대(봇) 준비 끝</b> · 마력탄 밀기 +4, 휘청 +3, 범위 +2, 보호막 세기 +3, 힘 오라 +3':'상대(봇) 고르는 중…')+'</span><span class="tm">14초</span><span class="tb"><i></i></span><button class="ud" data-a="undo">처음으로</button><button class="go'+(L===0&&!ready?' pulse':'')+'" data-a="go">'+(ready?(bot?'2라운드 시작!':'상대 기다리는 중…'):'준비 끝 ▶')+'</button></div>';
+  sc.innerHTML=h;
+}
+document.getElementById('sc').onclick=e=>{const b=e.target.closest('button');if(!b)return;
+  if(b.dataset.a==='undo'){reset();render();return;}
+  if(b.dataset.a==='go'){ready=true;render();setTimeout(()=>{bot=true;render();},900);return;}
+  if(b.dataset.a==='auto'){reset();const plan=[[0,'kb'],[0,'kb'],[2,'kb'],[2,'st'],[0,'st'],[1,'kb'],[5,'pw'],[7,'pw'],[3,'kb'],[2,'kb'],[1,'rng'],[1,'rng'],[7,'pw'],[5,'cd'],[2,'rng']];for(const [i,k] of plan)st[i][k]=(st[i][k]||0)+1;render();return;}
+  if(b.dataset.k){if(b.classList.contains('off'))return;const rw=b.closest('.rw'),r=rw.dataset.r==='body'?st.body:st[+rw.dataset.r],k=b.dataset.k;r[k]=(r[k]||0)+(+b.dataset.d);if(!r[k])delete r[k];render();}
+};
+document.querySelector('.opts').onclick=e=>{const b=e.target.closest('button');if(!b)return;const o=b.dataset.o,oldT=O.third;O[o]=o==='third'?b.dataset.v:+b.dataset.v;
+  b.parentNode.querySelectorAll('button').forEach(x=>x.classList.toggle('on',x===b));
+  if(o==='third'&&oldT!==O.third)SKL.forEach((s,i)=>{const r=st[i];if(s.t[2]==='*'&&r[oldT]){r[O.third]=r[oldT];delete r[oldT];}});
+  if(o==='mx'){for(const r of [...st,st.body])for(const k in r)r[k]=Math.min(r[k],O.mx);}
+  if(o==='body'&&!O.body)st.body={};
+  render();};
+render();
+</script>
+<div class="w" id="SU" style="margin-top:26px">
+<h1>② 소환수 움직임 시안</h1>
+<p style="margin:0 0 8px;color:#d6cbb8;font-size:12.5px">지금은 소환수가 내 옆에 붙어 다니다가 300 안에 들어온 적만 때려요. 아래 4가지 움직임을 위에서 내려다본 그림으로 비교해 보세요. 파란 점 = 나, 빨간 점 = 상대, 작은 점 = 내 소환수, 빨간 번쩍 = 상대가 나를 때림.</p>
+<div class="opts" id="aiOpts">
+  <div class="g"><span>움직임</span><button data-ai="follow" class="on">가 · 따라가기 (지금)</button><button data-ai="guard">나 · 지키기</button><button data-ai="zone">다 · 자리 지키기</button><button data-ai="hunt">라 · 사냥</button></div>
+</div>
+<div style="display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:10px;align-items:start">
+  <canvas id="cv" width="520" height="360" style="width:100%;background:#120f0b;border:1px solid #ffb37a55;border-radius:14px"></canvas>
+  <div id="aiDesc" style="background:#1a1712;border:1px solid #ffffff18;border-radius:11px;padding:9px 11px;font-size:12.5px;color:#d6cbb8;min-height:120px"></div>
+</div>
+<h2 style="font-size:15px;color:#ffd166;margin:14px 0 4px">소환수마다 정하는 표 (스킬 표에 칸 하나 추가)</h2>
+<p style="margin:0 0 6px;color:#c8b9a4;font-size:12px">스킬 표(skills.js)에 "움직임" 칸을 하나 넣으면 소환수마다 다르게 정할 수 있어요. 아래 칸을 눌러 바꿔 보세요. 추천은 ★ 표시예요.</p>
+<table id="aiTbl" style="width:100%;border-collapse:collapse;font-size:12.5px"></table>
+</div>
+<style>
+#aiTbl th{text-align:left;color:#ffe9a8;font-weight:800;padding:5px 6px;border-bottom:1px solid #ffffff22}
+#aiTbl td{padding:5px 6px;border-bottom:1px solid #ffffff10;vertical-align:middle}
+#aiTbl td button{background:#2a241c;color:#d6cbb8;border-radius:7px;padding:3px 8px;font-size:11.5px;margin:1px 2px 1px 0}
+#aiTbl td button.on{background:#ffd166;color:#2a1e00;font-weight:800}
+</style>
+<script>
+(()=>{
+const AI={
+  follow:['가 · 따라가기 (지금)','내 옆에 붙어 다니다가 <b>소환수 300 안</b>에 적이 오면 때려요.<br>· 좋은 점: 늘 나를 지켜 줌<br>· 아쉬운 점: 내가 도망가면 같이 와서 싸우지를 못함, 아레나에선 거의 내 주위만 맴돎'],
+  guard:['나 · 지키기','평소엔 내 옆에 있다가, <b>상대가 나를 때리면</b> 또는 <b>내가 스킬로 맞힌 상대</b>를 3초 동안 쫓아가 공격해요.<br>· 좋은 점: "내 편이 싸운다"는 느낌, 내가 멀리 있어도 상대를 압박<br>· 아쉬운 점: 아무도 안 때리면 가만히 있음'],
+  zone:['다 · 자리 지키기 (범위 지정)','스킬을 쓸 때 <b>조준한 자리</b>에 내려와 그 둘레(원)를 지켜요. 원 안에 들어온 적만 쫓고, 원 밖으로는 안 나가요.<br>· 좋은 점: 길목·가운데를 막는 작전, 아레나에서 상대를 바깥으로 몰기 좋음<br>· 아쉬운 점: 내가 자리를 떠나면 도움이 안 됨'],
+  hunt:['라 · 사냥','부르자마자 <b>가장 가까운 적</b>에게 달려가 끝까지 쫓아요. 나는 따라가지 않아요.<br>· 좋은 점: 단순하고 공격적, 늑대처럼 빠른 소환수와 어울림<br>· 아쉬운 점: 나를 지켜 주지 않음'],
+};
+const SUM=[['해골 병사','느린 졸개 2마리, 붙어 싸움','guard'],['정령 궁수','멀리서 쏘는 1마리','zone'],['늑대 무리','빠른 3마리, 12초','hunt'],['바위 골렘','단단한 1마리, 앞에서 막음','zone'],['수호 정령','따라다니며 체력 회복','follow'],['마력 포탑','움직이지 않는 포탑','zone']];
+const pick=SUM.map(r=>r[2]);
+let mode='follow';
+function drawTbl(){const t=document.getElementById('aiTbl');
+  t.innerHTML='<tr><th>소환수</th><th>지금</th><th>움직임 고르기</th></tr>'+SUM.map((r,i)=>'<tr><td><b>'+r[0]+'</b><br><span style="color:#9a8f7d;font-size:11px">'+r[1]+'</span></td><td style="color:#9a8f7d">'+(i===5?'제자리 (포탑)':'따라가기')+'</td><td>'+Object.keys(AI).map(k=>'<button data-i="'+i+'" data-k="'+k+'" class="'+(pick[i]===k?'on':'')+'">'+AI[k][0].split(' · ')[1].replace(' (지금)','').replace(' (범위 지정)','')+(r[2]===k?' ★':'')+'</button>').join('')+'</td></tr>').join('');}
+document.getElementById('aiTbl').onclick=e=>{const b=e.target.closest('button');if(!b)return;pick[+b.dataset.i]=b.dataset.k;drawTbl();};
+document.getElementById('aiOpts').onclick=e=>{const b=e.target.closest('button');if(!b)return;mode=b.dataset.ai;b.parentNode.querySelectorAll('button').forEach(x=>x.classList.toggle('on',x===b));reset();};
+const cv=document.getElementById('cv'),g=cv.getContext('2d'),CX=260,CY=180,R=165;
+let t,me,en,mins,hits,zone,mem,flash;
+function reset(){t=0;me={x:CX-70,y:CY};en={x:CX+90,y:CY-30};zone={x:CX+40,y:CY+30};mem=0;flash=0;hits=[];
+  mins=[0,1,2].map(i=>({x:me.x-20+i*14,y:me.y+20,cd:0,a:i*2.1}));document.getElementById('aiDesc').innerHTML='<b style="color:#ffd166;font-size:14px">'+AI[mode][0]+'</b><br>'+AI[mode][1];}
+function step(dt){t+=dt;
+  me.x=CX-80+Math.cos(t*0.45)*55;me.y=CY+Math.sin(t*0.9)*60;
+  en.x=CX+75+Math.cos(t*0.6+1)*70;en.y=CY+Math.sin(t*0.5)*95;
+  if(Math.floor(t/3.2)!==Math.floor((t-dt)/3.2)){flash=0.35;mem=3;}  // 상대가 나를 때림
+  flash=Math.max(0,flash-dt);mem=Math.max(0,mem-dt);
+  mins.forEach((m,i)=>{let gx,gy,chase=false;const de=Math.hypot(en.x-m.x,en.y-m.y);
+    if(mode==='follow'){if(de<120){chase=true;}else{gx=me.x-26+Math.cos(m.a)*20;gy=me.y+Math.sin(m.a)*22;}}
+    if(mode==='guard'){if(mem>0)chase=true;else{gx=me.x-26+Math.cos(m.a)*20;gy=me.y+Math.sin(m.a)*22;}}
+    if(mode==='zone'){const dz=Math.hypot(en.x-zone.x,en.y-zone.y);if(dz<85)chase=true;else{gx=zone.x+Math.cos(m.a+t*0.5)*30;gy=zone.y+Math.sin(m.a+t*0.5)*30;}}
+    if(mode==='hunt')chase=true;
+    if(chase){gx=en.x+Math.cos(m.a)*16;gy=en.y+Math.sin(m.a)*16;}
+    if(mode==='zone'){const dz=Math.hypot(gx-zone.x,gy-zone.y);if(dz>85){gx=zone.x+(gx-zone.x)/dz*85;gy=zone.y+(gy-zone.y)/dz*85;}}
+    const d=Math.hypot(gx-m.x,gy-m.y)||1,v=(mode==='hunt'?115:85)*dt;if(d>2){m.x+=(gx-m.x)/d*Math.min(v,d);m.y+=(gy-m.y)/d*Math.min(v,d);}
+    m.cd-=dt;if(de<24&&m.cd<=0){m.cd=0.7;hits.push({x:en.x,y:en.y,l:0.3});}});
+  hits.forEach(h=>h.l-=dt);hits=hits.filter(h=>h.l>0);}
+function draw(){g.clearRect(0,0,520,360);
+  g.fillStyle='#3a1206';g.beginPath();g.arc(CX,CY,R+12,0,7);g.fill();g.fillStyle='#e9dcc0';g.beginPath();g.arc(CX,CY,R,0,7);g.fill();
+  if(mode==='zone'){g.strokeStyle='#5ddcb0';g.setLineDash([6,5]);g.lineWidth=2;g.beginPath();g.arc(zone.x,zone.y,85,0,7);g.stroke();g.setLineDash([]);g.fillStyle='#0f6e56';g.font='bold 12px sans-serif';g.fillText('지키는 자리',zone.x-30,zone.y-90);}
+  if(mode==='follow'){g.strokeStyle='#7fd8ff66';g.lineWidth=1;mins.forEach(m=>{g.beginPath();g.arc(m.x,m.y,120,0,7);g.stroke();});}
+  if(flash>0){g.strokeStyle='#ff3b3b';g.lineWidth=3;g.beginPath();g.moveTo(en.x,en.y);g.lineTo(me.x,me.y);g.stroke();}
+  if(mode==='guard'&&mem>0){g.fillStyle='#a32d2d';g.font='bold 12px sans-serif';g.fillText('나를 때림! 쫓아가기 '+mem.toFixed(1)+'초',en.x-60,en.y-22);}
+  const dot=(p,r,c,s)=>{g.fillStyle=c;g.beginPath();g.arc(p.x,p.y,r,0,7);g.fill();g.strokeStyle=s;g.lineWidth=2;g.stroke();};
+  dot(me,12,'#378add','#fff');dot(en,12,'#e24b4a','#fff');
+  g.fillStyle='#042c53';g.font='bold 11px sans-serif';g.fillText('나',me.x-6,me.y+4);g.fillStyle='#fff';g.fillText('적',en.x-6,en.y+4);
+  mins.forEach(m=>dot(m,6,'#b98cff','#3c3489'));
+  hits.forEach(h=>{g.strokeStyle='#ffd166';g.lineWidth=3;g.beginPath();g.arc(h.x,h.y,16+(0.3-h.l)*40,0,7);g.stroke();});}
+let last=performance.now();function loop(n){const dt=Math.min(0.05,(n-last)/1000);last=n;step(dt);draw();requestAnimationFrame(loop);}
+reset();drawTbl();requestAnimationFrame(loop);
+})();
+</script>
+</body></html>

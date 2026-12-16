@@ -42,19 +42,19 @@ canvas{position:fixed;inset:0;width:100%;height:100%;display:block}
 .net b{font-weight:700}.ok{color:#7be38f}.warn{color:#ffd166}.bad{color:#ff7b7b}
 .tr{position:fixed;top:max(4px,env(safe-area-inset-top));right:max(8px,env(safe-area-inset-right));display:flex;gap:6px;align-items:center}
 .small{background:var(--panel);color:var(--ink);border:1px solid #ffffff30;border-radius:999px;padding:3px 10px;font:inherit;font-size:12px}
-.topc{position:fixed;top:max(4px,env(safe-area-inset-top));left:50%;transform:translateX(-50%);display:flex;flex-direction:column;align-items:center;gap:3px;pointer-events:none}
+.topc{position:fixed;z-index:22;top:max(4px,env(safe-area-inset-top));left:50%;transform:translateX(-50%);display:flex;flex-direction:column;align-items:center;gap:3px;pointer-events:none}
 .clock{font-size:11px;color:#c8d4cb;background:var(--panel);padding:0 10px;border-radius:9px;white-space:nowrap}
 .clock b{color:#fff;font-size:15px;margin-right:4px}
 .lvrow{position:fixed;left:50%;bottom:max(6px,env(safe-area-inset-bottom));transform:translateX(-50%);pointer-events:none;display:flex;align-items:center;gap:6px;font-size:12px;background:var(--panel);padding:1px 10px;border-radius:9px;white-space:nowrap}
 .lvrow.flash b{color:var(--gold)}
 .xp{width:160px;height:8px;background:#000a;border-radius:4px;overflow:hidden}.xp i{display:block;height:100%;width:0;background:var(--gold)}
 .cards{display:flex;gap:6px;pointer-events:auto;align-items:stretch;margin-top:2px}
-.card3{width:116px;padding:4px 7px 6px;border-radius:10px;background:#132019f0;border:3px solid #888;color:#fff;text-align:left;font-size:11px;line-height:1.25;position:relative;cursor:pointer;box-shadow:0 3px 10px #0007}
+.card3{width:124px;padding:4px 7px 6px;border-radius:10px;background:#0b1510;border:3px solid #888;color:#fff;text-align:left;font-size:11px;line-height:1.25;position:relative;cursor:pointer;box-shadow:0 3px 10px #0007}
 .card3:active{transform:scale(.96)}
-.card3 .ty{opacity:.78;display:block}
+.card3 .ty{color:#c9d8ce;display:block}
 .card3 b{display:block;font-size:14px;margin:1px 0}
-.card3 .sub{opacity:.85;display:block}
-.card3 em{position:absolute;right:6px;top:3px;font-style:normal;opacity:.65;font-size:11px}
+.card3 .sub{color:#e6efe9;display:block}
+.card3 em{position:absolute;right:6px;top:3px;font-style:normal;color:#9fb0a4;font-size:11px}
 .cmeta{display:flex;flex-direction:column;gap:4px;justify-content:center;font-size:11px}
 .cmeta span{background:var(--panel);border-radius:8px;padding:1px 7px;text-align:center}
 .cmeta button{background:#33403a;color:#fff;border:1px solid #ffffff33;border-radius:8px;font-size:11px;padding:4px 6px}
@@ -95,6 +95,7 @@ canvas{position:fixed;inset:0;width:100%;height:100%;display:block}
 .skc em{position:absolute;right:7px;top:5px;font-style:normal;font-weight:900;background:var(--c);color:#111;border-radius:6px;padding:0 6px;font-size:11px}
 .pks{width:232px;flex:0 0 auto;display:flex;flex-direction:column;gap:6px;padding:4px 12px 10px}
 .pks .lb{font-weight:900;font-size:13px}
+.pkr{display:flex;align-items:center;gap:6px}.pkr .lb{flex:1}#bReset{background:#5a2a22;color:#fff;border:0;border-radius:9px;padding:3px 10px;font-weight:700;font-size:12px;cursor:pointer}#bReset.cf{background:#c0392b}
 .pkaur{display:flex;gap:5px;flex-wrap:wrap;min-height:26px;align-items:center}
 .pkaur .none{font-size:11px;color:#9ab}
 .pkaur button{height:26px;border-radius:99px;border:2px solid #ffd34d;background:#18221d;color:#fff;font-size:11px;font-weight:700;padding:0 9px;cursor:pointer}
@@ -138,7 +139,7 @@ input.code{flex:1 1 120px;min-height:46px;border-radius:12px;border:1px solid #f
 .center .row{justify-content:center}
 #noGL{color:#ff9b9b}
 @media (pointer:fine){.pad{opacity:.9}}
-@media (max-height:430px){.sk{width:56px;height:56px;font-size:10px}.pad{gap:7px}.card3{width:104px;font-size:10px}.card3 b{font-size:13px}}
+@media (max-height:430px){.sk{width:56px;height:56px;font-size:10px}.pad{gap:7px}.card3{width:118px;font-size:10px}.card3 b{font-size:13px}}
 /* 세로 화면: 길이 아래에서 위로 보이고, 스킬 버튼 위에 체력·마나를 쌓는다 */
 @media (orientation:portrait){
   .pad{right:max(8px,env(safe-area-inset-right));bottom:calc(max(6px,env(safe-area-inset-bottom)) + 24px);gap:5px}
@@ -179,11 +180,11 @@ input.code{flex:1 1 120px;min-height:46px;border-radius:12px;border:1px solid #f
 .skc i.nw{font:900 10px sans-serif;font-style:normal;background:#7dfcff;color:#032;padding:1px 5px;border-radius:6px;vertical-align:2px}
 .pktab .nwt{color:#7dfcff}
 /* 아레나 땅 줄어듦 초시계 (시안 19): 위 가운데 카드 줄 아래 */
-#cdown{position:fixed;left:50%;top:calc(max(4px,env(safe-area-inset-top)) + 104px);transform:translateX(-50%);z-index:20;pointer-events:none;white-space:nowrap;font-weight:900;font-size:17px;color:#fff;text-shadow:0 2px 0 #2a1450,0 0 10px #ff6a1a;-webkit-text-stroke:1px #2a1450}
+#cdown{position:fixed;left:50%;top:calc(max(4px,env(safe-area-inset-top)) + 124px);transform:translateX(-50%);z-index:20;pointer-events:none;white-space:nowrap;font-weight:900;font-size:17px;color:#fff;text-shadow:0 2px 0 #2a1450,0 0 10px #ff6a1a;-webkit-text-stroke:1px #2a1450}
 #cdown b{display:inline-block;font-size:48px;line-height:1;color:#ffd166;margin-right:6px;-webkit-text-stroke:2px #2a1450}
 #cdown.go b{animation:cdpop .6s ease-out}
 @keyframes cdpop{0%{transform:scale(1.7)}100%{transform:scale(1)}}
-@media (max-height:430px){#cdown{top:calc(max(4px,env(safe-area-inset-top)) + 92px);font-size:14px}#cdown b{font-size:36px}}
+@media (max-height:430px){#cdown{top:calc(max(4px,env(safe-area-inset-top)) + 110px);font-size:14px}#cdown b{font-size:36px}}
 </style>
 </head>
 <body>
@@ -266,7 +267,7 @@ input.code{flex:1 1 120px;min-height:46px;border-radius:12px;border:1px solid #f
       <div class="pktabs" id="pkTabs"></div>
       <div class="skgrid" id="skgrid"></div>
       <div class="pks">
-        <span class="lb" id="pkN">내 버튼</span>
+        <div class="pkr"><span class="lb" id="pkN">내 버튼</span><button id="bReset">초기화</button></div>
         <div class="pkaur" id="pkAur"></div>
         <div class="pkpad" id="pkPad"></div>
         <p class="note">게임 속 버튼 자리 그대로예요 · 누르면 빠져요</p>
@@ -298,7 +299,7 @@ try {
   const [a, b, c] = await Promise.all(['EffectComposer', 'RenderPass', 'UnrealBloomPass'].map(n => import('three/addons/postprocessing/' + n + '.js')));
   window.PP = { EffectComposer: a.EffectComposer, RenderPass: b.RenderPass, UnrealBloomPass: c.UnrealBloomPass };
 } catch (e) { window.PP = null; }
-const V = 40, FILES = ['skills', 'rules', 'net', 'game', 'input', 'render', 'monsters', 'hero', 'feel', 'ui'];
+const V = 41, FILES = ['skills', 'rules', 'net', 'game', 'input', 'render', 'monsters', 'hero', 'feel', 'ui'];
 // 3D 모델 영웅 도구 (hero.js), 효과음 플링크FX (feel.js). 못 불러오면 상자 영웅·소리 없이 그냥 돈다
 try { const [a, b] = await Promise.all([import('three/addons/loaders/GLTFLoader.js'), import('three/addons/utils/SkeletonUtils.js')]); window.GLTF = { GLTFLoader: a.GLTFLoader, SkU: b }; } catch (e) { window.GLTF = null; }
 try { window.SFX = await import('./js/vendor/plinkfx/index.js?v=' + V); } catch (e) { window.SFX = null; }

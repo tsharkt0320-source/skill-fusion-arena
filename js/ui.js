@@ -195,6 +195,8 @@ function skLine(D) {
 const PKTABS = [['atk', '⚔️ 공격'], ['def', '🛡 방어'], ['sum', '🐺 소환'], ['pas', '✨ 패시브'], ['uti', '🌀 유틸']];
 const TABC = { atk: '#ff7a4d', def: '#5fb4ff', sum: '#b77cff', pas: '#ffd34d', uti: '#4fd6a0' };
 const tabOf = id => SKILL_CARDS[id].tab;
+if ($("bReset")) $("bReset").onclick = () => {   // 예전 시안 화면에는 이 버튼이 없다
+ const b = $("bReset"); if (!b.classList.contains("cf")) { b.classList.add("cf"); b.textContent = "다 뺄까요?"; clearTimeout(b._t); b._t = setTimeout(() => { b.classList.remove("cf"); b.textContent = "초기화"; }, 2500); return; } clearTimeout(b._t); b.classList.remove("cf"); b.textContent = "초기화"; Pick.loads[Pick.cur].length = 0; savePick(); drawPick(); };
 function pickSel(id) { const sel = Pick.loads[Pick.cur], i = sel.indexOf(id); if (i >= 0) sel.splice(i, 1); else if (sel.length < LOAD_N) sel.push(id); savePick(); drawPick(); }
 function drawPick() {
   const sel = Pick.loads[Pick.cur], box = $('loads'); box.innerHTML = '';

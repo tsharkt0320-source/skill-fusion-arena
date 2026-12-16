@@ -59,7 +59,7 @@ const WAVE_HP2 = 0.7;   // 웨이브 몬스터 체력 배수 (마나 스킬 기�
 const WAVE_N = 20, WAVE_GAP = 6, WAVE_MAX = 36, WAVE_FIRST = 5;   // 다 잡으면 6초 뒤, 아니면 36초마다 다음 웨이브
 const EXP_NEED = lv => 30 + 12 * lv;              // lv → lv+1에 필요한 경험치 (Lv3 약 1분, Lv8 약 3분, Lv10 약 4분 목표)
 const lvScale = lv => 1 + (lv - 1) * HP_PER_LV / BASE_HP;
-const PREFIX = 'sfa12-';                            // 버전이 다른 화면끼리는 서로 못 찾게 한다
+const PREFIX = 'sfa13-';                            // 버전이 다른 화면끼리는 서로 못 찾게 한다
 
 // 속성 8개. 상성: 불 → 얼음 → 대지 → 번개 → 바람 → 불 순환, 빛과 어둠은 서로에게 강하다
 const ELS = ['fire', 'ice', 'earth', 'thunder', 'wind', 'poison', 'light', 'dark'];
@@ -533,6 +533,7 @@ let CUR = null;
 const ownerOf = (s, m) => s.p[m.own !== undefined ? m.own : m.tm];
 function leechSum(s, d) { const p = ownerOf(s, CUR), k = p && auraV(p, 'aLeech'); if (k && d > 0) CUR.hp = Math.min(CUR.mhp, CUR.hp + d * k); }
 function stepWalker(s, m, ev) { CUR = m.summon ? m : null; try { walk1(s, m, ev); } finally { CUR = null; } }
+const SUM_AGGRO = 300, SUM_KEEP = 400;   // 소환수: 주인 둘레 300 안 적과 싸움, 주인이 그 적에게서 400 넘게 멀어지면 돌아옴
 function walk1(s, m, ev) {
   const T = MT[m.ty], own = s.p[m.tm], o = s.p[1 - m.tm];
   if (m.kt > 0) { m.x += m.kx * DT; m.y += m.ky * DT; m.kt -= DT; }
@@ -542,9 +543,19 @@ function walk1(s, m, ev) {
     if (m.cd <= 0 && own.hp > 0 && own.hp < own.mhp && d < 220) { m.cd = T.cd; healP(own, m.dmg); ev.push({ k: 'wh', a: m.tm, x: Math.round(m.x), y: Math.round(m.y) }); }
     m.y = Math.max(LANE_T + T.r, Math.min(LANE_B - T.r, m.y)); return;
   }
-  let tgt = null, bd = 300;
-  if (o.hp > 0 && !(o.hide > 0) && !(s.peace && s.peace[m.tm]) && dist(m, o) < bd) { tgt = o; bd = dist(m, o); }
-  for (const t of s.m) if (t.tm !== m.tm && (t.tm !== 2 || t.ag === m.tm) && t.hp > 0 && dist(m, t) < bd) { tgt = t; bd = dist(m, t); }   // 숲 캠프는 주인과 싸우는 중일 때만
+  // 2026-12-16 사용자: 주인 둘레 SUM_AGGRO 안에 들어온 적과 싸우고, 싸우던 적은 주인이 그 적에게서 SUM_KEEP 안이면 계속 싸운다. 더 멀어지면 주인에게 돌아온다
+  const an = own.hp > 0 ? own : m, oOk = o.hp > 0 && !(o.hide > 0) && !(s.peace && s.peace[m.tm]);
+  const foe = t => t.tm !== m.tm && (t.tm !== 2 || t.ag === m.tm) && t.hp > 0;   // 숲 캠프는 주인과 싸우는 중일 때만
+  let tgt = null;
+  if (m.tg !== undefined && m.tg !== -1) {
+    const t = m.tg === -2 ? (oOk ? o : null) : s.m.find(x => x.id === m.tg && foe(x));
+    if (t && dist(an, t) <= SUM_KEEP) tgt = t; else m.tg = -1;
+  }
+  if (!tgt) {
+    let bd = SUM_AGGRO;
+    if (oOk && dist(an, o) < bd) { tgt = o; bd = dist(an, o); m.tg = -2; }
+    for (const t of s.m) if (foe(t) && dist(an, t) < bd) { tgt = t; bd = dist(an, t); m.tg = t.id; }
+  }
   let gx, gy, stop;
   if (tgt) { gx = tgt.x; gy = tgt.y; stop = T.rng + (tgt.ty ? MT[tgt.ty].r : R); }
   else { gx = own.x - (m.tm ? -1 : 1) * 50; gy = own.y + ((m.id % 3) - 1) * 40; stop = 30; }
@@ -1039,7 +1050,7 @@ function unpackSx(s, a) {
 // 둥근 경기장 반지름 11칸(440), 바깥 벽 13칸(520). 3판 2선승. 미니언·캠프 없음 → 초당 경험치 6
 // 위험 지대 = 용암: 안전한 땅 밖에 있는 동안 초당 체력 10%. 라운드 15초 뒤부터 땅이 초당 6씩 줄어 5칸(200)까지
 // 사용자: 스킬로 쓰러뜨리는 게 기본, 용암은 거들기 → 스킬 피해 100%, 아레나 체력 2배
-const ARENA_R0 = 440, ARENA_OUT = 520, ARENA_MIN = 200, ARENA_SHRINK_T = 15, ARENA_SHRINK_V = 6, ARENA_LAVA = 0.1, ARENA_HPK = 2, ARENA_EXP = 6, ARENA_WINS = 2;
+const ARENA_R0 = 440, ARENA_OUT = 520, ARENA_MIN = 200, ARENA_SHRINK_T = 15, ARENA_SHRINK_V = 6, ARENA_LAVA = 0.1, ARENA_HPK = 1, ARENA_EXP = 6, ARENA_WINS = 2;
 // 넉백 (시안 16, v39 사용자 결정): 준비 시간 비례. 공격 스킬 = 40 × (1 + 준비 초 × 6) ÷ 맞히는 횟수 × 배수 2 (1칸 = 40). 아레나에서만
 // 묶기·끌기·자리 바꾸기 같은 스킬과 소환·이동은 밀지 않는다. 밀쳐내기 함성은 원래 거리(180) × 배수, 마그마는 닿는 동안 계속 민다
 const KB_MUL = 2, KB_BASE = 40, KB_W = 6, STAG_T = 0.3, MAGMA_PUSH = 60;   // STAG_T: 맞고 밀리면 휘청 (걷기·스킬 못 함)
