@@ -59,7 +59,7 @@ const WAVE_HP2 = 0.7;   // 웨이브 몬스터 체력 배수 (마나 스킬 기�
 const WAVE_N = 20, WAVE_GAP = 6, WAVE_MAX = 36, WAVE_FIRST = 5;   // 다 잡으면 6초 뒤, 아니면 36초마다 다음 웨이브
 const EXP_NEED = lv => 30 + 12 * lv;              // lv → lv+1에 필요한 경험치 (Lv3 약 1분, Lv8 약 3분, Lv10 약 4분 목표)
 const lvScale = lv => 1 + (lv - 1) * HP_PER_LV / BASE_HP;
-const PREFIX = 'sfa13-';                            // 버전이 다른 화면끼리는 서로 못 찾게 한다
+const PREFIX = 'sfa14-';                            // 버전이 다른 화면끼리는 서로 못 찾게 한다
 
 // 속성 8개. 상성: 불 → 얼음 → 대지 → 번개 → 바람 → 불 순환, 빛과 어둠은 서로에게 강하다
 const ELS = ['fire', 'ice', 'earth', 'thunder', 'wind', 'poison', 'light', 'dark'];
@@ -140,12 +140,12 @@ function newPlayer(i) {
     mp: MP_MAX, mmp: MP_MAX, bar: 0, barT: 0, teleT: 0, tp: 0, pend: null,
     slow: 0, slowK: 0, stun: 0, burn: 0, burnD: 0, burnBy: -1, burnAcc: 0, kt: 0, kx: 0, ky: 0,
     shield: 0, chD: 0, hits: [], ox: 0, oy: 0, inv: 0, dgAge: 9, dgHit: 0, pf: 0, sil: 0, frz: 0, ghost: 0, rw: null, kT: 0,
-    pk: { q: [], of: [], rr: REROLLS } };
+    pk: { q: [], of: [], rr: REROLLS }, spt: 0, rdy: 0 };   // spt: 아레나 스탯 점수 남은 것, rdy: 스탯 판 준비 끝
 }
 // 고른 8칸 넣기: 버튼 스킬이 앞칸(Q부터), 오라는 뒤. 강화 카드로 pw(위력) 또는 ef(효율)이 오른다
 function setLoadout(p, ids) {
   const ok = ids.filter(id => SK[id] && SK[id].cat).slice(0, LOAD_N), act = ok.filter(id => SK[id].cat !== 'aura');
-  p.sk = act.concat(ok.filter(id => SK[id].cat === 'aura')).map(id => ({ id, lv: 1, pw: 0, ef: 0, cd: 0, ch: 2 }));   // ch: 연속 도약 모아 둔 횟수
+  p.sk = act.concat(ok.filter(id => SK[id].cat === 'aura')).map(id => ({ id, lv: 1, pw: 0, ef: 0, cd: 0, ch: 2, pt: [0, 0, 0, 0, 0] }));   // ch: 연속 도약 모아 둔 횟수, pt: 아레나 스탯 점수 [밀기, 휘청, 범위, 세기, 쿨]
 }
 // 봇용 무작위 8개: 공격 4, 소환 1, 오라 1, 이동·방어 2
 function randLoad() {
@@ -174,18 +174,18 @@ const towerPos = i => ({ x: TOWER_X[i], y: H / 2 });
 function clampP(p) { p.x = Math.max(R + 40, Math.min(W - R - 40, p.x)); p.y = Math.max(LANE_T + R, Math.min(LANE_B - R, p.y));
   if (ARENA) { const dx = p.x - W / 2, dy = p.y - H / 2, d = Math.hypot(dx, dy), m = ARENA_OUT - R; if (d > m) { p.x = W / 2 + dx / d * m; p.y = H / 2 + dy / d * m; } } }   // 아레나: 바깥 벽(용암 끝)까지만
 const spd = p => SPEED * (p.slow > 0 ? 1 - p.slowK : 1) * (1 + auraV(p, 'aSpd') + (p.sprint > 0 ? SK.sprint.val : 0) + (p.hide > 0 ? 0.2 : 0) + (p.ghost > 0 ? SK.ghost.val : 0) + (soN(p, 'wind') ? SOX.wind.sp[soN(p, 'wind') - 1] : 0));
-const skCd = (p, sl) => SK[sl.id].cd * Math.pow(0.92, sl.ef || 0) * (1 - auraV(p, 'aCd'));
+const skCd = (p, sl) => SK[sl.id].cd * Math.pow(0.92, sl.ef || 0) * (1 - auraV(p, 'aCd')) * (1 - ARENA_ST.CD * ptOf(sl, 4));
 const manaOf = (p, sl) => sl ? (SK[sl.id].mana || 0) * Math.pow(0.9, sl.ef || 0) : 0;
 // 오라 세기: 강화 1단계마다 +20%
-function auraV(p, id) { const sl = p.sk.find(x => x.id === id); return sl ? SK[id].val * (1 + 0.2 * (sl.lv - 1)) : 0; }
-const dmg2 = (p, sl) => (SK[sl.id].d || 0) * (1 + 0.15 * (sl.pw || 0)) * lvScale(p.lv) * (1 + auraV(p, 'aPow'));
+function auraV(p, id) { const sl = p.sk.find(x => x.id === id); return sl ? SK[id].val * (1 + 0.2 * (sl.lv - 1) + ARENA_ST.AURA * ptOf(sl, 3)) : 0; }
+const dmg2 = (p, sl) => (SK[sl.id].d || 0) * (1 + 0.15 * (sl.pw || 0)) * lvScale(p.lv) * (1 + auraV(p, 'aPow')) * (pwType(sl.id) === 'd' ? 1 + ARENA_ST.PW * ptOf(sl, 3) : 1);
 const pickOf = a => a[Math.floor(Math.random() * a.length)];
 function shuffle(a) { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); const t = a[i]; a[i] = a[j]; a[j] = t; } return a; }
 
 // 이동, 기술 쓰기 접수: 방장과 손님 폰(예측)이 똑같이 쓴다.
 // 기술은 여기서 쿨타임·묶임(lock)을 정하고 p.used에 적어 두면, 방장의 useSkill이 피해를 준다
 function stepMove(p, inp, dt) {
-  if (p.teleT > 0) { p.teleT -= dt; if (p.teleT <= 0) { p.ox = p.x; p.oy = p.y; p.x += p.tdx * SK.tele.dist; p.y += p.tdy * SK.tele.dist; clampP(p); p.tp = (p.tp || 0) + 1; } }   // 순간이동 도착
+  if (p.teleT > 0) { p.teleT -= dt; if (p.teleT <= 0) { p.ox = p.x; p.oy = p.y; const td = SK.tele.dist * pwK(p, 'tele'); p.x += p.tdx * td; p.y += p.tdy * td; clampP(p); p.tp = (p.tp || 0) + 1; } }   // 순간이동 도착
   if (p.dashT > 0) {
     p.x += p.dx * p.dv * dt; p.y += p.dy * p.dv * dt; p.dashT -= dt;
   } else {
@@ -201,11 +201,11 @@ function stepMove(p, inp, dt) {
     if (free && D && D.kind !== 'aura' && (blink ? sl.ch > 0 : sl.cd <= 0) && p.mp >= manaOf(p, sl)) {
       p.mp -= manaOf(p, sl);
       p.used = k; p.lock = lockOf(D);
-      if (blink) { sl.ch--; if (sl.cd <= 0) sl.cd = skCd(p, sl); p.ox = p.x; p.oy = p.y; p.x += dx * D.dist; p.y += dy * D.dist; p.kt = 0; p.fx = dx; p.fy = dy; p.tp = (p.tp || 0) + 1; }
+      if (blink) { sl.ch--; if (sl.cd <= 0) sl.cd = skCd(p, sl); p.ox = p.x; p.oy = p.y; const bd = D.dist * pwK(p, sl.id); p.x += dx * bd; p.y += dy * bd; p.kt = 0; p.fx = dx; p.fy = dy; p.tp = (p.tp || 0) + 1; }
       else sl.cd = skCd(p, sl);
       if (D.kind === 'tele') { p.fx = dx; p.fy = dy; p.tdx = dx; p.tdy = dy; p.teleT = D.wind; }
       if (D.kind === 'dash') { p.fx = dx; p.fy = dy; p.ox = p.x; p.oy = p.y; p.dx = dx; p.dy = dy; p.dashT = D.t; p.dv = D.v; p.mv = sl.id; }
-      if (D.inv) { p.inv = D.inv; p.dgAge = 0; p.dgHit = 0; }   // 구르기: 무적 시작
+      if (D.inv) { p.inv = D.inv * pwK(p, sl.id); p.dgAge = 0; p.dgHit = 0; }   // 구르기: 무적 시작
     } else {
       const v = spd(p); p.x += mx * v * dt; p.y += my * v * dt;
       const f = Math.hypot(mx, my); if (f > 0.2) { p.fx = mx / f; p.fy = my / f; }   // 묶여서 0이 된 입력으로 나누지 않게
@@ -461,44 +461,44 @@ function useSkill(s, i, inp, ev) {
     if (D.d) { p.hits = []; p.chD = dmg; }
     return;
   }
-  const a = autoAim(s, i, D.rng || 200), ax = a[0], ay = a[1];
+  const a = autoAim(s, i, D.rng || 200), ax = a[0], ay = a[1], rk = rgK(sl), pk = pwK(p, sl.id);   // rk: 범위 점수, pk: 세기 점수
   if (D.kind !== 'shield') { p.fx = ax; p.fy = ay; }
   ev.push(evCast(i, p, sl, ax, ay));
   switch (D.kind) {
     // 근접 기술: 누른 자리에 바닥 예고가 잠깐 뜨고, 끝날 때 판정한다 (보고 피할 틈)
-    case 'arc': case 'spin': s.zn.push({ id: s.nid++, o: i, sk: sl.id, k: D.kind, x: p.x, y: p.y, dx: ax, dy: ay, r: D.rng, t: D.wind, t0: D.wind, dmg, el, miss: D.miss || 0, cast: 1, ang: D.ang || 0, heal: D.heal || 0 }); break;
-    case 'stab': for (let n = 0; n < D.cnt; n++) s.zn.push({ id: s.nid++, o: i, sk: sl.id, k: 'arc', x: p.x, y: p.y, dx: ax, dy: ay, r: D.rng, t: D.wind + n * D.gap, t0: D.wind + n * D.gap, dmg, el, cast: 1, ang: D.ang }); break;
+    case 'arc': case 'spin': s.zn.push({ id: s.nid++, o: i, sk: sl.id, k: D.kind, x: p.x, y: p.y, dx: ax, dy: ay, r: D.rng * rk, t: D.wind, t0: D.wind, dmg, el, miss: D.miss || 0, cast: 1, ang: D.ang || 0, heal: D.heal || 0 }); break;
+    case 'stab': for (let n = 0; n < D.cnt; n++) s.zn.push({ id: s.nid++, o: i, sk: sl.id, k: 'arc', x: p.x, y: p.y, dx: ax, dy: ay, r: D.rng * rk, t: D.wind + n * D.gap, t0: D.wind + n * D.gap, dmg, el, cast: 1, ang: D.ang }); break;
     // 탄 스킬: 준비 동작(wind) 뒤에 쏜다. 여러 발이면 gap 간격 (stepWorld가 쏜다)
     case 'shot': p.pend = { id: sl.id, t: D.wind || 0, n: D.cnt || 1, gap: D.gap || 0, dmg }; break;
-    case 'strike': { const tp = aimPoint(s, i, D.rng); s.zn.push({ id: s.nid++, o: i, sk: sl.id, k: 'strike', x: tp.x, y: tp.y, r: D.r, t: D.wind, t0: D.wind, dmg, el, cast: 1 }); break; }
-    case 'slam': s.zn.push({ id: s.nid++, o: i, sk: sl.id, k: 'slam', x: p.x, y: p.y, dx: ax, dy: ay, r: D.rng, t: D.wind, t0: D.wind, dmg, el, miss: D.miss || 0, cast: 1, stun: D.stun }); break;
-    case 'sprint': p.sprint = D.t; break;
-    case 'stealth': p.hide = D.t; break;
-    case 'mirror': p.refl = D.t; break;
-    case 'tremor': for (let n = 0; n < D.pulse; n++) s.zn.push({ id: s.nid++, o: i, sk: sl.id, k: 'nova', x: p.x, y: p.y, r: D.rng, t: D.wind + n * D.every, t0: D.wind + n * D.every, dmg, el, cast: 1 }); break;
-    case 'drop': { const tp = aimPoint(s, i, D.rng); s.zn.push({ id: s.nid++, o: i, sk: sl.id, k: 'met', x: tp.x, y: tp.y, r: D.r, t: D.wind, t0: D.wind, dmg, el, cast: 1 }); break; }
+    case 'strike': { const tp = aimPoint(s, i, D.rng); s.zn.push({ id: s.nid++, o: i, sk: sl.id, k: 'strike', x: tp.x, y: tp.y, r: D.r * rk, t: D.wind, t0: D.wind, dmg, el, cast: 1 }); break; }
+    case 'slam': s.zn.push({ id: s.nid++, o: i, sk: sl.id, k: 'slam', x: p.x, y: p.y, dx: ax, dy: ay, r: D.rng * rk, t: D.wind, t0: D.wind, dmg, el, miss: D.miss || 0, cast: 1, stun: D.stun }); break;
+    case 'sprint': p.sprint = D.t * pk; break;
+    case 'stealth': p.hide = D.t * pk; break;
+    case 'mirror': p.refl = D.t * pk; break;
+    case 'tremor': for (let n = 0; n < D.pulse; n++) s.zn.push({ id: s.nid++, o: i, sk: sl.id, k: 'nova', x: p.x, y: p.y, r: D.rng * rk, t: D.wind + n * D.every, t0: D.wind + n * D.every, dmg, el, cast: 1 }); break;
+    case 'drop': { const tp = aimPoint(s, i, D.rng); s.zn.push({ id: s.nid++, o: i, sk: sl.id, k: 'met', x: tp.x, y: tp.y, r: D.r * rk, t: D.wind, t0: D.wind, dmg, el, cast: 1 }); break; }
     case 'proj': s.cq.push({ i, id: sl.id, t: D.wind || 0, dmg }); break;   // 새 탄 (시안 16): 준비가 끝나면 stepProj가 쏜다
-    case 'ghost': p.ghost = D.t; p.slow = 0; p.stun = 0; break;
-    case 'rewind': p.rw = { x: p.x, y: p.y, hp: p.hp, t: D.t }; break;
-    case 'shout': for (const t of foesIn(s, i, p.x, p.y, D.rng)) { hit(s, i, t, dmg, el, ev); const a = dirTo(p, t), v = D.push * KB_MUL / 0.15; t.kx = a[0] * v; t.ky = a[1] * v; t.kt = 0.15; } break;
+    case 'ghost': p.ghost = D.t * pk; p.slow = 0; p.stun = 0; break;
+    case 'rewind': p.rw = { x: p.x, y: p.y, hp: p.hp, t: D.t, hk: pk }; break;
+    case 'shout': for (const t of foesIn(s, i, p.x, p.y, D.rng)) { hit(s, i, t, dmg, el, ev); const a = dirTo(p, t), v = D.push * KB_MUL * pk / 0.15; t.kx = a[0] * v; t.ky = a[1] * v; t.kt = 0.15; } break;
     case 'summon': {
       const own = s.m.filter(m => m.summon && m.tm === i && m.hp > 0);
       for (let n = 0; n < own.length + D.cnt - 5; n++) own[n].hp = 0;   // 소환은 한 번에 5개까지 (오래된 것부터 사라짐)
       const T = MT[D.st], hp = D.hp * lvScale(p.lv) * (1 + 0.15 * sl.pw);
       for (let n = 0; n < D.cnt; n++) s.m.push({ id: s.nid++, tm: i, ty: D.st, summon: 1, x: Math.max(60, Math.min(W - 60, p.x + ax * 40 - ay * (n - (D.cnt - 1) / 2) * 40)), y: Math.max(LANE_T + 20, Math.min(LANE_B - 20, p.y + ay * 40 + ax * (n - (D.cnt - 1) / 2) * 40)),
-        hp, mhp: hp, dmg, rng: T.rng, life: D.life, life0: D.life, cd: 0.4, own: i, slow: 0, slowK: 0, stun: 0, burn: 0, burnD: 0, burnBy: -1, kt: 0, kx: 0, ky: 0 });
+        hp, mhp: hp, dmg, rng: T.rng, life: D.life * pk, life0: D.life * pk, cd: 0.4, own: i, slow: 0, slowK: 0, stun: 0, burn: 0, burnD: 0, burnBy: -1, kt: 0, kx: 0, ky: 0 });
       break;
     }
-    case 'barrier': p.bar = D.amt * (1 + 0.15 * sl.pw) * lvScale(p.lv); p.barT = D.t; break;
+    case 'barrier': p.bar = D.amt * (1 + 0.15 * sl.pw) * lvScale(p.lv) * pk; p.barT = D.t; break;
     case 'turret': {
       const own = s.m.filter(m => m.summon && m.tm === i && m.hp > 0); if (own.length >= 5) own[0].hp = 0;   // 소환은 한 번에 5개까지
       const hp = D.hp * lvScale(p.lv) * (1 + 0.15 * sl.pw);
-      s.m.push({ id: s.nid++, tm: i, ty: 'T', summon: 1, own: i, x: Math.max(60, Math.min(W - 60, p.x + ax * 50)), y: Math.max(LANE_T + 20, Math.min(LANE_B - 20, p.y + ay * 50)), hp, mhp: hp, dmg, rng: D.rng, life: D.life, life0: D.life, cd: 0.3,
+      s.m.push({ id: s.nid++, tm: i, ty: 'T', summon: 1, own: i, x: Math.max(60, Math.min(W - 60, p.x + ax * 50)), y: Math.max(LANE_T + 20, Math.min(LANE_B - 20, p.y + ay * 50)), hp, mhp: hp, dmg, rng: D.rng, life: D.life * pk, life0: D.life * pk, cd: 0.3,
         slow: 0, slowK: 0, stun: 0, burn: 0, burnD: 0, burnBy: -1, kt: 0, kx: 0, ky: 0 });
       break;
     }
-    case 'shield': p.shield = D.t; break;
-    case 'line': s.zn.push({ id: s.nid++, o: i, sk: sl.id, k: 'line', x: p.x, y: p.y, dx: ax, dy: ay, r: D.len, w: D.w, t: D.delay, t0: D.delay, dmg, el, miss: D.miss || 0, cast: 1 }); break;
+    case 'shield': p.shield = D.t * pk; break;
+    case 'line': s.zn.push({ id: s.nid++, o: i, sk: sl.id, k: 'line', x: p.x, y: p.y, dx: ax, dy: ay, r: D.len * rk, w: D.w * rk, t: D.delay, t0: D.delay, dmg, el, miss: D.miss || 0, cast: 1 }); break;
   }
 }
 // 번개치기 같은 지점 기술: 사거리 안 가장 가까운 적 자리, 없으면 앞쪽
@@ -514,7 +514,7 @@ function fireShot(s, i, pd) {
   const p = s.p[i], D = SK[pd.id], a = autoAim(s, i, D.rng), n = D.fan ? D.cnt : 1, b = Math.atan2(a[1], a[0]);
   for (let k = 0; k < n; k++) {
     const g = n > 1 ? b + (k / (n - 1) - 0.5) * D.fan * 2 : b, cx = Math.cos(g), cy = Math.sin(g);
-    s.pr.push({ id: s.nid++, o: i, x: p.x + cx * 26, y: p.y + cy * 26, vx: cx * D.v, vy: cy * D.v, life: D.rng / D.v, dmg: pd.dmg, el: '', r: D.r, sk: pd.id, pierce: D.pierce || D.ret ? [] : null, ret: D.ret ? 1 : 0, pull: D.pull ? 1 : 0 });
+    s.pr.push({ id: s.nid++, o: i, x: p.x + cx * 26, y: p.y + cy * 26, vx: cx * D.v, vy: cy * D.v, life: D.rng / D.v, dmg: pd.dmg, el: '', r: D.r * rgK(slotOf(p, pd.id)), sk: pd.id, pierce: D.pierce || D.ret ? [] : null, ret: D.ret ? 1 : 0, pull: D.pull ? 1 : 0 });
   }
   if (D.fan) pd.n = 1;   // 산탄은 한 번에 다 나감
   p.fx = a[0]; p.fy = a[1];
@@ -809,6 +809,7 @@ function pickTarget(s, i) {
 // 방장만 돌리는 한 칸 진행. 이벤트(맞음 등)를 돌려준다
 function stepWorld(s, ev) {
   s.tick++; s.time += DT;
+  if (s.mode === 'arena' && s.gp) { if (!s.over) stepGap(s, ev); return; }   // 라운드 사이: 쓰러뜨림 카메라(1) · 스탯 판(2) 동안 멈춤
   if (s.mode === 'arena') stepArena(s, ev);
   const wave = s.mode === 'wave';
   if (wave) stepWaves(s, ev);
@@ -833,7 +834,7 @@ function stepWorld(s, ev) {
       if (p.burnAcc >= 2 || p.burn <= 0) { ev.push({ k: 'atk', b: i, d: Math.max(1, Math.round(p.burnAcc)), e: 0, el: 0, burn: 1 }); p.burnAcc = 0; }
     }
     { const pd = dotTick(p); if (pd && p.hp > 0) { p.hp -= pd; p.calm = 0; p.psnAcc = (p.psnAcc || 0) + pd; if (p.psnAcc >= 2) { ev.push({ k: 'atk', b: i, d: Math.round(p.psnAcc), e: 0, el: 5, burn: 1 }); p.psnAcc = 0; } } }
-    if (p.dashT > 0 && SK[p.mv] && SK[p.mv].kind === 'dash' && SK[p.mv].d) for (const t of foesIn(s, i, p.x, p.y, 42)) if (!p.hits.includes(t)) { p.hits.push(t); hit(s, i, t, p.chD, '', ev); knock(s, t, KB[p.mv], [p.dx, p.dy]); }
+    if (p.dashT > 0 && SK[p.mv] && SK[p.mv].kind === 'dash' && SK[p.mv].d) for (const t of foesIn(s, i, p.x, p.y, 42 * rgK(slotOf(p, p.mv)))) if (!p.hits.includes(t)) { p.hits.push(t); hit(s, i, t, p.chD, '', ev); knock(s, t, KB[p.mv], [p.dx, p.dy], slotOf(p, p.mv)); }
     p.atk -= DT;
     if (!s.over && s.mode !== 'arena' && p.atk <= 0 && p.hp > 0 && !(p.stun > 0) && p.dashT <= 0 && !(p.lock > 0) && !(p.hide > 0)) {
       const t = pickTarget(s, i), base = ATK_DMG * lvScale(p.lv) * (1 + auraV(p, 'aPow'));
@@ -866,7 +867,7 @@ function stepWorld(s, ev) {
       if (t.refl > 0) { q.o = foe; q.vx = -q.vx; q.vy = -q.vy; q.life = Math.max(q.life, 1); q.mon = 0; q.ret = 0; q.pull = 0; if (q.pierce) q.pierce = []; ev.push({ k: 'blk', b: foe, rf: 1 }); continue; }   // 반사막: 탄을 되돌린다
       if (q.pierce) q.pierce.push(-1); else q.life = 0;
       if (q.sk === 'auto') { hurtPlayer(s, foe, q.dmg, ev); if (!q.mon) soFx(s, q.o, t, q.dmg, ev); s.p[q.o].aggro = 2; ev.push({ k: 'boom', x: Math.round(q.x), y: Math.round(q.y), el: -1 }); continue; }
-      hit(s, q.o, t, q.dmg, q.el, ev); knock(s, t, KB[q.sk], [q.vx, q.vy]); if (q.pull) pullTo(s, q.o, t, ev); ev.push({ k: 'boom', x: Math.round(q.x), y: Math.round(q.y), el: ELS.indexOf(q.el), big: 1 });
+      hit(s, q.o, t, q.dmg, q.el, ev); knock(s, t, KB[q.sk], [q.vx, q.vy], slotOf(s.p[q.o], q.sk)); if (q.pull) pullTo(s, q.o, t, ev); ev.push({ k: 'boom', x: Math.round(q.x), y: Math.round(q.y), el: ELS.indexOf(q.el), big: 1 });
     }
   }
   s.pr = s.pr.filter(q => q.life > 0);
@@ -888,7 +889,7 @@ function stepWorld(s, ev) {
     const foeP = s.p[1 - z.o], landed = ts.includes(foeP);
     for (const t of ts) {
       hit(s, z.o, t, z.dmg, z.el, ev);
-      if (z.sk) knock(s, t, KB[z.sk], z.k === 'line' ? [z.dx, z.dy] : (dist(z, t) > 4 ? dirTo(z, t) : [z.dx || 1, z.dy || 0]));
+      if (z.sk) knock(s, t, KB[z.sk], z.k === 'line' ? [z.dx, z.dy] : (dist(z, t) > 4 ? dirTo(z, t) : [z.dx || 1, z.dy || 0]), slotOf(cp, z.sk));
       if (z.heal && cp.hp > 0) healP(cp, z.dmg * z.heal);
       if (z.k === 'quake') t.stun = Math.max(t.stun || 0, z.mon ? 0.3 : 0.6);
       if (z.stun && t.hp > 0) t.stun = Math.max(t.stun || 0, z.stun);
@@ -925,7 +926,7 @@ function stepProj(s, ev) {
     p.rw.t -= DT;
     if (p.hp <= 0) p.rw = null;
     else if (p.rw.t <= 0) {   // 되감기: 처음 자리로 돌아오고 그동안 잃은 체력의 절반
-      const r = p.rw; p.rw = null; healP(p, Math.max(0, r.hp - p.hp) / 2);
+      const r = p.rw; p.rw = null; healP(p, Math.max(0, r.hp - p.hp) * Math.min(1, 0.5 * (r.hk || 1)));
       ev.push({ k: 'sx', w: 'rw', a: i, x: Math.round(p.x), y: Math.round(p.y), tx: Math.round(r.x), ty: Math.round(r.y) });
       p.x = r.x; p.y = r.y; p.kt = 0; p.tp = (p.tp || 0) + 1; clampP(p);
     }
@@ -940,7 +941,7 @@ function stepProj(s, ev) {
     if (q.bn !== undefined) bounceWall(s, q, ev);
     if (q.life <= 0) { endProj(s, q, null, ev); continue; }
     const ts = foesIn(s, q.o, q.x, q.y, q.r);
-    if (q.sk === 'magma') for (const t of ts) if (t.hp > 0 && !t.ty) knock(s, t, MAGMA_PUSH * KB_MUL, [q.vx, q.vy]);   // 마그마: 닿아 있는 동안 계속 민다 (아레나)
+    if (q.sk === 'magma') for (const t of ts) if (t.hp > 0 && !t.ty) knock(s, t, MAGMA_PUSH * KB_MUL * pwK(s.p[q.o], 'magma'), [q.vx, q.vy]);   // 마그마: 닿아 있는 동안 계속 민다 (아레나)
     for (const t of ts) {
       if (q.hitL.includes(t)) continue;
       if (!t.ty) {
@@ -980,14 +981,14 @@ function stepProj(s, ev) {
 function fireProj(s, c, ev) {
   const i = c.i, p = s.p[i], D = SK[c.id], a = autoAim(s, i, Math.min(D.rng, 500)); p.fx = a[0]; p.fy = a[1];
   if (c.id === 'bolt') return boltLine(s, i, a, c.dmg, D, ev);
-  s.cpr.push({ id: s.nid++, o: i, x: p.x + a[0] * 26, y: p.y + a[1] * 26, vx: a[0] * D.v, vy: a[1] * D.v, life: D.rng / D.v, dmg: c.dmg, r: D.r, sk: c.id, el: '', hitL: [], bn: c.id === 'bounce' ? D.bn : undefined });
+  s.cpr.push({ id: s.nid++, o: i, x: p.x + a[0] * 26, y: p.y + a[1] * 26, vx: a[0] * D.v, vy: a[1] * D.v, life: D.rng / D.v, dmg: c.dmg, r: D.r * rgK(slotOf(p, c.id)), sk: c.id, el: '', hitL: [], bn: c.id === 'bounce' ? D.bn : undefined });
 }
 // 번개 줄기: 앞줄 위 가장 가까운 적을 바로 맞힌다. 반사막이면 쏜 사람이 맞는다
 function boltLine(s, i, a, dmg, D, ev) {
   const p = s.p[i]; let best = null, bl = D.rng + 1;
   for (const t of foesIn(s, i, p.x, p.y, D.rng)) {
     const ux = t.x - p.x, uy = t.y - p.y, al = ux * a[0] + uy * a[1], pp = Math.abs(-ux * a[1] + uy * a[0]), rr = t.ty ? MT[t.ty].r : R;
-    if (al > 0 && pp <= rr + 14 && al < bl) { best = t; bl = al; }
+    if (al > 0 && pp <= rr + 14 * rgK(slotOf(p, 'bolt')) && al < bl) { best = t; bl = al; }
   }
   const ex = best ? best.x : p.x + a[0] * D.rng, ey = best ? best.y : p.y + a[1] * D.rng;
   ev.push({ k: 'zap', x: Math.round(p.x), y: Math.round(p.y), tx: Math.round(ex), ty: Math.round(ey) });
@@ -996,7 +997,7 @@ function boltLine(s, i, a, dmg, D, ev) {
     const j = s.p.indexOf(best); if (evade(s, j, ev)) return;
     if (best.refl > 0) { ev.push({ k: 'blk', b: j, rf: 1 }); ev.push({ k: 'zap', x: Math.round(ex), y: Math.round(ey), tx: Math.round(p.x), ty: Math.round(p.y) }); hit(s, j, p, dmg, '', ev); knock(s, p, KB.bolt, [-a[0], -a[1]]); return; }
   }
-  hit(s, i, best, dmg, '', ev); knock(s, best, KB.bolt, a); ev.push({ k: 'boom', x: Math.round(ex), y: Math.round(ey), el: -1, big: 1 });
+  hit(s, i, best, dmg, '', ev); knock(s, best, KB.bolt, a, slotOf(p, 'bolt')); ev.push({ k: 'boom', x: Math.round(ex), y: Math.round(ey), el: -1, big: 1 });
 }
 function homTarget(s, q) {
   const o = s.p[1 - q.o];
@@ -1016,7 +1017,7 @@ function bounceWall(s, q, ev) {
   if (hitW) { q.bn--; q.hitL = []; if (q.bn < 0) q.life = 0; else ev.push({ k: 'sx', w: 'bn', x: Math.round(q.x), y: Math.round(q.y) }); }
 }
 function endProj(s, q, t, ev) {
-  if (q.sk === 'gravity') s.gf.push({ id: s.nid++, o: q.o, x: q.x, y: q.y, r: SK.gravity.fr, t: SK.gravity.t, acc: 0, dmg: q.dmg });
+  if (q.sk === 'gravity') s.gf.push({ id: s.nid++, o: q.o, x: q.x, y: q.y, r: SK.gravity.fr, t: SK.gravity.t * pwK(s.p[q.o], 'gravity'), acc: 0, dmg: q.dmg });
   if (q.sk === 'split' && !q.shard) {
     const D = SK.split, b = Math.atan2(q.vy, q.vx);
     for (let k = 0; k < D.cnt2; k++) { const g = b + k * Math.PI * 2 / D.cnt2, V = 380; s.cpr.push({ id: s.nid++, o: q.o, x: q.x, y: q.y, vx: Math.cos(g) * V, vy: Math.sin(g) * V, life: 150 / V, dmg: q.dmg * D.d2 / D.d, r: 7, sk: 'split', shard: 1, el: '', hitL: t ? [t] : [] }); }
@@ -1027,15 +1028,15 @@ function projHit(s, q, t, ev) {
   const o = s.p[q.o], isH = !t.ty, j = isH ? s.p.indexOf(t) : -1;
   hit(s, q.o, t, q.dmg, '', ev, { quiet: 1 });
   ev.push({ k: 'boom', x: Math.round(q.x), y: Math.round(q.y), el: -1, big: q.shard ? 0 : 1 });
-  const kb = KB[q.sk]; if (kb && q.sk !== 'magma') knock(s, t, kb * (q.shard ? 0.25 : 1), [q.vx, q.vy]);
+  const kb = KB[q.sk]; if (kb && q.sk !== 'magma') knock(s, t, kb * (q.shard ? 0.25 : 1), [q.vx, q.vy], slotOf(o, q.sk));
   if (t.hp <= 0) return;
   switch (q.sk) {
     case 'swap': if (t.ty !== 'B' && o.hp > 0) { const x = o.x, y = o.y; ev.push({ k: 'sx', w: 'swap', a: q.o, x: Math.round(x), y: Math.round(y), tx: Math.round(t.x), ty: Math.round(t.y) }); o.x = t.x; o.y = t.y; t.x = x; t.y = y; o.kt = 0; t.kt = 0; clampP(o); o.tp = (o.tp || 0) + 1; if (isH) { clampP(t); t.tp = (t.tp || 0) + 1; } } break;
     case 'leap': { const d = dist(o, t), k = d - 60; if (k > 0 && o.hp > 0) { const a = dirTo(o, t); o.kx = a[0] * k / 0.2; o.ky = a[1] * k / 0.2; o.kt = 0.2; } ev.push({ k: 'hook', a: q.o, x: Math.round(t.x), y: Math.round(t.y) }); break; }
-    case 'chain': s.tt = s.tt.filter(T => T.o !== q.o || T.k !== 'chain'); s.tt.push({ k: 'chain', o: q.o, t, life: SK.chain.t }); break;
-    case 'drain': s.tt.push({ k: 'drain', o: q.o, t, life: SK.drain.t, acc: 0, dmg: q.dmg }); break;
-    case 'silence': if (isH) { t.sil = SK.silence.t; t.pend = null; ev.push({ k: 'sx', w: 'sil', b: j }); } break;
-    case 'freeze': if (!(t.ghost > 0)) { t.stun = Math.max(t.stun || 0, SK.freeze.t); if (isH) { t.frz = SK.freeze.t; ev.push({ k: 'sx', w: 'frz', b: j }); } } break;
+    case 'chain': s.tt = s.tt.filter(T => T.o !== q.o || T.k !== 'chain'); s.tt.push({ k: 'chain', o: q.o, t, life: SK.chain.t * pwK(o, 'chain') }); break;
+    case 'drain': s.tt.push({ k: 'drain', o: q.o, t, life: SK.drain.t * pwK(o, 'drain'), acc: 0, dmg: q.dmg }); break;
+    case 'silence': if (isH) { t.sil = SK.silence.t * pwK(o, 'silence'); t.pend = null; ev.push({ k: 'sx', w: 'sil', b: j }); } break;
+    case 'freeze': if (!(t.ghost > 0)) { const ft = SK.freeze.t * pwK(o, 'freeze'); t.stun = Math.max(t.stun || 0, ft); if (isH) { t.frz = ft; ev.push({ k: 'sx', w: 'frz', b: j }); } } break;
   }
 }
 // 손님 화면으로 보낼 줄·자리 (대상: 영웅 j → -(j+1), 미니언 → id)
@@ -1047,10 +1048,28 @@ function unpackSx(s, a) {
 }
 
 // ---------- 아레나 1:1 + 넉백 (시안 14, C3·M2) ----------
-// 둥근 경기장 반지름 11칸(440), 바깥 벽 13칸(520). 3판 2선승. 미니언·캠프 없음 → 초당 경험치 6
+// 둥근 경기장 반지름 11칸(440), 바깥 벽 13칸(520). 3판 2선승. 레벨·경험치 없음 → 라운드 사이 스탯 점수 (ARENA_ST)
 // 위험 지대 = 용암: 안전한 땅 밖에 있는 동안 초당 체력 10%. 라운드 15초 뒤부터 땅이 초당 6씩 줄어 5칸(200)까지
 // 사용자: 스킬로 쓰러뜨리는 게 기본, 용암은 거들기 → 스킬 피해 100%, 아레나 체력 2배
-const ARENA_R0 = 440, ARENA_OUT = 520, ARENA_MIN = 200, ARENA_SHRINK_T = 15, ARENA_SHRINK_V = 6, ARENA_LAVA = 0.1, ARENA_HPK = 1, ARENA_EXP = 6, ARENA_WINS = 2;
+const ARENA_R0 = 440, ARENA_OUT = 520, ARENA_MIN = 200, ARENA_SHRINK_T = 15, ARENA_SHRINK_V = 6, ARENA_LAVA = 0.1, ARENA_HPK = 1, ARENA_WINS = 2;   // 아레나는 레벨업 없음 (시안 21, v42)
+// ---- 아레나 라운드 사이 스탯 점수 (시안 21 → v42, 2026-12-16 사용자 결정). 수치는 이 묶음 한곳 (나중에 설정 페이지에서 고친다) ----
+// PTS 판마다 두 사람 같은 점수 (남으면 다음 판에) · MAX 한 칸 최대 · FIRST 스탯 판이 처음 열리는 라운드 (2 = 1라운드 끝난 뒤) · TIME 판 시간(초) · CAM 쓰러뜨림 카메라(초)
+// KB 밀기 +10%/점 · STG 휘청 +0.05초/점 · RNG 범위 +6%/점 · PW 세기 +10%/점 · CD 쿨 -5%/점 · AURA 오라 세기 (기본값의) +20%/점 (힘 오라 10% → 점수마다 +2%p)
+const ARENA_ST = { PTS: 15, MAX: 5, FIRST: 2, TIME: 20, CAM: 2.9, KB: 0.10, STG: 0.05, RNG: 0.06, PW: 0.10, CD: 0.05, AURA: 0.20 };
+// 칸 [0 밀기, 1 휘청, 2 범위, 3 세기, 4 쿨]: 미는 공격 스킬 = 밀기·휘청·범위, 오라 = 세기, 그 밖(밀지 않는 스킬) = 세기·쿨. 몸 줄·스킬 바꾸기는 없음
+function stCells(id) { const D = SK[id]; return !D ? [] : D.cat === 'aura' ? [3] : KB[id] ? [0, 1, 2] : [3, 4]; }
+const ptOf = (sl, j) => (sl && sl.pt && sl.pt[j]) || 0;
+const slotOf = (p, id) => (p && p.sk ? p.sk.find(x => x.id === id) : null) || null;
+const rgK = sl => 1 + ARENA_ST.RNG * ptOf(sl, 2);
+const pwK = (p, id) => 1 + ARENA_ST.PW * ptOf(slotOf(p, id), 3);
+// 밀지 않는 스킬의 "세기"가 키우는 것: dist 거리 · amt 보호막 흡수 · life 소환 시간 · t 효과 시간 · heal 되감기 회복 · push 밀어내기 · inv 무적 시간 · d 피해 · aura 오라 효과
+const PWT = {};
+function pwType(id) {
+  if (PWT[id]) return PWT[id];
+  const D = SK[id] || {}, k = D.kind;
+  return (PWT[id] = k === 'aura' ? 'aura' : (k === 'tele' || k === 'blink') ? 'dist' : k === 'barrier' ? 'amt' : (k === 'turret' || k === 'summon') ? 'life'
+    : k === 'rewind' ? 'heal' : (k === 'shout' || id === 'magma') ? 'push' : (k === 'dash' && D.inv) ? 'inv' : (D.t && k !== 'dash') ? 't' : 'd');
+}
 // 넉백 (시안 16, v39 사용자 결정): 준비 시간 비례. 공격 스킬 = 40 × (1 + 준비 초 × 6) ÷ 맞히는 횟수 × 배수 2 (1칸 = 40). 아레나에서만
 // 묶기·끌기·자리 바꾸기 같은 스킬과 소환·이동은 밀지 않는다. 밀쳐내기 함성은 원래 거리(180) × 배수, 마그마는 닿는 동안 계속 민다
 const KB_MUL = 2, KB_BASE = 40, KB_W = 6, STAG_T = 0.3, MAGMA_PUSH = 60;   // STAG_T: 맞고 밀리면 휘청 (걷기·스킬 못 함)
@@ -1061,13 +1080,14 @@ for (const id in SK) {
   const w = D.wind || D.delay || 0.1, n = D.cnt > 1 ? D.cnt : D.pulse || (D.ret ? 2 : 1);
   KB[id] = KB_BASE * (1 + w * KB_W) / n * KB_MUL;
 }
-function knock(s, t, k, dv) {
+function knock(s, t, k, dv, sl) {   // sl: 때린 칸 (아레나 스탯 점수: 밀기·휘청)
   if (!ARENA || !k || !t || t.hp <= 0 || t.inv > 0 || t.ghost > 0) return;   // 구르기 무적·유령 질주 중에는 안 밀린다
   const l = Math.hypot(dv[0], dv[1]); if (!l) return;
   if (t.shield > 0) k *= 0.3;                                 // 방패 막기 중에는 덜 밀린다
   if (t.frz > 0) k *= 1.5;                                    // 얼음 감옥: 언 동안 더 멀리 밀린다
+  k *= 1 + ARENA_ST.KB * ptOf(sl, 0);                          // 밀기 점수
   const v = k / 0.2; t.kx = t.kxS = dv[0] / l * v; t.ky = dv[1] / l * v; t.kt = t.kT = 0.2;   // kxS·kT: 넉백 감쇠용 (다른 기술이 kx를 바꾸면 감쇠 안 함)
-  if (t.lock !== undefined) t.lock = Math.max(t.lock || 0, STAG_T);   // 영웅만 휘청
+  if (t.lock !== undefined) t.lock = Math.max(t.lock || 0, STAG_T + ARENA_ST.STG * ptOf(sl, 1));   // 영웅만 휘청 (+ 휘청 점수)
 }
 const arenaSpawn = i => ({ x: W / 2 + (i ? 200 : -200), y: H / 2 });
 function arenaReset(s) {
@@ -1080,10 +1100,8 @@ function stepArena(s, ev) {
   if (s.hold > 0) { s.hold -= DT; s.p.forEach((p, i) => Object.assign(p, arenaSpawn(i), { kt: 0 })); s.pr = []; s.zn = []; s.cq = []; s.cpr = []; s.tt = []; s.gf = []; return; }   // 라운드 시작 전 2초: 제자리
   s.rt += DT;
   if (s.rt > ARENA_SHRINK_T) s.safe = Math.max(ARENA_MIN, ARENA_R0 - (s.rt - ARENA_SHRINK_T) * ARENA_SHRINK_V);
-  const sec = Math.floor(s.rt) !== Math.floor(s.rt - DT);
   for (let i = 0; i < 2; i++) {
     const p = s.p[i]; if (p.hp <= 0) continue;
-    if (sec) gainExp(s, i, ARENA_EXP, ev);   // 미니언·캠프가 없으니 시간마다 경험치
     if (Math.hypot(p.x - W / 2, p.y - H / 2) <= s.safe) continue;
     const dm = p.mhp * ARENA_LAVA * DT; p.hp -= dm; p.calm = 0; p.hzA += dm; p.lvS += dm;   // 용암
     if (p.hzA >= 3) { ev.push({ k: 'atk', b: i, d: Math.round(p.hzA), e: 0, el: 0, burn: 1 }); p.hzA = 0; }
@@ -1093,30 +1111,80 @@ function arenaRoundEnd(s, d0, d1, ev) {
   const w = d0 && d1 ? -1 : d0 ? 1 : 0; if (w >= 0) s.rw[w]++;
   const lp = s.p[w === 0 ? 1 : 0]; (s.log = s.log || []).push({ t: Math.round(s.rt), w, lava: Math.hypot(lp.x - W / 2, lp.y - H / 2) > s.safe ? 1 : 0, part: lp.lvS / lp.mhp });   // 봇 시험용 기록
   ev.push({ k: 'rdx', w });
+  s.gw = w;
+  if (ARENA_ST.CAM > 0) { s.gp = 1; s.gt = ARENA_ST.CAM; return; }   // 쓰러뜨림 카메라 동안 판을 멈춘다 (화면은 round.js)
+  arenaNext(s, ev);
+}
+// 카메라가 끝나면: 경기 끝, 또는 다음 라운드 + (FIRST 라운드부터) 스탯 판
+function arenaNext(s, ev) {
+  s.gp = 0; s.gt = 0;
   if (s.rw[0] >= ARENA_WINS || s.rw[1] >= ARENA_WINS) { s.over = true; s.winner = s.rw[0] >= ARENA_WINS ? 0 : 1; s.why = '아레나 3판 2선승 (' + s.rw[0] + ' : ' + s.rw[1] + ')'; return; }
   s.rd++; arenaReset(s);
+  if (s.rd < ARENA_ST.FIRST || ARENA_ST.PTS <= 0) return;
+  s.gp = 2; s.gt = ARENA_ST.TIME;
+  s.p.forEach(p => { p.spt += ARENA_ST.PTS; p.rdy = 0; p.st0 = { spt: p.spt, pt: p.sk.map(x => x.pt.slice()), so: p.so.slice() }; });   // st0: 판을 연 때 (처음으로·[−] 한계)
+  ev.push({ k: 'gp' });
+}
+function stepGap(s, ev) {
+  s.gt -= DT;
+  if (s.gp === 1) { if (s.gt <= 0) arenaNext(s, ev); return; }
+  if (s.gt > 0 && !(s.p[0].rdy && s.p[1].rdy)) return;
+  // 판 닫기: 남은 점수는 다음 판으로. 속성을 안 골랐으면 아무거나 하나
+  s.p.forEach((p, i) => { if (!p.so.length) { p.so = [pickOf(ELS)]; p.el = bodyEl(p); } if (!p.st0 || !p.st0.so.length) ev.push({ k: 'so', b: i, el: ELS.indexOf(p.so[0]) }); p.st0 = null; });
+  s.gp = 0; s.gt = 0; ev.push({ k: 'gpx' });
+}
+// 스탯 판에서 하는 일 (방장이 판정. 손님은 'st' 메시지로 보낸다). a = ['+', 칸, j] · ['-', 칸, j] · ['e', 속성 번호] · ['auto'] · ['undo'] · ['go']
+function statAct(s, i, a) {
+  const p = s && s.p[i]; if (!p || s.gp !== 2 || p.rdy || !Array.isArray(a)) return false;
+  const S = ARENA_ST, o = p.st0 || { spt: p.spt, pt: [], so: [] };
+  if (a[0] === '+' || a[0] === '-') {
+    const k = a[1] | 0, j = a[2] | 0, sl = p.sk[k]; if (!sl || !stCells(sl.id).includes(j)) return false;
+    if (a[0] === '+') { if (p.spt <= 0 || sl.pt[j] >= S.MAX) return false; sl.pt[j]++; p.spt--; }
+    else { if (sl.pt[j] <= ((o.pt[k] && o.pt[k][j]) || 0)) return false; sl.pt[j]--; p.spt++; }   // 이번 판에 찍은 것만 뺄 수 있다
+    return true;
+  }
+  if (a[0] === 'e') { const el = ELS[a[1]]; if (!el || o.so.length) return false; p.so = [el]; p.el = bodyEl(p); return true; }   // 속성은 처음 판에서 하나
+  if (a[0] === 'undo' || a[0] === 'auto') {
+    p.sk.forEach((sl, k) => { if (o.pt[k]) sl.pt = o.pt[k].slice(); }); p.spt = o.spt;
+    if (a[0] === 'undo') { p.so = o.so.slice(); p.el = bodyEl(p); }   // 처음으로: 이번 판에 고른 속성도 되돌림
+    if (a[0] === 'auto') { statAuto(p); if (!p.so.length) { p.so = [pickOf(ELS)]; p.el = bodyEl(p); } }
+    return true;
+  }
+  if (a[0] === 'go') { p.rdy = 1; return true; }
+  return false;
+}
+// 추천대로 찍기 (봇도 같은 식): 미는 스킬 밀기 → 오라 세기 → 휘청 → 소환 세기 → 나머지 쿨 → 범위, 이 차례로 한 점씩 돌아가며
+function statAuto(p) {
+  const push = [], aura = [], sum = [], etc = [];
+  p.sk.forEach((sl, k) => { const c = stCells(sl.id); if (c[0] === 0) push.push(k); else if (c.length === 1) aura.push(k); else if (SK[sl.id].cat === 'sum') sum.push(k); else etc.push(k); });
+  const W = push.map(k => [k, 0]).concat(aura.map(k => [k, 3]), push.map(k => [k, 1]), sum.map(k => [k, 3]), etc.map(k => [k, 4]), push.map(k => [k, 2]));
+  for (let n = 0; n < 99 && p.spt > 0; n++) {
+    let any = false;
+    for (const [k, j] of W) { if (p.spt <= 0) break; const sl = p.sk[k]; if (sl.pt[j] < ARENA_ST.MAX) { sl.pt[j]++; p.spt--; any = true; } }
+    if (!any) break;
+  }
 }
 const r1 = v => Math.round(v * 10) / 10, r2 = v => +(+v || 0).toFixed(2);
 // 보내기용으로 줄이기. 몸 속성(el)은 소켓(so)으로 받는 쪽이 다시 계산한다
 function pack(p) {
   return [r1(p.x), r1(p.y), +p.fx.toFixed(3), +p.fy.toFixed(3), r1(p.hp), +p.dashT.toFixed(3), +p.dx.toFixed(3), +p.dy.toFixed(3), p.dv, p.seq, p.lv, p.exp, p.mhp,
-    p.sk.map(x => [SKI.indexOf(x.id), x.lv, r2(x.cd), x.pw, x.ef, x.ch]),
+    p.sk.map(x => [SKI.indexOf(x.id), x.lv, r2(x.cd), x.pw, x.ef, x.ch, x.pt]),
     [p.slow, p.slowK, p.stun, p.shield, p.burn, p.kt, p.lock, p.inv || 0, p.pf || 0].map(r2),
     [p.pk.q.length, p.pk.of, p.pk.rr], p.mv,
     [r1(p.mp), p.mmp, p.so.map(e => ELS.indexOf(e)), r1(p.bar), r2(p.barT), r2(p.sprint || 0), r2(p.teleT), r2(p.tdx || 0), r2(p.tdy || 0), p.tp || 0, r2(p.psn || 0), r2(p.crs || 0), r2(p.hide || 0), r2(p.refl || 0),
-     r2(p.sil || 0), r2(p.frz || 0), r2(p.ghost || 0), p.rw ? [r1(p.rw.x), r1(p.rw.y), r2(p.rw.t)] : 0]];
+     r2(p.sil || 0), r2(p.frz || 0), r2(p.ghost || 0), p.rw ? [r1(p.rw.x), r1(p.rw.y), r2(p.rw.t)] : 0, p.spt || 0, p.rdy || 0]];
 }
 function unpack(a) {
   const st = a[14], v = a[17];
   const o = { x: a[0], y: a[1], fx: a[2], fy: a[3], hp: a[4], dashT: a[5], dx: a[6], dy: a[7], dv: a[8], seq: a[9], lv: a[10], exp: a[11], mhp: a[12],
-    sk: a[13].map(k => ({ id: SKI[k[0]], lv: k[1], cd: k[2], pw: k[3], ef: k[4], ch: k[5] })),
+    sk: a[13].map(k => ({ id: SKI[k[0]], lv: k[1], cd: k[2], pw: k[3], ef: k[4], ch: k[5], pt: Array.isArray(k[6]) ? k[6].slice() : [0, 0, 0, 0, 0] })),
     slow: st[0], slowK: st[1], stun: st[2], shield: st[3], burn: st[4], kt: st[5], lock: st[6], inv: st[7], pf: st[8],
     pk: { n: a[15][0], of: a[15][1], rr: a[15][2] }, mv: a[16] || '',
-    mp: v[0], mmp: v[1], so: v[2].map(k => ELS[k]), bar: v[3], barT: v[4], sprint: v[5], teleT: v[6], tdx: v[7], tdy: v[8], tp: v[9], psn: v[10], crs: v[11], hide: v[12], refl: v[13], sil: v[14], frz: v[15], ghost: v[16], rw: v[17] ? { x: v[17][0], y: v[17][1], t: v[17][2] } : null, pend: null };
+    mp: v[0], mmp: v[1], so: v[2].map(k => ELS[k]), bar: v[3], barT: v[4], sprint: v[5], teleT: v[6], tdx: v[7], tdy: v[8], tp: v[9], psn: v[10], crs: v[11], hide: v[12], refl: v[13], sil: v[14], frz: v[15], ghost: v[16], rw: v[17] ? { x: v[17][0], y: v[17][1], t: v[17][2] } : null, pend: null, spt: v[18] || 0, rdy: v[19] || 0 };
   o.el = bodyEl(o);
   return o;
 }
 const pkCount = p => p.pk.q ? p.pk.q.length : p.pk.n;
 
 // node에서 불러 쓸 때 (봇 시뮬레이션)
-if (typeof module !== 'undefined') module.exports = { stepProj, packSx, unpackSx, KB_MUL, SKC, setMap, MAPS, mkTowers, frontTower, CAMPS, GATES, GATE_N, LANE_T, LANE_B, randLoad, cleanLoad, SOD, soN, SO_LV, newState, stepMove, useSkill, stepWorld, pack, unpack, SK, ELS, DT, dist, towerPos, TOWER_X, H, W, pickOf, EXP_NEED, threatDir, rollSlot, WAVE_N, MT, SK2, LOAD_N, manaOf, SKILL_CARDS: SKC, TAB_CAT: SKT, ARENA_R0, KB };
+if (typeof module !== 'undefined') module.exports = { stepProj, packSx, unpackSx, KB_MUL, SKC, setMap, MAPS, mkTowers, frontTower, CAMPS, GATES, GATE_N, LANE_T, LANE_B, randLoad, cleanLoad, SOD, soN, SO_LV, newState, stepMove, useSkill, stepWorld, pack, unpack, SK, ELS, DT, dist, towerPos, TOWER_X, H, W, pickOf, EXP_NEED, threatDir, rollSlot, WAVE_N, MT, SK2, LOAD_N, manaOf, SKILL_CARDS: SKC, TAB_CAT: SKT, ARENA_R0, KB, ARENA_ST, statAct, statAuto, stCells, pwType, ELN };

@@ -238,6 +238,13 @@
     }
     kn.mixer.update(dt);
   };
+  // 이긴 쪽 포즈 (쓰러뜨림 카메라, round.js): 동작 하나를 틀어 두고(once = 'POSE') 풀 때까지 다른 동작으로 안 바꾼다. name 없으면 풀기
+  window.heroPose = (i, name, loop) => {
+    const h = HV[i]; if (!h || !h.kn) return false; const kn = h.kn;
+    if (!name) { kn.once = null; kn.onceEnd = 0; kn.base = ''; return true; }
+    if (!kn.acts[name]) return false;
+    play(kn, name, .2, !loop); kn.once = 'POSE'; kn.onceEnd = Infinity; kn.base = 'POSE'; return true;
+  };
   // 사건 → 동작 (render.js onEv)
   window.heroAnimEv = e => {
     if (e.k === 'cs') castAnim(e);

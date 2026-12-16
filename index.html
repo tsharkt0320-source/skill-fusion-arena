@@ -185,6 +185,67 @@ input.code{flex:1 1 120px;min-height:46px;border-radius:12px;border:1px solid #f
 #cdown.go b{animation:cdpop .6s ease-out}
 @keyframes cdpop{0%{transform:scale(1.7)}100%{transform:scale(1)}}
 @media (max-height:430px){#cdown{top:calc(max(4px,env(safe-area-inset-top)) + 110px);font-size:14px}#cdown b{font-size:36px}}
+/* 아레나 쓰러뜨림 카메라 (시안 21 다, js/round.js): 위아래 검은 띠 + KO! + 아래 자막 */
+#kc{position:fixed;inset:0;z-index:30;pointer-events:none}
+#kc .lbx{position:absolute;left:0;right:0;height:0;background:#000;transition:height .35s ease-out}
+#kc .lbx.t{top:0}#kc .lbx.b{bottom:0}
+#kc.on .lbx{height:12vh}
+#kcKO{position:absolute;left:50%;top:15vh;transform:translateX(-50%);font-size:54px;font-weight:900;font-style:italic;color:#ffd166;-webkit-text-stroke:2.5px #2a1450;text-shadow:0 4px 0 #2a1450,0 0 24px #ff8a1a;opacity:0;white-space:nowrap}
+#kc.on #kcKO{animation:kcko 1.1s ease-out .15s forwards}
+@keyframes kcko{0%{opacity:0;transform:translateX(-50%) scale(2.4) rotate(-8deg)}18%{opacity:1;transform:translateX(-50%) scale(.92) rotate(-4deg)}30%{transform:translateX(-50%) scale(1.04) rotate(-4deg)}100%{opacity:1;transform:translateX(-50%) scale(1) rotate(-4deg)}}
+#kcCap{position:absolute;left:0;right:0;bottom:0;height:12vh;min-height:44px;display:flex;flex-direction:column;justify-content:center;align-items:center;opacity:0;transform:translateY(12px)}
+#kc.on #kcCap{animation:kccap .45s ease-out .45s forwards}
+@keyframes kccap{100%{opacity:1;transform:none}}
+#kcCap b{font-size:21px;font-weight:900;color:#fff;white-space:nowrap}
+#kcCap b em{font-style:normal;padding:0 8px;border-radius:8px;margin-right:6px}
+#kcCap b em.me{background:#3d8bff}#kcCap b em.foe{background:#ff4d5e}
+#kcCap small{font-size:12px;color:#d6d0c4;font-weight:700;white-space:nowrap}
+#kcSc{position:absolute;right:max(14px,env(safe-area-inset-right));top:3vh;font:900 18px sans-serif;color:#fff;opacity:0;white-space:nowrap}
+#kcSc i{font-style:normal;padding:0 6px;font-size:21px}#kcSc .a{color:#7fb6ff}#kcSc .c{color:#ff9aa4}
+#kc.on #kcSc{animation:kccap .4s ease-out .3s forwards}
+body.kcOn #pad,body.kcOn #hud,body.kcOn #topc,body.kcOn #cdown,body.kcOn .tr,body.kcOn #labs,body.kcOn #flash,body.kcOn #ban,body.kcOn #cbars,body.kcOn #net{visibility:hidden}
+@media (max-height:430px){#kcKO{font-size:40px;top:13vh}#kcCap b{font-size:17px}}
+/* 아레나 스탯 판 (시안 21 다 · 한눈에 표, game/sian21-panel.html ①, js/round.js) */
+#stp{z-index:70;padding:max(6px,env(safe-area-inset-top)) max(8px,env(safe-area-inset-right)) max(6px,env(safe-area-inset-bottom)) max(8px,env(safe-area-inset-left));background:rgba(6,5,3,.72)}
+#stp button{font-family:inherit;cursor:pointer;border:0;color:#fff}
+#stp button:disabled{opacity:.45;cursor:default}
+#stpIn{width:min(900px,100%);height:min(430px,100%);background:#120f0b;border:1px solid #ffb37a55;border-radius:14px;padding:8px 11px;display:flex;flex-direction:column;gap:5px;overflow:hidden;color:#f3ece0;font-size:13px;line-height:1.4}
+#stpIn .hd{display:flex;align-items:center;gap:10px}
+#stpIn .hd .t{font-size:15px;font-weight:800}#stpIn .hd .s{color:#ffe9a8;font-size:12px;font-weight:700}
+#stpIn .pts{margin-left:auto;display:flex;align-items:center;gap:6px;font-weight:800;color:#ffe9a8;font-size:12.5px}
+#stpIn .pts big{font-size:20px;color:#ffd166;min-width:24px;text-align:right}
+#stpIn .bar10{display:flex;gap:1px}#stpIn .bar10 i{width:7px;height:16px;border-radius:2px;background:#ffd166}#stpIn .bar10 i.u{background:#3a342a}
+#stpIn .help{display:flex;gap:6px;align-items:center;font-size:11px;color:#c8b9a4;flex-wrap:wrap}
+#stpIn .help b{font-weight:800}
+#stpIn .guide{background:#ffd166;color:#2a1e00;font-weight:900;border-radius:8px;padding:1px 9px;font-size:12px}
+#stpIn .auto{background:#2b4a7a;border-radius:8px;padding:2px 9px;font-size:11.5px;font-weight:700;margin-left:auto}
+#stpIn .stel{display:flex;gap:3px;align-items:center;flex-wrap:wrap;font-size:11px}
+#stpIn .stel .lb{font-weight:900;color:#ffe9a8;margin-right:2px}
+#stpIn .stel .el{background:#2a241c;border:1px solid #4d4434;border-radius:8px;padding:1px 7px;font-size:11px;font-weight:700}
+#stpIn .stel .el.on{background:var(--ec);color:#111;border-color:#fff}
+#stpIn .stel .ed{color:#ffe9a8;margin-left:4px;font-size:10.5px}
+#stpIn .rows{flex:1;display:flex;flex-direction:column;gap:3px;min-height:0}
+#stpIn .rw{flex:1;display:grid;grid-template-columns:104px repeat(3,minmax(0,1fr));gap:5px;align-items:center;background:#0d0b08;border:1px solid #ffffff12;border-left:4px solid var(--c);border-radius:8px;padding:0 6px;min-height:0}
+#stpIn .rw .nm{font-weight:800;font-size:12.5px;line-height:1.1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#stpIn .rw .nm small{display:block;font-weight:400;font-size:10px;color:#9a8f7d;overflow:hidden;text-overflow:ellipsis}
+#stpIn .rw .ky{color:#9a8f7d;font-weight:400}
+#stpIn .cell{display:flex;align-items:center;gap:4px;min-width:0}
+#stpIn .cell .lb{font-size:11.5px;font-weight:800;width:30px;flex:0 0 auto;color:var(--tc)}
+#stpIn .pips{display:flex;gap:2px}#stpIn .pip{width:11px;height:13px;border-radius:2px;background:#2a241c;border:1px solid #4d4434}
+#stpIn .pip.f{background:var(--tc);border-color:#fff8}#stpIn .pip.o{opacity:.55}
+#stpIn .pm{width:24px;height:22px;border-radius:6px;background:#8a4a1e;font-size:14px;font-weight:900;line-height:1;padding:0;flex:0 0 auto}
+#stpIn .pm.m{background:#3a342a;color:#c8b9a4}
+#stpIn .pm.off{background:#221e18;color:#4d4434;cursor:default}
+#stpIn .cell .v{font-size:10.5px;color:#ffe9a8;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+#stpIn .cell.none{color:#5d5446;font-size:11px;padding-left:4px}
+#stpIn .ft{display:flex;align-items:center;gap:8px}
+#stpIn .ft .fo{flex:1;font-size:11.5px;color:#c8b9a4;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#stpIn .ft .fo b{color:#ff9aa4}
+#stpIn .ft .tm{color:#ffe9a8;font-weight:800;min-width:28px}#stpIn .tb{width:80px;height:8px;background:#000;border-radius:4px;overflow:hidden}#stpIn .tb i{display:block;height:100%;width:100%;background:#ffd166}
+#stpIn .ft .ud{font-size:12px;font-weight:700;border-radius:10px;padding:6px 11px;background:#33403a}
+#stpIn .go{font-size:13px;border-radius:10px;padding:7px 16px;background:#e8b730;color:#2a1e00!important;font-weight:900}
+#stpIn .go.wait{background:#4a4234;color:#ddd!important}
+#stpIn .go.pulse{animation:stpu 1s infinite}@keyframes stpu{50%{box-shadow:0 0 0 4px #ffd16688}}
+@media (max-height:430px){#stpIn{padding:6px 9px;gap:3px}#stpIn .hd .t{font-size:13.5px}#stpIn .rw .nm{font-size:11.5px}#stpIn .pm{height:20px}}
+@media (orientation:portrait){#stpIn{height:100%}#stpIn .rows{overflow:auto}#stpIn .rw{flex:0 0 auto;grid-template-columns:1fr;padding:3px 6px}#stpIn .cell .v{display:none}}
 </style>
 </head>
 <body>
@@ -226,6 +287,8 @@ input.code{flex:1 1 120px;min-height:46px;border-radius:12px;border:1px solid #f
 </div>
 <div id="flash"></div>
 <div id="ban"><b></b><small></small></div>
+<div id="kc"><i class="lbx t"></i><i class="lbx b"></i><div id="kcKO">KO!</div><div id="kcSc"></div><div id="kcCap"><b id="kcW"></b><small id="kcSub"></small></div></div>
+<div class="overlay" id="stp" hidden><div id="stpIn"></div></div>
 
 <div class="center" id="banner" hidden><div id="bannerText"></div><small id="bannerSub"></small><div class="row" id="bannerBtns"></div></div>
 
@@ -242,7 +305,7 @@ input.code{flex:1 1 120px;min-height:46px;border-radius:12px;border:1px solid #f
         <button class="big ghost" id="bBot">봇과 대전</button>
       </div>
       <div class="mode ar">
-        <b>아레나 1:1</b><small>둥근 땅 · 3판 2선승 · 밖은 용암, 스킬로 밀어내요</small>
+        <b>아레나 1:1</b><small>둥근 땅 · 3판 2선승 · 밖은 용암, 스킬로 밀어내요 · 라운드 사이 스탯 찍기</small>
         <button class="big" id="bHostA">방 만들기</button>
         <button class="big ghost" id="bBotA">봇과 아레나</button>
       </div>
@@ -256,7 +319,7 @@ input.code{flex:1 1 120px;min-height:46px;border-radius:12px;border:1px solid #f
     </div>
     <div class="row" style="margin-top:6px"><button class="small" id="bSndL">🔊 소리 켬</button></div>
     <p class="msg" id="lobbyMsg"></p>
-    <p class="keys">스킬 56개 중 8개를 골라 마나로 써요. 레벨업마다 강화 카드를 고르고, Lv5·10·15에는 속성 소켓을 넣어요.<br>아레나: 둥근 땅에서 3판 2선승. 땅 밖은 용암이고, 15초 뒤부터 땅이 줄어요. 기본 공격 없이 스킬로만 싸우고, 오래 모은 스킬일수록 멀리 밀어내요.<br>혼자 웨이브: 왼쪽 내 타워를 20웨이브 동안 지켜요. 10·20웨이브에 보스, 쓰러지면 잠시 뒤 다시 일어나요.<br>PC: 방향키 이동 · Q W E R A S D F 스킬 · 1 2 3 카드 고르기 · 4 다시 뽑기 · 기본 공격은 가까우면 자동<br>폰: 화면 왼쪽을 끌어 이동 · 오른쪽 버튼으로 스킬 · 위 카드를 눌러 고르기 · 세로·가로 모두 돼요 (세로는 화면 어디서든 끌어 이동)</p>
+    <p class="keys">스킬 56개 중 8개를 골라 마나로 써요. 레벨업마다 강화 카드를 고르고, Lv5·10·15에는 속성 소켓을 넣어요.<br>아레나: 둥근 땅에서 3판 2선승. 땅 밖은 용암이고, 15초 뒤부터 땅이 줄어요. 기본 공격 없이 스킬로만 싸우고, 오래 모은 스킬일수록 멀리 밀어내요. 레벨업은 없고, 라운드가 끝날 때마다 둘 다 점수 15를 받아 스킬에 찍어요 (밀기·휘청·범위·세기·쿨, 첫 판에 속성 하나).<br>혼자 웨이브: 왼쪽 내 타워를 20웨이브 동안 지켜요. 10·20웨이브에 보스, 쓰러지면 잠시 뒤 다시 일어나요.<br>PC: 방향키 이동 · Q W E R A S D F 스킬 · 1 2 3 카드 고르기 · 4 다시 뽑기 · 기본 공격은 가까우면 자동<br>폰: 화면 왼쪽을 끌어 이동 · 오른쪽 버튼으로 스킬 · 위 카드를 눌러 고르기 · 세로·가로 모두 돼요 (세로는 화면 어디서든 끌어 이동)</p>
   </div>
 </div>
 
@@ -299,7 +362,7 @@ try {
   const [a, b, c] = await Promise.all(['EffectComposer', 'RenderPass', 'UnrealBloomPass'].map(n => import('three/addons/postprocessing/' + n + '.js')));
   window.PP = { EffectComposer: a.EffectComposer, RenderPass: b.RenderPass, UnrealBloomPass: c.UnrealBloomPass };
 } catch (e) { window.PP = null; }
-const V = 41, FILES = ['skills', 'rules', 'net', 'game', 'input', 'render', 'monsters', 'hero', 'feel', 'ui'];
+const V = 42, FILES = ['skills', 'rules', 'net', 'game', 'input', 'render', 'monsters', 'hero', 'feel', 'round', 'ui'];
 // 3D 모델 영웅 도구 (hero.js), 효과음 플링크FX (feel.js). 못 불러오면 상자 영웅·소리 없이 그냥 돈다
 try { const [a, b] = await Promise.all([import('three/addons/loaders/GLTFLoader.js'), import('three/addons/utils/SkeletonUtils.js')]); window.GLTF = { GLTFLoader: a.GLTFLoader, SkU: b }; } catch (e) { window.GLTF = null; }
 try { window.SFX = await import('./js/vendor/plinkfx/index.js?v=' + V); } catch (e) { window.SFX = null; }

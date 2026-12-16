@@ -672,7 +672,7 @@ function syncZones(s, now, dt) {
 function onEv(e) {
   const sh0 = shake, nf = floats.length;
   onEvFx(e);
-  if (Game.s && rd) { heroAnimEv(e); feelEv(e, sh0, nf); }
+  if (Game.s && rd) { heroAnimEv(e); feelEv(e, sh0, nf); roundEv(e); }   // roundEv: 아레나 금 간 땅 (round.js)
 }
 function onEvFx(e) {
   const s = Game.s; if (!s || !rd) return;

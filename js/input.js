@@ -66,6 +66,12 @@ function arenaBot(s, b, me, idx) {
   return inp;
 }
 
+// 봇 연습: 스탯 판이 열리면 2~5초 고민하는 척하다 추천대로 찍고 준비 끝 (시안 21)
+function botStat(s) {
+  const b = s.p[1]; if (s.gp !== 2 || b.rdy) { Game.botStAt = 0; return; }
+  const now = performance.now(); if (!Game.botStAt) Game.botStAt = now + 2000 + Math.random() * 3000;
+  if (now >= Game.botStAt) { statAct(s, 1, ['auto']); statAct(s, 1, ['go']); Game.botStAt = 0; }
+}
 // 한 칸(1/30초)마다: 방장은 판정, 손님은 입력 보내기 + 예측
 function tick() {
   const s = Game.s; if (!s) return;
@@ -80,12 +86,13 @@ function tick() {
     }
     if (s.over) { sendSnap([]); return; }
     const ev = [];
+    const gap = s.mode === 'arena' && s.gp > 0;   // 아레나 라운드 사이 (쓰러뜨림 카메라·스탯 판): 아무도 안 움직인다
     const mine = localInput(), me = s.p[0];
-    stepMove(me, mine, DT); useSkill(s, 0, mine, ev);
-    if (Game.role === 'bot' && s.mode !== 'wave') { const bi = botInput(); stepMove(s.p[1], bi, DT); useSkill(s, 1, bi, ev); }
+    if (!gap) { stepMove(me, mine, DT); useSkill(s, 0, mine, ev); }
+    if (Game.role === 'bot' && s.mode !== 'wave') { if (gap) botStat(s); else { const bi = botInput(); stepMove(s.p[1], bi, DT); useSkill(s, 1, bi, ev); } }
     else if (Game.role === 'host') {
       const g = s.p[1]; let n = 0;
-      while (Game.guestQ.length && n < 4) { const i = Game.guestQ.shift(); stepMove(g, i, DT); useSkill(s, 1, i, ev); g.seq = i.seq; n++; }
+      while (Game.guestQ.length && n < 4) { const i = Game.guestQ.shift(); if (!gap) { stepMove(g, i, DT); useSkill(s, 1, i, ev); } g.seq = i.seq; n++; }
     }
     stepWorld(s, ev); for (const e of ev) onEv(e);
     sendSnap(ev);
@@ -93,6 +100,7 @@ function tick() {
   } else if (Game.role === 'guest') {
     if (performance.now() - Game.lastMsg > 3000 && !Game.reconnTimer && Game.s && !Game.s.over) guestLost();
     if (s.over || Game.reconnTimer) return;
+    if (s.mode === 'arena' && s.gp > 0) { localInput(); return; }   // 라운드 사이: 누른 것은 버리고 보내지 않는다
     const inp = localInput(); inp.seq = ++Game.seq;
     if (Game.pred) { tickTimers(Game.pred, DT); stepMove(Game.pred, inp, DT); }
     Game.hist.push(inp); if (Game.hist.length > 120) Game.hist.shift();
@@ -108,7 +116,7 @@ function sendSnap(ev) {
     pr: s.pr.concat(s.cpr || []).map(q => [q.id, q.o, Math.round(q.x), Math.round(q.y), Math.round(q.vx), Math.round(q.vy), ELS.indexOf(q.el), SKI.indexOf(q.sk), q.shard ? 1 : 0]),   // 새 특수 탄(cpr)도 같이
     sx: packSx(s),   // 사슬·흡수 줄, 중력 구슬 자리
     z: s.zn.map(z => [z.id, ZK.indexOf(z.k), Math.round(z.x), Math.round(z.y), r2(z.dx), r2(z.dy), r2(z.t), r2(z.t0), z.r, z.w || 0, ELS.indexOf(z.el), z.o]),
-    a: s.mode === 'arena' ? [s.rw[0], s.rw[1], s.rd, Math.round(s.safe), r2(s.hold), r2(s.rt)] : 0,   // 아레나: 이긴 판 수, 라운드, 안전한 땅 반지름, 준비 시간, 라운드 시간
+    a: s.mode === 'arena' ? [s.rw[0], s.rw[1], s.rd, Math.round(s.safe), r2(s.hold), r2(s.rt), s.gp || 0, r2(s.gt || 0), s.gw === undefined ? -1 : s.gw] : 0,   // 아레나: 이긴 판 수, 라운드, 안전한 땅 반지름, 준비 시간, 라운드 시간, 라운드 사이(카메라·스탯 판)
     ev, over: s.over, w: s.winner, why: s.why });
 }
 function endGame(w, why) { const s = Game.s; if (!s || s.over) return; s.over = true; s.winner = w; s.why = why; sendSnap([]); showOver(); }
