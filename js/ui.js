@@ -12,13 +12,14 @@ function auraDesc(p, id) {
 }
 const ELI = { fire: '🔥', ice: '❄️', earth: '🪨', thunder: '⚡', wind: '💨', poison: '☠️', light: '✨', dark: '🌑' };   // 속성 아이콘
 const CATN = { atk: '공격', aura: '오라', sum: '소환', move: '이동·방어' }, CATC = { atk: '#ff8a5c', aura: '#ffd166', sum: '#b98cff', move: '#7fd8ff' };
+const pct = v => Math.round(v * 100);   // 비율 → % 숫자 (카드 글자는 config.js 설정 표에서 읽는다)
 function cardInfo(p, c) {
   if (c[0] === 'e') { const n = soN(p, c[1]); return { ty: '속성 소켓 · ' + (n ? n + 1 + '개째' : '새 속성'), n: ELN[c[1]], sub: SOD[c[1]][Math.min(2, n)], col: hex(ELC[c[1]]) }; }
   if (c[0] === 'p' || c[0] === 'f') {
     const sl = p.sk[c[1]]; if (!sl) return { ty: '강화', n: '?', sub: '', col: '#888' }; const D = SK[sl.id], aura = D.cat === 'aura';
-    return { ty: c[0] === 'p' ? '강화 · 위력' : '강화 · 효율', n: D.n, sub: 'Lv' + sl.lv + ' → ' + (sl.lv + 1) + ' · ' + (c[0] === 'f' ? '마나 -10% · 쿨 -8%' : aura ? '효과 +20%' : '피해·효과 +15%'), col: c[0] === 'p' ? '#ffb347' : '#7fd8ff' };
+    return { ty: c[0] === 'p' ? '강화 · 위력' : '강화 · 효율', n: D.n, sub: 'Lv' + sl.lv + ' → ' + (sl.lv + 1) + ' · ' + (c[0] === 'f' ? '마나 -' + pct(1 - CFG.level.efMana) + '% · 쿨 -' + pct(1 - CFG.level.efCd) + '%' : aura ? '효과 +' + pct(CFG.level.aura) + '%' : '피해·효과 +' + pct(CFG.level.pw) + '%'), col: c[0] === 'p' ? '#ffb347' : '#7fd8ff' };
   }
-  return { ty: '체력', n: '최대 체력 +30', sub: '모든 스킬이 최고 단계', col: '#6fdc7c' };
+  return { ty: '체력', n: '최대 체력 +' + CFG.level.hpCard, sub: '모든 스킬이 최고 단계', col: '#6fdc7c' };
 }
 function updateUI(v, s, dt) {
   const left = Math.max(0, GAME_T - (s.time || 0)), mm = Math.floor(left / 60), ss = Math.floor(left % 60);
