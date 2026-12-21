@@ -42,7 +42,7 @@ const CFG = {
   mon: {
     m: { hp: 45, dmg: 5, rng: 42, cd: 1, spd: 95, r: 12, exp: 20 },                       // 미니언: 근접
     r: { hp: 30, dmg: 6, rng: 150, cd: 1.3, spd: 95, r: 11, exp: 18 },                     // 미니언: 원거리
-    b: { hp: 120, dmg: 12, rng: 52, cd: 1.4, spd: 80, r: 17, exp: 50 },                    // 미니언: 공성
+    b: { hp: 120, dmg: 12, rng: 170, cd: 1.4, spd: 80, r: 17, exp: 50 },                   // 미니언: 공성 (2026-12-21 어깨 대포로 멀리서 쏨, 예전 52 · 타워 사거리 230보다 짧게)
     z: { hp: 40, dmg: 5, rng: 40, cd: 1.1, spd: 90, r: 13, exp: 7 },                       // 웨이브: 근접 졸개
     a: { hp: 28, dmg: 6, rng: 270, cd: 1.7, spd: 85, r: 12, exp: 7, aggro: 300 },          // 웨이브: 궁수 (피할 수 있는 탄)
     c: { hp: 60, dmg: 8, rng: 40, cd: 1.2, spd: 100, r: 15, exp: 11, sp: 4.5 },            // 웨이브: 돌격병 (바닥 예고 뒤 돌진)
@@ -52,7 +52,7 @@ const CFG = {
     K: { hp: 900, dmg: 14, rng: 55, cd: 1.5, spd: 110, r: 30, exp: 150 },                  // 숲 캠프: 두꺼비 왕
     T: { hp: 40, dmg: 4, rng: 450, cd: 1, spd: 0, r: 16, exp: 0 },                          // 소환: 마력 포탑
     S: { hp: 30, dmg: 3, rng: 40, cd: 1, spd: 150, r: 12, exp: 0 },                          // 소환: 해골 병사
-    P: { hp: 25, dmg: 4, rng: 400, cd: 1.2, spd: 140, r: 12, exp: 0 },                       // 소환: 정령 궁수
+    P: { hp: 25, dmg: 4, rng: 400, cd: 1.2, spd: 140, r: 12, exp: 0 },                       // 소환: 해골 궁수 (2026-12-21 정령 궁수에서 바꿈)
     G: { hp: 90, dmg: 5, rng: 40, cd: 1.4, spd: 90, r: 18, exp: 0 },                        // 소환: 바위 골렘
     H: { hp: 20, dmg: 0, rng: 0, cd: 1, spd: 210, r: 10, exp: 0, heal: 1 },                // 소환: 수호 정령 (싸우지 않고 주인을 고침)
     W: { hp: 15, dmg: 3, rng: 36, cd: 0.8, spd: 200, r: 11, exp: 0 }                        // 소환: 늑대
@@ -77,7 +77,9 @@ const CFG = {
     waveK: 0.05, timeK: 0.8                // 세지는 정도: 웨이브 모드는 웨이브마다 +5%, 대전은 경기 끝까지 +80%
   },
   // 소환수 (걷는 것): 주인 둘레 aggro 안 적과 싸움, 주인이 그 적에게서 keep 넘게 멀어지면 돌아옴, 한 번에 max개까지
-  summon: { aggro: 300, keep: 400, max: 5 },
+  summon: { aggro: 300, keep: 400, max: 5,
+    // 해골 진형 (2026-12-21): 해골 병사+해골 궁수 카드를 둘 다 들면. 가 atk 궁수 공격 빠르기·def 병사 피해 감소, 나 markT 표시 시간·markDmg 표시된 적에게 화살 배수, 다 life 더 남는 초·burstK 터질 때 피해(소환수 피해의 배수)·burstR 범위
+    syn: { atk: 1.3, def: 0.2, markT: 3, markDmg: 1.5, life: 4, burstK: 2, burstR: 70 } },
   // 넉백 (아레나만): 공격 스킬 = base × (1 + 준비 초 × w) ÷ 맞히는 횟수 × mul
   kb: {
     mul: 2, base: 40, w: 6,

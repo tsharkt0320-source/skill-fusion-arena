@@ -363,13 +363,14 @@ function hurtMinion(s, m, d, by, ev, raw) {
   }
   if (m.el && by >= 0 && s.p[by]) d *= elMult(atkEl(s.p[by], m), m.el);
   if (m.crs > 0) d *= 1 + m.crsK;
+  if (m.syn && m.ty === 'S') d *= 1 - SYN.def;   // 해골 진형 가: 해골 병사는 덜 아프다
   const h0 = m.hp; m.hp -= d;
   if (CUR && CUR !== m) leechSum(s, Math.max(0, h0 - m.hp));
   if (by >= 0 && by < 2 && d >= 1) ev.push({ k: 'dm', x: Math.round(m.x), y: Math.round(m.y), d: Math.round(d), b: by });   // 피해 숫자 (화면용)
   if (m.tm === 2 && by >= 0 && by < 2) m.ag = by;   // 숲 캠프: 때린 영웅을 쫓는다
   if (m.hp <= 0) {
     if (m.crs > 0 && m.crsBy >= 0) { const q = s.p[m.crsBy]; if (soN(q, 'dark') >= 3) q.mp = Math.min(q.mmp, q.mp + 20); }   // 어둠 3개: 저주 걸린 적 처치 → 마나
-    if (m.summon) { ev.push({ k: 'mk', x: Math.round(m.x), y: Math.round(m.y), b: -1, e: 0, tm: m.tm }); return; }
+    if (m.summon) { ev.push({ k: 'mk', x: Math.round(m.x), y: Math.round(m.y), b: -1, e: 0, tm: m.tm }); synBurst(s, m, ev); return; }
     if (m.tm === 2) {   // 숲 캠프: 마지막으로 때린 영웅이 경험치를 다 받는다
       const k = by >= 0 && by < 2 ? by : m.ag, got = k >= 0 && s.p[k] && s.p[k].hp > 0 ? m.exp : 0;
       if (got) gainExp(s, k, got, ev);
@@ -567,9 +568,9 @@ function useSkill(s, i, inp, ev) {
     case 'summon': {
       const own = s.m.filter(m => m.summon && m.tm === i && m.hp > 0);
       for (let n = 0; n < own.length + D.cnt - SUM_MAX; n++) own[n].hp = 0;   // 소환은 한 번에 5개까지 (오래된 것부터 사라짐)
-      const T = MT[D.st], hp = D.hp * lvScale(p.lv) * (1 + LV_PW * sl.pw);
-      for (let n = 0; n < D.cnt; n++) s.m.push({ id: s.nid++, tm: i, ty: D.st, summon: 1, x: Math.max(60, Math.min(W - 60, p.x + ax * 40 - ay * (n - (D.cnt - 1) / 2) * 40)), y: Math.max(LANE_T + 20, Math.min(LANE_B - 20, p.y + ay * 40 + ax * (n - (D.cnt - 1) / 2) * 40)),
-        hp, mhp: hp, dmg, rng: T.rng, life: D.life * pk, life0: D.life * pk, cd: 0.4, own: i, slow: 0, slowK: 0, stun: 0, burn: 0, burnD: 0, burnBy: -1, kt: 0, kx: 0, ky: 0 });
+      const T = MT[D.st], hp = D.hp * lvScale(p.lv) * (1 + LV_PW * sl.pw), syn = skelSyn(p) && (D.st === 'S' || D.st === 'P') ? 1 : 0, lf = D.life * pk + (syn ? SYN.life : 0);
+      for (let n = 0; n < D.cnt; n++) s.m.push({ id: s.nid++, tm: i, ty: D.st, summon: 1, syn, x: Math.max(60, Math.min(W - 60, p.x + ax * 40 - ay * (n - (D.cnt - 1) / 2) * 40)), y: Math.max(LANE_T + 20, Math.min(LANE_B - 20, p.y + ay * 40 + ax * (n - (D.cnt - 1) / 2) * 40)),
+        hp, mhp: hp, dmg, rng: T.rng, life: lf, life0: lf, cd: 0.4, own: i, slow: 0, slowK: 0, stun: 0, burn: 0, burnD: 0, burnBy: -1, kt: 0, kx: 0, ky: 0 });
       break;
     }
     case 'barrier': p.bar = D.amt * (1 + LV_PW * sl.pw) * lvScale(p.lv) * pk; p.barT = D.t; break;
@@ -699,6 +700,17 @@ let CUR = null;
 const ownerOf = (s, m) => s.p[m.own !== undefined ? m.own : m.tm];
 function leechSum(s, d) { const p = ownerOf(s, CUR), k = p && auraV(p, 'aLeech'); if (k && d > 0) CUR.hp = Math.min(CUR.mhp, CUR.hp + d * k); }
 function stepWalker(s, m, ev) { CUR = m.summon ? m : null; try { walk1(s, m, ev); } finally { CUR = null; } }
+// 해골 진형 (2026-12-21 사용자): 해골 병사·해골 궁수 카드를 둘 다 들고 있으면 두 소환수에 가·나·다가 모두 켜진다
+let SYN;
+function skelSyn(p) { return !!p && p.sk.some(x => x.id === 'skel') && p.sk.some(x => x.id === 'sprite'); }
+function synMarked(s, t) { return t.synT > s.time; }
+function synBurst(s, m, ev) {   // 다: 사라질 때 하늘빛이 터진다
+  if (!m.syn || m.burst) return; m.burst = 1;
+  const o = s.p[1 - m.tm], d = m.dmg * SYN.burstK;
+  ev.push({ k: 'boom', x: Math.round(m.x), y: Math.round(m.y), el: ELS.indexOf('ice'), syn: 1 });
+  if (o.hp > 0 && !(o.hide > 0) && !(s.peace && s.peace[m.tm]) && dist(m, o) <= SYN.burstR + R) hurtPlayer(s, 1 - m.tm, d, ev);
+  for (const t of s.m) if (t.tm !== m.tm && (t.tm !== 2 || t.ag === m.tm) && t.hp > 0 && dist(m, t) <= SYN.burstR + MT[t.ty].r) hurtMinion(s, t, d * VS_MINION, m.tm, ev);
+}
 let SUM_AGGRO, SUM_KEEP, SUM_MAX;   // 소환수: 주인 둘레 SUM_AGGRO 안 적과 싸움, 주인이 그 적에게서 SUM_KEEP 넘게 멀어지면 돌아옴, 한 번에 SUM_MAX개
 function walk1(s, m, ev) {
   const T = MT[m.ty], own = s.p[m.tm], o = s.p[1 - m.tm];
@@ -717,6 +729,11 @@ function walk1(s, m, ev) {
     const t = m.tg === -2 ? (oOk ? o : null) : s.m.find(x => x.id === m.tg && foe(x));
     if (t && dist(an, t) <= SUM_KEEP) tgt = t; else m.tg = -1;
   }
+  if (m.syn && m.ty === 'P' && !(tgt && synMarked(s, tgt))) {   // 해골 진형 나: 해골 병사가 때린 적을 먼저 노린다
+    let bd = SUM_AGGRO;
+    if (oOk && synMarked(s, o) && dist(an, o) < bd) { tgt = o; bd = dist(an, o); m.tg = -2; }
+    for (const t of s.m) if (foe(t) && synMarked(s, t) && dist(an, t) < bd) { tgt = t; bd = dist(an, t); m.tg = t.id; }
+  }
   if (!tgt) {
     let bd = SUM_AGGRO;
     if (oOk && dist(an, o) < bd) { tgt = o; bd = dist(an, o); m.tg = -2; }
@@ -728,8 +745,9 @@ function walk1(s, m, ev) {
   const d = Math.hypot(gx - m.x, gy - m.y) || 0.01;
   if (d > stop) { const v = T.spd * (m.slow > 0 ? 1 - m.slowK : 1); m.x += (gx - m.x) / d * v * DT; m.y += (gy - m.y) / d * v * DT; }
   else if (tgt && m.cd <= 0) {
-    m.cd = T.cd;
-    if (T.rng > 100) { const a = dirTo(m, tgt), V = 480; s.pr.push({ id: s.nid++, o: m.tm, x: m.x + a[0] * 16, y: m.y + a[1] * 16, vx: a[0] * V, vy: a[1] * V, life: (T.rng + 40) / V, dmg: m.dmg, el: '', r: 8, sk: 'auto' }); }
+    m.cd = m.syn && m.ty === 'P' ? T.cd / SYN.atk : T.cd;   // 해골 진형 가: 해골 궁수 공격 빠르게
+    if (m.syn && m.ty === 'S') tgt.synT = s.time + SYN.markT;   // 해골 진형 나: 해골 병사가 때린 적 표시
+    if (T.rng > 100) { const a = dirTo(m, tgt), V = 480, dk = m.syn && m.ty === 'P' && synMarked(s, tgt) ? SYN.markDmg : 1; s.pr.push({ id: s.nid++, o: m.tm, x: m.x + a[0] * 16, y: m.y + a[1] * 16, vx: a[0] * V, vy: a[1] * V, life: (T.rng + 40) / V, dmg: m.dmg * dk, el: '', r: 8, sk: 'auto' }); }
     else if (tgt.ty) { hurtMinion(s, tgt, m.dmg * VS_MINION, m.tm, ev); soFx(s, m.tm, tgt, m.dmg, ev); }
     else { hurtPlayer(s, 1 - m.tm, m.dmg, ev); soFx(s, m.tm, tgt, m.dmg, ev); }
   }
@@ -754,7 +772,7 @@ function auraSummon(s, m, x0, y0, cd0) {
 }
 function summon1(s, m, ev) {
   {
-    m.life -= DT; if (m.life <= 0) { m.hp = 0; ev.push({ k: 'mk', x: Math.round(m.x), y: Math.round(m.y), b: -1, e: 0, tm: m.tm }); return; }
+    m.life -= DT; if (m.life <= 0) { m.hp = 0; ev.push({ k: 'mk', x: Math.round(m.x), y: Math.round(m.y), b: -1, e: 0, tm: m.tm }); synBurst(s, m, ev); return; }
     m.cd -= DT; if (m.stun > 0) return;
     if (m.ty !== 'T') { stepWalker(s, m, ev); return; }
     if (m.cd > 0) return;
@@ -807,7 +825,7 @@ function stepMinions(s, ev) {
         if (tgt.tower !== undefined) hurtTower(s, tgt.tower, m.dmg, m.tm, ev);
         else if (tgt.player !== undefined) hurtPlayer(s, tgt.player, m.dmg * MINION_VS_P, ev);
         else hurtMinion(s, tgt, m.dmg, -1, ev);
-        if (m.ty === 'r') ev.push({ k: 'sh', x: Math.round(m.x), y: Math.round(m.y), tx: Math.round(tgt.x), ty: Math.round(tgt.y), tm: m.tm });
+        if (m.ty === 'r' || m.ty === 'b') ev.push({ k: 'sh', x: Math.round(m.x), y: Math.round(m.y), tx: Math.round(tgt.x), ty: Math.round(tgt.y), tm: m.tm });
       }
     } else {
       m.x += dir * v * DT;
@@ -1553,7 +1571,7 @@ function useCfg() {
   WAVE_N = w.n; WAVE_GAP = w.gap; WAVE_MAX = w.max; WAVE_FIRST = w.first; WAVE_HP2 = w.hp; WAVE_CNT0 = w.cnt0; WAVE_CNTK = w.cntK;
   WAVE_HPK = w.hpK; WAVE_DMGK = w.dmgK; WAVE_EXPK = w.expK; RSP0 = w.rsp0; RSPK = w.rspK;
   CAMPS = c.at; CAMP_FIRST = c.first; CAMP_LEASH = c.leash; CAMP_WK = c.waveK; CAMP_TK = c.timeK;
-  SUM_AGGRO = CF.summon.aggro; SUM_KEEP = CF.summon.keep; SUM_MAX = CF.summon.max;
+  SUM_AGGRO = CF.summon.aggro; SUM_KEEP = CF.summon.keep; SUM_MAX = CF.summon.max; SYN = CF.summon.syn;
   KB_MUL = k.mul; KB_BASE = k.base; KB_W = k.w; STAG_T = k.stag; MAGMA_PUSH = k.magma; KB_SHIELD = k.shield; KB_FRZ = k.frz;
   ARENA_R0 = a.r0; ARENA_OUT = a.out; ARENA_MIN = a.min; ARENA_SHRINK_T = a.shrinkT; ARENA_SHRINK_V = a.shrinkV; ARENA_LAVA = a.lava;
   ARENA_HPK = a.hpk; ARENA_WINS = a.wins; ARENA_HOLD = a.hold; ARENA_SPAWN = a.spawn; ARENA_ST = a.st;
