@@ -130,10 +130,10 @@ const SLOT_IDS = ['s0', 's1', 's2', 's3', 's4', 's5', 's6', 's7'];
 function castStart(e) {
   const id = SKI[e.id], D = SK[id]; if (!D || D.cat === 'aura') return;
   const dur = D.wind || D.delay || 0, col = hexN(CATC[D.cat]), h = HV[e.a];
-  if (!SIAN27.has(id)) { ringFx(X(e.x), Z(e.y), 1.5, col, 0.35); burst(X(e.x), 1.1, Z(e.y), col, 1.3, 0.22); }
+  if (!SIAN27.has(id) && !isSkill28(id)) { ringFx(X(e.x), Z(e.y), 1.5, col, 0.35); burst(X(e.x), 1.1, Z(e.y), col, 1.3, 0.22); }
   if (e.a === Game.me) { const v = Game.s.p[Game.me], k = v.sk.findIndex(o => o.id === id), b = k >= 0 && $(SLOT_IDS[k]); if (b) { b.style.setProperty('--gc', CATC[D.cat] || '#ffd166'); b.classList.remove('go'); void b.offsetWidth; b.classList.add('go'); setTimeout(() => b.classList.remove('go'), 320); } }
   if (h && (id === 'hammer' || (!h.kn && id !== 'whirl' && D.kind !== 'dash' && D.kind !== 'tele' && D.kind !== 'blink' && !D.inv))) h.pose = { id, kind: D.kind, t: 0, w: dur };
-  if (id !== 'whirl' && dur >= FEEL.barMin && !D.inv && (D.cat !== 'move' || D.kind === 'proj')) startBar(e.a, dur, D.n);
+  if (id !== 'whirl' && dur >= FEEL.barMin && !D.inv && (D.cat !== 'move' || D.kind === 'proj' || D.kind === 'tgt')) startBar(e.a, dur, D.n);
   if (D.kind === 'tele' || D.kind === 'blink') sfx(SND.warp); else sfx(dur >= 0.3 ? SND.charge : SND.cast, 0.8);
   if (FEEL.tele && (D.kind === 'shot' || D.kind === 'proj') && !D.inv) teleShot(e, D, SIAN27.has(id));
 }
@@ -233,7 +233,12 @@ function feelEv(e, sh0, nf) {
     case 'rdx': sfx(SND.round); break;
     case 'zap': sfx(SND.zap, 1, 60); break;
     case 'zb': if (ZK[e.z] === 'met') sfx(SND.meteor); else if (ZK[e.z] === 'slam') sfx(SND.hammer); break;
-    case 'sx': if (e.w === 'rw' || e.w === 'swap') sfx(SND.warp); else if (e.w === 'sil') sfx(SND.seal); else if (e.w === 'frz') sfx(SND.ice); break;
+    case 'sx':
+      if (e.w === 'rw' || e.w === 'swap') sfx(SND.warp);
+      else if (e.w === 'sil') sfx(SND.seal);
+      else if (e.w === 'frz') sfx(SND.ice);
+      else if (e.w === 'targetHit' && e.sk === 'tZap') sfx(SND.zap, 1, 60);
+      break;
   }
   if (shake > sh0) {   // 흔들림은 센 공격만
     const kick = shake - sh0, big = kick >= FEEL.shakeBig || (e.k === 'atk' && e.d >= FEEL.tier[1]);

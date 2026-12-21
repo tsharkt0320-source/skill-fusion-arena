@@ -16,6 +16,9 @@ const glow = c => GC[c] || (GC[c] = new T3.MeshBasicMaterial({ color: c, transpa
 const smoke = c => SC[c] || (SC[c] = new T3.MeshBasicMaterial({ color: c, transparent: true, opacity: 0.62, depthWrite: false }));
 const fmat = (c, op) => { const m = new T3.MeshBasicMaterial({ color: c, transparent: true, opacity: op, side: T3.DoubleSide, depthWrite: false }); m.userData.own = 1; return m; };
 const SIAN27 = new Set(['smash', 'hammer', 'whirl', 'ghost', 'hook', 'chain']);
+const COLOR28 = { tBolt: 0xb273ff, tCurse: 0xb273ff, tStun: 0xaab9c9, tBurn: 0x348cff, tZap: 0x83deff, anti: 0xffdd78, dispel: 0x53f5dc };
+const WHITE28 = 0xf4faff, TEAL28 = COLOR28.dispel, SKY28 = COLOR28.tZap, GOLD28 = COLOR28.anti;
+const isSkill28 = id => Object.hasOwn(COLOR28, id);
 const STEEL27 = 0xc9d1d9, MINT27 = 0x8ff0b0, ORANGE27 = 0xff883c;
 const surface27 = (c, op) => { const m = fmat(c, op); m.forceSinglePass = true; return m; };
 const light27 = (c, op) => { const m = surface27(c, op); m.blending = T3.AdditiveBlending; return m; };
@@ -508,9 +511,6 @@ function syncHero27(h, p, now, dt) {
     h.guardHex.instanceMatrix.needsUpdate = true;
   }
   if (h.guardHex) { h.guardHex.visible = !!guard; h.guardHex.position.set(x, 0, z); h.guardHex.rotation.y = now / 1200; }
-  const anti = visible && p.anti > 0;
-  if (anti && !h.antiRing) { h.antiRing = band27(.97, .05, PI * 2, 0xffd166, .82, false); scene.add(h.antiRing); }
-  if (h.antiRing) { h.antiRing.visible = !!anti; h.antiRing.position.set(x, .1, z); }
   if (visible && p.lnk > 0 && !h.chainClock) {
     const g = new T3.Group(), back = band27(.31, .057, PI * 2, 0x48525b, .88, false), hand = mesh(SXB, fmat(0xffd166, 1), false);
     back.rotation.x = 0; hand.position.y = .105; hand.scale.set(.04, .21, .02);
@@ -547,7 +547,7 @@ function resetScene() {
   for (const h of HV) if (h) {
     phaseHero(h, false, 0);
     scene.remove(h.g, h.bubble, h.stars, h.lockR, h.tpR, h.auraG, h.soG);
-    for (const m of [h.guardHex, h.antiRing, h.chainClock, h.whirlFx, ...(h.phaseTrail || [])]) if (m) release27(m);
+    for (const m of [h.guardHex, h.chainClock, h.whirlFx, ...(h.phaseTrail || [])]) if (m) release27(m);
     h.lab.remove();
   }
   for (const link of tetherMeshes.values()) release27(link);
@@ -558,6 +558,8 @@ function resetScene() {
   for (const v of PV.values()) { scene.remove(v.g); if (v.link) release27(v.link); } PV.clear();
   for (const v of ZV.values()) { scene.remove(v.g); if (v.met) scene.remove(v.met); } ZV.clear();
   for (const f of fx) killFx(f); fx.length = 0;
+  events28.length = 0; paths28.clear();
+  for (const m of Object.values(batches28 || {})) m.count = 0;
   for (const f of floats) f.d.remove(); floats.length = 0;
   for (const p of PP) { p.life = 0; p.m.visible = false; } for (const p of SPR) { p.life = 0; p.s.visible = false; }
   TV.forEach((t, i) => { t.lab.className = 'tlab' + (Game.s && i !== Game.me ? ' foe' : ''); t.last = ''; });
@@ -655,8 +657,8 @@ function syncHero(i, v, dt) {
   h.tpR.visible = (v.teleT || 0) > 0;
   if (h.tpR.visible) { const tx = X(v.x + (v.tdx || 0) * SK.tele.dist), tz = Z(v.y + (v.tdy || 0) * SK.tele.dist); h.tpR.position.set(tx, .08, tz); h.tpR.scale.setScalar(.6 + .3 * Math.sin(performance.now() / 60)); }
   if ((v.tp || 0) !== h.tp) { h.tp = v.tp || 0; emit(wx, .8, wz, 'dark', 12, 2, 1); ringFx(wx, wz, 1.2, 0xb98cff, .3); }
-  h.bubble.visible = v.hp > 0 && (v.shield > 0 || v.bar > 0 || v.barT > 0 || v.refl > 0 || v.anti > 0);
-  if (h.bubble.visible) { h.bubble.material.color.setHex(v.anti > 0 || v.refl > 0 ? 0xffd166 : 0x7dd7ff); h.bubble.position.set(wx, 1.1, wz); h.bubble.rotation.y += dt; }
+  h.bubble.visible = v.hp > 0 && (v.shield > 0 || v.bar > 0 || v.barT > 0 || v.refl > 0);
+  if (h.bubble.visible) { h.bubble.material.color.setHex(v.refl > 0 ? 0xffd166 : 0x7dd7ff); h.bubble.position.set(wx, 1.1, wz); h.bubble.rotation.y += dt; }
   h.stars.visible = v.stun > 0 && v.hp > 0; if (h.stars.visible) { h.stars.position.set(wx, (h.top || 2.45) + .16, wz); h.stars.rotation.y += dt * 7; }
   // 묶임(기술 준비·빈틈): 발밑 회색 고리가 남은 시간만큼 시계처럼 줄어든다
   const lk = v.lock || 0; h.lockR.visible = lk > 0.03 && v.hp > 0;
@@ -805,6 +807,7 @@ function projMesh(q) {
 function syncProj(s, now) {
   const seen = new Set();
   for (const q of s.cpr && s.cpr.length ? s.pr.concat(s.cpr) : s.pr) {
+    if (isSkill28(q.sk)) continue;
     let v = PV.get(q.id);
     if (!v && (q.sk === 'hook' || q.sk === 'chain')) {
       v = { g: tetherTip(q.sk), link: makeTether() }; scene.add(v.g, v.link); PV.set(q.id, v);
@@ -823,6 +826,244 @@ function syncProj(s, now) {
     if (rnd() < .5) { if (q.el) emit(X(x), 1.1, Z(y), q.el, 1, .4, .5); else emit(X(x), 1.1, Z(y), 'plain', 1, .3, .4, 0xd8c8ff); }
   }
   for (const [id, v] of PV) if (!seen.has(id)) { scene.remove(v.g); if (v.link) release27(v.link); PV.delete(id); }
+  sync28(s, now);
+}
+// 시안 28의 이펙트: 한 프레임에 모든 조각을 모양·재질별로 묶어 그린다.
+const LIMIT28 = 64, events28 = [], paths28 = new Map();
+let batches28, pose28, tint28, up28, axis28, pieces28;
+function init28() {
+  pose28 = new T3.Object3D(); tint28 = new T3.Color();
+  up28 = new T3.Vector3(0, 1, 0); axis28 = new T3.Vector3();
+  const skull = new T3.Shape();
+  skull.moveTo(-.86, .06); skull.quadraticCurveTo(-.86, .87, 0, .88);
+  skull.quadraticCurveTo(.86, .87, .86, .06); skull.lineTo(.75, -.25);
+  skull.lineTo(.37, -.73); skull.lineTo(-.37, -.73); skull.lineTo(-.75, -.25);
+  skull.closePath();
+  for (const side of [-1, 1]) {
+    const eye = new T3.Path(); eye.absellipse(side * .34, .13, .20, .17, 0, 2 * PI, true); skull.holes.push(eye);
+  }
+  const nose = new T3.Path();
+  nose.moveTo(-.11, -.33); nose.lineTo(0, -.13); nose.lineTo(.11, -.33); nose.closePath(); skull.holes.push(nose);
+  const ribbon = [], edge = a => [-.5 * a * a, 1 + .22 * (1 - a * a), a];
+  for (let i = 0; i < 14; i++) {
+    const a = edge(i / 7 - 1), b = edge((i + 1) / 7 - 1);
+    const c = [a[0] - .65, .48, a[2]], d = [b[0] - .65, .48, b[2]];
+    ribbon.push(...a, ...c, ...b, ...c, ...d, ...b);
+  }
+  const wave = new T3.BufferGeometry();
+  wave.setAttribute('position', new T3.Float32BufferAttribute(ribbon, 3));
+  const sphere = new T3.SphereGeometry(1, 14, 9), rock = new T3.DodecahedronGeometry(1, 0);
+  const lit = light27(0xffffff, .86), solid = surface27(0xffffff, .78);
+  const geometries = {
+    box: [G.seg, lit], ball: [sphere, lit], rock: [rock, lit], ring: [G.halo, lit],
+    rim: [G.thin, lit], skull: [new T3.ShapeGeometry(skull), lit], wave: [wave, lit],
+    film: [sphere, surface27(0xffffff, .16)], shard: [rock, solid], puff: [sphere, surface27(0xffffff, .32)]
+  };
+  batches28 = {};
+  for (const [key, [geo, mat]] of Object.entries(geometries)) {
+    const m = new T3.InstancedMesh(geo, mat, LIMIT28);
+    m.count = 0; m.frustumCulled = false; scene.add(m); batches28[key] = m;
+  }
+}
+function drawPiece28(kind, color, light) {
+  if (pieces28 >= LIMIT28 || light <= .015) return;
+  const m = batches28[kind];
+  pose28.updateMatrix(); m.setMatrixAt(m.count, pose28.matrix);
+  m.setColorAt(m.count++, tint28.setHex(color).multiplyScalar(light));
+  pieces28++;
+}
+function shape28(kind, color, x, y, z, sx, sy = sx, sz = sx, rx = 0, ry = 0, rz = 0, light = 1) {
+  pose28.position.set(x, y, z); pose28.scale.set(sx, sy, sz);
+  pose28.rotation.set(rx, ry, rz);
+  drawPiece28(kind, color, light);
+}
+function link28(kind, color, a, b, width, light = 1, twist = 0) {
+  const d = axis28.set(b[0] - a[0], b[1] - a[1], b[2] - a[2]).length();
+  if (d < .005) return;
+  pose28.position.set((a[0] + b[0]) / 2, (a[1] + b[1]) / 2, (a[2] + b[2]) / 2);
+  pose28.quaternion.setFromUnitVectors(up28, axis28.multiplyScalar(1 / d));
+  pose28.rotateY(twist); pose28.scale.set(width, d, width);
+  drawPiece28(kind, color, light);
+}
+function bolt28(a, b, light, now, n = 5) {
+  let from = a;
+  for (let i = 1; i <= n; i++) {
+    const f = i / n, j = i === n ? 0 : (i % 2 ? 1 : -1) * (.10 + .06 * Math.sin(now * .032 + i * 2.1));
+    const to = [a[0] + (b[0] - a[0]) * f, a[1] + (b[1] - a[1]) * f + j, a[2] + (b[2] - a[2]) * f + j * .64];
+    link28('box', SKY28, from, to, .085, light * .65);
+    link28('box', WHITE28, from, to, .037, light);
+    from = to;
+  }
+}
+function dispelRibbon28(x, z, dx, dy, width, light) {
+  const yaw = Math.atan2(-dy, dx);
+  for (const [offset, height, depth, color] of [[0, .44, 1, TEAL28], [.01, .48, .91, WHITE28], [-.42, .16, .8, SKY28], [-.86, .065, .58, TEAL28]]) {
+    shape28('wave', color, x + dx * offset, .024, z + dy * offset, depth, height, width, 0, yaw, 0, light);
+  }
+}
+function flight28(q, now) {
+  const id = q.sk, color = COLOR28[id], dt = q.at ? Math.min(.08, (now - q.at) / 1000) : 0;
+  const x = X(q.x + q.vx * dt), z = Z(q.y + q.vy * dt);
+  if (id === 'dispel') {
+    const dx = q.vx / SK.dispel.v, dy = q.vy / SK.dispel.v, half = SK.dispel.w / (2 * U);
+    dispelRibbon28(x, z, dx, dy, half, .85);
+    for (let i = 0; i < 9; i++) {
+      const a = i / 4 - 1, f = (now / 100 + i * .31) % 1, back = a * a * .53 + f * .49;
+      shape28('rock', i % 2 ? WHITE28 : TEAL28, x - dx * back - dy * a * half, .38 + f * .5, z - dy * back + dx * a * half,
+        .077 * (1 - f), .056, .063, f * 5, i, f * 7, 1 - f);
+    }
+    return;
+  }
+  let trail = paths28.get(q.id);
+  if (!trail) { trail = []; paths28.set(q.id, trail); }
+  const p = [x, 1.1, z], t = now / 1000;
+  if (!trail.length || now - trail[0].at >= 44) {
+    trail.unshift({ at: now, p });
+    if (trail.length > 8) trail.pop();
+  }
+  if (id === 'tZap') {
+    bolt28(trail[trail.length - 1].p, p, .96, now);
+    shape28('rock', WHITE28, ...p, .127, .11, .125, t * 12, 0, t * 7);
+    return;
+  }
+  if (id === 'tBolt') {
+    shape28('ball', color, ...p, .205);
+    shape28('ball', TEAL28, ...p, .142, .127, .127);
+    for (let i = 0; i < 2; i++) shape28('ball', WHITE28, x, 1.10 + Math.cos(t * 12 + i * PI) * .20, z + Math.sin(t * 12 + i * PI) * .21, .047);
+  } else if (id === 'tCurse') {
+    shape28('skull', color, ...p, .235, .235, .235, cam.rotation.x, cam.rotation.y, Math.sin(t * 8) * .26);
+    shape28('rock', 0x8e40f2, x - .15, 1.01, z, .09, .058, .078, t * 12, 0, 0, .63);
+    shape28('rock', color, x + .02, 1.25, z, .07, .08, .05, 0, t * 12, 0, .72);
+  } else if (id === 'tStun') {
+    for (let i = 0; i < 4; i++) shape28('ring', i % 2 ? color : WHITE28, ...p, .54, .44, .50, t * 7 + i * .8, t * 5 + i, i * 1.2);
+  } else {
+    shape28('rock', color, ...p, .26, .168, .19, t * 9, -.3, -.13);
+    shape28('ball', SKY28, ...p, .133, .093, .105);
+  }
+  let from = p;
+  for (const [i, sample] of trail.entries()) {
+    const light = 1 - (i + 1) / 9;
+    if (id === 'tBurn' && i % 2 === 0) shape28('rock', i % 4 ? color : SKY28, sample.p[0], 1.2 + i * .029, sample.p[2], .08, .1, .07, t * 10, i, -.56, light);
+    link28(id === 'tStun' ? 'ring' : 'box', id === 'tBolt' && i % 2 ? TEAL28 : color, from, sample.p,
+      id === 'tStun' ? .42 : .026 + .037 * light, light * .75, i * PI / 2);
+    from = sample.p;
+  }
+}
+function queue28(e, id, life) {
+  events28.push({ e, id, at: performance.now(), life });
+}
+function eventFx28(e) {
+  const life = { targetHit: .86, targetFade: .58, targetReflect: .47, antiAbsorb: .68, dispelHit: .59, dispelFade: .24 }[e.w];
+  if (!life) return false;
+  queue28(e, e.sk || 'dispel', life);
+  const h = e.b === undefined ? null : heroAt(e.b);
+  if (e.w === 'antiAbsorb') float(h.x, h.y, '흡수', 'gold');
+  if (e.w === 'targetReflect') float(h.x, h.y, '반사 · 마나 +' + e.mp, 'res');
+  if (e.w === 'targetFade') float(e.x, e.y, '추적 탄 소멸 · ' + SK[e.sk].arLife + '초', 'res');
+  if (e.w === 'targetHit' && e.sk === 'tBurn') float(h.x, h.y, '마나 −' + e.mp, 'res');
+  if (e.w === 'dispelHit' && e.stripped) float(h.x, h.y, e.gold ? '안티 해제' : '강화 해제', 'res');
+  return true;
+}
+function cast28(e, id, age, now) {
+  const color = COLOR28[id], x = X(e.x), z = Z(e.y);
+  const flare = Math.max(0, 1 - age / ((SK[id].wind || .1) + .09));
+  const h = heroAt(e.a);
+  shape28('ball', color, X(h.x) + e.dx * .46, 1.22, Z(h.y) + e.dy * .46, .11 + flare * .16, .15, .19, 0, 0, 0, flare);
+  shape28('rim', color, x, .069, z, .69 + 2 * age, .69 + 2 * age, 1, -PI / 2, 0, 0, flare);
+  if (e.b !== undefined) {
+    const target = heroAt(e.b), tx = X(target.x), tz = Z(target.y), y = .052;
+    for (const dx of [-1, 1]) for (const dz of [-1, 1]) {
+      const tip = [tx + dx * .68, y, tz + dz * .68], light = (1 - age / .42) * (.81 + .19 * Math.sin(now / 48));
+      link28('box', 0xff647e, tip, [tip[0] - dx * .23, y, tip[2]], .043, light);
+      link28('box', 0xff647e, tip, [tip[0], y, tip[2] - dz * .23], .043, light);
+    }
+  }
+  if (id === 'dispel') {
+    const w = SK.dispel.w / (2 * U), r = SK.dispel.rng / U;
+    for (const side of [-1, 1]) {
+      const sx = -e.dy * w * side, sz = e.dx * w * side;
+      link28('box', TEAL28, [x + sx, .045, z + sz], [x + sx + r * e.dx, .045, z + sz + r * e.dy], .025, flare * .6);
+    }
+  }
+}
+function impact28(e, id, age, now) {
+  const x = X(e.x), z = Z(e.y), w = e.w;
+  if (w === 'targetFade') {
+    for (let i = 0; i < 10; i++) {
+      const a = i * 2.399, r = age * (.37 + i % 3 * .23), size = .065 + age * .48;
+      shape28('puff', i % 2 ? 0x667d9b : 0x92a0af, x + Math.cos(a) * r, 1.1 + age * (.49 + i % 4 * .38),
+        z + Math.sin(a) * r, size, size * .73, size, 0, 0, 0, 1 - age / .58);
+    }
+    return;
+  }
+  if (w === 'dispelFade') {
+    dispelRibbon28(x, z, e.dx, e.dy, SK.dispel.w / (2 * U), 1 - age / .24);
+    return;
+  }
+  const breaking = w === 'antiAbsorb' || (w === 'dispelHit' && e.stripped);
+  const color = e.gold || w === 'antiAbsorb' ? GOLD28 : w === 'targetReflect' ? 0xe9caff
+    : id === 'tBolt' ? 0xff8947 : id === 'tStun' ? 0xffe461 : COLOR28[id];
+  const fade = Math.max(0, 1 - age / .33), count = breaking ? 15 : id === 'tBurn' ? 13 : 8;
+  shape28('rim', color, x, .048, z, .35 + age * 3.8, .35 + age * 3.8, 1, -PI / 2, 0, 0, fade);
+  shape28('ball', WHITE28, x, .98, z, .24 + age * .55, .16, .23, 0, 0, 0, fade * fade);
+  for (let i = 0; i < count; i++) {
+    const a = i * 2.399, r = .23 + age * (1.1 + i % 3), size = .08 + i % 3 * .025;
+    const light = Math.max(0, 1 - age / (breaking ? .64 : .45));
+    shape28(breaking ? 'shard' : 'rock', i % 4 ? color : id === 'tBurn' ? SKY28 : WHITE28,
+      x + Math.cos(a) * r, Math.max(.04, .88 + (i % 4 - 1) * .13 + age * 1.4 - age * age * 4), z + Math.sin(a) * r,
+      size * light, size * .58, size * 1.4, age * 8 + i, i, a, light);
+  }
+  if (w !== 'targetHit') return;
+  const after = 1 - age / .86;
+  if (id === 'tStun') {
+    const duration = Game.s.mode === 'arena' ? SK.tStun.arT : SK.tStun.t;
+    const p = Game.s.p[e.b], h = HV[e.b];
+    if (h && h.g.visible && p.hp > 0 && p.stun > 0 && age < duration) {
+      const curl = Math.max(0, 1 - age / .15), r = .46 + .30 * curl, tx = X(h.x), tz = Z(h.y);
+      const point = i => [tx + Math.cos(i * PI / 5 + curl * 1.6) * r, .71 + i * .059, tz + Math.sin(i * PI / 5 + curl * 1.6) * r];
+      for (let i = 0; i < 11; i++) link28('ring', COLOR28.tStun, point(i), point(i + 1), .34, .93, i * PI / 2);
+    }
+  }
+  if (id === 'tCurse') shape28('skull', color, x, .05, z, .48, .48, .48, -PI / 2, 0, -.2, after * .6);
+  else for (let i = 0; i < 6; i++) {
+    const a = i * 2.399, r = .18 + i % 3 * .16;
+    if (id === 'tBurn') shape28('rock', i % 2 ? color : SKY28, x + Math.cos(a) * r, .06 + age * .31, z + Math.sin(a) * r, .067, .065, .063, age * 8, i, 0, after * .58);
+    else link28('box', color, [x + Math.cos(a) * r, .044, z + Math.sin(a) * r],
+      [x + Math.cos(a) * (r + .32), .044, z + Math.sin(a) * (r + .32)], .04, after * .59);
+  }
+  for (const [i, [sx, sy, tx, ty]] of (e.links || []).entries()) {
+    const jumpAge = age - .10 - i * .17;
+    if (jumpAge >= 0 && jumpAge < .28) bolt28([X(sx), 1.07, Z(sy)], [X(tx), .72, Z(ty)], 1 - jumpAge / .28, now, 4 - i);
+  }
+}
+function sync28(s, now) {
+  if (!batches28) init28();
+  pieces28 = 0;
+  for (const m of Object.values(batches28)) m.count = 0;
+  for (let i = events28.length - 1; i >= 0; i--) {
+    const { e, id, at, life } = events28[i], age = Math.max(0, (now - at) / 1000);
+    if (age >= life) { events28.splice(i, 1); continue; }
+    if (e.k === 'cs') cast28(e, id, age, now);
+    else impact28(e, id, age, now);
+  }
+  const seen = new Set();
+  for (const q of s.pr) if (isSkill28(q.sk)) { flight28(q, now); seen.add(q.id); }
+  for (const id of paths28.keys()) if (!seen.has(id)) paths28.delete(id);
+  for (const [i, p] of s.p.entries()) {
+    const h = HV[i];
+    if (!h || !h.g.visible || p.hp <= 0) continue;
+    const x = X(h.x), z = Z(h.y), top = h.top || 2.45;
+    if (p.curse > 0) shape28('skull', COLOR28.tCurse, x, top + .46, z, .23, .23, .23, cam.rotation.x, cam.rotation.y, -.1);
+    if (p.anti > 0) {
+      shape28('film', GOLD28, x, 1.12, z, .99, 1.2, .91);
+      shape28('rim', GOLD28, x + (p.curse > 0 ? .46 : 0), top + .47, z, .18, .18, .18, cam.rotation.x, cam.rotation.y);
+      for (let k = 0; k < 13; k++) {
+        const y = (k + .5) * 2 / 13 - 1, a = k * 2.399 + now * .00095, r = Math.sqrt(1 - y * y);
+        shape28('ball', k % 3 ? GOLD28 : WHITE28, x + .99 * r * Math.cos(a), 1.12 + y * 1.2, z + .91 * r * Math.sin(a), .042, .042, .042, 0, 0, 0, .68);
+      }
+    }
+  }
+  for (const m of Object.values(batches28)) if (m.count) { m.instanceMatrix.needsUpdate = true; m.instanceColor.needsUpdate = true; }
 }
 function syncZones(s, now, dt) {
   const seen = new Set();
@@ -926,6 +1167,7 @@ function onEvFx(e) {
 }
 // 새 스킬 사건 (시안 16): 되감기·자리 바꾸기·봉인·얼음·흡수·튕김·갈라짐
 function sxFx(e) {
+  if (eventFx28(e)) return;
   if (skillHit27(e)) return;
   if (e.w === 'rw') { streak(X(e.x), Z(e.y), X(e.tx), Z(e.ty), 0x8affd0, .3, .4); burst(X(e.tx), 1, Z(e.ty), 0x8affd0, 2.2, .3); ringFx(X(e.x), Z(e.y), 1.6, 0x8affd0, .4); }
   else if (e.w === 'swap') { streak(X(e.x), Z(e.y), X(e.tx), Z(e.ty), 0xff8ad8, .3, .35); burst(X(e.x), 1, Z(e.y), 0xff8ad8, 2, .25); burst(X(e.tx), 1, Z(e.ty), 0xff8ad8, 2, .25); }
@@ -1163,6 +1405,11 @@ const FX_PIECES = {
 };
 function castFx(e) {
   const id = SKI[e.id], h = HV[e.a];
+  if (isSkill28(id)) {
+    queue28(e, id, .42);
+    if (e.a === Game.me) skillBanner(SK[id].n, '', hex(COLOR28[id]));
+    return;
+  }
   if (SIAN27.has(id)) {
     const x = X(e.x), z = Z(e.y), face = Math.atan2(e.dx, e.dy), D = SK[id];
     if (id === 'ghost') { ringFx(x, z, 1.95, MINT27, .24); burst(x, .94, z, 0xffffff, 1.7, .19); }

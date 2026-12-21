@@ -1,6 +1,45 @@
 // 화면 UI: 시간·레벨·카드·스킬 버튼, 매 프레임 그리기, 조작 연결, 시작.
 // ---- 위 가운데: 시간, 레벨, 카드 / 오른쪽 아래: 스킬 버튼 ----
 const SLOTS = ['s0', 's1', 's2', 's3', 's4', 's5', 's6', 's7'], KEYS = ['Q', 'W', 'E', 'R', 'A', 'S', 'D', 'F'];
+const BASE_KEYS = ['Z', 'X'], BASE_COLORS = ['#ffdd78', '#53f5dc'], baseButtons = [];
+function pressBase(k) {
+  if (Game.s && !Game.s.over && Game.s.p[Game.me].bs?.[k]) Game.basePress = k;
+}
+function updateBaseButtons(v) {
+  const slots = v.bs || [], pad = $('pad');
+  if (slots.length !== baseButtons.length) {
+    for (const b of baseButtons) b.remove();
+    baseButtons.length = 0;
+    pad.classList.toggle('with-base', slots.length > 0);
+    $('mprow').classList.toggle('with-base', slots.length > 0);
+    slots.forEach(({ id }, k) => {
+      const b = document.createElement('button'), D = SK[id];
+      b.type = 'button'; b.className = 'sk base-sk'; b.style.gridArea = 'bs' + k;
+      b.style.borderColor = BASE_COLORS[k];
+      b.setAttribute('aria-keyshortcuts', BASE_KEYS[k]);
+      b.innerHTML = '<span class="base-label">' + D.n + '</span><em>' + BASE_KEYS[k] + '</em><span class="base-cd" aria-hidden="true"></span>';
+      b.addEventListener('pointerdown', e => { e.preventDefault(); pressBase(k); });
+      b.addEventListener('click', e => { if (e.detail === 0) pressBase(k); });
+      pad.append(b); baseButtons.push(b);
+    });
+  }
+  slots.forEach(({ id, cd }, k) => {
+    const b = baseButtons[k], D = SK[id];
+    b.style.setProperty('--cd', Math.min(100, cd / D.cd * 100).toFixed(1) + '%');
+    b.classList.toggle('nomp', v.mp < D.mana);
+    b.setAttribute('aria-label', D.n + (cd > 0 ? ' · 쿨타임 ' + Math.ceil(cd) + '초' : ' · 마나 ' + D.mana));
+  });
+}
+const baseStyle = document.createElement('style');
+baseStyle.textContent = `
+  #pad.with-base { grid-template-columns: repeat(5, auto); grid-template-areas: "k0 k1 k2 k3 bs0" "k4 k5 k6 k7 bs1"; }
+  .base-sk .base-label { position: relative; z-index: 1; }
+  .base-sk .base-cd { position: absolute; inset: 0; border-radius: 50%; pointer-events: none; background: conic-gradient(#000b var(--cd, 0%), transparent 0); }
+  @media (orientation: portrait) and (max-width: 460px) {
+    #mprow.with-base { bottom: calc(max(6px, env(safe-area-inset-bottom)) + 131px); }
+  }
+`;
+document.head.append(baseStyle);
 // 오라 효과 글: 지금 레벨 기준 세기
 function auraDesc(p, id) {
   const k = auraV(p, id);
@@ -67,6 +106,7 @@ function updateUI(v, s, dt) {
     if (sl) b.classList.toggle('nomp', (v.mp || 0) < castMana(v, sl));
     const o = b.querySelector('.cdv'); if (o && sl) { if (sl.cd > 0.05) { o.hidden = false; const t = sl.cd < 1 ? sl.cd.toFixed(1) : String(Math.ceil(sl.cd)); if (o.textContent !== t) o.textContent = t; } else o.hidden = true; }
   }
+  updateBaseButtons(v);
   // 카드: 고른 뒤 방장 답이 오기 전에는 숨긴다 (1초 지나도 그대로면 다시 보여 준다)
   const cnt = pkCount(v), of = v.pk.of || [], sig = JSON.stringify(of) + cnt + '|' + v.pk.rr;
   if (Game.pickSig && (Game.pickSig !== sig || performance.now() - Game.pickAt > 1000)) Game.pickSig = '';
@@ -160,6 +200,7 @@ addEventListener('keydown', e => {
   if (e.key.startsWith('Arrow')) { Game.keys[e.key] = true; e.preventDefault(); }
   if (e.repeat || !Game.s) return;
   if (KEYMAP[e.code] !== undefined) Game.skPress = KEYMAP[e.code];
+  else if (e.code === 'KeyZ' || e.code === 'KeyX') pressBase(e.code === 'KeyZ' ? 0 : 1);
   else if (e.code === 'Digit1' || e.code === 'Digit2' || e.code === 'Digit3') choosePick(+e.code.slice(5));
   else if (e.code === 'Digit4') chooseReroll();
 });
