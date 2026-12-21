@@ -362,7 +362,7 @@ try {
   const [a, b, c] = await Promise.all(['EffectComposer', 'RenderPass', 'UnrealBloomPass'].map(n => import('three/addons/postprocessing/' + n + '.js')));
   window.PP = { EffectComposer: a.EffectComposer, RenderPass: b.RenderPass, UnrealBloomPass: c.UnrealBloomPass };
 } catch (e) { window.PP = null; }
-const V = 44, FILES = ['config', 'skills', 'rules', 'net', 'game', 'input', 'render', 'monsters', 'hero', 'feel', 'round', 'ui'];
+const V = 45, FILES = ['config', 'skills', 'rules', 'net', 'game', 'input', 'render', 'monsters', 'hero', 'feel', 'round', 'ui'];
 // 3D 모델 영웅 도구 (hero.js), 효과음 플링크FX (feel.js). 못 불러오면 상자 영웅·소리 없이 그냥 돈다
 try { const [a, b] = await Promise.all([import('three/addons/loaders/GLTFLoader.js'), import('three/addons/utils/SkeletonUtils.js')]); window.GLTF = { GLTFLoader: a.GLTFLoader, SkU: b }; } catch (e) { window.GLTF = null; }
 try { window.SFX = await import('./js/vendor/plinkfx/index.js?v=' + V); } catch (e) { window.SFX = null; }
