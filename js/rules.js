@@ -287,6 +287,15 @@ function evade(s, j, ev) {
 }
 // 봇: 쓸 수 있는 구르기 칸 (없으면 -1)
 function rollSlot(p) { return p.sk.findIndex(x => SK[x.id].inv && x.cd <= 0 && p.mp >= manaOf(p, x)); }
+// 봇 회전베기 (12-21 개편, 켜고 끄기): 가까이 적이 없으면 켜지 않고, 켜져 있으면 끈다. 적이 있으면 켜 둔 채 둔다
+function botSpin(s, i, inp) {
+  const p = s.p[i], k = p.sk.findIndex(x => x.id === 'whirl'); if (k < 0) return inp;
+  const r = SK.whirl.rng * 1.6, o = s.p[1 - i];
+  const near = (o && o.hp > 0 && dist(p, o) < r) || s.m.some(m => m.tm !== i && m.hp > 0 && dist(p, m) < r);
+  if (p.spin) { if (!near) inp.sk = k; else if (inp.sk === k) delete inp.sk; }
+  else if (inp.sk === k && !near) delete inp.sk;
+  return inp;
+}
 function hurtPlayer(s, i, d, ev, e, el, shDone) {
   if (evade(s, i, ev)) return;
   const P = s.p[i], h0 = P.hp;
@@ -1207,4 +1216,4 @@ function cfgSet(o) { cfMerge(CF, o || CF0); useCfg(); return CF; }   // 맵 크�
 useCfg(); setMap('pvp');
 
 // node에서 불러 쓸 때 (봇 시뮬레이션)
-if (typeof module !== 'undefined') module.exports = { CFG: CF, cfgSet, useCfg, stepProj, packSx, unpackSx, KB_MUL, SKC, setMap, MAPS, mkTowers, frontTower, CAMPS, GATES, GATE_N, LANE_T, LANE_B, randLoad, cleanLoad, SOD, soN, SO_LV, newState, stepMove, useSkill, stepWorld, pack, unpack, SK, ELS, DT, dist, towerPos, TOWER_X, H, W, pickOf, EXP_NEED, threatDir, rollSlot, WAVE_N, MT, SK2, LOAD_N, manaOf, SKILL_CARDS: SKC, TAB_CAT: SKT, ARENA_R0, KB, ARENA_ST, statAct, statAuto, stCells, pwType, ELN };
+if (typeof module !== 'undefined') module.exports = { botSpin, CFG: CF, cfgSet, useCfg, stepProj, packSx, unpackSx, KB_MUL, SKC, setMap, MAPS, mkTowers, frontTower, CAMPS, GATES, GATE_N, LANE_T, LANE_B, randLoad, cleanLoad, SOD, soN, SO_LV, newState, stepMove, useSkill, stepWorld, pack, unpack, SK, ELS, DT, dist, towerPos, TOWER_X, H, W, pickOf, EXP_NEED, threatDir, rollSlot, WAVE_N, MT, SK2, LOAD_N, manaOf, SKILL_CARDS: SKC, TAB_CAT: SKT, ARENA_R0, KB, ARENA_ST, statAct, statAuto, stCells, pwType, ELN };

@@ -46,7 +46,7 @@ function botInput() {
   // 날아오는 탄·바닥 예고를 보면 비켜선다
   const th = threatDir(s, 1);
   if (th) { inp.mx = th[0]; inp.my = th[1]; const rk = !(b.lock > 0) && !(b.stun > 0) ? rollSlot(b) : -1; if (rk >= 0) inp.sk = rk; }   // 구르기가 있으면 굴러서 피한다
-  return inp;
+  return botSpin(s, 1, inp);
 }
 // 아레나 봇 (시안 14): 상대보다 가운데 쪽에 서서 바깥으로 밀어낸다. 안전한 땅 끝에 가까우면 가운데로 돌아온다
 function arenaBot(s, b, me, idx) {
@@ -63,7 +63,7 @@ function arenaBot(s, b, me, idx) {
   }
   const th = threatDir(s, idx);
   if (th && dist({ x: b.x + th[0] * 120, y: b.y + th[1] * 120 }, c) < s.safe - 30) { inp.mx = th[0]; inp.my = th[1]; const rk = !(b.lock > 0) && !(b.stun > 0) ? rollSlot(b) : -1; if (rk >= 0) inp.sk = rk; }
-  return inp;
+  return botSpin(s, idx, inp);
 }
 
 // 봇 연습: 스탯 판이 열리면 2~5초 고민하는 척하다 추천대로 찍고 준비 끝 (시안 21)
