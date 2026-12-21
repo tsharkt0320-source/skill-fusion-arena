@@ -15,6 +15,10 @@ const bas = c => BC[c] || (BC[c] = new T3.MeshBasicMaterial({ color: c }));
 const glow = c => GC[c] || (GC[c] = new T3.MeshBasicMaterial({ color: c, transparent: true, blending: T3.AdditiveBlending, depthWrite: false }));
 const smoke = c => SC[c] || (SC[c] = new T3.MeshBasicMaterial({ color: c, transparent: true, opacity: 0.62, depthWrite: false }));
 const fmat = (c, op) => { const m = new T3.MeshBasicMaterial({ color: c, transparent: true, opacity: op, side: T3.DoubleSide, depthWrite: false }); m.userData.own = 1; return m; };
+const SIAN27 = new Set(['smash', 'hammer', 'whirl', 'ghost', 'hook', 'chain']);
+const STEEL27 = 0xc9d1d9, MINT27 = 0x8ff0b0, ORANGE27 = 0xff883c;
+const surface27 = (c, op) => { const m = fmat(c, op); m.forceSinglePass = true; return m; };
+const light27 = (c, op) => { const m = surface27(c, op); m.blending = T3.AdditiveBlending; return m; };
 function mesh(geo, m, cast = true) { const o = new T3.Mesh(geo, typeof m === 'number' ? mat(m) : m); o.castShadow = cast; return o; }
 function box(w, h, d, c) { return mesh(new T3.BoxGeometry(w, h, d), c); }
 
@@ -285,7 +289,14 @@ function partStep(dt) {
 function doFlash(x, z, c, i) { flashL.color.setHex(c); flashL.intensity = Math.max(flashL.intensity, (i || 2.5) * LK * 1.6); flashL.position.set(x, 2.2, z); }
 const fx = [];
 function addFx(o, life, up, end, delay) { if (o) scene.add(o); fx.push({ o, t: -(delay || 0), life, up, end }); }
-function killFx(f) { if (f.o) { scene.remove(f.o); f.o.traverse(n => { if (n.material && n.material.userData && n.material.userData.own) n.material.dispose(); }); } }
+function release27(o) {
+  scene.remove(o);
+  o.traverse(n => {
+    if (n.isInstancedMesh) n.dispose();
+    if (n.material && n.material.userData && n.material.userData.own) n.material.dispose();
+  });
+}
+function killFx(f) { if (f.o) release27(f.o); }
 function stepFx(dt) {
   for (let i = fx.length - 1; i >= 0; i--) {
     const f = fx[i]; f.t += dt; if (f.t < 0) { if (f.o) f.o.visible = false; continue; }
@@ -411,6 +422,106 @@ function ghost(i, life) {
   c.traverse(o => { if (o.isMesh) { if (o.material && o.material.side === T3.BackSide) o.visible = false; else o.material = m; o.castShadow = false; } else if (o.isSprite) o.visible = false; });
   addFx(c, life || .28, (f, k) => { m.opacity = .42 * (1 - k); });
 }
+const pose27 = new T3.Object3D();
+function phaseHero(h, active, dt) {
+  if (!active) {
+    if (h.phaseBase) {
+      for (const [o, material, shadow, visible] of h.phaseBase) {
+        o.material = material; o.castShadow = shadow; o.visible = visible;
+      }
+      h.phaseBase = null; h.phaseLog = [];
+      for (const trail of h.phaseTrail) trail.visible = false;
+    }
+    return;
+  }
+  if (!h.phaseBase) {
+    if (!G.phaseMaterial) G.phaseMaterial = new T3.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: .58, depthWrite: false });
+    h.phaseBase = []; h.phaseLog = []; h.phaseAge = 0;
+    h.g.traverse(o => {
+      if (!o.isMesh || !o.visible) return;
+      h.phaseBase.push([o, o.userData.m0 || o.material, o.castShadow, o.visible]); delete o.userData.m0;
+      if (o.material.side === T3.BackSide || (o.material.transparent && o.position.y < .06 && o.rotation.x < -1)) o.visible = false;
+      else o.material = G.phaseMaterial;
+      o.castShadow = false;
+    });
+    if (!h.phaseTrail) h.phaseTrail = [.22, .15, .085].map(alpha => {
+      const m = new T3.InstancedMesh(G.phaseBlob || (G.phaseBlob = new T3.SphereGeometry(1, 10, 7)), surface27(0xffffff, alpha), 6);
+      m.frustumCulled = false; scene.add(m); return m;
+    });
+  }
+  const a = h.phaseAge += dt, x = h.g.position.x, z = h.g.position.z, face = h.face;
+  h.phaseLog.push({ a, x, z, face, walk: h.walk });
+  while (h.phaseLog.length > 2 && h.phaseLog[1].a < a - .27) h.phaseLog.shift();
+  const size = (h.top || 2.55) / 2.55, sin = Math.sin, cos = Math.cos;
+  for (let i = 0; i < 3; i++) {
+    const time = a - .086 * (i + 1), next = h.phaseLog.findIndex(p => p.a >= time);
+    const p = h.phaseLog[Math.max(0, next - 1)], q = h.phaseLog[Math.max(0, next)];
+    const f = q.a > p.a ? (time - p.a) / (q.a - p.a) : 0;
+    const back = Math.max(0, p.a - time) * 2.4, swing = sin(p.walk) * .55, mesh = h.phaseTrail[i];
+    mesh.visible = true; mesh.position.set(p.x + (q.x - p.x) * f - sin(p.face) * back, 0, p.z + (q.z - p.z) * f - cos(p.face) * back);
+    mesh.rotation.y = p.face; mesh.scale.setScalar(size);
+    const bits = [[0, 1.43, 0, .38, .39, .35, 0], [0, .92, 0, .29, .40, .22, .14],
+      [-.17, .34, swing * .23, .105, .32, .105, swing], [.17, .34, -swing * .23, .105, .32, .105, -swing],
+      [-.34, .91, -swing * .2, .09, .29, .09, -swing], [.34, .91, swing * .2, .09, .29, .09, swing]];
+    bits.forEach(([x, y, z, sx, sy, sz, tilt], k) => {
+      pose27.position.set(x, y, z); pose27.scale.set(sx, sy, sz); pose27.rotation.set(tilt, 0, 0);
+      pose27.updateMatrix(); mesh.setMatrixAt(k, pose27.matrix);
+    });
+    mesh.instanceMatrix.needsUpdate = true;
+  }
+}
+function band27(radius, width, sweep, col, op, lit) {
+  const key = [radius, width, sweep].join('/');
+  const geo = G[key] || (G[key] = new T3.RingGeometry(radius - width, radius, 40, 1, 0, sweep));
+  const m = mesh(geo, lit ? light27(col, op) : surface27(col, op), false); m.rotation.x = -PI / 2; return m;
+}
+function syncHero27(h, p, now, dt) {
+  const x = X(h.x), z = Z(h.y), visible = h.g.visible && p.hp > 0;
+  phaseHero(h, visible && ghostInv(p), dt);
+  const whirl = visible && p.spin;
+  if (whirl && !h.whirlFx) {
+    const g = new T3.Group();
+    for (const [r, w, a, c, y, tilt] of [[1,.19,5.55,ORANGE27,.58,.27], [.88,.085,5.7,0xffffff,.53,-.27], [1.03,.065,4.1,0xffc343,.28,.19], [1,.016,PI * 2,ORANGE27,.042,0]]) {
+      const pivot = new T3.Group(), m = band27(r, w, a, c, .68, y > .1);
+      pivot.rotation.z = tilt; pivot.position.y = y; pivot.add(m); g.add(pivot);
+    }
+    h.whirlFx = g; scene.add(g);
+  }
+  if (h.whirlFx) {
+    h.whirlFx.visible = !!whirl;
+    if (whirl) {
+      const r = SK.whirl.rng * rgK(slotOf(p, 'whirl')) / U;
+      h.whirlFx.position.set(x, 0, z); h.whirlFx.scale.set(r, 1, r);
+      h.whirlFx.children.forEach((o, i) => { o.rotation.y = -(h.spinAngle || 0) + i * 1.6; });
+    }
+  }
+  const guard = visible && (p.shield > 0 || p.bar > 0 || p.barT > 0);
+  if (guard && !h.guardHex) {
+    const hex = G.guardHex || (G.guardHex = new T3.TorusGeometry(.21, .017, 4, 6));
+    h.guardHex = new T3.InstancedMesh(hex, surface27(0x7dd7ff, .78), 12); h.guardHex.frustumCulled = false; scene.add(h.guardHex);
+    for (let i = 0; i < 12; i++) {
+      const row = Math.floor(i / 6), a = i * PI / 3 + row * .45;
+      pose27.position.set(Math.sin(a) * .78, .67 + row * .61, Math.cos(a) * .78);
+      pose27.rotation.set(row ? -.38 : .28, a, PI / 6, 'YXZ'); pose27.scale.setScalar(1);
+      pose27.updateMatrix(); h.guardHex.setMatrixAt(i, pose27.matrix);
+    }
+    h.guardHex.instanceMatrix.needsUpdate = true;
+  }
+  if (h.guardHex) { h.guardHex.visible = !!guard; h.guardHex.position.set(x, 0, z); h.guardHex.rotation.y = now / 1200; }
+  const anti = visible && p.anti > 0;
+  if (anti && !h.antiRing) { h.antiRing = band27(.97, .05, PI * 2, 0xffd166, .82, false); scene.add(h.antiRing); }
+  if (h.antiRing) { h.antiRing.visible = !!anti; h.antiRing.position.set(x, .1, z); }
+  if (visible && p.lnk > 0 && !h.chainClock) {
+    const g = new T3.Group(), back = band27(.31, .057, PI * 2, 0x48525b, .88, false), hand = mesh(SXB, fmat(0xffd166, 1), false);
+    back.rotation.x = 0; hand.position.y = .105; hand.scale.set(.04, .21, .02);
+    const pivot = new T3.Group(); pivot.add(hand); g.add(back, pivot); h.chainClock = g; scene.add(g);
+  }
+  if (h.chainClock) {
+    h.chainClock.visible = visible && p.lnk > 0;
+    h.chainClock.position.set(x, (h.top || 2.55) + .55, z); h.chainClock.quaternion.copy(cam.quaternion);
+    h.chainClock.children[1].rotation.z = -2 * PI * Math.min(1, p.lnkT / SK.chain.stunAt);
+  }
+}
 // 스킬 이름 크게 (내 스킬만)
 const BANC = { atk: '#ffb347', sum: '#c9a0ff', move: '#7fd8ff' };
 function skillBanner(t, sub, col) {
@@ -433,10 +544,18 @@ function flashText(t, c, sub) { const f = $('flash'); f.textContent = t; f.style
 const HV = [null, null], MV = new Map(), PV = new Map(), ZV = new Map();
 function resetScene() {
   if (!rd) return;
-  for (const h of HV) if (h) { scene.remove(h.g, h.bubble, h.stars, h.lockR, h.tpR, h.auraG, h.soG); h.lab.remove(); }
+  for (const h of HV) if (h) {
+    phaseHero(h, false, 0);
+    scene.remove(h.g, h.bubble, h.stars, h.lockR, h.tpR, h.auraG, h.soG);
+    for (const m of [h.guardHex, h.antiRing, h.chainClock, h.whirlFx, ...(h.phaseTrail || [])]) if (m) release27(m);
+    h.lab.remove();
+  }
+  for (const link of tetherMeshes.values()) release27(link);
+  tetherMeshes.clear();
   HV[0] = HV[1] = null;
   for (const v of MV.values()) { scene.remove(v.g); v.lab.remove(); if (v.tl) v.tl.remove(); } MV.clear();
-  for (const v of PV.values()) scene.remove(v.g); PV.clear();
+  if (minionStunStars) minionStunStars.count = 0;
+  for (const v of PV.values()) { scene.remove(v.g); if (v.link) release27(v.link); } PV.clear();
   for (const v of ZV.values()) { scene.remove(v.g); if (v.met) scene.remove(v.met); } ZV.clear();
   for (const f of fx) killFx(f); fx.length = 0;
   for (const f of floats) f.d.remove(); floats.length = 0;
@@ -445,7 +564,29 @@ function resetScene() {
   Game.cardSig = null; Game.slotSig = []; Game.auraSig = null;
 }
 function heroAt(i) { const h = HV[i]; return h ? { x: h.x, y: h.y } : Game.s.p[i]; }
-function mkStars() { const g = new T3.Group(); for (let i = 0; i < 3; i++) { const s = mesh(G.mini, glow(0xffe14a), false); s.position.set(Math.sin(i * 2.1) * .42, 0, Math.cos(i * 2.1) * .42); g.add(s); } g.visible = false; return g; }
+function stunStarGeo() {
+  if (!G.stunStar) {
+    const shape = new T3.Shape();
+    for (let i = 0; i < 10; i++) {
+      const a = PI / 2 + i * PI / 5, r = i % 2 ? .07 : .16;
+      shape[i ? 'lineTo' : 'moveTo'](Math.cos(a) * r, Math.sin(a) * r);
+    }
+    G.stunStar = new T3.ShapeGeometry(shape);
+  }
+  return G.stunStar;
+}
+function stunStarMat() {
+  if (!G.stunStarMat) G.stunStarMat = new T3.MeshBasicMaterial({ color: 0xffe14a, side: T3.DoubleSide, depthWrite: false });
+  return G.stunStarMat;
+}
+function mkStars() {
+  const g = new T3.Group(), geo = stunStarGeo();
+  for (let i = 0; i < 3; i++) {
+    const a = i * PI * 2 / 3, s = mesh(geo, stunStarMat(), false);
+    s.position.set(Math.sin(a) * .49, .035 * (i - 1), Math.cos(a) * .49); s.rotation.y = a; g.add(s);
+  }
+  g.visible = false; return g;
+}
 function oppView() {
   const s = Game.s; if (Game.role !== 'guest') return s.p[1 - Game.me];
   const t = performance.now() - 100, sn = Game.snaps;
@@ -473,7 +614,7 @@ function syncHero(i, v, dt) {
   let h = HV[i];
   if (!h || h.ec !== ec || h.hero !== hrId) {
     const c = mkHero(hrId, TEAMC[i], ec);
-    if (h) { scene.remove(h.g); emit(X(h.x), 1, Z(h.y), 'light', 24, 4, 4); ringFx(X(h.x), Z(h.y), 2.4, 0xffe070, .6); }
+    if (h) { phaseHero(h, false, 0); scene.remove(h.g); emit(X(h.x), 1, Z(h.y), 'light', 24, 4, 4); ringFx(X(h.x), Z(h.y), 2.4, 0xffe070, .6); }
     else {
       h = { x: v.x, y: v.y, face: Math.atan2(v.fx, v.fy), walk: 0, fall: 0 };
       h.bubble = new T3.Mesh(G.bubble, fmat(0xcfeaff, .25)); h.bubble.visible = false;
@@ -506,14 +647,17 @@ function syncHero(i, v, dt) {
   h.swing = Math.max(0, (h.swing || 0) - dt);
   h.fall = v.hp <= 0 ? Math.min(1, h.fall + dt * 2.5) : 0; h.g.rotation.z = h.fall * PI / 2.2; h.g.position.y = h.fall * .3;
   if ((v.sprint || 0) > 0 && rnd() < dt * 18) emit(wx, .3, wz, 'wind', 1, .8, .6);
-  if (v.dashT > 0 && rnd() < .7) emit(wx, .3, wz, v.mv === 'rush' ? 'earth' : 'plain', 1, 1, 1, v.mv === 'roll' ? 0x9fd8ff : 0xcfc6b0);
+  if (v.dashT > 0 && v.mv !== 'hook' && rnd() < .7) emit(wx, .3, wz, v.mv === 'rush' ? 'earth' : 'plain', 1, 1, 1, v.mv === 'roll' ? 0x9fd8ff : 0xcfc6b0);
+  const stomp = s.zn.find(z => z.o === i && z.k === 'slam');
+  if (stomp && (!h.pose || h.pose.id !== 'hammer') && v.stun <= 0) h.pose = { id: 'hammer', kind: 'slam', t: Math.max(0, stomp.t0 - stomp.t), w: stomp.t0 };
   // 상태 표시: 방패·보호막·반사막, 기절, 둔화, 화상
   // 순간이동: 도착 자리에 보라 고리, 도착하면 연기
   h.tpR.visible = (v.teleT || 0) > 0;
   if (h.tpR.visible) { const tx = X(v.x + (v.tdx || 0) * SK.tele.dist), tz = Z(v.y + (v.tdy || 0) * SK.tele.dist); h.tpR.position.set(tx, .08, tz); h.tpR.scale.setScalar(.6 + .3 * Math.sin(performance.now() / 60)); }
   if ((v.tp || 0) !== h.tp) { h.tp = v.tp || 0; emit(wx, .8, wz, 'dark', 12, 2, 1); ringFx(wx, wz, 1.2, 0xb98cff, .3); }
-  h.bubble.visible = v.shield > 0 || v.bar > 0 || v.refl > 0; if (h.bubble.visible) { h.bubble.material.color.setHex(v.refl > 0 ? 0xffd166 : 0xcfeaff); h.bubble.position.set(wx, 1.1, wz); h.bubble.rotation.y += dt; }
-  h.stars.visible = v.stun > 0; if (v.stun > 0) { h.stars.position.set(wx, 2.45, wz); h.stars.rotation.y += dt * 7; }
+  h.bubble.visible = v.hp > 0 && (v.shield > 0 || v.bar > 0 || v.barT > 0 || v.refl > 0 || v.anti > 0);
+  if (h.bubble.visible) { h.bubble.material.color.setHex(v.anti > 0 || v.refl > 0 ? 0xffd166 : 0x7dd7ff); h.bubble.position.set(wx, 1.1, wz); h.bubble.rotation.y += dt; }
+  h.stars.visible = v.stun > 0 && v.hp > 0; if (h.stars.visible) { h.stars.position.set(wx, (h.top || 2.45) + .16, wz); h.stars.rotation.y += dt * 7; }
   // 묶임(기술 준비·빈틈): 발밑 회색 고리가 남은 시간만큼 시계처럼 줄어든다
   const lk = v.lock || 0; h.lockR.visible = lk > 0.03 && v.hp > 0;
   if (h.lockR.visible) {
@@ -563,11 +707,14 @@ function syncHero(i, v, dt) {
   h.lab.style.opacity = foeHid ? 0 : hid ? .55 : '';
   if (hid && !foeHid && rnd() < dt * 12) emit(wx, 1, wz, 'dark', 1, .6, .8);
   // 구르기: 무적 동안 하늘빛, 완벽 회피 뒤 다음 스킬 +30% 동안 금빛
-  if (v.hp > 0 && !foeHid) { if ((v.inv || 0) > 0 && rnd() < dt * 40) emit(wx, .9, wz, 'plain', 1, .7, .5, 0x9fd8ff); if ((v.pf || 0) > 0 && rnd() < dt * 10) emit(wx, 1.2, wz, 'light', 1, .6, .7); }
+  if (v.hp > 0 && !foeHid) { if ((v.inv || 0) > 0 && rnd() < dt * 40) emit(wx, .9, wz, 'plain', 1, .7, .5, 0x9fd8ff); if ((v.pf > 0 || v.emp > 0) && rnd() < dt * 10) emit(wx, 1.2, wz, 'light', 1, .6, .7, 0xffb347); }
 }
 const AURAC = { aPow: 0xff8a3d, aHp: 0x6fdc7c, aSpd: 0x8ff0b0, aLeech: 0xff4d6a, aDef: 0xb8c4d0, aMana: 0x4fa8ff, aCd: 0xd08cff };   // 오라 색
 let affAt = 0;   // 상성 글자를 너무 자주 띄우지 않게
+let minionStunStars;
 function syncMinions(s, dt) {
+  let starCount = 0;
+  const stunTurn = performance.now() / 145;
   const seen = new Set(), me = Game.me;
   for (const m of s.m) {
     let v = MV.get(m.id);
@@ -590,10 +737,22 @@ function syncMinions(s, dt) {
     v.labY = (window.TOON_MLY && TOON_MLY[m.ty]) || MLY[m.ty] || 1.45; if (m.ty === 'H' && rnd() < dt * 5) emit(wx, 1, wz, 'plain', 1, .5, 1, 0x9fffd0); if (v.g.userData.spin) v.g.userData.spin.rotation.y += dt * 3; v.wx = wx; v.wz = wz;
     const f = m.f !== undefined ? m.f : (m.slow > 0 ? 1 : 0) | (m.stun > 0 ? 2 : 0) | (m.burn > 0 ? 4 : 0);
     if (f & 1 && rnd() < dt * 5) emit(wx, .2, wz, 'ice', 1, .3, 1);
-    if (f & 2 && rnd() < dt * 8) emit(wx, 1.3, wz, 'plain', 1, .5, .5, 0xffe14a);
+    if ((f & 2) && m.hp > 0 && starCount < 60) {
+      if (!minionStunStars) {
+        minionStunStars = new T3.InstancedMesh(stunStarGeo(), stunStarMat(), 60);
+        minionStunStars.frustumCulled = false; scene.add(minionStunStars);
+      }
+      for (let i = 0; i < 3; i++) {
+        const a = stunTurn + i * PI * 2 / 3;
+        pose27.position.set(wx + Math.sin(a) * .34, v.labY + .13, wz + Math.cos(a) * .34);
+        pose27.rotation.set(0, a, .12 * Math.sin(a)); pose27.scale.setScalar(.76); pose27.updateMatrix();
+        minionStunStars.setMatrixAt(starCount++, pose27.matrix);
+      }
+    }
     if (f & 4 && rnd() < dt * 10) emit(wx, .6, wz, 'fire', 1, .4, 1.2);
   }
   for (const [id, v] of MV) if (!seen.has(id)) { scene.remove(v.g); v.lab.remove(); if (v.tl) v.tl.remove(); MV.delete(id); }
+  if (minionStunStars) { minionStunStars.count = starCount; minionStunStars.instanceMatrix.needsUpdate = true; }
 }
 function syncTowers(s, mv) {
   const mode = s ? s.mode || '' : '';
@@ -609,6 +768,34 @@ function syncTowers(s, mv) {
 }
 // 새 특수 탄 모양 (시안 16): 색 구슬 + 하얀 속. 얼음·봉인은 뿔, 마그마는 크게
 const PCOL = { magma: 0xff6a1a, swap: 0xff8ad8, leap: 0xc9d1d9, gravity: 0x9b6bff, homing: 0x7dfcff, split: 0xffe066, bounce: 0x7dff8a, chain: 0xd8d8d8, drain: 0xff3355, silence: 0xb48cff, freeze: 0x9fe6ff };
+function tetherTip(id) {
+  if (id === 'chain') {
+    const m = mesh(linkGeo27(), mat(STEEL27), false);
+    m.scale.set(1.1, 1.3, 1.8); return m;
+  }
+  if (!G.hook27) {
+    const path = [[0,0,-.35], [0,0,.12], [.09,0,.29], [.29,0,.29], [.38,0,.13], [.28,0,-.03]].map(p => new T3.Vector3(...p));
+    G.hook27 = new T3.TubeGeometry(new T3.CatmullRomCurve3(path), 15, .064, 6, false);
+  }
+  return mesh(G.hook27, mat(STEEL27), false);
+}
+const linkGeo27 = () => G.link27 || (G.link27 = new T3.TorusGeometry(.14, .031, 5, 12).rotateY(PI / 2));
+function makeTether() {
+  const m = new T3.InstancedMesh(linkGeo27(), mat(STEEL27), 20); m.frustumCulled = false; return m;
+}
+function drawTether(m, x, y, z, tx, ty, tz, now) {
+  const dx = tx - x, dy = ty - y, dz = tz - z, l = Math.hypot(dx, dy, dz);
+  const n = Math.min(20, Math.max(1, Math.ceil(l / .43))), end = new T3.Vector3();
+  const sag = Math.min(.28, l * .2), drop = p => Math.sin(p * PI) * sag;
+  for (let i = 0; i < n; i++) {
+    const k = (i + .5) / n, p = (i + 1) / n;
+    pose27.position.set(x + dx * k, y + dy * k - drop(k), z + dz * k);
+    end.set(x + dx * p, y + dy * p - drop(p), z + dz * p);
+    pose27.lookAt(end); pose27.rotateZ(i * PI / 2 + .24 + .18 * Math.sin(now / 90 - i * .55));
+    pose27.scale.set(1, 1, Math.max(.6, l / n / .26)); pose27.updateMatrix(); m.setMatrixAt(i, pose27.matrix);
+  }
+  m.count = n; m.instanceMatrix.needsUpdate = true;
+}
 function projMesh(q) {
   const o = new T3.Group(), c = PCOL[q.sk] || 0xffffff;
   o.add(mesh(G.orb, glow(c), false)); o.add(mesh(G.core, glow(0xffffff), false));
@@ -619,20 +806,29 @@ function syncProj(s, now) {
   const seen = new Set();
   for (const q of s.cpr && s.cpr.length ? s.pr.concat(s.cpr) : s.pr) {
     let v = PV.get(q.id);
+    if (!v && (q.sk === 'hook' || q.sk === 'chain')) {
+      v = { g: tetherTip(q.sk), link: makeTether() }; scene.add(v.g, v.link); PV.set(q.id, v);
+    }
     if (!v && SK[q.sk] && SK[q.sk].kind === 'proj') { v = { g: projMesh(q), sp: 1 }; scene.add(v.g); PV.set(q.id, v); }
     if (!v) { const g = q.sk === 'boomer' ? (() => { const o = new T3.Group(), a = new T3.Mesh(G.arc, glow(0xffd166)); a.rotation.x = -PI / 2; a.scale.setScalar(.38); o.add(a); o.userData.spin = a; o.userData.el = 'wind'; return o; })() : q.sk === 'hook' ? (() => { const o = new T3.Group(), a = mesh(G.spike, 0xc9d1d9, false); a.rotation.x = PI / 2; a.scale.setScalar(.8); o.add(a); return o; })() : q.sk === 'spear' || q.sk === 'snipe' ? (() => { const o = new T3.Group(), a = mesh(G.seg, 0xc9d1d9, false); a.scale.set(.08, .08, 1.3); o.add(a); const tip = mesh(G.spike, 0xffffff, false); tip.rotation.x = PI / 2; tip.position.z = .65; tip.scale.setScalar(.6); o.add(tip); return o; })() : q.sk === 'buck' ? mesh(G.core, glow(0xffd28a), false) : q.sk === 'arrows' ? (() => { const o = new T3.Group(), a = mesh(G.seg, 0xe8d8b0, false); a.scale.set(.06, .06, .7); o.add(a); const tip = mesh(G.core, glow(0xffffff), false); tip.position.z = .35; tip.scale.setScalar(.5); o.add(tip); return o; })() : q.sk === 'mbolt' ? (() => { const o = new T3.Group(); o.add(mesh(G.orb, glow(0xb98cff), false)); o.add(mesh(G.core, glow(0xffffff), false)); return o; })() : (!q.sk || q.sk === 'auto') ? mesh(G.core, glow(q.mon ? 0xff6a4a : 0xd8c8ff), false) : orbMesh(q.el, 1.15); v = { g }; scene.add(g); PV.set(q.id, v); }
     seen.add(q.id);
     const age = q.at ? Math.min(.2, (now - q.at) / 1000) : 0, x = q.x + q.vx * age, y = q.y + q.vy * age;
     v.g.position.set(X(x), 1.1, Z(y)); v.g.rotation.y = Math.atan2(q.vx, q.vy); spinObj(v.g, .016);
+    if (v.link) {
+      const h = heroAt(q.o);
+      drawTether(v.link, X(h.x), 1.3, Z(h.y), X(x), 1.1, Z(y), now);
+      continue;
+    }
     if (v.sp) { if (q.sk === 'magma') { if (rnd() < .9) emit(X(x), .4, Z(y), 'fire', 2, 1, 1.2); v.g.children[0].rotation.x += .2; } else if (q.sk === 'homing' && rnd() < .6) emit(X(x), 1.1, Z(y), 'plain', 1, .3, .3, 0x7dfcff); }
     if (rnd() < .5) { if (q.el) emit(X(x), 1.1, Z(y), q.el, 1, .4, .5); else emit(X(x), 1.1, Z(y), 'plain', 1, .3, .4, 0xd8c8ff); }
   }
-  for (const [id, v] of PV) if (!seen.has(id)) { scene.remove(v.g); PV.delete(id); }
+  for (const [id, v] of PV) if (!seen.has(id)) { scene.remove(v.g); if (v.link) release27(v.link); PV.delete(id); }
 }
 function syncZones(s, now, dt) {
   const seen = new Set();
   for (const z of s.zn) {
-    const left = z.at ? z.t - (now - z.at) / 1000 : z.t, k = Math.max(0, Math.min(1, 1 - left / z.t0)), c = ELC[z.el] || 0xff3b30;
+    const mint = z.k === 'slam' || (z.k === 'arc' && Math.abs(z.t0 - SK.smash.wind) < .001);
+    const left = z.at ? z.t - (now - z.at) / 1000 : z.t, k = Math.max(0, Math.min(1, 1 - left / z.t0)), c = mint ? MINT27 : ELC[z.el] || 0xff3b30;
     let v = ZV.get(z.id);
     if (!v) {
       const g = new T3.Group();
@@ -642,13 +838,14 @@ function syncZones(s, now, dt) {
         base.scale.set(z.r / U, z.w / U, 1); base.position.x = z.r / U / 2;
         g.position.set(X(z.x), .07, Z(z.y)); g.rotation.y = Math.atan2(-z.dy, z.dx); v = { g, fill, len: z.r / U };
       } else if (z.k === 'arc') {
-        const sg = z.ang ? (G['sec' + z.ang] || (G['sec' + z.ang] = new T3.CircleGeometry(1, 20, -z.ang, z.ang * 2))) : G.sector;
-        const base = new T3.Mesh(sg, fmat(0xff3b30, .25)), fill = new T3.Mesh(sg, fmat(c, .45));
+        const ang = z.ang || (mint ? SK.smash.ang : 0);
+        const sg = ang ? (G['sec' + ang] || (G['sec' + ang] = new T3.CircleGeometry(1, 20, -ang, ang * 2))) : G.sector;
+        const base = new T3.Mesh(sg, fmat(mint ? c : 0xff3b30, .25)), fill = new T3.Mesh(sg, fmat(c, .45));
         for (const m of [base, fill]) { m.rotation.x = -PI / 2; g.add(m); }
         base.scale.setScalar(z.r / U); fill.position.y = .01;
         g.position.set(X(z.x), .07, Z(z.y)); g.rotation.y = Math.atan2(-z.dy, z.dx); v = { g, fill, r: z.r / U };
       } else {
-        const base = new T3.Mesh(G.disc, fmat(0xff3b30, .2)), edge = new T3.Mesh(G.ring, fmat(0xff3b30, .8)), fill = new T3.Mesh(G.disc, fmat(c, .35));
+        const base = new T3.Mesh(G.disc, fmat(mint ? c : 0xff3b30, .2)), edge = new T3.Mesh(G.ring, fmat(mint ? c : 0xff3b30, .8)), fill = new T3.Mesh(G.disc, fmat(c, .35));
         for (const m of [base, edge, fill]) { m.rotation.x = -PI / 2; g.add(m); }
         base.scale.setScalar(z.r / U); edge.scale.setScalar(z.r / U); fill.position.y = .01;
         g.position.set(X(z.x), .07, Z(z.y)); v = { g, fill, edge, r: z.r / U };
@@ -684,7 +881,7 @@ function onEvFx(e) {
       else if (e.e === 1) float(h.x, h.y, '-' + e.d, 'eff', '효과적!');
       else if (e.e === -1) float(h.x, h.y, '-' + e.d, 'res', '저항');
       else float(h.x, h.y, '-' + e.d, e.b === me ? 'hurt' : '');
-      if (el && !e.burn) emit(X(h.x), 1, Z(h.y), el, 6, 3, 2); if (!e.burn) stars(X(h.x), 1.1, Z(h.y), 4, [el ? ELC[el] : 0xffffff, 0xffffff], 3, 2, .4);
+      if (!e.burn && !e.skillFx) { if (el) emit(X(h.x), 1, Z(h.y), el, 6, 3, 2); stars(X(h.x), 1.1, Z(h.y), 4, [el ? ELC[el] : 0xffffff, 0xffffff], 3, 2, .4); }
       break;
     }
     case 'lv': { const h = heroAt(e.b); float(h.x, h.y, '레벨 업! Lv ' + e.lv, 'gold', '', 3.2); ringFx(X(h.x), Z(h.y), 2, 0xffd166, .5); pillar(X(h.x), Z(h.y), 0xffd166, .9, .6); stars(X(h.x), .8, Z(h.y), 14, [0xffd166, 0xffffff], 3, 5, .5); emit(X(h.x), .3, Z(h.y), 'light', 12, 2, 4); if (e.b === me) Game.lvFlash = 1.2; break; }
@@ -729,6 +926,7 @@ function onEvFx(e) {
 }
 // 새 스킬 사건 (시안 16): 되감기·자리 바꾸기·봉인·얼음·흡수·튕김·갈라짐
 function sxFx(e) {
+  if (skillHit27(e)) return;
   if (e.w === 'rw') { streak(X(e.x), Z(e.y), X(e.tx), Z(e.ty), 0x8affd0, .3, .4); burst(X(e.tx), 1, Z(e.ty), 0x8affd0, 2.2, .3); ringFx(X(e.x), Z(e.y), 1.6, 0x8affd0, .4); }
   else if (e.w === 'swap') { streak(X(e.x), Z(e.y), X(e.tx), Z(e.ty), 0xff8ad8, .3, .35); burst(X(e.x), 1, Z(e.y), 0xff8ad8, 2, .25); burst(X(e.tx), 1, Z(e.ty), 0xff8ad8, 2, .25); }
   else if (e.w === 'sil') { const h = heroAt(e.b); float(h.x, h.y, '봉인!', 'res', '', 3.4); }
@@ -737,8 +935,88 @@ function sxFx(e) {
   else if (e.w === 'bn') burst(X(e.x), 1, Z(e.y), 0x7dff8a, 1.2, .15);
   else if (e.w === 'spl') burst(X(e.x), 1, Z(e.y), 0xffe066, 1.6, .2);
 }
+function scatter27(geo, x, y, z, n, col, reach, life, mode) {
+  const m = new T3.InstancedMesh(geo, surface27(col, 1), n), directions = Array.from({ length: n }, (_, i) => i * 2.399 + rnd() * .2);
+  m.position.set(x, y, z); m.frustumCulled = false;
+  addFx(m, life, (f, k) => {
+    const spread = 1 - (1 - k) ** 2, loft = Math.sin(PI * k), dust = mode === 'dust', glass = mode === 'glass';
+    m.material.opacity = (1 - k) * (dust ? .42 : .92);
+    directions.forEach((a, i) => {
+      const r = reach * ((mode === 'stomp' || dust ? .55 : .04) + (.37 + .12 * (i % 4)) * spread);
+      pose27.position.set(Math.cos(a) * r, .08 + loft * (.2 + (i % 5) * .12) + (dust ? k * .24 : 0), Math.sin(a) * r);
+      const size = (.085 + .025 * (i % 3)) * (dust ? 1.2 + k * 2.4 : 1);
+      pose27.scale.set(size, size * (glass ? 1.8 : dust ? .66 : 1.14), size * (glass ? .22 : 1));
+      pose27.rotation.set(i + k * 5, a + k * 6, glass ? a : k * 2); pose27.updateMatrix(); m.setMatrixAt(i, pose27.matrix);
+    });
+    m.instanceMatrix.needsUpdate = true;
+  });
+}
+function stompFx27(x, z, r) {
+  if (!G.crack27) {
+    const points = [];
+    for (let i = 0; i < 14; i++) {
+      const a = i * PI * 2 / 14, b = (i + 1) * PI * 2 / 14, inner = .82 + .07 * (i % 2), outer = .89 + .05 * ((i + 1) % 2);
+      const cx = Math.cos(a) * inner, cz = Math.sin(a) * inner;
+      points.push(cx, 0, cz, Math.cos(b) * outer, 0, Math.sin(b) * outer);
+      if (i % 3 === 0) points.push(cx, 0, cz, cx + .20 * Math.cos(a + .43), 0, cz + .20 * Math.sin(a + .43));
+    }
+    G.crack27 = new T3.BufferGeometry(); G.crack27.setAttribute('position', new T3.Float32BufferAttribute(points, 3));
+  }
+  const material = new T3.LineBasicMaterial({ color: 0xa36b47, transparent: true, opacity: 1, depthWrite: false }); material.userData.own = 1;
+  const crack = new T3.LineSegments(G.crack27, material);
+  crack.position.set(x, .105, z); crack.scale.setScalar(r);
+  addFx(crack, 1.08, (f, k) => { material.opacity = .95 * (1 - k); });
+  scatter27(G.oct, x, .07, z, 15, 0xe9a679, r, .74, 'stomp');
+  scatter27(G.phaseBlob || (G.phaseBlob = new T3.SphereGeometry(1, 10, 7)), x, .06, z, 8, 0xb98a6b, r, .83, 'dust');
+  shock(x, z, r, ORANGE27, .31); burst(x, .26, z, 0xffc574, 2.8, .22);
+}
+function skillHit27(e) {
+  const x = X(e.x), z = Z(e.y), now = performance.now();
+  if (e.w === 'smashHit' || e.w === 'smashFin') {
+    const fin = e.w === 'smashFin', color = fin ? 0xffc343 : ORANGE27;
+    burst(x, .94, z, color, fin ? 4.5 : 2.1, fin ? .27 : .17);
+    if (fin) { burst(x, .94, z, 0xfff0ba, 2.1, .16); shock(x, z, 1.85, color, .33); }
+    scatter27(G.oct, x, .79, z, fin ? 13 : 8, color, fin ? 1.9 : 1.2, .35);
+  } else if (e.w === 'whirlHit') {
+    burst(x, .89, z, ORANGE27, 1.65, .16);
+    scatter27(G.oct, x, .73, z, 5, 0xffb35f, .96, .23);
+  } else if (e.w === 'whirlOff') {
+    const h = heroAt(e.a), g = new T3.Group(), r = SK.whirl.rng / U;
+    for (let i = 0; i < 4; i++) {
+      const m = band27(1, .06, 1.2, i % 2 ? 0xffffff : ORANGE27, .8, true);
+      m.position.y = .30 + .15 * i; m.rotateZ(i * 1.6); g.add(m);
+    }
+    g.position.set(X(h.x), 0, Z(h.y));
+    addFx(g, .38, (f, k) => { g.scale.set(r * (1 + .27 * k), 1, r * (1 + .27 * k)); g.rotation.y = k * 2; for (const m of g.children) m.material.opacity = .72 * (1 - k); });
+  } else if (e.w === 'hookBreak') {
+    const c = e.gold ? 0xffd166 : 0x7dd7ff;
+    scatter27(G.oct, x, .91, z, 16, c, 2.2, .6, 'glass');
+    vring(x, .95, z, 0, c, 1.48, .32);
+  } else if (e.w === 'hookWall' || e.w === 'hookHit') {
+    const link = makeTether(), wall = e.w === 'hookWall';
+    addFx(link, .24, (f, k) => {
+      const h = heroAt(e.a), t = e.b < 0 ? heroAt(-e.b - 1) : MV.get(e.b);
+      const tx = wall ? x : t ? (t.wx ?? X(t.x)) : x, tz = wall ? z : t ? (t.wz ?? Z(t.y)) : z;
+      drawTether(link, X(h.x), 1.25, Z(h.y), tx, wall ? .27 : .93, tz, now + k * 240);
+    });
+    scatter27(G.oct, x, wall ? .25 : .8, z, 6, STEEL27, 1, .28);
+  } else if (e.w === 'heatTouch') {
+    burst(x, .37, z, ORANGE27, 1.3, .16);
+    scatter27(G.oct, x, .20, z, 5, 0xff9b53, .75, .44);
+  } else if (e.w === 'chainHit' || e.w === 'chainSnap' || e.w === 'chainStun') {
+    if (e.w === 'chainStun') burst(x, 1.02, z, 0xffd166, 2.4, .22);
+    if (e.w === 'chainHit') scatter27(G.oct, x, .66, z, 6, STEEL27, .91, .28);
+    else {
+      const h = heroAt(e.a), sx = X(h.x), sz = Z(h.y);
+      const dx = x - sx, dz = z - sz;
+      for (const q of [.25, .5, .75]) scatter27(linkGeo27(), sx + dx * q, .85, sz + dz * q, 4, STEEL27, 1.6, .46);
+    }
+  } else return false;
+  return true;
+}
 // 새 스킬 상태 그리기 (매 장면): 사슬·흡수 줄, 중력 자리, 얼음 상자, 봉인·유령 알갱이, 되감기 자리, 연속 도약 남은 횟수
 const SXB = new T3.BoxGeometry(1, 1, 1), beams = [], fields = new Map(), iceM = [], rwM = [];
+const tetherMeshes = new Map();
 const inScene = o => { if (o.parent !== scene) scene.add(o); return o; };
 function beamAt(k, x1, z1, x2, z2, col, w) {
   const b = inScene(beams[k] || (beams[k] = new T3.Mesh(SXB, new T3.MeshBasicMaterial({ color: col, transparent: true, opacity: .85, depthWrite: false }))));
@@ -748,11 +1026,49 @@ function beamAt(k, x1, z1, x2, z2, col, w) {
 const posOf = t => { if (!t.ty) { const h = HV[Game.s.p.indexOf(t)]; if (h) return [X(h.x), Z(h.y)]; } return [X(t.x), Z(t.y)]; };
 function syncSpecial(s, now, dt) {
   let n = 0;
-  if (!s) { for (const b of beams) b.visible = false; for (const m of iceM.concat(rwM)) if (m) m.visible = false; for (const [, v] of fields) scene.remove(v.g); fields.clear(); return; }
+  if (!s) { for (const b of beams) b.visible = false; for (const m of iceM.concat(rwM)) if (m) m.visible = false; for (const [, v] of fields) scene.remove(v.g); fields.clear(); for (const m of tetherMeshes.values()) release27(m); tetherMeshes.clear(); return; }
+  const links = new Set();
   for (const T of s.tt || []) {
-    const a = posOf(s.p[T.o]), b = posOf(T.t), wob = .05 * Math.sin(now / 40 + n);
-    beamAt(n++, a[0], a[1], b[0], b[1], T.k === 'chain' ? 0xd8d8d8 : 0xff3355, (T.k === 'chain' ? .12 : .09) + wob);
-    if (T.k === 'drain' && rnd() < .5) emit(b[0], 1, b[1], 'plain', 1, .4, .6, 0xff3355);
+    const a = posOf(s.p[T.o]);
+    if (T.k === 'drain') {
+      const b = posOf(T.t), wob = .05 * Math.sin(now / 40 + n);
+      beamAt(n++, a[0], a[1], b[0], b[1], 0xff3355, .09 + wob);
+      if (rnd() < .5) emit(b[0], 1, b[1], 'plain', 1, .4, .6, 0xff3355);
+      continue;
+    }
+    const heat = T.k === 'heat', key = heat ? 'h' + T.id : 'c' + T.o;
+    let link = tetherMeshes.get(key);
+    if (!link) {
+      if (heat) {
+        link = new T3.Group();
+        link.add(mesh(SXB, fmat(0x942e28, .78), false), mesh(SXB, light27(0xff411f, .86), false), mesh(SXB, light27(0xffad60, .85), false));
+        const embers = new T3.InstancedMesh(G.oct, light27(0xff7744, .8), 8); embers.frustumCulled = false; link.add(embers);
+      } else link = makeTether();
+      tetherMeshes.set(key, link); scene.add(link);
+    }
+    links.add(key);
+    if (heat) {
+      const dx = X(T.x) - a[0], dz = Z(T.y) - a[1], l = Math.hypot(dx, dz), alpha = Math.min(1, T.life * 3);
+      link.position.set(a[0] + dx / 2, 0, a[1] + dz / 2); link.rotation.y = Math.atan2(dx, dz);
+      link.children.forEach((m, i) => {
+        if (m.isInstancedMesh) {
+          for (let j = 0; j < m.count; j++) {
+            const k = (now / 640 + j * .41) % 1;
+            pose27.position.set(Math.sin(j) * k * .24, .14 + k * .52, l * (j / 7 - .5));
+            pose27.rotation.set(k * 6, j, k * 7); pose27.scale.set(.04, .08, .044).multiplyScalar(1 - k);
+            pose27.updateMatrix(); m.setMatrixAt(j, pose27.matrix);
+          }
+          m.material.opacity = .85 * alpha; m.instanceMatrix.needsUpdate = true; return;
+        }
+        m.position.y = [.075, .22, .28][i]; m.scale.set([SK.chain.r * 2 / U, .105, .043][i], [.028, .12, .032][i], l);
+        m.material.opacity = alpha * (.78 + .13 * Math.sin(now / 47 + i));
+      });
+    } else {
+      const b = posOf(T.t); drawTether(link, a[0], 1.27, a[1], b[0], 1.04, b[1], now);
+    }
+  }
+  for (const [k, m] of tetherMeshes) if (!links.has(k)) {
+    release27(m); tetherMeshes.delete(k);
   }
   for (let k = n; k < beams.length; k++) beams[k].visible = false;
   const seen = new Set();
@@ -772,7 +1088,7 @@ function syncSpecial(s, now, dt) {
     ice.visible = !!(h && p && p.frz > 0); if (ice.visible) { ice.position.set(X(h.x), .9, Z(h.y)); ice.scale.set(1.3, 1.9, 1.3); }
     if (!h || !p) continue;
     if (p.sil > 0 && rnd() < .5) emit(X(h.x), 2.3, Z(h.y), 'plain', 1, .3, .5, 0xb48cff);
-    if (p.ghost > 0 && rnd() < .9) emit(X(h.x), 1, Z(h.y), 'plain', 2, .5, .6, 0xcfe8ff);
+    syncHero27(h, p, now, dt);
     const rw = inScene(rwM[i] || (rwM[i] = (() => { const m = new T3.Mesh(G.ring, fmat(0x8affd0, .8)); m.rotation.x = -PI / 2; return m; })()));
     rw.visible = !!p.rw; if (p.rw) { rw.position.set(X(p.rw.x), .1, Z(p.rw.y)); rw.scale.setScalar(.6 + .4 * Math.max(0, p.rw.t) / SK.rewind.t); if (rnd() < .3) emit(X(p.rw.x), .5, Z(p.rw.y), 'plain', 1, .3, .8, 0x8affd0); }
   }
@@ -780,10 +1096,16 @@ function syncSpecial(s, now, dt) {
 function zoneFx(e) {
   const k = ZK[e.z], el = ELS[e.el] || 'earth', c = ELC[el], x = X(e.x), z = Z(e.y), face = Math.atan2(e.dx, e.dy), r = e.r / U;
   if ((k === 'arc' || k === 'spin' || k === 'nova') && e.a !== undefined && HV[e.a]) HV[e.a].swing = .22;
-  if (k === 'slam') {   // 망치 내려찍기: 금빛 번쩍 + 충격파 두 겹 + 돌 가시
-    impact(x, z, r * .8, 'earth', 1); spikes(x, z, r, 0x9a7448, 12, 1.2, G.spike, .8);
-    burst(x, .8, z, 0xffd166, 4.5, .28); shock(x, z, r * 1.1, 0xffffff, .32); later(() => shock(x, z, r * .8, 0xffd166, .45), .06);
-    stars(x, .6, z, 16, [0xffd166, 0xffffff], 6, 4, .6); shake = Math.max(shake, .32); return;
+  if (k === 'slam') {
+    const h = HV[e.a]; if (h) h.pose = { id: 'hammer', kind: 'slam', t: SK.hammer.wind, w: SK.hammer.wind };
+    stompFx27(x, z, r); shake = Math.max(shake, .32); return;
+  }
+  if (e.sk === 'smash') {
+    slashFx(x + e.dx * .34, z + e.dy * .34, face, -.55, ORANGE27, r * .82);
+    const mark = band27(1, .12, SK.smash.ang * 2, ORANGE27, .73, false);
+    mark.rotateZ(-SK.smash.ang); mark.scale.setScalar(r * .88);
+    const g = new T3.Group(); g.rotation.y = Math.atan2(-e.dy, e.dx); g.position.set(x, 0, z);
+    mark.position.set(0, .085, 0); g.add(mark); addFx(g, .56, (f, k) => { mark.material.opacity = .69 * (1 - k); }); return;
   }
   if (k === 'strike') {   // 번개치기: 빛기둥 + 번개 + 별 불꽃
     pillar(x, z, ELC.thunder, r * .7, .42); skyBolt(x, z, ELC.thunder); impact(x, z, r, 'thunder', 0);
@@ -841,6 +1163,17 @@ const FX_PIECES = {
 };
 function castFx(e) {
   const id = SKI[e.id], h = HV[e.a];
+  if (SIAN27.has(id)) {
+    const x = X(e.x), z = Z(e.y), face = Math.atan2(e.dx, e.dy), D = SK[id];
+    if (id === 'ghost') { ringFx(x, z, 1.95, MINT27, .24); burst(x, .94, z, 0xffffff, 1.7, .19); }
+    else if (id === 'whirl') { ringFx(x, z, D.rng / U, MINT27, .28); burst(x, 1.0, z, 0xffffff, 1.55, .18); }
+    else later(() => {
+      const hx = x + e.dx * .39, hz = z + e.dy * .39;
+      if (id === 'hook' || id === 'chain') vring(hx, 1.14, hz, face, STEEL27, .63, .16);
+      else burst(hx, id === 'hammer' ? .53 : 1.28, hz, ORANGE27, 1.05, .13);
+    }, D.wind);
+    return;
+  }
   if (h) h.swing = .22;
   const S = SK[id], card = S && SKILL_CARDS[id]; if (!card) return;
   runFx(e, { x: X(e.x), z: Z(e.y), face: Math.atan2(e.dx, e.dy), h, S }, card.fx);
