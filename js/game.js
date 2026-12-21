@@ -15,6 +15,7 @@ const Game = {
 };
 
 function showLobby(msg) {
+  if (botCfgActive) { cfgSet(); botCfgActive = false; }
   Net.stop(); Game.role = ''; Game.s = null; resetScene();
   $('lobby').hidden = false; $('waitRoom').hidden = true; $('pickRoom').hidden = true; for (const id of ['net', 'tr', 'topc', 'pad', 'hud']) $(id).hidden = true; $('banner').hidden = true;
   $('lobbyMsg').textContent = msg || '';
@@ -139,11 +140,25 @@ function guestLost() {
     try { Net.join(Game.code); } catch (e) {}
   }, 2000);
 }
+let botCfgActive = false;
+function loadBotCfg() {
+  let patch = {};
+  try { patch = cfgClean(JSON.parse(localStorage.getItem(CFG_BOT_KEY) || '{}')); } catch (e) {}
+  if (Object.keys(patch).length) {
+    cfgSet(cfgMerge(JSON.parse(JSON.stringify(CFG_DEF)), patch));
+    botCfgActive = true;
+  } else if (botCfgActive) {
+    cfgSet();
+    botCfgActive = false;
+  }
+}
 function startWave(load) {
+  loadBotCfg();
   Game.heroes = [Game.myHero, otherHero(Game.myHero)];
   Game.load = load || null; Game.role = 'bot'; Game.me = 0; Game.code = ''; Game.s = newState('wave', Game.load); Game.botT = 0; enterGame();
 }
 function startBot(load, mode) {
+  loadBotCfg();
   if (load) Game.load = load; Game.load1 = randLoad();
   Game.heroes = [Game.myHero, otherHero(Game.myHero)];
   Game.role = 'bot'; Game.me = 0; Game.code = ''; Game.s = newState(mode === 'arena' ? 'arena' : '', Game.load, Game.load1); Game.botT = 0; enterGame();

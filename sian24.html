@@ -1,0 +1,126 @@
+<!doctype html>
+<html lang="ko">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>시안 24 · 스킬 퓨전 아레나 설정실</title>
+<link rel="icon" href="data:,">
+<style>
+*{box-sizing:border-box;min-width:0} [hidden]{display:none!important}
+:root{color-scheme:dark;--bg:#0b1017;--base:#131b25;--line:#2a3542;--mut:#a0b0c3;--mint:#65ecd0;--gold:#ffce79;--panel:clamp(350px,29vw,450px)}
+body{margin:0;background:var(--bg);color:#edf4fa;font:14px/1.5 "Pretendard","Malgun Gothic",system-ui,sans-serif;letter-spacing:-.25px;height:100dvh;display:grid;grid-template-rows:auto 1fr;overflow:hidden}
+button,input,select,textarea,a{font:inherit;color:inherit;border:1px solid var(--line);border-radius:8px;background:#1c2633;padding:8px 11px;outline-offset:2px;min-height:38px}
+button,a{cursor:pointer;white-space:nowrap;font-weight:650;text-decoration:none;display:inline-flex;align-items:center;justify-content:center;gap:6px;transition:background .15s}
+button:hover,a:hover{background:#2a3a4b}button:active{transform:translateY(1px)}button:disabled{opacity:.4;cursor:default}
+:focus-visible{outline:2px solid var(--mint)}button.on{background:#21413f;color:var(--mint);border-color:#36685e}
+.primary{background:var(--mint);color:#0d2826;border-color:transparent}.primary:hover{background:#9af4de}
+header,.row,.tools,.title,footer,.legend,nav,.seg{display:flex;align-items:center;gap:8px}
+header{padding:12px 20px;border-bottom:1px solid var(--line);background:#111822;gap:12px}
+header svg{width:35px;flex:none}header strong{font-size:17px;font-weight:800}header small{margin-left:3px}
+.small,small{font-size:12px;color:var(--mut)}.grow{flex:1}.badge{font-size:11px;letter-spacing:.4px;color:var(--mint);font-weight:750;border:1px solid #31645d;border-radius:6px;padding:3px 7px}
+.seg{padding:3px;background:#0a1119;border:1px solid var(--line);border-radius:10px;gap:2px}
+.seg button{background:transparent;border:0;min-height:30px;padding:5px 12px;color:#9daec1;font-size:13px;border-radius:6px;flex:1}
+.seg button.on{color:#dffff6;background:#28514e;box-shadow:inset 0 0 0 1px #45736b}
+main{display:grid;grid-template-columns:minmax(0,1fr) var(--panel);min-height:0}
+body.wide{--panel:335px} body.precise{--panel:clamp(385px,34vw,500px)}
+article{display:grid;grid-template-rows:auto minmax(0,1fr) auto;gap:12px;min-height:0;padding:16px 18px 12px}
+.tools{justify-content:space-between;flex-wrap:wrap}.tools .seg button{padding:6px 15px;font-size:14px}.tools button{min-height:34px}
+#view{position:relative;overflow:hidden;isolation:isolate;display:grid;place-items:center;background:radial-gradient(ellipse,#1b2836,#0e151e);border:1px solid #364451;border-radius:16px}
+#stage{position:absolute;inset:0;overflow:hidden;touch-action:none;user-select:none}
+#stage.phone{inset:auto;outline:5px solid #3a4654;box-shadow:0 0 0 9px #080d13,0 12px 50px #0007;border-radius:20px;container-type:size}
+#cv,#ink,#touch{position:absolute;inset:0;width:100%;height:100%;display:block}
+#ink{pointer-events:none}#touch{pointer-events:none}#touch>*{pointer-events:auto}
+#stage:not(.phone)::after{content:'';position:absolute;inset:0;pointer-events:none;box-shadow:inset 0 0 75px #00152744}
+#info,#zoom,#hint{position:absolute;background:#0b161ee8;box-shadow:0 4px 18px #0b171d33;backdrop-filter:blur(9px);padding:9px 13px;border:1px solid #ffffff25;border-radius:10px;font-size:12px}
+#info{left:16px;top:16px;pointer-events:none}#info b{display:block;font-size:16px}#info span{color:#c1d1de}#zoom{bottom:15px;right:15px;padding:4px;display:flex;align-items:center;gap:4px}
+#zoom button{border:0;background:transparent;padding:4px 9px;min-height:32px}#zoom button:hover{background:#ffffff20}#zoom span{font:600 13px monospace;width:44px;text-align:center}#hint{left:15px;bottom:15px;pointer-events:none;color:#e5f4f2;max-width:60%}
+.legend{font-size:12px;color:#b3c0d0;min-height:22px;flex-wrap:wrap;gap:14px}.dot{display:inline-block;border-radius:100%;width:8px;height:8px;margin-right:5px}
+aside{min-height:0;display:flex;flex-direction:column;background:var(--base);border-left:1px solid var(--line)}
+nav{border-bottom:1px solid var(--line);gap:0;padding:0 10px}
+nav button{position:relative;font-size:14px;background:none;border:0;flex:1;color:var(--mut);padding:16px 3px;border-radius:0;min-height:56px}
+nav button.on{background:none}nav button.on:after{content:'';position:absolute;inset:auto 6px -1px;height:3px;background:var(--mint);border-radius:4px}
+nav svg,.tools svg{width:17px;height:17px;flex:none}
+#panel{padding:18px;overflow:auto;flex:1;scrollbar-width:thin;scrollbar-color:#354454 transparent;overscroll-behavior:contain}
+.title{justify-content:space-between;margin-bottom:13px}.title strong{font-size:17px}.title button,.mini{font-size:12px;min-height:30px;padding:5px 9px}
+section+section{border-top:1px solid var(--line);padding-top:17px;margin-top:19px}
+.cols{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:10px 0}.cols.three{grid-template-columns:repeat(3,1fr);gap:7px}
+label{display:block;color:#b3c2d2;font-size:12px;font-weight:600}label span{display:block;margin-bottom:6px}
+input,textarea,select{background:#0d141e;padding:9px;width:100%;color:#e8f2fa;font-size:14px;font-weight:550}
+input[type=number]{font:600 15px/1.3 ui-monospace,Consolas,monospace;font-variant-numeric:tabular-nums}
+input:not([type=range]):focus,select:focus,textarea:focus{border-color:var(--mint)}
+input[type=range],input[type=checkbox]{accent-color:var(--mint);cursor:pointer;width:100%;margin:0;padding:0;min-height:20px}
+input[type=checkbox]{width:17px}.check{display:flex;align-items:center;gap:8px;margin:11px 0;font-size:13px}
+input.changed,select.changed,textarea.changed{border-color:#a0804e;color:var(--gold)}
+textarea{resize:vertical;min-height:68px;line-height:1.5}
+p{margin:8px 0 0;font-size:12px;color:var(--mut);line-height:1.65}
+em{color:var(--mint);font-style:normal}#warning{color:var(--gold);padding:0 18px;font-size:12px}
+footer{padding:13px 16px;flex-wrap:wrap;border-top:1px solid var(--line);background:#111924}
+footer .primary{flex:1}#saved{width:100%;color:#b6c7d7;font-size:12px}
+#load{position:absolute;inset:0;display:grid;place-items:center;background:var(--bg);padding:18px;z-index:8}
+#toast{position:fixed;bottom:20px;left:30%;background:#152536;border:1px solid #597481;border-radius:10px;box-shadow:0 6px 30px #0006;padding:12px 20px;pointer-events:none;z-index:30}
+#clip{width:100%;aspect-ratio:16/9;object-fit:contain;border-radius:9px;background:#0b111b}
+#gifWrap{position:relative}#progress{position:absolute;inset:0;display:grid;place-items:center;background:#09111ec9;color:var(--mint);border-radius:9px}
+#progress[hidden]{display:none}.line{display:flex;justify-content:space-between;align-items:center;font-size:13px;margin:10px 0;color:#bdcddd}
+.hud{display:flex;justify-content:center;align-items:center;position:absolute;transform:translate(-50%,-50%);cursor:grab;line-height:1.2;color:white;background:#142331ed;border:1px solid #ffffff85;box-shadow:0 2px 4px #0006;text-shadow:0 1px 2px #000;min-height:0;padding:0;border-radius:7px;touch-action:none}
+.hud:active{transform:translate(-50%,-50%);cursor:grabbing}.hud.selected{outline:2px solid #fff398;outline-offset:2px}.hud.fault{outline:2px solid #ff735e}
+.hud.btn{border-radius:50%;background:radial-gradient(ellipse at 50% 20%,var(--c),#112238 80%);border:2px solid #eff9ffcc;flex-direction:column}
+.hud.btn b{font-size:1.5em;line-height:1.1}.hud.card{flex-direction:column;gap:3%;border-top:3px solid var(--c)}.hud.card b{color:var(--c)}.hud.bar{background:linear-gradient(90deg,var(--c) 73%,#111827dd 73%);border-radius:12px}
+.hud.stick{border-radius:50%;background:#0b254959;border:2px solid #f4faff99}.stick:before{content:'';height:40%;aspect-ratio:1;background:#f1f8ff80;border-radius:50%}
+dialog{background:var(--base);color:white;border:1px solid #456174;border-radius:16px;width:min(480px,90vw);max-height:82dvh}dialog::backdrop{background:#060b12a8}dialog ul{padding:0 0 0 19px;max-height:48dvh;overflow:auto}li{margin:7px 0}
+@media(max-width:1050px){:root,body.wide,body.precise{--panel:320px}header{padding:8px 12px;gap:7px}header small,.extra{display:none}article{padding:10px;gap:8px}#panel{padding:14px}#hint{display:none}nav button{font-size:13px}#info{left:8px;top:8px;padding:5px 9px}#info b{font-size:13px}.seg button,.tools .seg button{padding:6px 9px}}
+@media(max-height:550px) and (orientation:landscape){:root,body.wide,body.precise{--panel:clamp(276px,37vw,360px)}header{padding:3px 8px}header svg{width:24px}header strong{font-size:14px}.legend,#info,.extra,nav svg{display:none}article{grid-template-rows:auto 1fr;padding:5px;gap:4px}nav button{min-height:40px;padding:7px 3px}#panel{padding:9px}footer{padding:6px;gap:4px}#saved{display:none}#zoom{bottom:5px;right:5px}.tools{gap:2px}.tools button,.tools .seg button{font-size:12px;padding:6px}.tools .seg{padding:1px}.tools button{min-height:30px}}
+@media(max-width:720px) and (orientation:portrait){header{padding:6px 10px;flex-wrap:wrap}header strong{font-size:14px}header svg,.extra,.legend,.desktop{display:none}header .badge{padding:3px 5px}header .seg button{padding:5px 7px;font-size:12px}main{grid-template-columns:1fr;grid-template-rows:43% 57%}article{grid-template-rows:auto 1fr;padding:6px;gap:5px}aside{border:0}nav button{min-height:42px;padding:8px 2px}.tools button,.tools .seg button{padding:5px 7px;font-size:12px}#info{display:none}#zoom{right:6px;bottom:6px}footer{padding:7px 12px}#saved{width:auto;max-width:35%}#panel{padding:12px}#toast{left:10px}body.wide main{grid-template-rows:53% 47%}body.precise main{grid-template-rows:38% 62%}}
+.seg button{flex:1 0 auto}
+body.expand header,body.expand aside,body.expand .legend{display:none}
+body.expand,body.expand main{display:block;height:100dvh}
+body.expand article{height:100dvh;grid-template-rows:auto minmax(0,1fr);padding:6px}
+#notice{font-size:11px;color:var(--gold)}
+@media(max-width:720px) and (orientation:portrait){
+ header strong{font-size:13px}header{gap:4px;justify-content:space-between;padding:6px}
+ header .grow,header .badge{display:none}header .seg button{padding:5px 6px;font-size:11px}
+ #undo{padding:5px 8px}#toast{top:6px;bottom:auto}
+ #zoom{padding:2px}#zoom button{min-height:26px;font-size:12px}
+ #tools .seg button{padding:6px 7px}#tools{gap:3px}#tools .row{gap:4px}
+ #saved{font-size:10px}
+}
+@media(max-width:380px){header strong{max-width:65px}.tools .seg button,#tools .seg button,.tools button{padding:5px;font-size:11px}}
+</style>
+<header>
+<svg viewBox="0 0 40 40" fill="none" aria-hidden="true"><path d="M20 2 36 11V29L20 38 4 29V11Z" stroke="#65ecd0" stroke-width="2"/><path d="M22 6 10 22H19L16 34 31 16H21Z" fill="#65ecd0"/></svg>
+<strong>스킬 퓨전 아레나<span class="extra">　/　설정실</span></strong><span class="badge">시안 24</span><small>게임과 분리된 미리보기</small><div class="grow"></div>
+<div class="seg" id="variants" aria-label="시안 비교"></div>
+<button id="undo" aria-label="되돌리기" title="되돌리기">↶<span class="extra">되돌리기</span></button>
+</header>
+<main>
+<article>
+<div class="tools" id="tools"></div>
+<div id="view">
+<div id="stage"><canvas id="cv"></canvas><canvas id="ink"></canvas><div id="touch"></div></div>
+<div id="info"></div><div id="hint"></div>
+<div id="zoom"><button id="minus" aria-label="축소">−</button><span id="ratio"></span><button id="plus" aria-label="확대">＋</button><button id="fit">전체 보기</button></div>
+<div id="load">3D 전장을 불러오는 중…</div></div>
+<div class="legend" id="legend"></div>
+</article>
+<aside><nav id="tabs"></nav><div id="panel"></div><div id="warning" role="status"></div>
+<footer><div id="saved"></div><button id="changes">변경 내역</button><button class="primary" id="save">시안 저장</button></footer></aside>
+</main>
+<div id="labs" hidden></div><div id="flash" hidden></div>
+<dialog id="review"><div class="title"><strong>시안 변경 내역</strong><button id="close">닫기</button></div><p>시안 파일은 검토용입니다. 게임 설정과 별도로 관리합니다.</p><ul id="diff"></ul><div class="row"><button id="reset">전체 초기화</button><button class="primary grow" id="export">시안 파일 내보내기</button></div></dialog>
+<div role="status" hidden id="toast"></div>
+<script src="js/config.js"></script><script src="js/skills.js"></script><script src="js/rules.js"></script>
+<script src="js/game.js"></script><script src="sian24-gif.js"></script>
+<script type="module">
+try{
+  const index=await (await fetch('index.html',{cache:'no-store'})).text();
+  const imports=index.match(/<script type="importmap">([^<]+)</g);
+  if(imports?.length!==1)throw Error('게임 모듈 경로 확인 필요');
+  const im=document.createElement('script');im.type='importmap';im.textContent=imports[0].slice(imports[0].indexOf('>')+1,-1);document.head.append(im);
+  window.THREE=await import('three');THREE.ColorManagement.enabled=false;
+  const [a,b]=await Promise.all([import('three/addons/loaders/GLTFLoader.js'),import('three/addons/utils/SkeletonUtils.js')]);
+  window.GLTF={GLTFLoader:a.GLTFLoader,SkU:b};
+  for(const f of ['js/render','js/monsters','js/hero','sian24'])await new Promise((resolve,reject)=>{
+    const el=document.createElement('script');el.src=f+'.js';el.onload=resolve;el.onerror=()=>reject(Error(f));document.body.append(el)
+  });
+  window.initStudio();
+}catch(e){console.error(e);document.querySelector('#load').textContent='3D 로딩 실패 · '+e.message+' · 인터넷과 WebGL을 확인하고 새로고침하세요.'}
+</script>
+</html>

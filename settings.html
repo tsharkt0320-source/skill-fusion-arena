@@ -1,0 +1,398 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>스킬 퓨전 아레나 · 설정</title>
+<style>
+:root{--bg:#0f1a14;--ink:#eef3ee;--gold:#ffd166;--line:#ffffff1f;--card:#16241c;--in:#0d1611}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.45 "Noto Sans KR",system-ui,sans-serif}
+button,input{font-family:inherit}
+header{position:sticky;top:0;z-index:5;background:#0f1a14f2;border-bottom:1px solid var(--line);padding:8px 12px 0;backdrop-filter:blur(4px)}
+.top{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.top h1{font-size:18px;margin:0}
+.top .sp{flex:1}
+.st{font-size:12px;color:#9fb0a4}
+.st b{color:var(--gold)}
+a.back,.btn{display:inline-flex;align-items:center;gap:4px;min-height:34px;padding:0 12px;border-radius:10px;border:1px solid #ffffff30;background:#1d2c23;color:#fff;font-size:13px;font-weight:700;text-decoration:none;cursor:pointer}
+.btn.warn{background:#4a2420;border-color:#ff8a7a55}
+.btn.apply{min-height:40px;background:var(--gold);border-color:var(--gold);color:#211905}
+.btn.apply:disabled{background:#29382d;border-color:var(--line);color:#a1ada4;cursor:default}
+.tabs{display:flex;gap:4px;margin-top:8px;overflow-x:auto}
+.tabs button{flex:0 0 auto;border:0;border-radius:10px 10px 0 0;background:#18261e;color:#c8d4cb;padding:8px 14px;font-size:14px;font-weight:700;cursor:pointer}
+.tabs button.on{background:var(--card);color:#fff;box-shadow:inset 0 3px 0 var(--gold)}
+.tabs em{font-style:normal;margin-left:6px;background:var(--gold);color:#111;border-radius:99px;padding:0 6px;font-size:11px}
+main{max-width:1100px;margin:0 auto;padding:12px 12px 90px}
+.note{font-size:12px;color:#9fb0a4;margin:0 0 10px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(330px,1fr));gap:12px;align-items:start}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:10px 12px}
+.card.wide{grid-column:1/-1}
+.card h2{font-size:15px;margin:0 0 6px;display:flex;gap:8px;align-items:baseline}
+.card h2 small{font-size:11px;color:#9fb0a4;font-weight:400}
+.f{display:grid;grid-template-columns:1fr auto 26px;gap:6px;align-items:center;padding:4px 6px;border-radius:8px}
+.f+.f{border-top:1px solid #ffffff0d}
+.f .lb{font-size:13px}
+.f .lb small{display:block;font-size:11px;color:#8a9a90}
+.f.stk{grid-template-columns:1fr 26px}.f.stk .vals{grid-row:2;justify-content:flex-start;flex-direction:column;align-items:flex-start}
+.f.ch{background:#ffd16622;box-shadow:inset 3px 0 0 var(--gold)}
+.f.ch .lb small i{color:var(--gold);font-style:normal}
+.vals{display:flex;gap:4px;flex-wrap:wrap;justify-content:flex-end}
+.vals .ln{display:flex;gap:4px}
+input.n{width:74px;height:32px;border-radius:8px;border:1px solid #ffffff30;background:var(--in);color:#fff;text-align:right;padding:0 6px;font-size:14px}
+input.n.d{border-color:var(--gold);color:var(--gold)}
+input.n.bad{border-color:#ff5a5a;background:#3a1414}
+.tag{display:inline-grid;place-items:center;min-width:26px;height:32px;border-radius:8px;background:#ffffff14;color:#9fb0a4;font-size:12px;padding:0 4px}
+.rv{width:26px;height:26px;border-radius:50%;border:0;background:#ffffff18;color:#fff;cursor:pointer;font-size:14px;visibility:hidden}
+.f.ch .rv{visibility:visible}
+table{border-collapse:collapse;width:100%}
+.tw{overflow-x:auto}
+th,td{padding:3px 4px;text-align:center;font-size:12px;white-space:nowrap}
+th{color:#9fb0a4;font-weight:400}
+td.k{text-align:left;font-size:13px}
+td.k small{color:#8a9a90;display:block;font-size:11px}
+td input.n{width:62px;height:30px;font-size:13px}
+td input.n.ch{background:#ffd16633;border-color:var(--gold)}
+td.x{color:#445}
+tr.ch td.k{box-shadow:inset 3px 0 0 var(--gold)}
+.later{border:1px dashed #ffffff30;border-radius:12px;padding:10px;color:#9fb0a4;font-size:13px}
+footer{position:fixed;left:0;right:0;bottom:0;z-index:5;background:#0f1a14f2;border-top:1px solid var(--line);padding:8px 12px calc(8px + env(safe-area-inset-bottom));display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+footer .sp{flex:1}
+#list{display:none;position:fixed;right:12px;bottom:64px;z-index:6;width:min(420px,calc(100% - 24px));max-height:60vh;overflow:auto;background:#142019;border:1px solid #ffffff30;border-radius:12px;padding:10px;font-size:12px}
+#list.on{display:block}
+#list div{padding:3px 0;border-bottom:1px solid #ffffff0d}
+#list b{color:var(--gold)}
+#applyDialog{width:min(420px,calc(100% - 24px));max-height:85vh;overflow:auto;border:1px solid #ffffff30;border-radius:14px;background:var(--card);color:var(--ink);padding:18px}
+#applyDialog::backdrop{background:#08120be0}
+#applyDialog h2{margin:0 0 8px;font-size:18px}
+#applyDialog ul{padding-left:22px;overflow-wrap:anywhere}
+#applyDialog li{margin:5px 0}
+#applyDialog form{display:flex;justify-content:flex-end;gap:8px;margin-top:16px}
+#applyError{color:#ffafa4}
+#toast{position:fixed;left:50%;top:70px;transform:translateX(-50%);background:#000c;border-radius:10px;padding:8px 14px;font-size:13px;opacity:0;transition:opacity .3s;pointer-events:none;z-index:9}
+#toast.on{opacity:1}
+@media (max-height:500px){header{padding-top:4px}.tabs{margin-top:4px}.tabs button{padding:5px 12px}main{padding-bottom:70px}}
+@media (max-width:570px){footer{gap:5px}footer .btn{padding:0 8px}main{padding-bottom:124px}.grid{grid-template-columns:repeat(auto-fill,minmax(min(330px,100%),1fr))}}
+</style>
+</head>
+<body>
+<header>
+  <div class="top">
+    <a class="back" href="index.html">← 게임으로</a>
+    <h1>설정</h1>
+    <span class="st" id="st" role="status"></span>
+    <span class="sp"></span>
+  </div>
+  <div class="tabs" id="tabs"></div>
+</header>
+<main id="main"></main>
+<footer>
+  <button class="btn" id="bList">바뀐 것 보기</button>
+  <button class="btn" id="bOut">파일로 내보내기</button>
+  <button class="btn" id="bIn">파일 가져오기</button>
+  <input type="file" id="fileIn" accept=".json,application/json" hidden>
+  <span class="sp"></span>
+  <button class="btn apply" id="bApply" disabled>적용 확인</button>
+  <button class="btn warn" id="bAll">전체 처음 값</button>
+</footer>
+<div id="list"></div>
+<div id="toast" role="status"></div>
+<dialog id="applyDialog" aria-labelledby="applyTitle">
+  <h2 id="applyTitle">다음 봇 판에 적용할 값</h2>
+  <ul id="applyList"></ul>
+  <p id="applyError" role="status" hidden></p>
+  <form method="dialog">
+    <button class="btn" autofocus>취소</button>
+    <button class="btn apply" id="bConfirmApply" type="button">적용</button>
+  </form>
+</dialog>
+
+<script src="js/config.js?v=44"></script>
+<script>
+// 설정 페이지 (v44, 설정 페이지 ②): config.js의 설정 표를 숫자 칸으로 보여 준다.
+// 편집 중인 값과 봇 판에 적용한 값은 각각 저장한다.
+const DRAFT_KEY = 'sfa-cfg', TAB_KEY = 'sfa-cfg-tab', $ = id => document.getElementById(id);
+const storage = () => window.localStorage;
+const clone = o => JSON.parse(JSON.stringify(o));
+function readStored(key) {
+  try {
+    const raw = storage().getItem(key);
+    return raw === null ? null : cfgClean(JSON.parse(raw));
+  } catch (e) { return null; }
+}
+let appliedPatch = readStored(CFG_BOT_KEY);
+let applied = cfgMerge(clone(CFG_DEF), appliedPatch || {});
+let cur = cfgMerge(clone(CFG_DEF), readStored(DRAFT_KEY) || appliedPatch || {});
+let tab = 0, reviewed = null;
+const get = (o, p) => p.split('.').reduce((a, k) => a == null ? a : a[k], o);
+const set = (o, p, v) => { const ks = p.split('.'), last = ks.pop(); ks.reduce((a, k) => a[k], o)[last] = v; };
+const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+
+// 칸 이름 (모르는 칸은 영어 이름 그대로)
+const L = {
+  'map.size.pvp': ['라인전 맵', '가로 · 세로 · 위쪽 끝 · 아래쪽 끝'], 'map.size.wave': ['웨이브 맵', '가로 · 세로 · 위쪽 끝 · 아래쪽 끝'], 'map.size.arena': ['아레나 맵', '가로 · 세로 · 위쪽 끝 · 아래쪽 끝'],
+  'map.start': ['대전 시작 자리', '맵 끝에서'], 'map.waveStart': ['웨이브 시작 자리', '가운데 타워 오른쪽으로'],
+  'tower.x': ['타워 자리', '맵 끝에서'], 'tower.pvp': ['대전 본진', '맵 끝에서 · 체력 · 종류'], 'tower.range': ['사거리'], 'tower.cd': ['공격 간격', '초'], 'tower.r': ['크기'],
+  'tower.waveHp': ['웨이브 가운데 타워 체력'], 'tower.waveDmg': ['웨이브 타워 → 미니언 한 방 최대'], 'tower.vsHero': ['영웅에게 한 방', '최대 체력의 비율 (0.08 = 8%)'], 'tower.vsMinion': ['미니언에게 한 방', '최대 체력의 비율'],
+  'tower.escort': ['호위 거리', '이 안에 우리 미니언이 없으면'], 'tower.noEscort': ['호위 없을 때 피해 ×'],
+  'arena.r0': ['안전한 땅 반지름'], 'arena.out': ['바깥 벽', '용암 끝'], 'arena.min': ['가장 작게 줄어든 땅'], 'arena.shrinkT': ['땅 줄어들기 시작', '라운드 시작 뒤 초'], 'arena.shrinkV': ['줄어드는 빠르기', '초당'],
+  'arena.lava': ['용암 피해', '초당 최대 체력의 비율 (0.1 = 10%)'], 'arena.spawn': ['시작 자리', '가운데에서'],
+  'arena.hpk': ['아레나 체력 배수'], 'arena.wins': ['이기는 데 필요한 라운드', '2 = 3판 2선승'], 'arena.hold': ['라운드 시작 전 멈춤', '초'],
+  'arena.st.PTS': ['판마다 점수'], 'arena.st.MAX': ['한 칸 최대'], 'arena.st.FIRST': ['스탯 판 처음 열리는 라운드'], 'arena.st.TIME': ['스탯 판 시간', '초'], 'arena.st.CAM': ['쓰러뜨림 카메라', '초'],
+  'arena.st.KB': ['밀기 +', '점마다 (0.1 = 10%)'], 'arena.st.STG': ['휘청 +', '점마다 초'], 'arena.st.RNG': ['범위 +', '점마다'], 'arena.st.PW': ['세기 +', '점마다'], 'arena.st.CD': ['쿨 −', '점마다'], 'arena.st.AURA': ['오라 세기 +', '점마다'],
+  'camp.at.pvp': ['라인전 캠프', 'x · y · 종류 · 마리 · 다시 나오는 초'], 'camp.at.wave': ['웨이브 캠프', 'x · y · 종류 · 마리 · 다시 나오는 초'], 'camp.first': ['처음 나오는 시간', '초'], 'camp.leash': ['돌아가는 거리', '캠프에서 이만큼 멀어지면'],
+  'camp.waveK': ['웨이브마다 세짐'], 'camp.timeK': ['대전 끝까지 세짐'],
+  'hero.speed': ['이동 속도'], 'hero.r': ['몸 크기', '반지름'], 'hero.hp': ['체력'], 'hero.hpLv': ['레벨마다 체력 +'], 'hero.mp': ['마나'], 'hero.mpReg': ['초당 마나 회복'],
+  'hero.atkCd': ['자동 공격 간격', '초'], 'hero.atkDmg': ['자동 공격 피해'], 'hero.atkRng': ['자동 공격 사거리'], 'hero.atk0': ['처음 공격까지', '초'],
+  'hero.vsMinion': ['미니언에게 피해 ×'], 'hero.vsTower': ['타워에게 피해 ×'], 'hero.minionVsP': ['미니언이 영웅에게 ×'], 'hero.calmT': ['쉬면 회복 시작', '안 맞고 초'], 'hero.calmHeal': ['쉬면 회복', '초당 최대 체력의 비율'],
+  'hero.hideSpd': ['은신 중 속도 +'], 'hero.perfT': ['완벽 회피 틈', '구른 뒤 초'], 'hero.pfT': ['완벽 회피 뒤 강화 시간', '초'], 'hero.pfK': ['완벽 회피 뒤 피해 ×'],
+  'summon.aggro': ['소환수 싸움 범위', '주인 둘레'], 'summon.keep': ['소환수 돌아오는 거리'], 'summon.max': ['한 번에 소환수 최대'],
+  'el.win': ['상성 유리 피해 ×'], 'el.lose': ['상성 불리 피해 ×'], 'el.same': ['같은 속성 피해 ×'],
+  'level.max': ['최대 레벨'], 'level.expA': ['경험치 식 A', '다음 레벨까지 = A + B × 레벨'], 'level.expB': ['경험치 식 B'], 'level.cards': ['카드 장 수'], 'level.pickMax': ['쌓이는 카드 한도'], 'level.rerolls': ['다시 뽑기'], 'level.skMax': ['스킬 최고 단계'],
+  'level.pw': ['위력 카드 +', '0.15 = 15%'], 'level.efCd': ['효율 카드 쿨 ×'], 'level.efMana': ['효율 카드 마나 ×'], 'level.aura': ['오라 강화 +'], 'level.hpCard': ['체력 카드 +'], 'level.soLv': ['속성 소켓 열리는 레벨'], 'level.share': ['경험치 나눔 거리'],
+  'kb.mul': ['넉백 배수'], 'kb.base': ['넉백 기본'], 'kb.w': ['준비 초마다 넉백 ×'], 'kb.stag': ['맞고 휘청', '초'], 'kb.magma': ['마그마 미는 세기'], 'kb.shield': ['방패 막기 중 ×'], 'kb.frz': ['얼음 감옥 중 ×'],
+  'lane.grow': ['미니언 줄마다 세짐', '0.06 = 6%'],
+  'wave.n': ['웨이브 수'], 'wave.gap': ['다 잡으면 다음까지', '초'], 'wave.max': ['웨이브 간격', '초'], 'wave.first': ['첫 웨이브까지', '초'], 'wave.hp': ['몬스터 체력 배수'],
+  'wave.cnt0': ['마리 수 기본'], 'wave.cntK': ['웨이브마다 마리 +'], 'wave.hpK': ['웨이브마다 체력 +'], 'wave.dmgK': ['웨이브마다 피해 +'], 'wave.expK': ['웨이브마다 경험치 +'], 'wave.rsp0': ['다시 살아남 기본', '초'], 'wave.rspK': ['웨이브마다 살아남 +', '초'],
+  'time.game': ['라인전 경기 길이', '초'], 'time.firstWave': ['첫 미니언 줄', '초'], 'time.waveT': ['미니언 줄 간격', '초']
+};
+const MON = { m: '미니언 근접', r: '미니언 원거리', b: '미니언 공성', z: '웨이브 졸개', a: '웨이브 궁수', c: '웨이브 돌격병', e: '웨이브 정예', B: '웨이브 보스', j: '숲 젤리', K: '숲 두꺼비 왕', T: '소환 마력 포탑', S: '소환 해골 병사', P: '소환 정령 궁수', G: '소환 바위 골렘', H: '소환 수호 정령', W: '소환 늑대' };
+const MCOL = [['hp', '체력'], ['dmg', '피해'], ['rng', '사거리'], ['cd', '공격 간격'], ['spd', '속도'], ['r', '크기'], ['exp', '경험치'], ['sp', '특수 간격'], ['aggro', '쫓는 거리'], ['heal', '고침']];
+const ELN = { fire: '불', ice: '얼음', thunder: '번개', wind: '바람', earth: '땅', poison: '독', light: '빛', dark: '어둠' };
+const SOK = { t: '시간', d: '피해', k: '비율', c: '확률', n: '횟수', push: '밀기', sp: '속도', max: '최대' };
+
+// 페이지: [이름, 설명, 묶음들]. 묶음 = [제목, 칸 목록] 또는 특별 표('mon', 'so')
+const TABS = [
+  ['1 맵', '맵 그림·장애물(벽돌·기둥)·타워 모양은 ③단계에서 위에서 본 맵으로 놓게 돼요.', [
+    ['맵 크기', ['map.size.pvp', 'map.size.wave', 'map.size.arena', 'map.start', 'map.waveStart'], '다음 판부터'],
+    ['아레나 땅·용암', ['arena.r0', 'arena.out', 'arena.min', 'arena.shrinkT', 'arena.shrinkV', 'arena.lava', 'arena.spawn']],
+    ['타워', ['tower.x', 'tower.pvp', 'tower.range', 'tower.cd', 'tower.r', 'tower.vsHero', 'tower.vsMinion', 'tower.escort', 'tower.noEscort', 'tower.waveHp', 'tower.waveDmg']],
+    ['숲 캠프', ['camp.at.pvp', 'camp.at.wave', 'camp.first', 'camp.leash', 'camp.waveK', 'camp.timeK']]
+  ]],
+  ['2 캐릭터·몬스터', '모습 바꾸기(크고 서로 다른 몬스터, 걷기·때리기 동작)는 ④단계에서 시안을 따로 보여 드려요.', [
+    ['영웅', ['hero.speed', 'hero.r', 'hero.hp', 'hero.hpLv', 'hero.mp', 'hero.mpReg', 'hero.atkCd', 'hero.atkDmg', 'hero.atkRng', 'hero.atk0', 'hero.vsMinion', 'hero.vsTower', 'hero.minionVsP', 'hero.calmT', 'hero.calmHeal', 'hero.hideSpd', 'hero.perfT', 'hero.pfT', 'hero.pfK']],
+    ['소환수 움직임', ['summon.aggro', 'summon.keep', 'summon.max']],
+    ['미니언·몬스터·소환수', 'mon']
+  ]],
+  ['3 스킬', '스킬 카드 56장의 피해·준비 시간·쿨·마나·넉백·사거리와 이펙트 미리보기는 ⑤단계에서 이 페이지에 들어가요.', [
+    ['속성 상성', ['el.win', 'el.lose', 'el.same']],
+    ['속성 소켓 효과 [1개 · 2개 · 3개]', 'so']
+  ]],
+  ['4 규칙', '빠른 봇 시험 버튼은 ⑥단계에서 들어가요.', [
+    ['아레나 경기', ['arena.wins', 'arena.hpk', 'arena.hold']],
+    ['아레나 스탯 판', ['arena.st.PTS', 'arena.st.MAX', 'arena.st.FIRST', 'arena.st.TIME', 'arena.st.CAM', 'arena.st.KB', 'arena.st.STG', 'arena.st.RNG', 'arena.st.PW', 'arena.st.CD', 'arena.st.AURA']],
+    ['넉백 (아레나)', ['kb.mul', 'kb.base', 'kb.w', 'kb.stag', 'kb.magma', 'kb.shield', 'kb.frz']],
+    ['성장·레벨업 카드 (라인전·웨이브)', ['level.max', 'level.expA', 'level.expB', 'level.cards', 'level.pickMax', 'level.rerolls', 'level.skMax', 'level.pw', 'level.efCd', 'level.efMana', 'level.aura', 'level.hpCard', 'level.soLv', 'level.share']],
+    ['라인전 시간·미니언', ['time.game', 'time.firstWave', 'time.waveT', 'lane.grow']],
+    ['혼자 웨이브', ['wave.n', 'wave.first', 'wave.gap', 'wave.max', 'wave.hp', 'wave.cnt0', 'wave.cntK', 'wave.hpK', 'wave.dmgK', 'wave.expK', 'wave.rsp0', 'wave.rspK']]
+  ]]
+];
+// 페이지마다 맡은 칸 (바뀐 수 세기)
+const tabPaths = TABS.map(t => t[2].flatMap(([, ks]) => ks === 'mon' ? Object.keys(CFG_DEF.mon).flatMap(m => Object.keys(CFG_DEF.mon[m]).map(c => 'mon.' + m + '.' + c)) : ks === 'so' ? Object.keys(CFG_DEF.el.so).flatMap(e => Object.keys(CFG_DEF.el.so[e]).map(c => 'el.so.' + e + '.' + c)) : ks));
+const changed = p => !same(get(cur, p), get(CFG_DEF, p));
+const pendingPaths = () => tabPaths.flat().filter(p => !same(get(cur, p), get(applied, p)));
+
+function save() {
+  try { storage().setItem(DRAFT_KEY, JSON.stringify(cfgDiff(cur))); }
+  catch (e) { toast('편집 중인 값을 브라우저에 저장하지 못했어요'); }
+  status();
+}
+function status() {
+  const n = tabPaths.map(ps => ps.filter(changed).length);
+  const pending = pendingPaths().length;
+  $('st').textContent = pending ? pending + '칸 적용 대기' : appliedPatch ? '다음 봇 판에 적용됨' : '모두 처음 값';
+  $('bApply').disabled = !pending;
+  [...$('tabs').children].forEach((b, i) => { b.querySelector('em').hidden = !n[i]; b.querySelector('em').textContent = n[i]; });
+  if ($('list').classList.contains('on')) drawList();
+}
+function toast(t) { const e = $('toast'); e.textContent = t; e.classList.add('on'); clearTimeout(toast.h); toast.h = setTimeout(() => e.classList.remove('on'), 1800); }
+const fmt = v => Array.isArray(v) ? '[' + v.map(fmt).join(', ') + ']' : String(v);
+
+// 숫자 칸 하나 (dv = 처음 값). 고치면 onv(새 값)
+function numIn(v, dv, onv) {
+  const i = document.createElement('input');
+  let last = v;
+  i.className = 'n'; i.type = 'number'; i.step = 'any'; i.inputMode = 'decimal'; i.value = v;
+  i.classList.toggle('d', v !== dv); i.title = '처음 ' + dv;
+  i.oninput = () => {
+    const x = i.value.trim() === '' ? NaN : +i.value;
+    const bad = !isFinite(x) || x < 0;
+    i.classList.toggle('bad', bad); if (bad) return;
+    last = x; i.classList.toggle('d', x !== dv); onv(x);
+  };
+  i.onblur = () => { if (i.classList.contains('bad')) { i.value = last; i.classList.remove('bad'); } };
+  return i;
+}
+// 값(숫자·목록) → 칸들. 목록 안 글자(종류)는 고치지 않는 꼬리표
+function valsOf(p, v, dv, put) {
+  const w = document.createElement('div'); w.className = 'vals';
+  if (Array.isArray(v)) {
+    const nested = Array.isArray(v[0]);
+    (nested ? v : [v]).forEach((row, r) => {
+      const ln = document.createElement('div'); ln.className = 'ln';
+      row.forEach((x, k) => {
+        const d0 = nested ? dv[r][k] : dv[k];
+        if (typeof x === 'string') { const t = document.createElement('span'); t.className = 'tag'; t.textContent = x; ln.appendChild(t); return; }
+        const i = numIn(x, d0, nv => { const a = clone(get(cur, p)); if (nested) a[r][k] = nv; else a[k] = nv; put(a); });
+        i.dataset.p = p; i.style.width = '64px'; ln.appendChild(i);
+      });
+      w.appendChild(ln);
+    });
+  } else { const i = numIn(v, dv, put); i.dataset.p = p; w.appendChild(i); }
+  return w;
+}
+function field(p) {
+  const f = document.createElement('div'), dv = get(CFG_DEF, p);
+  f.className = 'f' + (Array.isArray(dv) && (Array.isArray(dv[0]) || dv.length > 3) ? ' stk' : '');
+  const [nm, hint] = L[p] || [p.split('.').pop()];
+  const lb = document.createElement('div'); lb.className = 'lb';
+  const redraw = () => {
+    const ch = changed(p); f.classList.toggle('ch', ch);
+    lb.innerHTML = nm + '<small>' + (hint ? hint + ' · ' : '') + (ch ? '<i>처음 ' + fmt(dv) + '</i>' : p) + '</small>';
+  };
+  const put = v => { set(cur, p, v); redraw(); save(); };
+  const rv = document.createElement('button'); rv.className = 'rv'; rv.textContent = '↺'; rv.title = '처음 값으로';
+  rv.onclick = () => { set(cur, p, clone(dv)); f.replaceWith(field(p)); save(); };
+  f.append(lb, valsOf(p, get(cur, p), dv, put), rv);
+  redraw();
+  return f;
+}
+// 몬스터 표: 줄 = 종류, 칸 = 수치 (그 종류에 없는 수치는 –)
+function monTable() {
+  const w = document.createElement('div'); w.className = 'tw';
+  const t = document.createElement('table');
+  t.innerHTML = '<tr><th></th>' + MCOL.map(c => '<th>' + c[1] + '</th>').join('') + '<th></th></tr>';
+  for (const m in CFG_DEF.mon) {
+    const tr = document.createElement('tr');
+    const k = document.createElement('td'); k.className = 'k'; k.innerHTML = MON[m] + '<small>mon.' + m + '</small>'; tr.appendChild(k);
+    const rowCh = () => tr.classList.toggle('ch', Object.keys(CFG_DEF.mon[m]).some(c => changed('mon.' + m + '.' + c)));
+    for (const [c] of MCOL) {
+      const td = document.createElement('td'), p = 'mon.' + m + '.' + c, dv = CFG_DEF.mon[m][c];
+      if (dv === undefined) { td.className = 'x'; td.textContent = '–'; }
+      else {
+        const i = numIn(cur.mon[m][c], dv, v => { set(cur, p, v); i.classList.toggle('ch', changed(p)); rowCh(); save(); });
+        i.dataset.p = p; i.classList.remove('d'); i.classList.toggle('ch', changed(p)); td.appendChild(i);
+      }
+      tr.appendChild(td);
+    }
+    const rt = document.createElement('td'), rv = document.createElement('button');
+    rv.className = 'rv'; rv.textContent = '↺'; rv.title = '이 줄 처음 값으로'; rv.style.visibility = 'visible';
+    rv.onclick = () => { cur.mon[m] = clone(CFG_DEF.mon[m]); draw(); save(); };
+    rt.appendChild(rv); tr.appendChild(rt); rowCh();
+    t.appendChild(tr);
+  }
+  w.appendChild(t); return w;
+}
+function soTable() {
+  const box = document.createElement('div');
+  for (const e in CFG_DEF.el.so) for (const c in CFG_DEF.el.so[e]) {
+    const p = 'el.so.' + e + '.' + c;
+    L[p] = L[p] || [(ELN[e] || e) + ' · ' + (SOK[c] || c)];
+    box.appendChild(field(p));
+  }
+  return box;
+}
+function draw() {
+  const [, note, secs] = TABS[tab], m = $('main');
+  m.innerHTML = '';
+  const n = document.createElement('p'); n.className = 'note'; n.textContent = '아래 ‘적용 확인’에서 확정하면 이 브라우저의 다음 봇 판부터 쓰여요. ↺는 그 칸만 처음 값으로 돌려요. ' + note; m.appendChild(n);
+  const g = document.createElement('div'); g.className = 'grid'; m.appendChild(g);
+  for (const [title, ks, sub] of secs) {
+    const c = document.createElement('section'); c.className = 'card' + (ks === 'mon' ? ' wide' : '');
+    c.innerHTML = '<h2>' + title + (sub ? '<small>' + sub + '</small>' : '') + '</h2>';
+    if (ks === 'mon') c.appendChild(monTable());
+    else if (ks === 'so') c.appendChild(soTable());
+    else for (const p of ks) c.appendChild(field(p));
+    g.appendChild(c);
+  }
+  [...$('tabs').children].forEach((b, i) => b.classList.toggle('on', i === tab));
+  status();
+}
+function drawList() {
+  const ps = tabPaths.flat().filter(changed), e = $('list');
+  e.innerHTML = ps.length ? ps.map(p => '<div>' + ((L[p] || [p])[0]) + ' <small>' + p + '</small><br>' + fmt(get(CFG_DEF, p)) + ' → <b>' + fmt(get(cur, p)) + '</b></div>').join('') : '<div>바뀐 칸이 없어요</div>';
+}
+
+function fieldName(p) {
+  const [group, id, prop, effect] = p.split('.');
+  if (group === 'mon') return MON[id] + ' · ' + (MCOL.find(([key]) => key === prop)?.[1] || prop);
+  if (group === 'el' && id === 'so') return ELN[prop] + ' · ' + (SOK[effect] || effect);
+  return L[p]?.[0] || p;
+}
+$('bApply').onclick = () => {
+  const paths = pendingPaths();
+  if (!paths.length) return;
+  reviewed = cfgDiff(cur);
+  $('applyError').hidden = true;
+  $('applyList').replaceChildren(...paths.map(p => {
+    const item = document.createElement('li');
+    item.textContent = fieldName(p) + ' ' + fmt(get(applied, p)) + ' → ' + fmt(get(cur, p));
+    return item;
+  }));
+  $('applyDialog').showModal();
+};
+$('bConfirmApply').onclick = () => {
+  if (!reviewed) return;
+  const latest = readStored(CFG_BOT_KEY);
+  if (!same(latest, appliedPatch)) {
+    refreshApplied(latest);
+    return;
+  }
+  try { storage().setItem(CFG_BOT_KEY, JSON.stringify(reviewed)); }
+  catch (e) {
+    $('applyError').hidden = false;
+    $('applyError').textContent = '적용한 값을 저장하지 못했어요. 브라우저 저장 공간을 확인해 주세요.';
+    return;
+  }
+  appliedPatch = reviewed;
+  applied = cfgMerge(clone(CFG_DEF), appliedPatch);
+  $('applyDialog').close();
+  status();
+  toast('다음 봇 판에 적용했어요');
+};
+$('applyDialog').addEventListener('close', () => { if (!$('applyDialog').open) reviewed = null; });
+
+TABS.forEach(([nm], i) => { const b = document.createElement('button'); b.innerHTML = nm + '<em hidden></em>'; b.onclick = () => { tab = i; draw(); try { storage().setItem(TAB_KEY, i); } catch (e) {} }; $('tabs').appendChild(b); });
+try { tab = Math.min(TABS.length - 1, Math.max(0, parseInt(storage().getItem(TAB_KEY), 10) || 0)); } catch (e) {}
+$('bList').onclick = () => { $('list').classList.toggle('on'); drawList(); };
+$('bAll').onclick = () => { if (!confirm('모든 칸을 처음 값으로 되돌릴까요?')) return; cur = clone(CFG_DEF); draw(); save(); toast('모두 처음 값으로 되돌렸어요'); };
+$('bOut').onclick = () => {
+  const d = cfgDiff(cur), day = new Date().toISOString().slice(0, 10).replace(/-/g, '');
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([JSON.stringify({ sfa: 'cfg', v: 44, cfg: d }, null, 2)], { type: 'application/json' }));
+  a.download = 'sfa-설정-' + day + '.json'; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+  toast(Object.keys(d).length ? '바뀐 칸만 파일로 내보냈어요' : '바뀐 칸이 없어 빈 설정 파일이에요');
+};
+$('bIn').onclick = () => $('fileIn').click();
+$('fileIn').onchange = async () => {
+  const f = $('fileIn').files[0]; $('fileIn').value = ''; if (!f) return;
+  try {
+    const o = JSON.parse(await f.text()), c = cfgClean(o && o.sfa === 'cfg' ? o.cfg : o);
+    cur = cfgMerge(clone(CFG_DEF), c); draw(); save();
+    toast('가져왔어요 · ' + tabPaths.flat().filter(changed).length + '칸 바뀜');
+  } catch (e) { toast('설정 파일을 읽지 못했어요'); }
+};
+function closeStaleReview() {
+  if (!$('applyDialog').open) return;
+  $('applyDialog').close();
+  toast('다른 탭에서 값이 바뀌었어요. 다시 확인해 주세요.');
+}
+function refreshApplied(patch) {
+  appliedPatch = patch;
+  applied = cfgMerge(clone(CFG_DEF), patch || {});
+  closeStaleReview();
+  status();
+}
+addEventListener('storage', e => {
+  try { if (e.storageArea !== storage()) return; } catch (er) { return; }
+  if (e.key === CFG_BOT_KEY || e.key === null) refreshApplied(readStored(CFG_BOT_KEY));
+  if (e.key === DRAFT_KEY || e.key === null) {
+    closeStaleReview();
+    cur = cfgMerge(clone(CFG_DEF), readStored(DRAFT_KEY) || appliedPatch || {});
+    draw();
+  }
+});
+draw();
+</script>
+</body>
+</html>

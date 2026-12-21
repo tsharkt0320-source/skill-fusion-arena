@@ -124,7 +124,10 @@ function restart() {
   if (Game.role === 'guest') return;
   const gs = Game.s ? Game.s.p[1].seq : 0;
   const mode = Game.s && Game.s.mode || '', wave = mode === 'wave';
-  if (Game.role === 'bot' && !wave) Game.load1 = randLoad();
+  if (Game.role === 'bot') {
+    loadBotCfg();
+    if (!wave) Game.load1 = randLoad();
+  }
   Game.s = newState(mode, Game.load, wave ? null : Game.role === 'bot' ? Game.load1 : Game.guestLoad); Game.s.p[1].seq = gs; Game.guestQ = []; hideBanner(); resetScene();
 }
 function showOver() {

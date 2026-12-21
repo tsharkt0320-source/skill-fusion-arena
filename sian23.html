@@ -1,0 +1,118 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>시안 23 · 다음 봇 판에 적용</title>
+</head>
+<body style="background:#0f1a14;color:#eef3ee;font:16px system-ui">
+<p id="loading" role="status">설정 페이지를 불러오는 중…</p>
+<script>
+function rep(source, from, to) {
+  if (source.split(from).length !== 2) throw new Error('시안이 사용하는 설정 페이지 구성이 달라졌어요.');
+  return source.replace(from, () => to);
+}
+
+const style = `
+#previewPick{display:flex;align-items:center;gap:5px;margin-left:auto;white-space:nowrap}
+#previewPick strong{color:var(--gold);margin-right:4px;font-size:13px}
+#previewPick button{min-width:34px;padding:0 7px;justify-content:center}
+#previewPick button[aria-pressed=true]{border-color:var(--gold);color:var(--gold)}
+.previewHint{color:#cbd7cd;font-size:12px;margin:0 0 10px}
+.previewHint strong{color:var(--gold)}
+#previewBotDialog{width:min(420px,calc(100% - 24px));max-height:85vh;overflow:auto;border:1px solid #ffffff30;border-radius:14px;background:var(--card);color:var(--ink);padding:18px}
+#previewBotDialog::backdrop{background:#08120be0}
+#previewBotDialog h2{margin:0 0 8px;font-size:18px}
+#previewBotDialog form{display:flex;justify-content:flex-end;margin-top:16px}
+`;
+
+const picker = `
+<div id="previewPick" role="group" aria-label="버튼 배치 선택">
+  <strong>시안 23</strong>
+  <button class="btn" data-plan="가" aria-label="가 · 하단 고정">가</button>
+  <button class="btn" data-plan="나" aria-label="나 · 상단 고정">나</button>
+  <button class="btn" data-plan="다" aria-label="다 · 확인 후 적용">다</button>
+</div>`;
+
+const demo = `
+const planCopy = {
+  가: '하단 고정 · 화면 아래에서 바로 적용',
+  나: '상단 고정 · 탭 위에서 바로 적용',
+  다: '확인 후 적용 · 화면 아래에서 변경값을 확인한 뒤 적용'
+};
+const openReview = $('bApply').onclick;
+let plan;
+function choosePlan(next) {
+  plan = next;
+  const apply = $('bApply');
+  if (plan === '나') $('previewPick').after(apply);
+  else $('bAll').before(apply);
+  apply.textContent = plan === '다' ? '적용 확인' : '적용';
+  $('previewHint').textContent = planCopy[plan];
+  for (const button of $('previewPick').querySelectorAll('button')) {
+    button.setAttribute('aria-pressed', String(button.dataset.plan === plan));
+  }
+}
+$('bApply').onclick = () => {
+  openReview();
+  if (plan !== '다' && $('applyDialog').open) $('bConfirmApply').click();
+};
+for (const button of $('previewPick').querySelectorAll('button')) {
+  button.onclick = () => choosePlan(button.dataset.plan);
+}
+$('previewBot').onclick = () => {
+  const paths = tabPaths.flat().filter(p => !same(get(applied, p), get(CFG_DEF, p)));
+  const result = $('previewResult');
+  result.replaceChildren();
+  if (paths.length) {
+    const list = document.createElement('ul');
+    for (const p of paths) {
+      const item = document.createElement('li');
+      item.textContent = fieldName(p) + ' ' + fmt(get(applied, p));
+      list.append(item);
+    }
+    result.append(list);
+  } else {
+    result.textContent = '처음 값으로 시작합니다. 영웅 이동 속도 ' + CFG_DEF.hero.speed;
+  }
+  $('previewBotDialog').showModal();
+};
+const selected = new URLSearchParams(location.search).get('안');
+choosePlan(Object.hasOwn(planCopy, selected) ? selected : '가');
+`;
+
+async function loadPreview() {
+  const response = await fetch('settings.html', { cache: 'no-store' });
+  if (!response.ok) throw new Error('기존 설정 페이지를 불러오지 못했어요.');
+  let page = (await response.text()).replace(/\r\n/g, '\n');
+  page = rep(page, '<title>스킬 퓨전 아레나 · 설정</title>', '<title>시안 23 · 다음 봇 판에 적용</title>');
+  page = rep(page, '</style>', style + '</style>');
+  page = rep(page, '<a class="back" href="index.html">← 게임으로</a>', '<a class="back" href="settings.html">← 기존 설정</a>');
+  page = rep(page, '<span class="sp"></span>\n  </div>', picker + '\n  </div>');
+  page = rep(page, '<main id="main"></main>', '<main><p class="previewHint"><strong>봇 판 시작 체험</strong> · <span id="previewHint"></span><br>이동 속도를 예시로 바꿔 두었어요. 적용 전과 후에 봇 판을 시작해 보세요.</p><div id="main"></div></main>');
+  page = rep(page, '<button class="btn" id="bIn">파일 가져오기</button>', '<button class="btn" id="bIn">파일 가져오기</button><button class="btn" id="previewBot">봇 판 시작 체험</button>');
+  page = rep(page, '<div id="toast" role="status"></div>', `<div id="toast" role="status"></div>
+<dialog id="previewBotDialog" aria-labelledby="previewBotTitle">
+  <h2 id="previewBotTitle">봇 판 시작 체험</h2>
+  <div id="previewResult"></div>
+  <form method="dialog"><button class="btn">닫기</button></form>
+</dialog>`);
+  // 화면과 확인 동작은 공유하고 저장만 이 시안 탭 안에서 흉내 낸다.
+  page = rep(page, 'const storage = () => window.localStorage;', `const previewData = new Map([
+  [DRAFT_KEY, JSON.stringify({hero:{speed: CFG_DEF.hero.speed + 40}})],
+  [TAB_KEY, '1']
+]);
+const previewStorage = {
+  getItem: key => previewData.get(key) ?? null,
+  setItem: (key, value) => { previewData.set(key, String(value)); }
+};
+const storage = () => previewStorage;`);
+  page = rep(page, '});\ndraw();', '});\ndraw();\n' + demo);
+  document.open();
+  document.write(page);
+  document.close();
+}
+loadPreview().catch(error => { document.getElementById('loading').textContent = error.message; });
+</script>
+</body>
+</html>

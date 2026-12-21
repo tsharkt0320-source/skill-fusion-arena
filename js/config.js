@@ -110,6 +110,7 @@ const CFG = {
   }
 };
 const CFG_DEF = JSON.parse(JSON.stringify(CFG));   // 처음 값 (되돌리기용)
+const CFG_BOT_KEY = 'sfa-bot-cfg';   // 적용을 확정한 뒤 혼자 하는 판에서 읽는 값
 // 바꿀 칸만 덮어쓴다. 묶음(객체)은 그 자리에서 고치고, 숫자·목록은 바꿔 넣는다. 없던 칸은 새로 생긴다
 function cfgMerge(t, o) {
   for (const k in o) {
@@ -119,4 +120,33 @@ function cfgMerge(t, o) {
   }
   return t;
 }
-if (typeof module !== 'undefined') module.exports = { CFG, CFG_DEF, cfgMerge };
+// 설정 페이지·방장 설정 (v44): 받은 설정에서 표에 있는 칸만 남긴다 (숫자는 숫자로, 목록은 같은 길이로, 글자는 처음 값 그대로)
+function cfgClean(o, d) {
+  d = d || CFG_DEF;
+  const isObj = x => x && typeof x === 'object' && !Array.isArray(x), num = x => typeof x === 'number' && isFinite(x);
+  const arr = (v, dv) => Array.isArray(v) && v.length === dv.length && v.every((x, i) => Array.isArray(dv[i]) ? arr(x, dv[i]) : typeof dv[i] === 'number' ? num(x) : true);
+  const fix = (v, dv) => v.map((x, i) => Array.isArray(dv[i]) ? fix(x, dv[i]) : typeof dv[i] === 'number' ? x : dv[i]);
+  const r = {};
+  if (!isObj(o)) return r;
+  for (const k in o) {
+    if (!(k in d)) continue;
+    const v = o[k], dv = d[k];
+    if (isObj(dv)) { const c = cfgClean(v, dv); if (Object.keys(c).length) r[k] = c; }
+    else if (Array.isArray(dv)) { if (arr(v, dv)) r[k] = fix(v, dv); }
+    else if (typeof dv === 'number' && num(v)) r[k] = v;
+  }
+  return r;
+}
+// 처음 값과 다른 칸만 뽑는다 (목록은 하나라도 다르면 통째로) → 저장·내보내기·방장 전송에 쓴다
+function cfgDiff(c, d) {
+  d = d || CFG_DEF;
+  const r = {};
+  for (const k in d) {
+    if (!(k in c)) continue;
+    const v = c[k], dv = d[k];
+    if (dv && typeof dv === 'object' && !Array.isArray(dv)) { const x = cfgDiff(v || {}, dv); if (Object.keys(x).length) r[k] = x; }
+    else if (JSON.stringify(v) !== JSON.stringify(dv)) r[k] = JSON.parse(JSON.stringify(v));
+  }
+  return r;
+}
+if (typeof module !== 'undefined') module.exports = { CFG, CFG_DEF, cfgMerge, cfgClean, cfgDiff };
