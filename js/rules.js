@@ -312,8 +312,22 @@ function evade(s, j, ev) {
 }
 // 봇: 쓸 수 있는 구르기 칸 (없으면 -1)
 function rollSlot(p) { return p.sk.findIndex(x => SK[x.id].inv && x.cd <= 0 && p.mp >= manaOf(p, x)); }
+// 봇 라인전 기본기 (12-21 개편 2묶음): 상대에게 타겟 스킬이 있으면 안티를 켜 두고, 상대가 안티·보호막을 두르면 디스펠로 벗긴다
+function botBase(s, i, inp) {
+  const p = s.p[i], o = s.p[1 - i];
+  if (!p.bs || !p.bs.length || !o || o.hp <= 0 || p.hp <= 0 || p.stun > 0 || inp.sk !== undefined) return inp;
+  const d = dist(p, o), ok = (k, id) => p.bs[k] && p.bs[k].id === id && p.bs[k].cd <= 0 && p.mp >= SK[id].mana;
+  const hasTgt = q => q.sk.some(x => SK[x.id] && SK[x.id].kind === 'tgt');
+  if (ok(0, 'anti') && !(p.anti > 0) && hasTgt(o) && d < 650 && Math.random() < 0.05) { inp.bs = 0; return inp; }
+  const strip = (o.anti > 0 && hasTgt(p)) || o.bar > 0 || o.barT > 0;
+  if (ok(1, 'dispel') && strip && d < SK.dispel.rng - 30 && Math.random() < 0.08) {
+    const a = dirTo(p, o); inp.mx = a[0]; inp.my = a[1]; inp.bs = 1;   // 파동은 바라보는 쪽으로 나가니 상대 쪽으로 돈다
+  }
+  return inp;
+}
 // 봇 회전베기 (12-21 개편, 켜고 끄기): 가까이 적이 없으면 켜지 않고, 켜져 있으면 끈다. 적이 있으면 켜 둔 채 둔다
 function botSpin(s, i, inp) {
+  botBase(s, i, inp);
   const p = s.p[i], k = p.sk.findIndex(x => x.id === 'whirl'); if (k < 0) return inp;
   const r = SK.whirl.rng * 1.6, o = s.p[1 - i];
   const near = (o && o.hp > 0 && dist(p, o) < r) || s.m.some(m => m.tm !== i && m.hp > 0 && dist(p, m) < r);
