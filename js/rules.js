@@ -119,7 +119,7 @@ function newPlayer(i) {
     mp: MP_MAX, mmp: MP_MAX, bar: 0, barT: 0, teleT: 0, tp: 0, pend: null,
     slow: 0, slowK: 0, stun: 0, burn: 0, burnD: 0, burnBy: -1, burnAcc: 0, kt: 0, kx: 0, ky: 0,
     shield: 0, chD: 0, hits: [], ox: 0, oy: 0, inv: 0, dgAge: 9, dgHit: 0, pf: 0, sil: 0, frz: 0, ghost: 0, rw: null, kT: 0,
-    fear: 0, anti: 0, emp: 0, lnk: 0, lnkT: 0, spin: 0, curse: 0, cls: '',   // 12-21 개편: 공포·안티·다음 스킬 강화·사슬 남은 시간·묶인 시간·회전베기 켜짐·저주 낙인
+    fear: 0, anti: 0, emp: 0, lnk: 0, lnkT: 0, spin: 0, curse: 0, cls: '', bs: [],   // bs: 라인전 기본기 칸 [{ id, cd }] (8칸 밖 따로 버튼)   // 12-21 개편: 공포·안티·다음 스킬 강화·사슬 남은 시간·묶인 시간·회전베기 켜짐·저주 낙인
     pk: { q: [], of: [], rr: REROLLS }, spt: 0, rdy: 0 };   // spt: 아레나 스탯 점수 남은 것, rdy: 스탯 판 준비 끝
 }
 // 고른 8칸 넣기: 버튼 스킬이 앞칸(Q부터), 오라는 뒤. 강화 카드로 pw(위력) 또는 ef(효율)이 오른다
@@ -136,6 +136,7 @@ function randLoad() {
 function cleanLoad(l) { const a = Array.isArray(l) ? [...new Set(l.filter(id => SK2.includes(id)))] : []; return a.length === LOAD_N ? a : randLoad(); }
 // 캐릭터 종류 (12-21 개편): 영웅 모양 → 직업. 무기 스킬(wpn)의 끝자리 효과 등이 직업마다 다르다
 const HERO_CLS = { lion: 'war', star: 'mage', hunter: 'arch' }, CLS = ['', 'war', 'mage', 'arch'];
+const BASE_SK = Object.keys(SKC).filter(id => SKC[id].base);   // 라인전 기본기 (카드 base: 안티·디스펠)
 function newState(mode, load, load1, hr) {
   setMap(mode);
   const s = { tick: 0, time: 0, wave: 0, next: FIRST_WAVE, p: [newPlayer(0), newPlayer(1)], pr: [], zn: [], m: [], cq: [], cpr: [], tt: [], gf: [], t: mkTowers(mode), nid: 1, over: false, winner: -1, why: '' };
@@ -145,6 +146,7 @@ function newState(mode, load, load1, hr) {
     // 상대 자리(p[1])는 쓰러진 채 맵 밖에 둔다 = 몬스터 편. 몬스터 바닥 예고 공격의 속성 효과(addStatus)는 이 자리의 속성(불) 기준
     Object.assign(s.p[1], { hp: 0, x: W + 600, el: 'fire' }); s.p[0].x = W / 2 + WAVE_START;
   }
+  if (!mode) s.p.forEach(p => { p.bs = BASE_SK.map(id => ({ id, cd: 0 })); });   // 라인전(대전)만 안티·디스펠. 아레나·웨이브엔 없음
   if (mode === 'arena') { s.mode = 'arena'; s.next = 1e9; s.rw = [0, 0]; s.rd = 1; s.p.forEach(p => { p.mhp *= ARENA_HPK; }); arenaReset(s); }
   s.cp = (mode === 'arena' ? [] : CAMPS[mode === 'wave' ? 'wave' : 'pvp']).map(c => ({ c, t: CAMP_FIRST, ids: [] }));
   if (load) setLoadout(s.p[0], load);
@@ -198,6 +200,7 @@ function stepMove(p, inp, dt) {
 }
 // 쿨타임·묶임 시간 줄이기 (손님 폰의 예측도 같은 걸 쓴다)
 function tickTimers(p, dt) {
+  if (p.bs) for (const b of p.bs) b.cd = Math.max(0, b.cd - dt);   // 기본기 쿨타임
   for (const sl of p.sk) { sl.cd = Math.max(0, sl.cd - dt); if (sl.cd <= 0 && sl.ch < 2 && SK[sl.id].kind === 'blink') { sl.ch++; if (sl.ch < 2) sl.cd = skCd(p, sl); } }   // 연속 도약 한 번씩 다시 참
   for (const f of ['sil', 'frz', 'ghost']) if (p[f] > 0) p[f] = Math.max(0, p[f] - dt);   // 봉인·얼음·유령 질주
   p.lock = Math.max(0, (p.lock || 0) - dt);
@@ -1159,7 +1162,7 @@ function pack(p) {
     [p.pk.q.length, p.pk.of, p.pk.rr], p.mv,
     [r1(p.mp), p.mmp, p.so.map(e => ELS.indexOf(e)), r1(p.bar), r2(p.barT), r2(p.sprint || 0), r2(p.teleT), r2(p.tdx || 0), r2(p.tdy || 0), p.tp || 0, r2(p.psn || 0), r2(p.crs || 0), r2(p.hide || 0), r2(p.refl || 0),
      r2(p.sil || 0), r2(p.frz || 0), r2(p.ghost || 0), p.rw ? [r1(p.rw.x), r1(p.rw.y), r2(p.rw.t)] : 0, p.spt || 0, p.rdy || 0,
-     r2(p.fear || 0), r2(p.anti || 0), r2(p.emp || 0), r2(p.lnk || 0), r2(p.lnkT || 0), p.spin || 0, r2(p.curse || 0), CLS.indexOf(p.cls || '')]];
+     r2(p.fear || 0), r2(p.anti || 0), r2(p.emp || 0), r2(p.lnk || 0), r2(p.lnkT || 0), p.spin || 0, r2(p.curse || 0), CLS.indexOf(p.cls || ''), (p.bs || []).map(b => [SKI.indexOf(b.id), r2(b.cd)])]];
 }
 function unpack(a) {
   const st = a[14], v = a[17];
@@ -1168,7 +1171,7 @@ function unpack(a) {
     slow: st[0], slowK: st[1], stun: st[2], shield: st[3], burn: st[4], kt: st[5], lock: st[6], inv: st[7], pf: st[8],
     pk: { n: a[15][0], of: a[15][1], rr: a[15][2] }, mv: a[16] || '',
     mp: v[0], mmp: v[1], so: v[2].map(k => ELS[k]), bar: v[3], barT: v[4], sprint: v[5], teleT: v[6], tdx: v[7], tdy: v[8], tp: v[9], psn: v[10], crs: v[11], hide: v[12], refl: v[13], sil: v[14], frz: v[15], ghost: v[16], rw: v[17] ? { x: v[17][0], y: v[17][1], t: v[17][2] } : null, pend: null, spt: v[18] || 0, rdy: v[19] || 0,
-    fear: v[20] || 0, anti: v[21] || 0, emp: v[22] || 0, lnk: v[23] || 0, lnkT: v[24] || 0, spin: v[25] || 0, curse: v[26] || 0, cls: CLS[v[27]] || '' };
+    fear: v[20] || 0, anti: v[21] || 0, emp: v[22] || 0, lnk: v[23] || 0, lnkT: v[24] || 0, spin: v[25] || 0, curse: v[26] || 0, cls: CLS[v[27]] || '', bs: (v[28] || []).map(b => ({ id: SKI[b[0]], cd: b[1] })) };
   o.el = bodyEl(o);
   return o;
 }

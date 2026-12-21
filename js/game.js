@@ -116,7 +116,7 @@ function guestSnap(d) {
   for (const e of d.ev) onEv(e);
   // 내 캐릭터 보정: 방장 결과에서 다시 시작해 아직 확인 안 된 입력을 다시 돌린다
   const before = Game.pred ? { x: Game.pred.x, y: Game.pred.y } : null;
-  const p = Object.assign(newPlayer(1), mine); p.sk = mine.sk.map(o => Object.assign({}, o));
+  const p = Object.assign(newPlayer(1), mine); p.sk = mine.sk.map(o => Object.assign({}, o)); p.bs = (mine.bs || []).map(o => Object.assign({}, o));
   Game.hist = Game.hist.filter(h => h.seq > mine.seq);
   for (const h of Game.hist) { tickTimers(p, DT); stepMove(p, h, DT); }
   if (before) {
