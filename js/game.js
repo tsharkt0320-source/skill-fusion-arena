@@ -58,7 +58,7 @@ function hostAccept(d) {
   Game.lastMsg = performance.now();
   if (Game.s && Game.guestId && d.gid !== Game.guestId) { Net.send({ t: 'full' }); return; }
   Game.guestId = d.gid; Game.heroes = [Game.myHero, heroOk(d.hero)];
-  if (!Game.s) { Game.guestLoad = cleanLoad(d.load); Game.s = newState(Game.mode, Game.load, Game.guestLoad); Game.guestQ = []; enterGame(); }
+  if (!Game.s) { Game.guestLoad = cleanLoad(d.load); Game.s = newState(Game.mode, Game.load, Game.guestLoad, Game.heroes); Game.guestQ = []; enterGame(); }
   if (Game.waiting) { Game.waiting = false; hideBanner(); }
   Net.send({ t: 'start', you: 1, code: Game.code, hr: Game.heroes, mode: Game.s.mode || '' });   // 손님은 방장이 고른 모드(라인전·아레나)로 들어간다
 }
@@ -95,7 +95,7 @@ function guestRecv(d) {
   if (d.t === 'start') {
     clearInterval(Game.reconnTimer); Game.reconnTimer = null; hideBanner();
     Game.heroes = Array.isArray(d.hr) ? d.hr.map(heroOk) : ['lion', Game.myHero];
-    if (!Game.s) { Game.s = newState(d.mode === 'arena' ? 'arena' : ''); Game.pred = null; Game.hist = []; Game.snaps = []; enterGame(); }
+    if (!Game.s) { Game.s = newState(d.mode === 'arena' ? 'arena' : '', null, null, Game.heroes); Game.pred = null; Game.hist = []; Game.snaps = []; enterGame(); }
   } else if (d.t === 'full') { showLobby('이미 다른 사람이 들어간 방이에요'); }
   else if (d.t === 's') guestSnap(d);
   else if (d.t === 'pong') { Game.rtt = Math.round(performance.now() - d.c); Net.send({ t: 'rtt', v: Game.rtt }); }
@@ -155,11 +155,11 @@ function loadBotCfg() {
 function startWave(load) {
   loadBotCfg();
   Game.heroes = [Game.myHero, otherHero(Game.myHero)];
-  Game.load = load || null; Game.role = 'bot'; Game.me = 0; Game.code = ''; Game.s = newState('wave', Game.load); Game.botT = 0; enterGame();
+  Game.load = load || null; Game.role = 'bot'; Game.me = 0; Game.code = ''; Game.s = newState('wave', Game.load, null, Game.heroes); Game.botT = 0; enterGame();
 }
 function startBot(load, mode) {
   loadBotCfg();
   if (load) Game.load = load; Game.load1 = randLoad();
   Game.heroes = [Game.myHero, otherHero(Game.myHero)];
-  Game.role = 'bot'; Game.me = 0; Game.code = ''; Game.s = newState(mode === 'arena' ? 'arena' : '', Game.load, Game.load1); Game.botT = 0; enterGame();
+  Game.role = 'bot'; Game.me = 0; Game.code = ''; Game.s = newState(mode === 'arena' ? 'arena' : '', Game.load, Game.load1, Game.heroes); Game.botT = 0; enterGame();
 }

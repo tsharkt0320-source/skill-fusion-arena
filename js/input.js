@@ -128,7 +128,7 @@ function restart() {
     loadBotCfg();
     if (!wave) Game.load1 = randLoad();
   }
-  Game.s = newState(mode, Game.load, wave ? null : Game.role === 'bot' ? Game.load1 : Game.guestLoad); Game.s.p[1].seq = gs; Game.guestQ = []; hideBanner(); resetScene();
+  Game.s = newState(mode, Game.load, wave ? null : Game.role === 'bot' ? Game.load1 : Game.guestLoad, Game.heroes); Game.s.p[1].seq = gs; Game.guestQ = []; hideBanner(); resetScene();
 }
 function showOver() {
   const s = Game.s; if (!$('banner').hidden && $('bannerText').dataset.k === 'over') return;
