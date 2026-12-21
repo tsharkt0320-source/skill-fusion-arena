@@ -184,7 +184,8 @@
     ring.rotation.x = -PI / 2; ring.position.y = .04; g.add(ring);   // 팀 색: 발밑 고리
     const dummy = () => new T.Object3D(), mixer = new T.AnimationMixer(m), acts = {};
     for (const c of K.clips) acts[c.name] = mixer.clipAction(c);
-    const kn = { mixer, acts, cur: null, base: '', once: null, onceEnd: 0, M: MODELS[id] };
+    const kn = { mixer, acts, cur: null, base: '', once: null, onceEnd: 0, M: MODELS[id],
+      thigh: m.getObjectByName('upperleg.r'), shin: m.getObjectByName('lowerleg.r'), hips: m.getObjectByName('hips') };
     play(kn, 'Idle', 0);
     return { g, legs: [dummy(), dummy()], arms: [dummy(), dummy()], hips: null, torso: null, head: dummy(), hipY0: 0, top: MODELS[id].top, kn };
   };
@@ -210,6 +211,8 @@
   function castAnim(e) {
     const h = HV[e.a]; if (!h || !h.kn) return;
     const id = SKI[e.id], D = SK[id]; if (!D || D.cat === 'aura') return;
+    if (id === 'hammer') { h.kn.once = null; return; }
+    if (id === 'whirl' || id === 'ghost') return;
     const name = D.kind === 'shot' || D.kind === 'proj' ? h.kn.M.shot : ATK[D.kind] || h.kn.M.shot, a = h.kn.acts[name]; if (!a) return;
     const w = D.wind || D.delay || 0, dur = a.getClip().duration;
     const ts = w > .05 && IMPACT[D.kind] ? Math.max(.7, Math.min(3, dur * IMPACT[D.kind] / w)) : Math.max(1, Math.min(2.2, dur / .6));
@@ -220,6 +223,7 @@
     const h = HV[i]; if (!h || !h.kn) return;
     h.g.rotation.z = 0; h.g.position.y = 0;   // 상자 영웅의 "옆으로 쓰러지기" 대신 쓰러짐 동작
     const kn = h.kn, sp = h.kpx === undefined ? 0 : Math.hypot(h.x - h.kpx, h.y - h.kpy) / Math.max(dt, 1e-3) / 40; h.kpx = h.x; h.kpy = h.y;
+    if (kn.stompRest) { for (const [bone, q] of kn.stompRest) bone.quaternion.copy(q); kn.stompRest = null; }
     kn.sp = (kn.sp || 0) + (sp - (kn.sp || 0)) * Math.min(1, dt * 10);
     let base = 'Idle';
     if (v.hp <= 0) base = 'Death_A';
@@ -237,6 +241,22 @@
       if (kn.cur === wa) wa.setEffectiveTimeScale(Math.max(.7, Math.min(1.6, kn.sp / 2)));
     }
     kn.mixer.update(dt);
+  };
+  window.stompPose = (h, lift, land) => {
+    if (h.kn) {
+      const { thigh, shin, hips } = h.kn;
+      h.kn.stompRest = [thigh, shin, hips].filter(Boolean).map(b => [b, b.quaternion.clone()]);
+      if (thigh) thigh.rotateX(-1.85 * lift);
+      if (shin) shin.rotateX(1.45 * lift);
+      if (hips) hips.rotateZ(-.12 * lift);
+      h.g.position.y -= .08 * land;
+    } else {
+      h.legs[1].rotation.x = -1.85 * lift;
+      h.legs[0].rotation.x = -.29 * land;
+      if (h.torso) { h.torso.rotation.x = -.26 * lift + .19 * land; h.torso.rotation.z = -.15 * lift; }
+      if (h.hips) h.hips.position.y -= .08 * land;
+      h.arms[0].rotation.x = -.55 * lift; h.arms[1].rotation.x = -.45 * lift;
+    }
   };
   // 이긴 쪽 포즈 (쓰러뜨림 카메라, round.js): 동작 하나를 틀어 두고(once = 'POSE') 풀 때까지 다른 동작으로 안 바꾼다. name 없으면 풀기
   window.heroPose = (i, name, loop) => {

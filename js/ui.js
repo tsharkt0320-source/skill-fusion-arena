@@ -55,14 +55,16 @@ function updateUI(v, s, dt) {
   // 스킬 버튼 (묶여 있는 동안 어둡게)
   $('pad').classList.toggle('held', (v.lock || 0) > 0.05);
   for (let k = 0; k < 8; k++) {
-    const b = $(SLOTS[k]), sl = v.sk[k], D = sl && SK[sl.id], sig = sl ? sl.id + sl.lv + (sl.ef || 0) : '-';
+    const b = $(SLOTS[k]), sl = v.sk[k], D = sl && SK[sl.id], spinning = sl && sl.id === 'whirl' && v.spin;
+    const sig = sl ? sl.id + sl.lv + (sl.ef || 0) + (spinning ? 'on' : '') : '-';
     if (Game.slotSig[k] !== sig) {
       Game.slotSig[k] = sig;
       b.hidden = !sl || D.cat === 'aura';   // 오라는 버튼 없음
-      if (sl) { b.className = 'sk'; b.style.borderColor = CATC[D.cat]; b.innerHTML = D.n + '<span class="lv">Lv' + sl.lv + ' · ' + Math.round(manaOf(v, sl)) + '</span><em>' + KEYS[k] + '</em><span class="cdv" hidden></span>'; }
+      if (sl) { b.className = 'sk'; b.style.borderColor = spinning ? '#ffc343' : CATC[D.cat]; b.innerHTML = D.n + '<span class="lv">' + (spinning ? '켜짐 · 초당 −' + D.mps : 'Lv' + sl.lv + ' · ' + Math.round(manaOf(v, sl))) + '</span><em>' + KEYS[k] + '</em><span class="cdv" hidden></span>'; }
       else { b.className = 'sk empty'; b.style.borderColor = ''; b.innerHTML = '빈 칸<em>' + KEYS[k] + '</em>'; }
+      if (sl && sl.id === 'whirl') b.setAttribute('aria-pressed', String(!!spinning)); else b.removeAttribute('aria-pressed');
     }
-    if (sl) b.classList.toggle('nomp', (v.mp || 0) < manaOf(v, sl));
+    if (sl) b.classList.toggle('nomp', (v.mp || 0) < castMana(v, sl));
     const o = b.querySelector('.cdv'); if (o && sl) { if (sl.cd > 0.05) { o.hidden = false; const t = sl.cd < 1 ? sl.cd.toFixed(1) : String(Math.ceil(sl.cd)); if (o.textContent !== t) o.textContent = t; } else o.hidden = true; }
   }
   // 카드: 고른 뒤 방장 답이 오기 전에는 숨긴다 (1초 지나도 그대로면 다시 보여 준다)

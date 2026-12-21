@@ -62,7 +62,10 @@ const GROUND = ['strike', 'drop', 'tremor', 'nova', 'quake', 'shout', 'line'];
 function poseHero(h, dt) {
   const p = h.pose; p.t += dt; const w = Math.max(p.w, 0.12), k = p.kind, after = p.t - w, A = h.arms, T = h.torso;
   if (after > 0.32) { h.pose = null; return; }
-  if (k === 'spin') {
+  if (p.id === 'hammer') {
+    const up = Math.min(1, p.t / Math.max(.01, w - .09)), down = Math.min(1, Math.max(0, (p.t - w + .09) / .09));
+    stompPose(h, Math.sin(up * PI / 2) * (1 - down * down), after >= 0 ? Math.sin(PI * Math.min(1, after / .29)) : 0);
+  } else if (k === 'spin') {
     if (after < 0) { A[1].rotation.x = -1.3; if (T) T.rotation.y = 0.9 * Math.min(1, p.t / w); }
     else { h.g.rotation.y = h.face + Math.min(1, after / 0.22) * PI * 2; A[1].rotation.x = -1.6; }
   } else if (k === 'arc' || k === 'slam' || k === 'stab') {   // 위로 치켜들었다가 내려치기
@@ -89,7 +92,15 @@ function feelHero(i, v, dt) {
     h.lg -= dt; const q = Math.max(0, h.lg) / FEEL.lunge[0], k = Math.sin(PI * q);
     ox += fx * k * FEEL.lunge[1]; oz += fz * k * FEEL.lunge[1]; h.arms[1].rotation.x = -2.3 + 3.1 * (1 - q); if (h.torso) { h.torso.rotation.x = 0.35 * k; h.torso.rotation.y = -0.6 * k; }
   }
+  if (h.torso) h.torso.rotation.z = 0;
+  h.g.rotation.x = v.dashT > 0 && v.mv === 'hook' ? .27 : 0;
+  if (h.pose && (v.hp <= 0 || (h.pose.id === 'hammer' && v.stun > 0 && h.pose.t < h.pose.w))) h.pose = null;
   if (h.pose) poseHero(h, dt);
+  if (v.spin && v.hp > 0) {
+    h.spinAngle = (h.spinAngle || 0) + dt * 13.2;
+    h.g.rotation.y += h.spinAngle;
+    h.arms[0].rotation.x = h.arms[1].rotation.x = -1.35;
+  } else h.spinAngle = 0;
   if (h.rc > 0) { h.rc -= dt; const k = Math.max(0, h.rc) / FEEL.recoil[0]; ox += h.rdx * k * FEEL.recoil[1]; oz += h.rdz * k * FEEL.recoil[1]; if (h.torso) h.torso.rotation.x = -0.45 * k; }
   h.g.position.x += ox; h.g.position.z += oz;
   if (h.sq > 0) { h.sq -= dt; const k = Math.max(0, h.sq) / FEEL.squash[0]; h.g.scale.set(h.s0 * (1 + FEEL.squash[1] * k), h.s0 * (1 - FEEL.squash[2] * k), h.s0 * (1 + FEEL.squash[1] * k)); }
@@ -119,12 +130,12 @@ const SLOT_IDS = ['s0', 's1', 's2', 's3', 's4', 's5', 's6', 's7'];
 function castStart(e) {
   const id = SKI[e.id], D = SK[id]; if (!D || D.cat === 'aura') return;
   const dur = D.wind || D.delay || 0, col = hexN(CATC[D.cat]), h = HV[e.a];
-  ringFx(X(e.x), Z(e.y), 1.5, col, 0.35); burst(X(e.x), 1.1, Z(e.y), col, 1.3, 0.22);
+  if (!SIAN27.has(id)) { ringFx(X(e.x), Z(e.y), 1.5, col, 0.35); burst(X(e.x), 1.1, Z(e.y), col, 1.3, 0.22); }
   if (e.a === Game.me) { const v = Game.s.p[Game.me], k = v.sk.findIndex(o => o.id === id), b = k >= 0 && $(SLOT_IDS[k]); if (b) { b.style.setProperty('--gc', CATC[D.cat] || '#ffd166'); b.classList.remove('go'); void b.offsetWidth; b.classList.add('go'); setTimeout(() => b.classList.remove('go'), 320); } }
-  if (h && !h.kn && D.kind !== 'dash' && D.kind !== 'tele' && D.kind !== 'blink' && !D.inv) h.pose = { kind: D.kind, t: 0, w: dur };
-  if (dur >= FEEL.barMin && !D.inv && (D.cat !== 'move' || D.kind === 'proj')) startBar(e.a, dur, D.n);
+  if (h && (id === 'hammer' || (!h.kn && id !== 'whirl' && D.kind !== 'dash' && D.kind !== 'tele' && D.kind !== 'blink' && !D.inv))) h.pose = { id, kind: D.kind, t: 0, w: dur };
+  if (id !== 'whirl' && dur >= FEEL.barMin && !D.inv && (D.cat !== 'move' || D.kind === 'proj')) startBar(e.a, dur, D.n);
   if (D.kind === 'tele' || D.kind === 'blink') sfx(SND.warp); else sfx(dur >= 0.3 ? SND.charge : SND.cast, 0.8);
-  if (FEEL.tele && (D.kind === 'shot' || D.kind === 'proj') && !D.inv) teleShot(e, D);
+  if (FEEL.tele && (D.kind === 'shot' || D.kind === 'proj') && !D.inv) teleShot(e, D, SIAN27.has(id));
 }
 function tryPress(k) {
   const s = Game.s; if (!s || s.over) return;
@@ -132,7 +143,7 @@ function tryPress(k) {
   let msg = '';
   if (v.sil > 0) msg = '봉인 중';
   else if (sl.cd > 0.05 && !(SK[sl.id].kind === 'blink' && sl.ch > 0)) msg = '쿨타임 ' + (sl.cd < 1 ? sl.cd.toFixed(1) : Math.ceil(sl.cd)) + '초';
-  else if ((v.mp || 0) < manaOf(v, sl)) msg = '마나 부족';
+  else if ((v.mp || 0) < castMana(v, sl)) msg = '마나 부족';
   if (!msg) return;
   const h = heroAt(Game.me), b = $(SLOT_IDS[k]); float(h.x, h.y, msg, 'res', '', 3.2);
   b.classList.remove('no'); void b.offsetWidth; b.classList.add('no'); sfx(SND.no, 0.7, 150);
@@ -142,8 +153,8 @@ addEventListener('keydown', e => { if (!e.repeat && typeof KEYMAP !== 'undefined
 
 // ---------- 탄 판정 미리 보기 (준비하는 동안 바닥에 길) ----------
 const TELE = [];
-function teleShot(e, D) {
-  const len = Math.min(D.rng || 400, 700) / U, wd = Math.max(0.35, (D.r || 12) * 2 / U), col = e.a === Game.me ? 0x7dfcff : 0xff4455, x1 = X(e.x), z1 = Z(e.y);
+function teleShot(e, D, mint) {
+  const len = Math.min(D.rng || 400, 700) / U, wd = Math.max(0.35, (D.r || 12) * 2 / U), col = mint ? 0x8ff0b0 : e.a === Game.me ? 0x7dfcff : 0xff4455, x1 = X(e.x), z1 = Z(e.y);
   const m = new T3.Mesh(new T3.PlaneGeometry(wd, len), new T3.MeshBasicMaterial({ color: col, transparent: true, opacity: 0, depthWrite: false }));
   m.rotation.x = -PI / 2; const g = new T3.Group(); g.add(m); m.position.z = len / 2; g.position.set(x1, 0.06, z1); g.rotation.y = Math.atan2(X(e.x + e.dx * 100) - x1, Z(e.y + e.dy * 100) - z1);
   scene.add(g); TELE.push({ g, m, t: 0, w: Math.max(0.15, D.wind || 0) + 0.08 });
@@ -197,7 +208,7 @@ function hitFx(e, nf) {
   if (o) { const dx = h.x - o.x, dy = h.y - o.y, l = Math.hypot(dx, dy) || 1; h.rdx = dx / l; h.rdz = dy / l; h.rc = FEEL.recoil[0]; }
   const hs = FEEL.stop[tier]; HS = Math.max(HS, hs); if (FEEL.stopAll && hs > 0 && Game.role === 'bot') Clock.stop = Math.max(Clock.stop, hs);
   shake = Math.max(shake, FEEL.shake[tier]);
-  if (o) {   // 맞은 방향으로 불꽃
+  if (o && !e.skillFx) {   // 맞은 방향으로 불꽃
     const n = FEEL.spark[tier], ux = X(h.x) - X(o.x), uz = Z(h.y) - Z(o.y), l = Math.hypot(ux, uz) || 1;
     for (let k = 0; k < 3; k++) stars(X(h.x) + ux / l * 0.35 * k, 1.1, Z(h.y) + uz / l * 0.35 * k, Math.ceil(n / 3), [0xffffff, 0xffe14a, 0xff9a3c], 4 + k * 2, 2, 0.45);
   }
