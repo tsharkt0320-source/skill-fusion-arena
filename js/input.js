@@ -15,6 +15,8 @@ function localInput() {
   const now = performance.now();
   if (Game.skPress >= 0) { Game.skBuf = Game.skPress; Game.skAt = now; }
   if (Game.skBuf >= 0 && now - Game.skAt < 250) inp.sk = Game.skBuf; else Game.skBuf = -1;
+  if (Game.basePress >= 0) { Game.baseBuf = Game.basePress; Game.baseAt = now; Game.basePress = -1; }
+  if (Game.baseBuf >= 0 && now - Game.baseAt < 250) inp.bs = Game.baseBuf; else Game.baseBuf = -1;
   if (Game.pkPress) inp.pk = Game.pkPress;
   if (Game.rrPress) inp.rr = 1;
   Game.skPress = -1; Game.pkPress = 0; Game.rrPress = false;
