@@ -18,7 +18,7 @@ function showLobby(msg) {
   if (botCfgActive) { cfgSet(); botCfgActive = false; }
   Net.stop(); Game.role = ''; Game.s = null; resetScene();
   $('lobby').hidden = false; $('waitRoom').hidden = true; $('pickRoom').hidden = true; for (const id of ['net', 'tr', 'topc', 'pad', 'hud']) $(id).hidden = true; $('banner').hidden = true;
-  $('lobbyMsg').textContent = msg || '';
+  $('lobbyMsg').textContent = msg || ''; drawLobby();
 }
 function enterGame() {
   $('lobby').hidden = true; $('waitRoom').hidden = true; for (const id of ['net', 'tr', 'topc', 'pad', 'hud']) $(id).hidden = false;
@@ -95,7 +95,7 @@ function joinLoad(load) {
   if (Net.conn && Net.conn.open) sendHello(); else Net.join(Game.code);   // 고르는 사이 끊겼으면 다시 연결
 }
 function startJoin(code) {
-  if (!/^\d{4}$/.test(code)) { $('lobbyMsg').textContent = '4자리 숫자 코드를 넣어 주세요'; return; }
+  if (!/^\d{4}$/.test(code)) { $('lobbyMsg').textContent = '방 번호 4자리를 눌러 주세요'; return; }
   Game.role = 'guest'; Game.me = 1; Game.code = code; Game.load = null;
   $('lobbyMsg').textContent = '연결 중…';
   Net.onError = e => {

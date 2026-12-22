@@ -1,0 +1,304 @@
+// 로비(영웅 무대)와 스킬 고르기(스킬 책). 시안 36 가 + 시안 37 라. ui.js보다 먼저 불러온다.
+// 맵·영웅을 더할 때: 맵은 LB_MODES에 한 줄, 영웅은 LB_HERO에 한 줄과 img/에 그림을 넣으면 화살표로 넘어간다.
+
+// ---- 스킬 그림 (직접 그린 SVG, 24×24). 새 스킬 카드를 더하면 여기에도 그림을 하나 넣는다. 없으면 별 모양이 나온다 ----
+const SKICON = (() => {
+const p = d => `<path d="${d}" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"/>`,f=d=>`<path d="${d}" fill-rule="evenodd"/>`,c=(x,y,r)=>`<circle cx="${x}" cy="${y}" r="${r}"/>`,o=(x,y,r)=>`<circle cx="${x}" cy="${y}" r="${r}" fill="none" stroke="currentColor" stroke-width="2.3"/>`;
+const SH='M12 2l8 3v6c0 5.5-3.500 9-8 11-4.500-2-8-5.500-8-11V5z',DR='M12 2c4 6 7 9 7 13a7 7 0 0 1-14 0c0-4 3-7 7-13z';
+return {smash:f('M10.600 2h2.800v3h3.600v2.200h-3.600v7.800L12 17.500 10.600 15V7.200H7V5h3.600z')+p('M4 21l3-3M12 22v-1M20 21l-3-3'),
+whirl:p('M20 13a8 8 0 1 1-3-7')+f('M20 2v7h-7z')+f('M11 8h2v6l-1 2.500-1-2.500z'),mbolt:c(16,8,5)+p('M10 14l-6 6M8 9l-5 5M15 16l-5 5'),
+arrows:p('M3 5h15M15 2l3 3-3 3M6 12h15M18 9l3 3-3 3M3 19h15M15 16l3 3-3 3'),strike:f('M14 1L5 13h6l-2 10 10-13h-6z'),
+aPow:f('M12 1l2 3v10h4v2.500h-4V22h-4v-5.500H6V14h4V4z'),aHp:f('M12 21C5 15.500 2 12 2 8.200 2 5 4.300 3 7 3c2 0 3.800 1 5 3 1.200-2 3-3 5-3 2.700 0 5 2 5 5.200 0 3.800-3 7.300-10 12.800z'),
+turret:f('M4 22h16l-2-5H6zM8 16v-5h8v5z')+c(12,8,4)+p('M15 7l7-3'),tele:o(5,18,3)+o(19,6,3)+p('M8.500 15.500L15 10M10.500 9l5 .500-.500 5'),
+barrier:o(12,12,10)+c(12,8.500,2.700)+f('M6.500 18c0-4 2-6 5.500-6s5.500 2 5.500 6z'),rush:p('M2 7h7M2 12h4M2 17h5')+f('M9 21l2-6L21 3l1 5-9 10z'),
+hammer:f('M4 2h16v8H4zM10.500 10h3v8h-3z')+p('M3 22h18'),buck:p('M12 20L4 7M12 20V5M12 20l8-13')+c(4,5,2.300)+c(12,3.500,2.300)+c(20,5,2.300),
+aSpd:f('M7 3h7v9l7 4v5H7z')+p('M2 8h2M1 13h3M2 18h2'),aLeech:f(DR),skel:f('M12 2a9 9 0 0 0-9 9c0 3 1.500 5 3.500 6.200V22h11v-4.800C19.500 16 21 14 21 11a9 9 0 0 0-9-9zM8.500 8.500a2.400 2.400 0 1 1 0 4.800 2.400 2.400 0 0 1 0-4.800zm7 0a2.400 2.400 0 1 1 0 4.800 2.400 2.400 0 0 1 0-4.800zM12 14l1.400 2.600h-2.800z'),
+sprite:p('M7 2c9 3 9 17 0 20zM2 12h19M18 9l3 3-3 3'),sprint:f('M3 4l8 8-8 8h4.500l8-8-8-8zM11 4l8 8-8 8h4.500l7.500-8-7.500-8z'),
+shout:f('M2 9h5l9-6v18l-9-6H2z')+p('M19.500 8c2 2.500 2 5.500 0 8'),stab:f('M1 3h10l5 2.500L11 8H1zM6 9.500h11l6 2.500-6 2.500H6zM1 16h10l5 2.500L11 21H1z'),
+fissure:f('M1 2l9 3 1 5 6 1 1 5 5 6-10-4-1-5-6-1-1-5z'),boomer:f('M3 3c11-1 19 6 18 18l-4.500 0C16.500 13 11 8 3 8z')+p('M4 13c1 4 3 6 7 7'),
+aDef:f(SH),aMana:f('M12 1l8 11-8 11-8-11z'),aCd:f('M5 2h14v3l-5 7 5 7v3H5v-3l5-7-5-7z'),
+wolf:f('M2 1l7 6h6l7-6-1 12-4 4-2 6H9l-2-6-4-4zM7 11l4 2-2.500 1.500zM17 11l-4 2 2.500 1.500z'),guard:p(SH)+f('M12 2l8 3v6c0 5.500-3.500 9-8 11z'),
+hook:o(16,4,2)+p('M16 6v8a6 6 0 0 1-12 0M4 14l-2 3M4 14l3.500 2'),tremor:p('M2 7c3-5 5 4 8 0s5 4 8 0l3-1M2 13c3-5 5 4 8 0s5 4 8 0l3-1M2 19c3-5 5 4 8 0s5 4 8 0l3-1'),
+drop:c(8,16,6)+p('M12 9l8-7M16 14l6-6M6 8l5-5'),snipe:o(12,12,7)+p('M12 1v6M12 17v6M1 12h6M17 12h6')+c(12,12,1.800),aAtk:p('M4 3l14 15M20 3L6 18M3 14l7 7M21 14l-7 7'),
+aThorn:f('M12 1l2.500 6.500L21 4l-3.500 6.500L23 12l-5.500 1.500L21 20l-6.500-3.500L12 23l-2.500-6.500L3 20l3.500-6.500L1 12l5.500-1.500L3 4l6.500 3.500z'),aRes:f(SH+'M10.500 7v3.500H7v3h3.500V17h3v-3.500H17v-3h-3.500V7z'),
+golem:f('M8 1h8v6H8zM3 8h18v9h-4v-4h-1v10h-3v-6h-2v6H8V13H7v4H3z'),ward:c(12,7,3.600)+f('M8 10L1 5c0 7 3 10 8 10zM16 10l7-5c0 7-3 10-8 10zM12 12l3.500 10h-7z'),
+stealth:p('M2 12c5-8 15-8 20 0-5 8-15 8-20 0zM4 21L20 3')+c(12,12,3),mirror:f('M16 2h4v20h-4z')+p('M3 5l10 7-10 7M3 14v5h5'),roll:p('M20 12a8 8 0 1 1-3-6.200M18 1v6h-6')+c(12,12,3),
+thrust:f('M2 8h10V2l10 10-10 10v-6H2z'),magma:f('M12 1c1 4 8 6 8 14a8 8 0 0 1-16 0c0-4 2-5 2-8 2 1 3 2 3 4 2-3 3-6 3-10z'),bolt:p('M1 12h4l3-7 4 14 4-11 2 4h5'),
+homing:p('M3 20c0-9 4-13 11-13')+f('M13 1l9 6-9 6z')+c(3,20,2),split:p('M2 12h7M11 12l9-8M11 12h11M11 12l9 8')+c(10,12,3),
+drain:f('M15 14c-5-3.500-7-5.500-7-8C8 3.500 9.700 2 11.800 2c1.300 0 2.500.700 3.200 2 .700-1.300 1.900-2 3.200-2C20.300 2 22 3.500 22 6c0 2.500-2 4.500-7 8z')+p('M9 15l-6 6M3 15v6h6'),
+blink2:p('M2 17c1-10 8-10 9 0 1-10 8-10 9 0M17 14l3 4 3-4'),ghost:f('M12 1a9 9 0 0 0-9 9v13l3.500-3L9 23l3-3 3 3 2.500-3 3.500 3V10a9 9 0 0 0-9-9zM8.500 8a2 2 0 1 1 0 4 2 2 0 0 1 0-4zm7 0a2 2 0 1 1 0 4 2 2 0 0 1 0-4z'),
+swap:p('M3 7h17M16 3l4 4-4 4M21 17H4M8 13l-4 4 4 4'),leap:p('M3 20C5 7 13 5 18 10M20 3v8h-8')+c(3,20,2),gravity:p('M12 12a2 2 0 1 1 2 2c-4 1-7-2-6-6 1-4 7-6 11-2 4 5 1 13-6 14-5 0-9-3-10-8'),
+chain:p('M9 7l2-2a4 4 0 0 1 6 0l2 2a4 4 0 0 1 0 6l-2 2M15 17l-2 2a4 4 0 0 1-6 0l-2-2a4 4 0 0 1 0-6l2-2M9 15l6-6'),silence:p('M2 3h20v13H12l-6 5v-5H2zM9 7l6 5M15 7l-6 5'),
+freeze:p('M12 2v20M3.300 7l17.400 10M3.300 17L20.700 7M9 3l3 3 3-3M9 21l3-3 3 3'),rewind:p('M4 12a8.500 8.500 0 1 1 3 6.500M4 5v7h7M13 8v5l3 2'),
+tBolt:o(15,9,7)+c(15,9,3)+p('M8 16l-6 6'),tCurse:f('M12 1l11 21H1zM10.800 8v7h2.400V8zM10.800 17v2.500h2.400V17z'),tStun:f('M12 1l3.200 7.500 8 .700-6 5.300 1.800 8L12 18.300 5 22.500l1.800-8-6-5.300 8-.700z'),
+tBurn:p(DR+'M8.500 15h7'),tZap:p('M3 3l6 6-2 3 6 2M13 14l7-4M13 14l3 6')+c(13,14,2.500)+c(20.500,9.500,2.300)+c(16.500,21,2.300),
+anti:p('M12 2l9 5v10l-9 5-9-5V7z')+f('M12 7l4.500 2.500v5L12 17l-4.500-2.500v-5z'),dispel:f('M14 1c10 6 10 16 0 22 4-8 4-14 0-22z')+p('M2 7h11M5 12h10M2 17h11')};
+})();
+
+const icon = id => '<svg viewBox="0 0 24 24" aria-hidden="true">' + (SKICON[id] || SKICON.aThorn) + '</svg>';
+const sym = n => '<svg aria-hidden="true"><use href="#i-' + n + '"/></svg>';
+
+// ---- 로비 ----
+// room·bot: openPick에 넘기는 시작 종류. off = 아직 못 하는 맵
+const LB_MODES = [
+  { id: 'lane', n: '라인전', img: 'lane', room: 'host', bot: 'bot' },
+  { id: 'arena', n: '아레나', img: 'arena', room: 'hostA', bot: 'botA' },
+  { id: 'wave', n: '웨이브', img: 'wave', solo: 'wave' },
+  { id: 'boss', n: '보스전', img: 'fire', off: true },
+];
+// face: 동그란 얼굴 그림을 자르는 자리 [왼쪽 %, 위 %, 높이 %]
+const LB_HERO = {
+  star: { who: '세라', face: [-42, -42, 230], story: '별 관측탑의 막내 제자. 사라진 스승을 찾아 조각이 모이는 곳으로 떠난다.' },
+  lion: { who: '갈리온', face: [-46, -6, 215], story: '부하를 지키려 명령을 어긴 기사. 전쟁 대신 결투로 끝나는 세상을 지킨다.' },
+  hunter: { who: '키트', face: [-54, -45, 270], story: '협곡에서 조각을 주워 팔던 아이. 숲 야영지 동생들을 위해 용병이 되었다.' },
+};
+const heroImg = id => 'img/' + id + '.webp', heroTitle = id => window.HERO_INFO ? HERO_INFO(id).n : '';
+const Lobby = { m: 1, sheet: '', code: '', noGame: false, noNet: false };
+try { const k = LB_MODES.findIndex(x => x.id === localStorage.getItem('sfa-mode') && !x.off); if (k >= 0) Lobby.m = k; } catch (er) {}
+const wrapIdx = (k, n) => (k % n + n) % n;
+function lobbyOff(kind) { if (kind === 'all') Lobby.noGame = true; Lobby.noNet = true; drawLobby(); }
+function setMode(k) {
+  Lobby.m = wrapIdx(k, LB_MODES.length);
+  const M = LB_MODES[Lobby.m];
+  if (!M.off) try { localStorage.setItem('sfa-mode', M.id); } catch (er) {}
+  drawLobby();
+}
+function setHero(k) {
+  Game.myHero = HEROS[wrapIdx(k, HEROS.length)];
+  try { localStorage.setItem('sfa-hero', Game.myHero); } catch (er) {}
+  drawLobby();
+}
+// 옆으로 밀어서 넘기기. 밀었으면 바로 뒤에 오는 누르기는 무시한다
+function bindSwipe(el, go) {
+  let x0 = null, id = -1, skip = 0;
+  el.addEventListener('pointerdown', e => { if (e.button) return; x0 = e.clientX; id = e.pointerId; });
+  addEventListener('pointerup', e => {
+    if (x0 === null || e.pointerId !== id) return;
+    const d = e.clientX - x0; x0 = null;
+    if (Math.abs(d) > 40) { skip = performance.now(); go(d < 0 ? 1 : -1); }
+  });
+  addEventListener('pointercancel', e => { if (e.pointerId === id) x0 = null; });
+  el.addEventListener('click', e => { if (performance.now() - skip < 80) { e.stopPropagation(); e.preventDefault(); } }, true);
+}
+(() => {
+  LB_MODES.forEach((M, k) => {
+    const b = document.createElement('button');
+    b.className = 'lb-map'; b.style.backgroundImage = 'url(img/' + M.img + '.jpg)';
+    b.innerHTML = (M.off ? '<i class="lb-lock">' + sym('lock') + '준비 중</i>' : '') + '<span>' + sym(M.id) + M.n + '</span>';
+    b.onclick = () => setMode(k); $('lbMaps').append(b);
+    $('lbDots').append(document.createElement('i'));
+  });
+  HEROS.forEach((id, k) => {
+    const b = document.createElement('button'), im = new Image(), f = LB_HERO[id].face;
+    im.src = heroImg(id); im.alt = ''; im.draggable = false; im.style.cssText = 'left:' + f[0] + '%;top:' + f[1] + '%;height:' + f[2] + '%';
+    b.setAttribute('aria-label', heroTitle(id)); b.append(im); b.onclick = () => setHero(k); $('lbFaces').append(b);
+  });
+  const hero = d => setHero(HEROS.indexOf(Game.myHero) + d), map = d => setMode(Lobby.m + d);
+  $('lbHeroL').onclick = () => hero(-1); $('lbHeroR').onclick = () => hero(1);
+  $('lbMapL').onclick = () => map(-1); $('lbMapR').onclick = () => map(1);
+  bindSwipe($('lbStage'), hero); bindSwipe($('lbCar'), map);
+  $('lbStory').onclick = () => openSheet('story'); $('lbJoin').onclick = () => { Lobby.code = ''; $('lobbyMsg').textContent = ''; openSheet('join'); };
+  $('lbSnd').onclick = () => { setSnd(!sndOn); drawLobby(); };
+  $('lbRoom').onclick = () => { const M = LB_MODES[Lobby.m]; if (!M.off) openPick(M.solo || M.room); };
+  $('lbBot').onclick = () => { const M = LB_MODES[Lobby.m]; if (M.bot) openPick(M.bot); };
+  $('lbSheet').onclick = e => { if (e.target === $('lbSheet')) openSheet(''); };
+})();
+function drawLobby() {
+  const M = LB_MODES[Lobby.m], n = LB_MODES.length, hero = Game.myHero;
+  if (!$('lbHero').src.endsWith(heroImg(hero))) $('lbHero').src = heroImg(hero);
+  $('lbHero').alt = $('lbName').textContent = heroTitle(hero);
+  [...$('lbFaces').children].forEach((b, k) => { const on = HEROS[k] === hero; b.setAttribute('aria-pressed', String(on)); if (on) $('lbFaces').scrollLeft = b.offsetLeft - $('lbFaces').clientWidth / 2 + 25; });
+  [...$('lbMaps').children].forEach((b, k) => {
+    let d = k - Lobby.m; if (d > n / 2) d -= n; if (d < -n / 2) d += n;
+    b.style.setProperty('--d', d); b.style.opacity = Math.abs(d) > 1 ? 0 : d ? .62 : 1; b.style.zIndex = d ? 1 : 2; b.inert = Math.abs(d) > 1;
+    b.setAttribute('aria-pressed', String(!d));
+  });
+  [...$('lbDots').children].forEach((e, k) => e.classList.toggle('on', k === Lobby.m));
+  const room = $('lbRoom');
+  room.innerHTML = M.off ? sym('lock') + '준비 중' : M.solo ? sym('wave') + '시작' : sym('two') + '방 만들기';
+  room.disabled = !!M.off || Lobby.noGame || (!M.solo && Lobby.noNet);
+  $('lbBot').disabled = !M.bot || Lobby.noGame; $('lbJoin').disabled = Lobby.noNet;
+  $('lbSnd').firstElementChild.innerHTML = sym(sndOn ? 'snd' : 'mute'); $('lbSnd').setAttribute('aria-label', sndOn ? '소리 끄기' : '소리 켜기');
+}
+// 펼침 창: 이야기 · 방 번호 넣기
+function openSheet(kind) {
+  Lobby.sheet = kind; const box = $('lbSheet'); box.hidden = !kind; box.innerHTML = '';
+  if (!kind) return;
+  const p = document.createElement('div'); p.className = 'lb-sheet'; box.append(p);
+  const head = (ic, t) => { p.innerHTML = '<h3>' + sym(ic) + t + '</h3><button class="lb-x" aria-label="닫기">✕</button>'; p.querySelector('.lb-x').onclick = () => openSheet(''); };
+  if (kind === 'story') {
+    const h = LB_HERO[Game.myHero]; head('book', h.who + ' 이야기');
+    p.insertAdjacentHTML('beforeend', '<div class="lb-pic"><img src="' + heroImg(Game.myHero) + '" alt=""></div><p>' + h.story + '</p>');
+  } else {
+    head('door', '친구 방 번호');
+    p.insertAdjacentHTML('beforeend', '<div class="lb-code" aria-live="polite">' + '<b></b>'.repeat(4) + '</div><div class="lb-keys"></div>');
+    for (const k of [1, 2, 3, 4, 5, 6, 7, 8, 9, '⌫', 0, '입장']) {
+      const b = document.createElement('button'); b.textContent = k; if (k === '입장') b.className = 'ok'; if (k === '⌫') b.setAttribute('aria-label', '지우기');
+      b.onclick = () => codeKey(k === '⌫' ? 'Backspace' : k === '입장' ? 'Enter' : String(k)); p.querySelector('.lb-keys').append(b);
+    }
+    drawCode();
+  }
+}
+function drawCode() {
+  [...document.querySelectorAll('.lb-code b')].forEach((e, k) => { e.textContent = Lobby.code[k] || ''; });
+  const ok = document.querySelector('.lb-keys .ok'); if (ok) ok.disabled = Lobby.code.length < 4;
+}
+function codeKey(k) {
+  if (/^\d$/.test(k)) { Lobby.code = Lobby.code.length < 4 ? Lobby.code + k : k; } else if (k === 'Backspace') Lobby.code = Lobby.code.slice(0, -1); else if (k === 'Enter') { if (Lobby.code.length === 4) startJoin(Lobby.code); return; } else return;
+  $('lobbyMsg').textContent = ''; drawCode();
+}
+addEventListener('keydown', e => {
+  if ($('lobby').hidden || !Lobby.sheet) return;
+  if (e.key === 'Escape') openSheet('');
+  else if (Lobby.sheet === 'join' && /^(\d|Backspace|Enter)$/.test(e.key)) { e.preventDefault(); codeKey(e.key); }
+});
+
+// ---- 로비: 스킬 고르기. 아레나 8개, 라인전·웨이브 6개를 따로 기억한다 (묶음 3개씩, 기기에 저장) ----
+const Pick = { all: { 6: [[], [], []], 8: [[], [], []] }, n: 6, cur: 0, get loads() { return this.all[this.n]; } };
+const cleanLoads = (L, n) => L.map(a => {
+  const seen = new Set(), ok = (Array.isArray(a) ? a : []).map(id => SK2.includes(id) && !seen.has(id) ? (seen.add(id), id) : null);
+  return sortLoad(ok, n);
+});
+// 누르는 스킬은 앞 6칸, 오라는 아레나의 맨 위 두 칸(7·8번째)에만 들어간다. 예전에 저장한 묶음도 여기서 맞춘다
+const slotFor = (id, k) => isAura(id) === k >= PRESS_N;
+function sortLoad(a, n) {
+  const out = Array(n).fill(null), rest = [];
+  a.forEach((id, k) => { if (!id) return; if (k < n && slotFor(id, k)) out[k] = id; else rest.push(id); });
+  for (const id of rest) { const k = out.findIndex((x, j) => !x && slotFor(id, j)); if (k >= 0) out[k] = id; }
+  return out;
+}
+try {
+  const get = k => { const L = JSON.parse(localStorage.getItem(k) || 'null'); return Array.isArray(L) && L.length === 3 ? L : null; };
+  const L8 = get('sfa-loads'), L6 = get('sfa-loads6') || L8;   // 처음에는 예전 8개 묶음의 앞 6개를 가져온다
+  if (L8) Pick.all[8] = cleanLoads(L8, 8);
+  if (L6) Pick.all[6] = cleanLoads(L6, 6);
+  Pick.cur = Math.min(2, Math.max(0, +localStorage.getItem('sfa-loadi') || 0));
+} catch (er) {}
+for (const n of [6, 8]) if (!Pick.all[n].some(a => a.some(Boolean))) Pick.all[n][0] = ['smash', 'whirl', 'mbolt', 'strike', 'tele', 'barrier', 'aPow', 'aHp'].slice(0, n);
+function savePick() { try { localStorage.setItem('sfa-loads', JSON.stringify(Pick.all[8])); localStorage.setItem('sfa-loads6', JSON.stringify(Pick.all[6])); localStorage.setItem('sfa-loadi', String(Pick.cur)); } catch (er) {} }
+
+function openPick(mode) {
+  Pick.mode = mode; Pick.n = loadN(/A$/.test(mode) ? 'arena' : ''); Pick.detail = null; Pick.more = false;
+  openSheet(''); $('lobbyMsg').textContent = '';
+  $('lobby').hidden = true; $('pickRoom').hidden = false; drawPick();
+}
+// ---- 스킬 책 ----
+const PKTABS = [['atk', '공격', 'smash'], ['def', '방어', 'aDef'], ['sum', '소환', 'skel'], ['uti', '유틸', 'sprint'], ['pas', '오라', 'aThorn']];
+const tabOf = id => SKILL_CARDS[id].tab;
+$('bReset').onclick = () => {
+  const b = $('bReset'), armed = b.classList.contains('cf');
+  const disarm = () => { b.classList.remove('cf'); b.setAttribute('aria-label', '모두 빼기'); };
+  clearTimeout(b._t);
+  if (!armed) { b.classList.add('cf'); b.setAttribute('aria-label', '정말 다 뺄까요?'); b._t = setTimeout(disarm, 2500); return; }   // 두 번 눌러야 빠진다
+  disarm(); Pick.loads[Pick.cur].fill(null); Pick.detail = null; savePick(); drawPick();
+};
+$('bRandom').onclick = () => {
+  const sel = Pick.loads[Pick.cur], pool = shuffle(SK2.filter(id => !sel.includes(id)));
+  for (let k = 0; k < Pick.n; k++) if (!sel[k]) { const j = pool.findIndex(id => slotFor(id, k)); if (j >= 0) [sel[k]] = pool.splice(j, 1); }
+  savePick(); drawPick();
+};
+function pickSel(id) {
+  const sel = Pick.loads[Pick.cur], i = sel.indexOf(id);
+  if (i >= 0) sel[i] = null; else { const k = sel.findIndex((x, j) => !x && slotFor(id, j)); if (k >= 0) sel[k] = id; }   // 빼면 그 자리만 비고, 담으면 첫 빈칸에
+  Pick.detail = id; savePick(); drawPick();
+}
+// 내 스킬 자리: 끌어서 다른 칸에 놓으면 서로 바꾼다. 살짝 누르면(끌지 않으면) 뺀다
+function bindPadDrag(b, k, id) {
+  let sx = 0, sy = 0, drag = false, to = -1, down = false;
+  const cells = () => [...$('pkPad').children].slice(0, Pick.n);
+  const mark = n => { to = n; cells().forEach((c, j) => c.classList.toggle('drop', j === n && n !== k)); };
+  const end = () => { down = drag = false; b.classList.remove('drag'); b.style.translate = ''; mark(-1); };
+  b.addEventListener('pointerdown', e => { if (e.button) return; e.preventDefault(); down = true; drag = false; sx = e.clientX; sy = e.clientY; b.setPointerCapture(e.pointerId); });
+  b.addEventListener('pointermove', e => {
+    if (!down) return;
+    const dx = e.clientX - sx, dy = e.clientY - sy;
+    if (!drag && Math.hypot(dx, dy) < 9) return;
+    drag = true; b.classList.add('drag'); b.style.translate = dx + 'px ' + dy + 'px';
+    let best = -1, bd = 44;   // 손가락에서 가장 가까운 칸 (44px 안)
+    cells().forEach((c, j) => {
+      if (j === k || !slotFor(id, j)) return;   // 오라와 누르는 스킬은 서로 칸을 못 바꾼다
+      const r = c.getBoundingClientRect(), d = Math.hypot(r.left + r.width / 2 - e.clientX, r.top + r.height / 2 - e.clientY);
+      if (d < bd) { bd = d; best = j; }
+    });
+    mark(best);
+  });
+  b.addEventListener('pointerup', () => {
+    if (!down) return;
+    const was = drag, t = to; end();
+    if (!was) return pickSel(id);
+    if (t < 0) return;
+    const sel = Pick.loads[Pick.cur]; [sel[k], sel[t]] = [sel[t], sel[k]];
+    Pick.detail = id; savePick(); drawPick();
+  });
+  b.addEventListener('pointercancel', end);
+  b.addEventListener('click', e => { if (e.detail === 0) pickSel(id); });   // 키보드로 누를 때
+}
+
+// 책 아래쪽 설명. 누르면 자세한 설명이 펼쳐진다
+function drawPickDetail() {
+  const box = $('pkDetail'), id = Pick.detail; box.innerHTML = '';
+  box.classList.toggle('more', !!Pick.more && !!id); box.disabled = !id;
+  if (!id) { box.innerHTML = '<p>스킬을 누르면 담아요. 동그란 버튼은 끌어서 자리를 바꿔요.</p>'; return; }
+  const D = SK[id], base = id === 'dispel' || id === 'anti';
+  const act = id === 'dispel' ? '앞으로 쏘아 상대의 안티·보호막·강화를 벗긴다' : id === 'anti' ? D.t + '초 동안 스킬과 상태 이상을 막는다' : SKILL_CARDS[id].act;
+  box.innerHTML = '<span class="bk-ic bk-' + (base ? 'fix' : tabOf(id)) + '">' + icon(id) + '</span><span class="bk-tx"><b></b>' +
+    (D.cat === 'aura' ? '<i class="bk-st">늘 켜짐</i>' : '<i class="bk-st">' + sym('drop') + D.mana + '</i><i class="bk-st cd">' + sym('clk') + D.cd + '초</i>') + '<span class="bk-act"></span></span>';
+  box.querySelector('b').textContent = D.n;
+  box.querySelector('.bk-act').textContent = Pick.more ? act + '. ' + D.desc + (D.d ? ' · 피해 ' + D.d + (D.cnt > 1 ? '×' + D.cnt : '') : '') : act;
+  box.setAttribute('aria-expanded', String(!!Pick.more));
+}
+$('pkDetail').onclick = () => { if (Pick.detail) { Pick.more = !Pick.more; drawPickDetail(); } };
+function drawPick() {
+  const sel = Pick.loads[Pick.cur], box = $('loads'), arena = Pick.n > PRESS_N, solo = Pick.mode === 'wave'; box.innerHTML = '';
+  const M = LB_MODES.find(x => x.id === (arena ? 'arena' : solo ? 'wave' : 'lane'));
+  $('pkMode').innerHTML = sym(M.id) + M.n; $('pkHero').src = heroImg(Game.myHero);
+  Pick.loads.forEach((a, k) => {
+    const b = document.createElement('button'); b.textContent = k + 1; b.setAttribute('aria-label', '묶음 ' + (k + 1) + ', ' + a.filter(Boolean).length + '개');
+    b.setAttribute('aria-pressed', String(k === Pick.cur));
+    b.onclick = () => { Pick.cur = k; Pick.detail = null; savePick(); drawPick(); }; box.append(b);
+  });
+  const tabs = PKTABS.filter(([k]) => k !== 'pas' || arena), full = [0, 1].map(a => !sel.some((x, k) => !x && (k >= PRESS_N) === !!a));
+  const cur = tabs.some(([k]) => k === Pick.tab) ? Pick.tab : 'atk', remaining = sel.filter(id => !id).length;
+  const tb = $('pkTabs'); tb.innerHTML = ''; tb.classList.toggle('five', arena);
+  for (const [k, n, ic] of tabs) {
+    const got = sel.filter(id => id && tabOf(id) === k).length, b = document.createElement('button');
+    b.className = 'bk-' + k; b.setAttribute('aria-pressed', String(k === cur));
+    b.innerHTML = icon(ic) + n + (got ? '<i>' + got + '</i>' : '');
+    b.onclick = () => { Pick.tab = k; drawPick(); $('skgrid').scrollTop = 0; }; tb.append(b);
+  }
+  const g = $('skgrid'), scroll = g.scrollTop; g.innerHTML = '';
+  for (const id of SK2) {
+    if (tabOf(id) !== cur) continue;
+    const D = SK[id], on = sel.includes(id), b = document.createElement('button');
+    b.className = 'bk-ln' + (on ? ' on' : full[+isAura(id)] ? ' full' : ''); b.setAttribute('aria-pressed', String(on));
+    b.innerHTML = '<span class="bk-ic bk-' + cur + '">' + icon(id) + '</span><span><b></b>' + (D.cat === 'aura' ? '' : '<small>마나 ' + D.mana + '</small>') + '</span>' + (on ? '<em>' + (D.cat === 'aura' ? '✓' : KEYS[sel.indexOf(id)]) + '</em>' : '');
+    b.querySelector('b').textContent = D.n;
+    b.onclick = () => pickSel(id); g.append(b);
+  }
+  g.scrollTop = scroll;
+  drawPickDetail();
+  const pd = $('pkPad'); pd.innerHTML = '';
+  PAD.forEach((_, k) => {
+    const base = k >= Pick.n ? BASE_SLOTS.indexOf(k) : -1, id = base >= 0 ? BASE_SK[base] : sel[k], aura = k >= PRESS_N && base < 0;
+    const b = document.createElement('button'), key = aura ? '늘' : KEYS[k];
+    b.type = 'button'; b.className = 'sk ' + (id ? 'bk-' + (base >= 0 ? 'fix' : tabOf(id)) : 'empty'); b.disabled = !id;
+    placePadSlot(b, k); if (aura) b.removeAttribute('aria-keyshortcuts');
+    b.innerHTML = (id ? icon(id) : '<span>+</span>') + '<em>' + key + '</em>';
+    b.setAttribute('aria-label', key + ' ' + (id ? SK[id].n : aura ? '오라 빈칸' : '빈칸') + (base >= 0 ? ' 고정' : ''));
+    if (base >= 0) b.onclick = () => { Pick.detail = id; drawPickDetail(); };
+    else if (id) bindPadDrag(b, k, id);
+    pd.append(b);
+  });
+  $('bRandom').disabled = !remaining; $('bReset').hidden = remaining === sel.length;
+  const go = $('bGo'), host = /^host/.test(Pick.mode), join = /^join/.test(Pick.mode);
+  go.innerHTML = remaining ? sel.length - remaining + ' / ' + sel.length : host ? '방 만들기' : sym(join ? 'door' : 'rt') + (join ? '입장' : '시작');
+  go.disabled = !!remaining;
+}
+$('bGo').onclick = () => {
+  const sel = Pick.loads[Pick.cur]; if (sel.includes(null)) return;
+  $('pickRoom').hidden = true; const l = sel.slice(), m = Pick.mode || 'wave';
+  if (m === 'wave') startWave(l); else if (m === 'bot' || m === 'botA') startBot(l, m === 'botA' ? 'arena' : ''); else if (m === 'host' || m === 'hostA') startHost(l, m === 'hostA' ? 'arena' : ''); else { $('lobby').hidden = false; joinLoad(l); }
+};
+$('bBack').onclick = () => { if (/^join/.test(Pick.mode)) return showLobby(); $('pickRoom').hidden = true; $('lobby').hidden = false; drawLobby(); };
+$('lobbyMsg').textContent = '';   // '불러오는 중…' 지우기
+drawLobby();

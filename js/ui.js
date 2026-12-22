@@ -236,7 +236,7 @@ function arenaCd(s) {
 // ---------- 조작 연결 ----------
 const KEYMAP = { KeyQ: 0, KeyW: 1, KeyE: 2, KeyA: 3, KeyS: 4, KeyD: 5, KeyR: 6, KeyF: 7 };
 addEventListener('keydown', e => {
-  if (e.target.tagName === 'INPUT') { if (e.key === 'Enter') startJoin($('codeIn').value.trim()); return; }
+  if (e.target.tagName === 'INPUT') return;
   if (e.key.startsWith('Arrow')) { Game.keys[e.key] = true; e.preventDefault(); }
   if (e.repeat || !Game.s) return;
   const base = baseButtons.length ? BASE_KEYS.findIndex(k => e.code === 'Key' + k) : -1;   // 기본기(안티 F · 디스펠 R)가 있는 모드
@@ -261,202 +261,17 @@ cv.addEventListener('pointermove', e => {
 const joyEnd = e => { if (e.pointerId === Game.joy.id) { Game.joy.id = null; $('joy').hidden = true; } };
 cv.addEventListener('pointerup', joyEnd); cv.addEventListener('pointercancel', joyEnd);
 SLOTS.forEach((id, k) => $(id).addEventListener('pointerdown', e => { e.preventDefault(); Game.skPress = k; }));
-$('bHost').onclick = () => openPick('host');
-$('bBot').onclick = () => openPick('bot');
-$('bWave').onclick = () => openPick('wave');
-$('bHostA').onclick = () => openPick('hostA');   // 아레나 방 만들기
-$('bBotA').onclick = () => openPick('botA');     // 봇과 아레나
-// ---- 로비: 스킬 고르기. 아레나 8개, 라인전·웨이브 6개를 따로 기억한다 (묶음 3개씩, 기기에 저장) ----
-const Pick = { all: { 6: [[], [], []], 8: [[], [], []] }, n: 6, cur: 0, get loads() { return this.all[this.n]; } };
-const cleanLoads = (L, n) => L.map(a => {
-  const seen = new Set(), ok = (Array.isArray(a) ? a : []).map(id => SK2.includes(id) && !seen.has(id) ? (seen.add(id), id) : null);
-  return sortLoad(ok, n);
-});
-// 누르는 스킬은 앞 6칸, 오라는 아레나의 맨 위 두 칸(7·8번째)에만 들어간다. 예전에 저장한 묶음도 여기서 맞춘다
-const slotFor = (id, k) => isAura(id) === k >= PRESS_N;
-function sortLoad(a, n) {
-  const out = Array(n).fill(null), rest = [];
-  a.forEach((id, k) => { if (!id) return; if (k < n && slotFor(id, k)) out[k] = id; else rest.push(id); });
-  for (const id of rest) { const k = out.findIndex((x, j) => !x && slotFor(id, j)); if (k >= 0) out[k] = id; }
-  return out;
-}
-try {
-  const get = k => { const L = JSON.parse(localStorage.getItem(k) || 'null'); return Array.isArray(L) && L.length === 3 ? L : null; };
-  const L8 = get('sfa-loads'), L6 = get('sfa-loads6') || L8;   // 처음에는 예전 8개 묶음의 앞 6개를 가져온다
-  if (L8) Pick.all[8] = cleanLoads(L8, 8);
-  if (L6) Pick.all[6] = cleanLoads(L6, 6);
-  Pick.cur = Math.min(2, Math.max(0, +localStorage.getItem('sfa-loadi') || 0));
-} catch (er) {}
-for (const n of [6, 8]) if (!Pick.all[n].some(a => a.some(Boolean))) Pick.all[n][0] = ['smash', 'whirl', 'mbolt', 'strike', 'tele', 'barrier', 'aPow', 'aHp'].slice(0, n);
-function savePick() { try { localStorage.setItem('sfa-loads', JSON.stringify(Pick.all[8])); localStorage.setItem('sfa-loads6', JSON.stringify(Pick.all[6])); localStorage.setItem('sfa-loadi', String(Pick.cur)); } catch (er) {} }
-const PICKN = { wave: '웨이브 시작', bot: '봇과 대전 시작', host: '방 만들기', botA: '봇과 아레나 시작', hostA: '아레나 방 만들기', join: '방 들어가기', joinA: '방 들어가기' };
-function openPick(mode) { Pick.mode = mode; Pick.n = loadN(/A$/.test(mode) ? 'arena' : ''); Pick.detail = null; $('pickD').textContent = mode === 'wave' ? '적들의 웨이브를 막아 타워를 지키세요.' : /A$/.test(mode) ? '아레나: 둥근 땅에서 상대를 쓰러뜨리세요. 3판 2선승, 밖은 용암.' : mode === 'join' ? '방장이 고른 모드(라인전·아레나)로 들어가요.' : '상대 타워를 부수거나 상대를 쓰러뜨리세요.'; $('lobby').hidden = true; $('pickRoom').hidden = false; drawPick(); }
-function skLine(D) {
-  if (D.cat === 'aura') return '마나 없음 · 늘 켜짐';
-  return '마나 ' + D.mana + ' · ' + D.cd + '초' + (D.d ? ' · 피해 ' + D.d + (D.cnt > 1 ? '×' + D.cnt : '') : '');
-}
-
-const PKTABS = [['atk', '⚔️ 공격'], ['def', '🛡 방어'], ['sum', '🐺 소환'], ['pas', '✨ 오라'], ['uti', '🌀 유틸']];
-const TABC = { atk: '#ff7a4d', def: '#5fb4ff', sum: '#b77cff', pas: '#ffd34d', uti: '#4fd6a0' };
-const tabOf = id => SKILL_CARDS[id].tab;
-$('bReset').onclick = () => {
-  const b = $('bReset'), armed = b.classList.contains('cf');
-  const disarm = () => { b.classList.remove('cf'); b.textContent = '초기화'; };
-  clearTimeout(b._t);
-  if (!armed) {
-    b.classList.add('cf'); b.textContent = '다 뺄까요?';
-    b._t = setTimeout(disarm, 2500);
-    return;
-  }
-  disarm(); Pick.loads[Pick.cur].fill(null); Pick.detail = null; savePick(); drawPick();
-};
-$('bRandom').onclick = () => {
-  const sel = Pick.loads[Pick.cur], pool = shuffle(SK2.filter(id => !sel.includes(id)));
-  for (let k = 0; k < Pick.n; k++) if (!sel[k]) { const j = pool.findIndex(id => slotFor(id, k)); if (j >= 0) [sel[k]] = pool.splice(j, 1); }
-  savePick(); drawPick();
-};
-function pickSel(id) {
-  const sel = Pick.loads[Pick.cur], i = sel.indexOf(id);
-  if (i >= 0) sel[i] = null; else { const k = sel.findIndex((x, j) => !x && slotFor(id, j)); if (k >= 0) sel[k] = id; }   // 빼면 그 자리만 비고, 담으면 첫 빈칸에
-  Pick.detail = id; savePick(); drawPick();
-}
-// 내 스킬 자리: 끌어서 다른 칸에 놓으면 서로 바꾼다. 살짝 누르면(끌지 않으면) 뺀다
-function bindPadDrag(b, k, id) {
-  let sx = 0, sy = 0, drag = false, to = -1, down = false;
-  const cells = () => [...$('pkPad').children].slice(0, Pick.n);
-  const mark = n => { to = n; cells().forEach((c, j) => c.classList.toggle('drop', j === n && n !== k)); };
-  const end = () => { down = drag = false; b.classList.remove('drag'); b.style.translate = ''; mark(-1); };
-  b.addEventListener('pointerdown', e => { if (e.button) return; e.preventDefault(); down = true; drag = false; sx = e.clientX; sy = e.clientY; b.setPointerCapture(e.pointerId); });
-  b.addEventListener('pointermove', e => {
-    if (!down) return;
-    const dx = e.clientX - sx, dy = e.clientY - sy;
-    if (!drag && Math.hypot(dx, dy) < 9) return;
-    drag = true; b.classList.add('drag'); b.style.translate = dx + 'px ' + dy + 'px';
-    let best = -1, bd = 44;   // 손가락에서 가장 가까운 칸 (44px 안)
-    cells().forEach((c, j) => {
-      if (j === k || !slotFor(id, j)) return;   // 오라와 누르는 스킬은 서로 칸을 못 바꾼다
-      const r = c.getBoundingClientRect(), d = Math.hypot(r.left + r.width / 2 - e.clientX, r.top + r.height / 2 - e.clientY);
-      if (d < bd) { bd = d; best = j; }
-    });
-    mark(best);
-  });
-  b.addEventListener('pointerup', () => {
-    if (!down) return;
-    const was = drag, t = to; end();
-    if (!was) return pickSel(id);
-    if (t < 0) return;
-    const sel = Pick.loads[Pick.cur]; [sel[k], sel[t]] = [sel[t], sel[k]];
-    Pick.detail = id; savePick(); drawPick();
-  });
-  b.addEventListener('pointercancel', end);
-  b.addEventListener('click', e => { if (e.detail === 0) pickSel(id); });   // 키보드로 누를 때
-}
-function drawPickDetail() {
-  const detail = $('pkDetail'), id = Pick.detail;
-  detail.innerHTML = '';
-  if (id) {
-    const D = SK[id], name = document.createElement('b'), info = document.createElement('span');
-    const short = id === 'dispel' ? '앞으로 쏘는 논타겟. 맞은 상대의 안티·보호막·강화를 벗겨요' : id === 'anti' ? D.t + '초 동안 스킬·상태 이상 면역. 이동저하·평타·포탑은 맞아요' : '';
-    name.textContent = D.n;
-    info.textContent = short || SKILL_CARDS[id].act + ' · ' + skLine(D) + ' · ' + D.desc;
-    detail.append(name, info);
-  } else {
-    detail.textContent = Pick.n > PRESS_N ? '누르는 스킬 6개와 오라 2개를 골라요. 동그란 버튼은 끌어서 자리를 바꿔요.' : '스킬을 누르면 담거나 빼요. 아래 동그란 버튼은 끌어서 자리를 바꿔요.';
-  }
-  detail.scrollTop = 0;
-}
-function drawPick() {
-  const sel = Pick.loads[Pick.cur], box = $('loads'); box.innerHTML = '';
-  Pick.loads.forEach((a, k) => {
-    const b = document.createElement('button'); b.textContent = '묶음 ' + (k + 1) + ' (' + a.filter(Boolean).length + ')';
-    b.setAttribute('aria-pressed', String(k === Pick.cur));
-    b.onclick = () => { Pick.cur = k; Pick.detail = null; savePick(); drawPick(); }; box.append(b);
-  });
-  const tabs = PKTABS.filter(([k]) => k !== 'pas' || Pick.n > PRESS_N), full = [0, 1].map(a => !sel.some((x, k) => !x && (k >= PRESS_N) === !!a));
-  const cur = tabs.some(([k]) => k === Pick.tab) ? Pick.tab : 'atk', remaining = sel.filter(id => !id).length;
-  $('pickRoom').style.setProperty('--c', TABC[cur]);
-  const tb = $('pkTabs'); tb.innerHTML = '';
-  tb.style.gridTemplateColumns = 'repeat(' + tabs.length + ',1fr)';
-  for (const [k, n] of tabs) {
-    const entries = SK2.filter(id => tabOf(id) === k), got = sel.filter(id => id && tabOf(id) === k).length;
-    const nn = entries.filter(id => SKILL_CARDS[id].nw).length, b = document.createElement('button');
-    b.className = 'pktab'; b.style.setProperty('--c', TABC[k]);
-    b.setAttribute('aria-pressed', String(k === cur));
-    b.innerHTML = n + (got ? '<i>' + got + '</i>' : '') + '<small>' + entries.length + '장' + (nn ? ' · <span class="nwt">새 ' + nn + '</span>' : '') + '</small>';
-    b.onclick = () => { Pick.tab = k; drawPick(); $('skgrid').scrollTop = 0; }; tb.append(b);
-  }
-  const g = $('skgrid'), scroll = g.scrollTop, tabName = PKTABS.find(([k]) => k === cur)[1];
-  g.innerHTML = '';
-  for (const id of SK2) {
-    if (tabOf(id) !== cur) continue;
-    const D = SK[id], on = sel.includes(id), isNew = SKILL_CARDS[id].nw, b = document.createElement('button');
-    b.className = 'skc' + (isNew ? ' nw' : '') + (on ? ' on' : full[+isAura(id)] ? ' full' : '');
-    b.setAttribute('aria-pressed', String(on));
-    b.innerHTML = '<b></b><span class="skc-meta"><span></span>' + (on ? '<em>' + (D.cat === 'aura' ? '늘' : KEYS[sel.indexOf(id)]) + '</em>' : '') + '</span>';
-    b.querySelector('b').textContent = D.n;
-    if (isNew) b.querySelector('b').insertAdjacentHTML('beforeend', ' <i class="nw">새로</i>');
-    b.querySelector('.skc-meta span').textContent = tabName;
-    b.title = D.desc;
-    b.onclick = () => pickSel(id); g.append(b);
-  }
-  g.scrollTop = scroll;
-
-  drawPickDetail();
-
-  const pd = $('pkPad'); pd.innerHTML = '';
-  PAD.forEach((_, k) => {
-    const base = k >= Pick.n ? BASE_SLOTS.indexOf(k) : -1;
-    const id = base >= 0 ? BASE_SK[base] : sel[k], b = document.createElement('button');
-    const aura = id && SK[id].cat === 'aura';
-    b.type = 'button'; b.className = 'sk' + (aura || !id ? ' dashed' : '') + (id ? '' : ' empty');
-    b.disabled = !id;
-    placePadSlot(b, k);
-    const name = document.createElement('span'); name.className = 'sk-name'; name.textContent = id ? SK[id].n : k >= PRESS_N ? '오라' : '빈칸';
-    b.append(name);
-    b.insertAdjacentHTML('beforeend', '<em>' + (aura || (Pick.n > PRESS_N && k >= PRESS_N) ? '늘' : KEYS[k]) + '</em>');
-    if (aura) b.removeAttribute('aria-keyshortcuts');
-    if (base >= 0) {
-      b.insertAdjacentHTML('afterbegin', '<span class="lv" aria-label="고정">🔒</span>');
-      b.style.borderColor = BASE_COLORS[base];
-      b.removeAttribute('aria-keyshortcuts');
-      b.setAttribute('aria-label', SK[id].n + ' · 고정 스킬 설명');
-      b.onclick = () => { Pick.detail = id; drawPickDetail(); };
-    } else if (id) {
-      b.style.borderColor = TABC[tabOf(id)];
-      bindPadDrag(b, k, id);
-    }
-    pd.append(b);
-  });
-  $('pkN').textContent = remaining ? remaining + '개 더 골라요' : sel.length + '개 골랐어요 · 끌어서 자리 바꾸기';
-  $('bRandom').disabled = !remaining;
-  $('bGo').textContent = PICKN[Pick.mode || 'wave'];
-  $('bGo').disabled = !!remaining;
-}
-$('bGo').onclick = () => { const sel = Pick.loads[Pick.cur]; if (sel.includes(null)) return; $('pickRoom').hidden = true; const l = sel.slice(), m = Pick.mode || 'wave';
-  if (m === 'wave') startWave(l); else if (m === 'bot' || m === 'botA') startBot(l, m === 'botA' ? 'arena' : ''); else if (m === 'host' || m === 'hostA') startHost(l, m === 'hostA' ? 'arena' : ''); else { $('lobby').hidden = false; joinLoad(l); } };
-$('bBack').onclick = () => { if (/^join/.test(Pick.mode)) return showLobby(); $('pickRoom').hidden = true; $('lobby').hidden = false; };
-$('bJoin').onclick = () => startJoin($('codeIn').value.trim());
 $('bCancel').onclick = () => showLobby();
 $('fakeLag').onchange = e => { Net.lag = +e.target.value; };
 $('btnGiveUp').onclick = () => {
   if (!Game.s || Game.s.over) return;
   if (Game.role === 'guest') Net.send({ t: 'give' }); else endGame(1, Game.role === 'bot' ? '항복' : '방장 항복');
 };
-function drawHeroes() {
-  const box = $('heroPick'); if (!box || !window.HERO_IDS) return; box.innerHTML = '';
-  for (const id of HERO_IDS) {
-    const b = document.createElement('button'); if (id === Game.myHero) b.className = 'on';
-    b.textContent = HERO_INFO(id).ico + ' ' + HERO_INFO(id).n;
-    b.onclick = () => { Game.myHero = id; try { localStorage.setItem('sfa-hero', id); } catch (er) {} drawHeroes(); };
-    box.append(b);
-  }
-}
-drawHeroes();
 // 시험용: 주소 끝에 ?debug 를 붙이면 콘솔에서 경험치를 줄 수 있다 (SFA.exp(0, 100)). SFA.ko(1) = 상대 쓰러뜨리기 (방장·봇)
 if (/[?&]debug/.test(location.search)) window.SFA = { Game, ko: i => { if (Game.s && !Game.s.gp) Game.s.p[i].hp = 0; }, exp: (i, n) => { const ev = []; gainExp(Game.s, i, n, ev); ev.forEach(onEv); if (Game.role === 'host') sendSnap(ev); } };
-if (!T3) { $('bHost').disabled = $('bJoin').disabled = $('bBot').disabled = $('bWave').disabled = $('bHostA').disabled = $('bBotA').disabled = true; $('lobbyMsg').textContent = '3D 도구를 불러오지 못했어요. 인터넷 연결을 확인하고 새로고침해 주세요.'; }
+if (!T3) { lobbyOff('all'); $('lobbyMsg').textContent = '3D 도구를 불러오지 못했어요. 인터넷 연결을 확인하고 새로고침해 주세요.'; }
 else {
   try { init3D(); requestAnimationFrame(frame); }
-  catch (er) { rd = null; $('bHost').disabled = $('bJoin').disabled = $('bBot').disabled = $('bWave').disabled = $('bHostA').disabled = $('bBotA').disabled = true; $('lobbyMsg').textContent = '이 기기에서 3D 화면을 켜지 못했어요 (WebGL).'; }
-  if (typeof Peer === 'undefined') { $('bHost').disabled = $('bHostA').disabled = true; $('bJoin').disabled = true; $('lobbyMsg').textContent = '연결 도구를 불러오지 못했어요. 혼자 연습만 할 수 있어요.'; }
+  catch (er) { rd = null; lobbyOff('all'); $('lobbyMsg').textContent = '이 기기에서 3D 화면을 켜지 못했어요 (WebGL).'; }
+  if (typeof Peer === 'undefined') { lobbyOff('net'); if (!$('lobbyMsg').textContent) $('lobbyMsg').textContent = '연결 도구를 불러오지 못했어요. 봇 연습과 웨이브만 할 수 있어요.'; }
 }
