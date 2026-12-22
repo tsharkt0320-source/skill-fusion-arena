@@ -1141,10 +1141,11 @@ function sync28(s, now) {
 }
 // 안티·디스펠 전용 인스턴스. 시안 28의 이펙트 한도와 별개로 그린다.
 const INK34 = 0x102b41, BRONZE34 = 0x57320d, GOLD34 = 0xffcc54, MINT34 = 0x7ff5e5;
-const DISPEL_TRAIL34 = .45, WIND_LENGTH34 = 3.4, GUARD_LABEL34 = 1.4;
+const DISPEL_TRAIL34 = .45, WIND_LENGTH34 = 3.4;
+const TOP_PAD34 = .04, CONTACT_Y34 = .4, DENT34 = .036, RECOVER34 = .20, REBOUND34 = .35, RAYS34 = 6;
 const casts34 = Array.from({ length: 2 }, () => ({ at: -Infinity, ended: -Infinity, qid: null }));
 const hits34 = Array.from({ length: 4 }, () => ({ at: -Infinity }));
-let batches34, pose34, tint34;
+let batches34, pose34, tint34, contactRay34, contactA34, contactB34, contactC34, contactPoint34;
 
 function geo34(draw) {
   const positions = [], colors = [], style = [], centers = [], normals = [], tint = new T3.Color();
@@ -1156,7 +1157,7 @@ function geo34(draw) {
       style.push(alpha, v[3] || 0);
       if (cell) {
         centers.push(...cell.center);
-        normals.push(...cell.normal, cell.spin);
+        normals.push(...cell.normal, cell.index);
       }
     }
   };
@@ -1235,9 +1236,9 @@ function windGeo34() {
 }
 function shellGeo34() {
   return geo34((tri, quad) => {
-    const sides = 6, rows = 5, last = rows * 3 + 1;
+    const sides = 6, rows = 4, last = rows * 3 + 1;
     const offsets = [[0, 2], [.5, 1], [.5, -1], [0, -2], [-.5, -1], [-.5, 1]];
-    const base = -.89, peak = 1.14, low = Math.sin(base), high = Math.sin(peak);
+    const base = -.91, peak = .87, low = Math.sin(base), high = Math.sin(peak);
     // Staggered hexagons share edges. At the poles their outer edges meet a flat hexagonal cap.
     const point = (col, level) => {
       const a = col * 2 * PI / sides;
@@ -1251,14 +1252,14 @@ function shellGeo34() {
     const panel = (corners, normal) => {
       const center = corners.reduce((c, v) => c.map((x, i) => x + v[i] / 6), [0, 0, 0]);
       const len = Math.hypot(...normal);
-      const cell = { center, normal: normal.map(x => x / len), spin: .5 + .5 * Math.sin(n++ * 2.399) };
-      const inset = (f, rise) => corners.map(v => v.map((x, i) => center[i] + (x - center[i]) * f + cell.normal[i] * rise));
-      const outer = inset(.91, .021), inner = inset(.77, .017);
+      const cell = { center, normal: normal.map(x => x / len), index: n++ };
+      const inset = f => corners.map(v => v.map((x, i) => center[i] + (x - center[i]) * f));
+      const outer = inset(.955), inner = inset(.895);
       for (let k = 0; k < 6; k++) {
         const j = (k + 1) % 6;
-        quad(corners[k], corners[j], outer[j], outer[k], BRONZE34, .89, cell);
-        quad(outer[k], outer[j], inner[j], inner[k], k >= 4 ? 0xffe497 : GOLD34, .96, cell);
-        tri(inner[k].concat(1), inner[j].concat(1), center.concat(1), 0x7ff09a, .24, cell);
+        quad(corners[k], corners[j], outer[j], outer[k], BRONZE34, .87, cell);
+        quad(outer[k], outer[j], inner[j], inner[k], k >= 4 ? 0xffe497 : GOLD34, .94, cell);
+        tri(inner[k].concat(1), inner[j].concat(1), center.concat(1), 0x7ff09a, .17, cell);
       }
     };
     for (let row = 0; row < rows; row++) for (let col = 0; col < sides; col++) {
@@ -1267,7 +1268,25 @@ function shellGeo34() {
       panel(offsets.map(([dx, dy]) => point(x + dx, y + dy)), [Math.cos(a) * Math.cos(lat), Math.sin(lat), Math.sin(a) * Math.cos(lat)]);
     }
     panel(Array.from({ length: sides }, (_, i) => point(i + .5, 1)), [0, -1, 0]);
-    panel(Array.from({ length: sides }, (_, i) => point(.5 - i, last - 1)), [0, 1, 0]);
+    panel(Array.from({ length: sides }, (_, i) => point(-i, last - 1)), [0, 1, 0]);
+  });
+}
+function reboundGeo34() {
+  return geo34((tri, quad) => {
+    const edges = [-1, -.64, .64, 1], colors = [BRONZE34, 0xffffff, BRONZE34];
+    const point = (t, edge, plane) => {
+      const width = Math.sin(PI * t) ** .72 * edge, bend = .66 * t * t;
+      return plane ? [t, bend + width, 0] : [t, bend, width];
+    };
+    for (let plane = 0; plane < 2; plane++) {
+      for (let i = 0; i < 6; i++) {
+        const a = i / 6, b = (i + 1) / 6;
+        for (let j = 0; j < colors.length; j++) {
+          quad(point(a, edges[j], plane), point(b, edges[j], plane),
+            point(b, edges[j + 1], plane), point(a, edges[j + 1], plane), colors[j]);
+        }
+      }
+    }
   });
 }
 function ringGeo34() {
@@ -1325,9 +1344,9 @@ function guardMat34(side) {
     shader.vertexShader = shader.vertexShader
       .replace('#include <common>', `#include <common>
         attribute vec3 cellCenter;
-        attribute vec4 cellNormal, fxGuard;
-        attribute vec2 fxStyle, fxContact;
-        varying vec4 vGuard;
+        attribute vec4 cellNormal, fxGuard, fxContact;
+        attribute vec2 fxStyle;
+        varying vec4 vGuard, vContact;
         varying vec2 vGlass;
         vec3 spinCell(vec3 p, vec3 axis, float angle) {
           return p * cos(angle) + cross(axis, p) * sin(angle) + axis * dot(axis, p) * (1. - cos(angle));
@@ -1335,30 +1354,34 @@ function guardMat34(side) {
       .replace('#include <begin_vertex>', `#include <begin_vertex>
         float age = fxGuard.y, pulse = fxGuard.z, broken = fxGuard.w;
         vec3 center = cellCenter, panelNormal = cellNormal.xyz;
-        float seed = cellNormal.w;
-        float distanceToHit = length(panelNormal - vec3(fxContact.x, .18, fxContact.y));
+        vec2 facing = fxContact.xy;
+        vec3 contact = vec3(facing.x * fxContact.z, ${CONTACT_Y34}, facing.y * fxContact.z);
+        vContact = vec4((position - contact) * vec3(1., 2.7, 1.), pulse);
         float alpha = fxGuard.x, gold = 0., green = 0.;
         if (broken >= 0.) {
+          float seed = .5 + .5 * sin(cellNormal.w * 2.399);
+          float distanceToHit = length(panelNormal - vec3(facing.x, .18, facing.y));
           float delay = distanceToHit * .026;
           gold = step(delay, broken) * (1. - smoothstep(delay, delay + .060, broken));
           float fall = max(0., broken - .08);
           vec3 axis = normalize(vec3(.47 + seed, .38 + panelNormal.z, panelNormal.x - .61));
           float angle = fall * (4.7 + seed * 5.9) * (seed < .5 ? -1. : 1.);
-          center.xz += fall * (panelNormal.xz * (.51 + .63 * seed) - fxContact * (1.58 + 1.2 * seed));
-          center.y = max(min(.095, center.y), center.y + fall * (.46 + .68 * seed) - fall * fall * 3.05);
+          center.xz += fall * (panelNormal.xz * (.51 + .63 * seed) - facing * (1.58 + 1.2 * seed));
+          center.y = max(min(.045, center.y), center.y + fall * (.46 + .68 * seed) - fall * fall * 3.05);
           transformed = center + spinCell(position - cellCenter, axis, angle) * (1. - min(.14, fall * .23));
           panelNormal = spinCell(panelNormal, axis, angle);
           alpha *= 1. - smoothstep(.36, .75, broken);
         } else {
           float open = smoothstep(0., .10, age - cellCenter.y * .25);
-          transformed = mix(center, position, .66 + .34 * open);
-          alpha *= open;
           float sweep = mod(age - .35, 3.6) * .72 - .16;
           gold = (.15 * (1. - smoothstep(.03, .16, abs(center.y - sweep)))) * step(.35, age);
           if (pulse >= 0.) {
-            green = (1. - smoothstep(.13, .53, abs(distanceToHit - pulse * 6.35)))
-              * (1. - smoothstep(.08, .35, pulse));
+            green = (1. - step(.5, abs(cellNormal.w - fxContact.w))) * (1. - smoothstep(.027, .06, pulse));
+            float recover = max(0., 1. - pulse / ${RECOVER34.toFixed(2)});
+            float dent = ${DENT34} * fxContact.z * recover * recover * (1. - smoothstep(0., .62, length(vContact.xyz)));
+            transformed.xz -= facing * dent;
           }
+          alpha *= max(open, green);
         }
         vec3 scale = vec3(length(instanceMatrix[0].xyz), length(instanceMatrix[1].xyz), length(instanceMatrix[2].xyz));
         vec3 worldNormal = normalize(mat3(instanceMatrix) * (panelNormal / (scale * scale)));
@@ -1370,29 +1393,42 @@ function guardMat34(side) {
         vGuard = vec4(alpha, edge, gold, green);
         vGlass = fxStyle;`);
     shader.fragmentShader = shader.fragmentShader
-      .replace('#include <common>', '#include <common>\nvarying vec4 vGuard;\nvarying vec2 vGlass;')
+      .replace('#include <common>', '#include <common>\nvarying vec4 vGuard, vContact;\nvarying vec2 vGlass;')
       .replace('#include <color_fragment>', `#include <color_fragment>
         float glass = vGlass.y;
         float gold = vGuard.z, green = vGuard.w;
         diffuseColor.rgb *= mix(1., .78, vGuard.y * glass);
         diffuseColor.rgb = mix(diffuseColor.rgb, vec3(1., .94, .55), gold * .87);
-        diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.82, 1., .44), green * .82);
-        diffuseColor.a *= vGuard.x * min(1., vGlass.x + glass * (.11 * vGuard.y + .41 * gold + .44 * green));`);
+        diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.91, 1., .67), green * .96);
+        float panelAlpha = vGlass.x + glass * (.065 * vGuard.y + .33 * gold + .68 * green);
+        float pulse = vContact.w;
+        if (pulse >= 0. && pulse < .27) {
+          float r = .045 + 1.66 * pulse;
+          float d = abs(length(vContact.xyz) - r);
+          float rim = (1. - smoothstep(.023, .041, d)) * (1. - smoothstep(.10, .27, pulse));
+          vec3 ripple = mix(vec3(.26, .12, .035), vec3(1., .78, .26), 1. - smoothstep(.011, .023, d));
+          diffuseColor.rgb = mix(diffuseColor.rgb, ripple, rim);
+          panelAlpha = max(panelAlpha, .94 * rim);
+        }
+        diffuseColor.a *= vGuard.x * min(1., panelAlpha);`);
   };
   return m;
 }
 function init34() {
   pose34 = new T3.Object3D(); tint34 = new T3.Color();
+  contactRay34 = new T3.Ray(); contactRay34.origin.y = CONTACT_Y34;
+  contactA34 = new T3.Vector3(); contactB34 = new T3.Vector3(); contactC34 = new T3.Vector3(); contactPoint34 = new T3.Vector3();
   const material = flatMat34(), shell = shellGeo34();
-  // 두 영웅의 유지·파괴가 겹쳐도 최대 7회 호출, 배치 용량 전체가 11,582 삼각형.
+  // 보호막 물결은 셰이더에서, 두 영웅의 반사 빛줄기는 한 배치에서 그린다.
   const specs = [
     ['strip', stripGeo34(), material, 2], ['ring', ringGeo34(), material, 6],
     ['rear', shell, guardMat34(T3.BackSide), 4], ['guard', shell, guardMat34(T3.FrontSide), 4],
     ['wind', windGeo34(), flatMat34(true), 2], ['wave', waveGeo34(), material, 2],
-    ['shard', shardGeo34(), material, 26]   // 2 × (10 stripped + 3 fade)
+    ['shard', shardGeo34(), material, 26],   // 2 × (10 stripped + 3 fade)
+    ['rebound', reboundGeo34(), material, 2 * RAYS34]
   ];
   shell.setAttribute('fxGuard', new T3.InstancedBufferAttribute(new Float32Array(4 * 4), 4).setUsage(T3.DynamicDrawUsage));
-  shell.setAttribute('fxContact', new T3.InstancedBufferAttribute(new Float32Array(4 * 2), 2).setUsage(T3.DynamicDrawUsage));
+  shell.setAttribute('fxContact', new T3.InstancedBufferAttribute(new Float32Array(4 * 4), 4).setUsage(T3.DynamicDrawUsage));
   batches34 = {};
   let order = 1;
   for (const [key, g, mat, capacity] of specs) {
@@ -1416,12 +1452,28 @@ function piece34(kind, color, alpha, x, y, z, sx, sy, sz, rx = 0, ry = 0, rz = 0
   m.setColorAt(n, tint34.setHex(color, T3.LinearSRGBColorSpace));
   m.geometry.attributes.fxInstance.setXY(n, alpha, sweep);
 }
-function dome34(x, z, top, alpha, age, pulse, broken, dx = 0, dy = 0) {
-  const m = batches34.guard, n = m.count++, radius = 1.47 + Math.max(0, top - 2.6) * .18;
-  pose34.position.set(x, .105, z); pose34.scale.set(radius, top + .44, radius); pose34.rotation.set(0, 0, 0);
+const radius34 = top => Math.min(1.10, 1.01 + Math.max(0, top - 2.6) * .15);
+function dome34(x, z, radius, height, alpha, age, pulse, broken, hit) {
+  const m = batches34.guard, n = m.count++;
+  pose34.position.set(x, 0, z); pose34.scale.set(radius, height, radius); pose34.rotation.set(0, 0, 0);
   pose34.updateMatrix(); m.setMatrixAt(n, pose34.matrix);
   m.geometry.attributes.fxGuard.setXYZW(n, alpha, age, pulse, broken);
-  m.geometry.attributes.fxContact.setXY(n, dx, dy);
+  m.geometry.attributes.fxContact.setXYZW(n, hit.dx ?? 0, hit.dy ?? 0, hit.reach ?? 0, hit.panel ?? -1);
+}
+
+function contact34(hit) {
+  // 육각 칸의 평평한 모서리까지 맞추기 위해 실제 막 삼각형과 교차시킨다.
+  const { position, cellNormal } = batches34.guard.geometry.attributes;
+  contactRay34.direction.set(hit.dx, 0, hit.dy);
+  hit.reach = 1.05; hit.panel = -1;
+  for (let i = 0; i < position.count; i += 3) {
+    contactA34.fromBufferAttribute(position, i);
+    contactB34.fromBufferAttribute(position, i + 1);
+    contactC34.fromBufferAttribute(position, i + 2);
+    if (!contactRay34.intersectTriangle(contactA34, contactB34, contactC34, false, contactPoint34)) continue;
+    const reach = contactRay34.direction.dot(contactPoint34);
+    if (reach < hit.reach) { hit.reach = reach; hit.panel = cellNormal.getW(i); }
+  }
 }
 
 function reset34() {
@@ -1459,14 +1511,19 @@ function event34(e) {
   if (!absorb) casts34[source].hit = true;
   const x = h?.x ?? e.x, y = h?.y ?? e.y;
   hit.at = now; hit.x = X(x); hit.z = Z(y);
-  hit.top = h?.top || window.HERO_INFO?.(heroOf(e.b))?.top || 2.55;
-  hit.gold = gold; hit.stripped = !absorb && !!e.stripped; hit.absorb = absorb;
-  hit.color = absorb || e.gold ? GOLD34 : e.stripped ? 0x8cddff : MINT34;
+  hit.gold = gold; hit.stripped = !absorb && !!e.stripped;
+  hit.color = gold ? GOLD34 : e.stripped ? 0x8cddff : MINT34;
+  if (gold) hit.top = h?.top || window.HERO_INFO?.(heroOf(e.b))?.top || 2.55;
+  if (absorb) {
+    const D = SK[e.sk], category = CATC[D?.cat];
+    hit.color = ELC[D?.el ?? SKC[e.sk]?.el] ?? COLOR28[e.sk] ?? (category ? hexN(category) : 0xffedb2);
+    hit.reach = 0;
+  }
   if (absorb || gold) {
-    // 이벤트에 충돌 방향이 없을 때는 같은 투사체, 시전 기록, 공격자 위치 순으로 복원한다.
+    // 방장과 손님 모두 주변 투사체나 시전 기록을 쓰고, 정보가 없으면 공격자 쪽으로 튕긴다.
     const cast = casts34[source], sk = gold ? 'dispel' : e.sk;
     let dx = s.p[source].x - e.x, dy = s.p[source].y - e.y, nearest = Infinity;
-    if (absorb && s.mode === 'wave') {
+    if (absorb && !sk && s.mode === 'wave') {
       for (const m of s.m) if (m.hp > 0 && m.tm !== e.b) {
         const d = Math.hypot(m.x - e.x, m.y - e.y);
         if (d < nearest) { nearest = d; dx = m.x - e.x; dy = m.y - e.y; }
@@ -1476,7 +1533,7 @@ function event34(e) {
       dx = -cast.dx; dy = -cast.dy;
     }
     if (sk) {
-      nearest = Infinity;
+      nearest = absorb ? 2 * U : Infinity;
       for (const q of s.pr) if (q.sk === sk && q.o !== e.b && (q.vx || q.vy)) {
         const d = Math.hypot(q.x - e.x, q.y - e.y);
         if (d < nearest) { nearest = d; dx = -q.vx; dy = -q.vy; }
@@ -1485,24 +1542,37 @@ function event34(e) {
     const len = Math.hypot(dx, dy);
     hit.dx = len ? dx / len : 1; hit.dy = len ? dy / len : 0;
   }
-  const msg = absorb ? '면역!' : e.gold ? '안티 해제' : e.stripped ? '강화 해제' : '벗길 것 없음';
-  const cls = absorb ? 'fx34-result gold absorb' : gold ? 'fx34-result gold' : 'fx34-result';
-  float(x, y, msg, cls, '', hit.top + (absorb ? GUARD_LABEL34 : 0), false);
-  if (!absorb && e.b !== Game.me) skillBanner('디스펠', msg, hex(MINT34));
+}
+function rebound34(hit, x, z, radius, height, pulse) {
+  const t = pulse / REBOUND34, alpha = 1 - Math.max(0, (t - .16) / .84) ** 1.05;
+  const recover = Math.max(0, 1 - pulse / RECOVER34);
+  const reach = radius * hit.reach * (1 - DENT34 * recover * recover);
+  const x0 = x + hit.dx * reach, y0 = height * CONTACT_Y34, z0 = z + hit.dy * reach;
+  const angle = Math.atan2(hit.dy, hit.dx);
+  for (let i = 0; i < RAYS34; i++) {
+    const lane = 2 * i / (RAYS34 - 1) - 1, a = angle + lane * (.31 + .30 * t);
+    const distance = (1.07 + .15 * (i % 3)) * t * (1.52 - .52 * t);
+    const rise = ((i * 5) % RAYS34) * .145 - .12;
+    const length = (.37 + .054 * (i % 3)) * (1 - .42 * t), width = .056 * (1 - .48 * t);
+    piece34('rebound', hit.color, alpha, x0 + Math.cos(a) * distance, y0 + rise * t * (.55 + .45 * t),
+      z0 + Math.sin(a) * distance, length, width, width, 0, -a, rise * (.35 + .52 * t));
+  }
 }
 function anti34(p, h, hit, now) {
   if (!h) return;
   const active = h.g.visible && p.hp > 0 && p.anti > 0, top = h.top || 2.55;
   h.antiBadge.hidden = !active;
-  h.labY = top + (active ? GUARD_LABEL34 : 0);
   if (!active) return;
   const x = X(h.x), z = Z(h.y), left = Math.min(1, p.anti / SK.anti.t);
   const age = Math.max(0, SK.anti.t - p.anti);
-  const pulse = Math.max(0, (now - hit.at) / 1000);
+  const sinceHit = Math.max(0, (now - hit.at) / 1000), pulse = sinceHit < REBOUND34 ? sinceHit : -1;
+  const radius = radius34(top), height = top + TOP_PAD34, ring = radius * .86;
   const blink = p.anti > 3 ? 1 : .33 + .67 * (.5 + .5 * Math.cos((3 - p.anti) * 2 * PI * 2.5));
   h.antiBadge.style.opacity = blink;
-  piece34('ring', GOLD34, blink, x, .137, z, 1.17, 1, 1.17, 0, 0, 0, left);
-  dome34(x, z, top, blink, age, pulse < .35 ? pulse : -1, -1, hit.dx, hit.dy);
+  if (pulse >= 0 && !hit.reach) contact34(hit);
+  piece34('ring', GOLD34, blink, x, .137, z, ring, 1, ring, 0, 0, 0, left);
+  dome34(x, z, radius, height, blink, age, pulse, -1, hit);
+  if (pulse >= 0) rebound34(hit, x, z, radius, height, pulse);
 }
 function wave34(x, z, dx, dy, distance, guessed) {
   const yaw = Math.atan2(-dy, dx), width = SK.dispel.w / (2 * U);
@@ -1559,13 +1629,13 @@ function syncDispel34(s, now) {
   }
 }
 function hit34(hit, now) {
-  if (hit.absorb) return;
   const age = Math.max(0, (now - hit.at) / 1000);
   if (hit.gold) {
     if (age >= .75) return;
-    dome34(hit.x, hit.z, hit.top, 1, 0, -1, age, hit.dx, hit.dy);
+    const radius = radius34(hit.top);
+    dome34(hit.x, hit.z, radius, hit.top + TOP_PAD34, 1, 0, -1, age, hit);
     if (age >= .08 && age < .38) {
-      const t = (age - .08) / .30, r = .87 + t * 1.38;
+      const t = (age - .08) / .30, r = radius * (.62 + t * .99);
       piece34('ring', GOLD34, .82 * (1 - t) ** 1.3, hit.x, .146, hit.z, r, 1, r);
     }
     return;
