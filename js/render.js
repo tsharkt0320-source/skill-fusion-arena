@@ -50,7 +50,7 @@ function init3D() {
     horn: new T3.ConeGeometry(.08, .3, 6)
   });
   blobM = new T3.MeshBasicMaterial({ color: 0, transparent: true, opacity: 0.22, depthWrite: false });
-  buildWorld(''); initBloom(); initParticles(); initStars(); resize();
+  loadMaps(); buildWorld(''); initBloom(); initParticles(); initStars(); resize();
 }
 
 // ---------- 빛 번짐 (시안 10 "다") ----------
@@ -94,11 +94,87 @@ function canvasTex(w, h, fn, rx, ry) { const c = document.createElement('canvas'
 // 싸움터: 대전 = 넓은 한 길(가운데 길 + 위아래 숲 캠프 + 팀마다 타워 2개와 본진), 웨이브 = 가운데 타워 + 동서남북 몬스터 문
 let world = null, worldMode = null;
 const TREE = {};
+// 햇살 성채 맵 (시안 32): 맵마다 GLB 하나. 받는 중이면 나무 없는 간단한 땅, 못 받으면 예전 숲 맵이 나온다
+const MAPG = {}, mapKey = mode => mode || 'lane';   // undefined = 받는 중, null = 못 받음
+const ARS = { safeRadius: { value: 99 }, seconds: { value: 0 } };   // 아레나 바닥 셰이더: 안전한 반지름(칸), 시간
+function loadMaps() {
+  const keys = ['lane', 'arena', 'wave'];
+  if (!window.GLTF || /[?&]nomodel/.test(location.search)) { for (const k of keys) MAPG[k] = null; return; }
+  const loader = new GLTF.GLTFLoader();
+  const done = (k, v) => {
+    MAPG[k] = v;
+    if (mapKey(worldMode) === k) buildWorld(worldMode);
+  };
+  for (const k of keys) loader.load('models/map/' + k + '.glb?v=47', g => {
+    try { done(k, readMap(k, g.scene)); } catch (e) { console.warn('맵 모델이 이상해요', k, e); done(k, null); }
+  }, undefined, e => { console.warn('맵 모델을 못 불러왔어요', k, e); done(k, null); });
+}
+function readMap(k, root) {
+  const M = { parts: [], towers: [] }, o = {};
+  root.traverse(m => { if (m.isMesh) o[m.name] = m; });
+  if (!o.floor || !o.ramparts || !o.sky) throw new Error('빠진 부분');
+  for (const n in o) {
+    o[n].receiveShadow = n === 'floor' || n === 'ramparts' || n === 'bastions' || n === 'tower';
+    o[n].castShadow = n === 'ramparts' || n === 'bastions' || n === 'tower';
+    if (!/^(bastions|tower|core_)/.test(n)) M.parts.push(o[n]);
+  }
+  o.floor.material.map.anisotropy = 4;   // 비스듬히 봐도 바닥 무늬가 덜 뭉개지게
+  // 수정은 제자리에서 돌도록 가운데를 원점으로 옮기고, 뒤의 영웅을 덜 가리게 줄인다
+  const core = (m, sc) => {
+    m.geometry.computeBoundingBox(); const b = m.geometry.boundingBox, c = b.getCenter(new T3.Vector3()), h = (b.max.y - b.min.y) * sc, lo = b.min.y;
+    m.geometry.translate(-c.x, -c.y, -c.z); m.scale.setScalar(sc); m.position.set(c.x, lo + h / 2, c.z);
+    return { cr: m, top: lo + h / 2, labY: lo + h + .3 };
+  };
+  if (k === 'lane') {   // 두 본진 받침이 한 덩어리라 왼쪽(파랑)·오른쪽(빨강)으로 나눈다
+    const G0 = o.bastions.geometry, I = G0.index.array, P = G0.attributes.position, half = [[], []];
+    for (let i = 0; i < I.length; i += 3) half[P.getX(I[i]) < 0 ? 0 : 1].push(I[i], I[i + 1], I[i + 2]);
+    half.forEach((ix, tm) => {
+      const g = new T3.BufferGeometry(); for (const n in G0.attributes) g.setAttribute(n, G0.attributes[n]); g.setIndex(ix);
+      const base = new T3.Mesh(g, o.bastions.material); base.receiveShadow = base.castShadow = true; base.frustumCulled = false;
+      M.towers.push(Object.assign({ base }, core(tm ? o.core_red : o.core_blue, .7)));
+    });
+  } else if (k === 'wave') M.towers.push(Object.assign({ base: o.tower, sc: .8 }, core(o.core_blue, .85)));
+  else {
+    M.lava = o.lava; o.lava.material = o.lava.material.clone();
+    // 땅이 줄면 안전한 반지름 바깥 바닥을 용암으로 칠한다 (그리기 횟수는 그대로)
+    o.floor.material.onBeforeCompile = sh => {
+      Object.assign(sh.uniforms, ARS);
+      sh.vertexShader = 'varying vec2 vFl;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvFl = position.xz;');
+      sh.fragmentShader = 'varying vec2 vFl; uniform float safeRadius; uniform float seconds;\n' + sh.fragmentShader.replace('#include <opaque_fragment>', `
+        if (length(vFl) >= safeRadius) {
+          float wv = sin(vFl.x * 4. + sin(vFl.y * 6. + seconds) * .9) + cos(vFl.y * 4.2 + sin(vFl.x * 5. - seconds));
+          float hot = 1. - smoothstep(.01, .17, abs(wv));
+          outgoingLight = mix(vec3(.97, .067 + .026 * sin(2. * seconds + wv), .006), vec3(1., .75, .034), hot);
+        }
+        #include <opaque_fragment>`);
+    };
+  }
+  return M;
+}
+function buildMapGlb(M, mode, bw) {
+  for (const m of M.parts) world.add(m);
+  if (mode === 'arena') {
+    ARN.lava = null; ARN.r = 0; ARN.glb = M;
+    ARN.edge = flatM(new T3.RingGeometry(.97, 1, 96), new T3.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: .85 }), .035);
+    return;
+  }
+  // 걸을 수 있는 땅의 위아래 끝: 라인전은 낮은 경계석, 웨이브는 바닥의 금선
+  const zs = [Z(LANE_T), Z(LANE_B)];
+  if (mode === 'wave') { for (const z of zs) flatM(new T3.PlaneGeometry(bw - 2, .14), new T3.MeshBasicMaterial({ color: 0xd9a84a }), .02).position.z = z; return; }
+  const n = 36, im = new T3.InstancedMesh(G.dod, mat(0x9c8b70), n * 2), d = new T3.Object3D();
+  for (let i = 0; i < n * 2; i++) {
+    const s = .55 + srnd() * .4;
+    d.position.set(-bw / 2 + bw * ((i >> 1) + .5 + (srnd() - .5) * .4) / n, s * .06, zs[i & 1] + (i & 1 ? .12 : -.12)); d.rotation.set(0, srnd() * 3, 0); d.scale.set(s * 1.3, s * .7, s); d.updateMatrix(); im.setMatrixAt(i, d.matrix);
+  }
+  im.receiveShadow = true; im.frustumCulled = false; world.add(im);
+}
 function buildWorld(mode) {
   mode = mode || '';
   if (world) { scene.remove(world); for (const t of TV) t.lab.remove(); TV.length = 0; }
   world = new T3.Group(); scene.add(world); worldMode = mode; seed = 7;
-  const wave = mode === 'wave', add = o => (world.add(o), o);
+  const wave = mode === 'wave', add = o => (world.add(o), o), M = MAPG[mapKey(mode)];
+  ARN.glb = null;
+  if (M) { buildMapGlb(M, mode, W / U); for (const T of mkTowers(mode)) TV.push(mkTower(T)); return; }
   if (!TREE.trunk) Object.assign(TREE, { trunk: new T3.CylinderGeometry(.18, .25, 1, 6), c0: new T3.ConeGeometry(1.3, 1.6, 7), c1: new T3.ConeGeometry(.95, 1.6, 7), bush: new T3.IcosahedronGeometry(.6, 0) });
   const gtex = canvasTex(256, 256, (x, w, h) => {
     x.fillStyle = '#6fae58'; x.fillRect(0, 0, w, h);
@@ -132,6 +208,7 @@ function buildWorld(mode) {
   }
   // 숲 캠프 자리
   for (const [cx, cy, ty] of (mode === 'arena' ? [] : CAMPS[wave ? 'wave' : 'pvp'])) { const K = ty === 'K'; disc(X(cx), Z(cy), K ? 2.6 : 1.9, K ? 0x6a1a3a : 0x2a6a1a, .3); ring(X(cx), Z(cy), K ? 2.6 : 1.9, K ? 0xffd84a : 0xffffff, K ? .8 : .35); }
+  if (M === undefined) { for (const T of mkTowers(mode)) TV.push(mkTower(T)); return; }   // 새 맵을 받는 중: 곧 바뀌니 숲은 안 심는다
   // 가장자리 돌 (웨이브는 문 자리를 비운다)
   const gap = (x, z) => mode === 'arena' || gates.some(([gx, gz]) => Math.hypot(x - gx, z - gz) < 2.6);
   const rock = (x, z) => { if (gap(x, z)) return; const s = .18 + srnd() * .2, m = add(mesh(G.dod, 0x9a958a, false)); m.scale.set(s * 3, s * 2, s * 3); m.position.set(x, s * .3, z); m.rotation.y = srnd() * 3; m.receiveShadow = true; };
@@ -152,7 +229,7 @@ function buildWorld(mode) {
   for (const T of mkTowers(mode)) TV.push(mkTower(T));
 }
 // 아레나 (시안 14): 돌바닥, 처음 경기장 선, 바깥 용암. 땅이 줄면 용암이 안쪽으로 번지고 흰 선이 안전한 땅 끝을 보여 준다
-const ARN = { lava: null, edge: null, mat: null, r: 0 };
+const ARN = { lava: null, edge: null, mat: null, r: 0, glb: null };
 const flatM = (geo, mat, y) => { const m = new T3.Mesh(geo, mat); m.rotation.x = -PI / 2; m.position.y = y; world.add(m); return m; };
 function buildArena() {
   flatM(new T3.CircleGeometry(ARENA_OUT / U, 72), new T3.MeshStandardMaterial({ color: 0xcbb98f, roughness: 1 }), .015).receiveShadow = true;
@@ -165,14 +242,22 @@ function buildArena() {
 function syncArena(s) {
   if (worldMode !== 'arena' || !ARN.edge) return;
   const sf = s && s.safe !== undefined ? s.safe : ARENA_R0;   // 0 = 용암이 가운데까지 덮음
+  if (ARN.glb) {
+    const t = performance.now() / 1000; ARS.safeRadius.value = sf >= ARENA_R0 ? 99 : sf / U; ARS.seconds.value = t % 628;
+    ARN.edge.scale.setScalar(Math.max(.001, sf / U)); ARN.glb.lava.material.color.setScalar(.93 + Math.sin(t * 5) * .07);
+    return;
+  }
   if (!ARN.lava || Math.abs(sf - ARN.r) > 1) { ARN.r = sf; if (ARN.lava) { world.remove(ARN.lava); ARN.lava.geometry.dispose(); } ARN.lava = flatM(new T3.RingGeometry(sf / U, ARENA_OUT / U, 72), ARN.mat, .03); }
   ARN.edge.scale.setScalar(Math.max(.001, sf / U));
   const now = performance.now(); ARN.mat.color.setHSL(.04 + Math.sin(now / 300) * .01, 1, .5 + Math.sin(now / 200) * .05);   // 용암이 일렁인다
 }
 function mkTower(T) {
-  const g = new T3.Group(), alive = new T3.Group(), ruin = new T3.Group(), c = TEAMC[T.tm], stone = 0xa9a397, nexus = T.k === 'n' && worldMode !== 'wave', sc = worldMode === 'wave' ? 1.2 : 1;
-  let cr, top;
-  if (nexus) {   // 본진: 받침 위의 큰 수정
+  const MT0 = MAPG[mapKey(worldMode)]?.towers[T.tm];   // 새 맵의 본진·탑 (맵 좌표로 만들어져 있어 자리만 되돌린다)
+  const g = new T3.Group(), alive = new T3.Group(), ruin = new T3.Group(), c = TEAMC[T.tm], stone = 0xa9a397, nexus = T.k === 'n' && worldMode !== 'wave', sc = MT0 ? MT0.sc || 1 : worldMode === 'wave' ? 1.2 : 1;
+  let cr, top, labY;
+  if (MT0) {
+    ({ cr, top, labY } = MT0); alive.add(MT0.base, cr); alive.position.set(-X(T.x), 0, -Z(T.y));
+  } else if (nexus) {   // 본진: 받침 위의 큰 수정
     const b1 = mesh(new T3.CylinderGeometry(1.9, 2.2, .5, 10), 0xb8b0a0); b1.position.y = .25; alive.add(b1);
     const b2 = mesh(new T3.CylinderGeometry(1.25, 1.55, .5, 10), 0xd8d2c4); b2.position.y = .75; alive.add(b2);
     cr = mesh(new T3.OctahedronGeometry(.85, 0), mat(c, { emissive: c, emissiveIntensity: .6 })); cr.scale.set(1, 1.6, 1); cr.position.y = 2.4; alive.add(cr);
@@ -192,8 +277,8 @@ function mkTower(T) {
   ruin.visible = false; g.add(alive, ruin); g.scale.setScalar(sc);
   g.position.set(X(T.x), 0, Z(T.y)); world.add(g);
   const ring = new T3.Mesh(G.thin, fmat(0xff3b30, .55)); ring.rotation.x = -PI / 2; ring.position.set(X(T.x), .06, Z(T.y)); ring.scale.setScalar(TOWER_RANGE / U); ring.visible = false; world.add(ring);
-  const lab = document.createElement('div'); lab.className = 'tlab'; const n = document.createElement('span'); n.className = 'n'; const bar = document.createElement('span'); bar.className = 'bar'; const b = document.createElement('b'); bar.append(b); lab.append(n, bar); labs.append(lab);
-  return { g, alive, ruin, cr, ring, lab, n, bar: b, last: '', x: T.x, y: T.y, tm: T.tm, mhp: T.mhp, top: top * sc, labY: (top + 1) * sc };
+  const lab = document.createElement('div'); lab.className = 'tlab' + (Game.s && TV.length !== Game.me ? ' foe' : ''); const n = document.createElement('span'); n.className = 'n'; const bar = document.createElement('span'); bar.className = 'bar'; const b = document.createElement('b'); bar.append(b); lab.append(n, bar); labs.append(lab);
+  return { g, alive, ruin, cr, ring, lab, n, bar: b, last: '', x: T.x, y: T.y, tm: T.tm, mhp: T.mhp, top: top * sc, labY: (labY || top + 1) * sc };
 }
 
 // ---- 캐릭터와 미니언 모양 ----
@@ -788,7 +873,7 @@ function syncMinions(s, dt) {
   if (minionStunStars) { minionStunStars.count = starCount; minionStunStars.instanceMatrix.needsUpdate = true; }
 }
 function syncTowers(s, mv) {
-  const mode = s ? s.mode || '' : '';
+  const mode = s ? s.mode || '' : worldMode;   // 로비에서는 방금 하던 맵을 그대로 둔다 (맵 크기 값도 그때 것이라, 바꾸면 자리가 어긋난다)
   if (mode !== worldMode) buildWorld(mode);   // 대전 ↔ 웨이브 ↔ 아레나: 싸움터를 새로 짓는다
   syncArena(s);
   TV.forEach((t, k) => {
