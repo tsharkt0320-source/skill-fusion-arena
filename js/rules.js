@@ -696,7 +696,7 @@ function stepWhirl(s, i, ev) {
 function thorn(s, j, i, d, ev, quiet) { const th = auraV(s.p[j], 'aThorn'); if (th && s.p[i].hp > 0 && s.p[j].hp > 0) hurtPlayer(s, i, d * th, ev, 0, '', 1, quiet); }
 // 걷는 소환수: 가까운 적(300 안)을 노리고, 없으면 주인 곁으로
 // 지금 움직이는 소환수 (흡혈·가시 오라가 소환수에게도 듣게)
-let CUR = null;
+let CUR = null;   // m.ak: 공격할 때마다 0↔1로 바뀌는 표시. 스냅샷에 실려 가서 하나쯤 잃어버려도 손님 화면이 공격 동작을 놓치지 않는다
 const ownerOf = (s, m) => s.p[m.own !== undefined ? m.own : m.tm];
 function leechSum(s, d) { const p = ownerOf(s, CUR), k = p && auraV(p, 'aLeech'); if (k && d > 0) CUR.hp = Math.min(CUR.mhp, CUR.hp + d * k); }
 function stepWalker(s, m, ev) { CUR = m.summon ? m : null; try { walk1(s, m, ev); } finally { CUR = null; } }
@@ -718,7 +718,7 @@ function walk1(s, m, ev) {
   if (T.heal) {
     const d = dist(m, own) || 0.01;
     if (d > 50) { m.x += (own.x - m.x) / d * T.spd * DT; m.y += (own.y - m.y) / d * T.spd * DT; }
-    if (m.cd <= 0 && own.hp > 0 && own.hp < own.mhp && d < 220) { m.cd = T.cd; healP(own, m.dmg); ev.push({ k: 'wh', a: m.tm, x: Math.round(m.x), y: Math.round(m.y) }); }
+    if (m.cd <= 0 && own.hp > 0 && own.hp < own.mhp && d < 220) { m.ak ^= 1; m.cd = T.cd; healP(own, m.dmg); ev.push({ k: 'wh', a: m.tm, x: Math.round(m.x), y: Math.round(m.y) }); }
     m.y = Math.max(LANE_T + T.r, Math.min(LANE_B - T.r, m.y)); return;
   }
   // 2026-12-16 사용자: 주인 둘레 SUM_AGGRO 안에 들어온 적과 싸우고, 싸우던 적은 주인이 그 적에게서 SUM_KEEP 안이면 계속 싸운다. 더 멀어지면 주인에게 돌아온다
@@ -745,7 +745,7 @@ function walk1(s, m, ev) {
   const d = Math.hypot(gx - m.x, gy - m.y) || 0.01;
   if (d > stop) { const v = T.spd * (m.slow > 0 ? 1 - m.slowK : 1); m.x += (gx - m.x) / d * v * DT; m.y += (gy - m.y) / d * v * DT; }
   else if (tgt && m.cd <= 0) {
-    m.cd = m.syn && m.ty === 'P' ? T.cd / SYN.atk : T.cd;   // 해골 진형 가: 해골 궁수 공격 빠르게
+    m.ak ^= 1; m.cd = m.syn && m.ty === 'P' ? T.cd / SYN.atk : T.cd;   // 해골 진형 가: 해골 궁수 공격 빠르게
     if (m.syn && m.ty === 'S') tgt.synT = s.time + SYN.markT;   // 해골 진형 나: 해골 병사가 때린 적 표시
     if (T.rng > 100) { const a = dirTo(m, tgt), V = 480, dk = m.syn && m.ty === 'P' && synMarked(s, tgt) ? SYN.markDmg : 1; s.pr.push({ id: s.nid++, o: m.tm, x: m.x + a[0] * 16, y: m.y + a[1] * 16, vx: a[0] * V, vy: a[1] * V, life: (T.rng + 40) / V, dmg: m.dmg * dk, el: '', r: 8, sk: 'auto' }); }
     else if (tgt.ty) { hurtMinion(s, tgt, m.dmg * VS_MINION, m.tm, ev); soFx(s, m.tm, tgt, m.dmg, ev); }
@@ -780,7 +780,7 @@ function summon1(s, m, ev) {
     if (o.hp > 0 && !(o.hide > 0) && !(s.peace && s.peace[m.tm]) && dist(m, o) <= bd) { best = o; bd = dist(m, o); }
     for (const t of s.m) if (t.tm !== m.tm && (t.tm !== 2 || t.ag === m.tm) && t.hp > 0 && dist(m, t) < bd) { best = t; bd = dist(m, t); }
     if (!best) return;
-    m.cd = 1; const a = dirTo(m, best), V = 520;
+    m.ak ^= 1; m.cd = 1; const a = dirTo(m, best), V = 520;
     s.pr.push({ id: s.nid++, o: m.tm, x: m.x + a[0] * 20, y: m.y + a[1] * 20, vx: a[0] * V, vy: a[1] * V, life: (m.rng + 40) / V, dmg: m.dmg, el: '', r: 8, sk: 'auto' });
   }
 }
@@ -821,7 +821,7 @@ function stepMinions(s, ev) {
       const d = dist(m, tgt) || 0.01;
       if (d > reach) { m.x += (tgt.x - m.x) / d * v * DT; m.y += (tgt.y - m.y) / d * v * DT; }
       else if (m.cd <= 0) {
-        m.cd = T.cd;
+        m.ak ^= 1; m.cd = T.cd;
         if (tgt.tower !== undefined) hurtTower(s, tgt.tower, m.dmg, m.tm, ev);
         else if (tgt.player !== undefined) hurtPlayer(s, tgt.player, m.dmg * MINION_VS_P, ev);
         else hurtMinion(s, tgt, m.dmg, -1, ev);
@@ -892,7 +892,7 @@ function stepMonsters(s, ev) {
       const reach = T.rng + (tgt === p ? R : tgt.ty ? MT[tgt.ty].r : TOWER_R), d = dist(m, tgt) || 0.01;
       if (d > reach) { m.x += (tgt.x - m.x) / d * v * DT; m.y += (tgt.y - m.y) / d * v * DT; }
       else if (m.cd <= 0) {
-        m.cd = T.cd;
+        m.ak ^= 1; m.cd = T.cd;
         if (tgt.tower !== undefined) { hurtTower(s, tp, m.dmg, 1, ev); if (T.rng > 100) ev.push({ k: 'sh', x: Math.round(m.x), y: Math.round(m.y), tx: Math.round(tp.x), ty: Math.round(tp.y), tm: 1 }); }
         else if (tgt.ty && T.rng <= 100) hurtMinion(s, tgt, m.dmg, -1, ev);
         else if (T.rng > 100) { const a = dirTo(m, tgt), V = 380; s.pr.push({ id: s.nid++, o: 1, x: m.x + a[0] * 18, y: m.y + a[1] * 18, vx: a[0] * V, vy: a[1] * V, life: (T.rng + 60) / V, dmg: m.dmg * elMult(m.el, p.el), el: '', r: 9, sk: 'auto', mon: 1 }); }
@@ -937,7 +937,7 @@ function stepCamps(s, ev) {
     if (p) {
       const d = dist(m, p) || 0.01;
       if (d > T.rng + R) { m.x += (p.x - m.x) / d * v * DT; m.y += (p.y - m.y) / d * v * DT; }
-      else if (m.cd <= 0) { m.cd = T.cd; hurtPlayer(s, m.ag, m.dmg, ev); }
+      else if (m.cd <= 0) { m.ak ^= 1; m.cd = T.cd; hurtPlayer(s, m.ag, m.dmg, ev); }
     } else {
       const d = dist(m, home);
       if (d > 6) { m.x += (home.x - m.x) / d * v * 1.3 * DT; m.y += (home.y - m.y) / d * v * 1.3 * DT; }
