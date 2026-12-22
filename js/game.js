@@ -7,7 +7,7 @@ const Game = {
   guestQ: [], keys: {}, joy: { id: null, ox: 0, oy: 0, x: 0, y: 0 }, skPress: -1, pkPress: 0, rrPress: false,
   skBuf: -1, skAt: 0,
   seq: 0, hist: [], pred: null, offX: 0, offY: 0, snaps: [],
-  rtt: 0, oppRtt: 0, recv: 0, recvRate: 0, lastMsg: 0, corr: 0, link: '', reconnTimer: null,
+  askId: '', rtt: 0, oppRtt: 0, recv: 0, recvRate: 0, lastMsg: 0, corr: 0, link: '', reconnTimer: null,
   gid: Math.random().toString(36).slice(2, 10), guestId: '', lvFlash: 0,
   lastQ: 0, out: new SnapOut(), in: new SnapIn(), pickSig: '', pickAt: 0, botT: 0,
   myHero: (() => { try { const e = localStorage.getItem('sfa-hero'); return HEROS.includes(e) ? e : 'lion'; } catch (er) { return 'lion'; } })(),
@@ -32,7 +32,7 @@ function enterGame() {
 function startHost(load, mode) {
   if (load) Game.load = load;
   if (mode !== undefined) Game.mode = mode === 'arena' ? 'arena' : '';   // 방장이 고른 모드 (다시 연결할 때는 그대로)
-  Game.role = 'host'; Game.me = 0; Game.guestId = '';
+  Game.role = 'host'; Game.me = 0; Game.guestId = ''; Game.askId = '';
   const code = String(1000 + Math.floor(Math.random() * 9000)); Game.code = code;
   $('lobby').hidden = true; $('waitRoom').hidden = false; $('codeOut').textContent = '····'; $('waitMsg').textContent = '연결 서버에 접속 중…';
   Net.onError = e => { if (e.type === 'unavailable-id') { Net.stop(); startHost(); } else if (Game.role === 'host' && !Game.s) showLobby('연결 실패: ' + e.type); };
@@ -49,10 +49,16 @@ function startHost(load, mode) {
     let done = false;
     c.on('data', d => {
       if (done) return; done = true;
-      if (d.t === 'hello' && d.gid === Game.guestId) { Net.bind(c); Net.openFast(c); hostAccept(d); }
+      if ((d.t === 'hello' || d.t === 'ask') && d.gid && (d.gid === Game.guestId || d.gid === Game.askId)) { Net.bind(c); Net.openFast(c); hostRecv(d); }
       else { c.send({ t: 'full' }); setTimeout(() => c.close(), 300); }
     });
   };
+}
+// 손님이 스킬을 고르기 전에 방 종류를 묻는다 (라인전 6개 · 아레나 8개). back: 하던 판으로 돌아온 손님이라 다시 고르지 않는다
+function hostAsk(d) {
+  if (Game.s && d.gid !== Game.guestId) { Net.send({ t: 'full' }); return; }
+  if (!Game.s) { Game.askId = d.gid; $('waitMsg').textContent = '상대가 스킬을 고르는 중…'; }
+  Net.send({ t: 'mode', mode: Game.s ? Game.s.mode || '' : Game.mode, back: Game.s ? 1 : 0 });
 }
 function hostAccept(d) {
   Game.lastMsg = performance.now();
@@ -60,7 +66,7 @@ function hostAccept(d) {
   if (d.gid !== Game.guestId) { Game.lastQ = 0; Game.guestQ = []; }   // 새 손님은 입력 번호가 1부터다
   Game.out.reset();
   Game.guestId = d.gid; Game.heroes = [Game.myHero, heroOk(d.hero)];
-  if (!Game.s) { Game.guestLoad = cleanLoad(d.load); Game.s = newState(Game.mode, Game.load, Game.guestLoad, Game.heroes); Game.guestQ = []; enterGame(); }
+  if (!Game.s) { Game.guestLoad = cleanLoad(d.load, Game.mode); Game.s = newState(Game.mode, Game.load, Game.guestLoad, Game.heroes); Game.guestQ = []; enterGame(); }
   if (Game.waiting) { Game.waiting = false; hideBanner(); }
   Net.send({ t: 'start', you: 1, code: Game.code, hr: Game.heroes, mode: Game.s.mode || '' });   // 손님은 방장이 고른 모드(라인전·아레나)로 들어간다
 }
@@ -69,6 +75,7 @@ function hostRecv(d) {
     if (d.a !== undefined) Game.out.ack(d.a);
     for (const i of d.l) if (i.seq > Game.lastQ) { Game.lastQ = i.seq; if (Game.guestQ.length < 30) Game.guestQ.push(i); }
   }
+  else if (d.t === 'ask') hostAsk(d);
   else if (d.t === 'hello') hostAccept(d);
   else if (d.t === 'ping') Net.send({ t: 'pong', c: d.c });
   else if (d.t === 'rtt') Game.oppRtt = d.v;
@@ -76,20 +83,26 @@ function hostRecv(d) {
   else if (d.t === 'st' && Game.s) statAct(Game.s, 1, d.a);   // 손님의 스탯 판 선택 (방장이 판정)
 }
 function hostLost() {
+  if (Game.role === 'host' && !Game.s && Game.askId) { Game.askId = ''; $('waitMsg').textContent = '상대를 기다리는 중…'; }
   if (!Game.s || Game.s.over || Game.waiting) return;
   Game.waiting = true; Game.waitLeft = 30; Game.drops++;
   banner('상대 연결 끊김 · 30초 기다리는 중', []);
 }
-function startJoin(code, load) {
-  if (load) Game.load = load;
+// 방 들어가기: 연결 → 방 종류 묻기(ask) → 스킬 고르기 → joinLoad로 들어가기(hello)
+function sendHello() { Net.send({ t: 'hello', gid: Game.gid, load: Game.load, hero: Game.myHero }); }
+function joinLoad(load) {
+  Game.load = load; $('lobbyMsg').textContent = '연결 중…';
+  if (Net.conn && Net.conn.open) sendHello(); else Net.join(Game.code);   // 고르는 사이 끊겼으면 다시 연결
+}
+function startJoin(code) {
   if (!/^\d{4}$/.test(code)) { $('lobbyMsg').textContent = '4자리 숫자 코드를 넣어 주세요'; return; }
-  Game.role = 'guest'; Game.me = 1; Game.code = code;
+  Game.role = 'guest'; Game.me = 1; Game.code = code; Game.load = null;
   $('lobbyMsg').textContent = '연결 중…';
   Net.onError = e => {
     if (e.type === 'peer-unavailable') { if (Game.s) return; showLobby('방 ' + code + '을(를) 찾을 수 없어요'); }
     else if (!Game.s) showLobby('연결 실패: ' + e.type);
   };
-  Net.onOpen = () => { Game.lastMsg = performance.now(); Net.send({ t: 'hello', gid: Game.gid, load: Game.load, hero: Game.myHero }); };
+  Net.onOpen = () => { Game.lastMsg = performance.now(); if (Game.load || Game.s) sendHello(); else Net.send({ t: 'ask', gid: Game.gid }); };
   Net.onData = d => { Game.lastMsg = performance.now(); Game.recv++; guestRecv(d); };
   Net.onClose = () => guestLost();
   Net.join(code);
@@ -100,6 +113,9 @@ function guestRecv(d) {
     clearInterval(Game.reconnTimer); Game.reconnTimer = null; hideBanner();
     Game.heroes = Array.isArray(d.hr) ? d.hr.map(heroOk) : ['lion', Game.myHero];
     if (!Game.s) { Game.s = newState(d.mode === 'arena' ? 'arena' : '', null, null, Game.heroes); Game.pred = null; Game.hist = []; Game.snaps = []; enterGame(); }
+  } else if (d.t === 'mode') {
+    if (Game.s || Game.load) return;
+    if (d.back) sendHello(); else openPick(d.mode === 'arena' ? 'joinA' : 'join');
   } else if (d.t === 'full') { showLobby('이미 다른 사람이 들어간 방이에요'); }
   else if (d.t === 's') guestSnap(d);
   else if (d.t === 'pong') { Game.rtt = Math.round(performance.now() - d.c); Net.send({ t: 'rtt', v: Game.rtt }); }
@@ -163,7 +179,7 @@ function startWave(load) {
 }
 function startBot(load, mode) {
   loadBotCfg();
-  if (load) Game.load = load; Game.load1 = randLoad();
+  if (load) Game.load = load; Game.load1 = randLoad(mode);
   Game.heroes = [Game.myHero, otherHero(Game.myHero)];
   Game.role = 'bot'; Game.me = 0; Game.code = ''; Game.s = newState(mode === 'arena' ? 'arena' : '', Game.load, Game.load1, Game.heroes); Game.botT = 0; enterGame();
 }

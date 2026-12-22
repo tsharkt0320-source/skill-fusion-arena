@@ -40,7 +40,7 @@ let WAVE_HP2;   // 웨이브 몬스터 체력 배수
 let WAVE_N, WAVE_GAP, WAVE_MAX, WAVE_FIRST, WAVE_CNT0, WAVE_CNTK, WAVE_HPK, WAVE_DMGK, WAVE_EXPK, RSP0, RSPK, LANE_K;
 let EXP_A, EXP_B; const EXP_NEED = lv => EXP_A + EXP_B * lv;   // lv → lv+1에 필요한 경험치
 const lvScale = lv => 1 + (lv - 1) * HP_PER_LV / BASE_HP;
-const PREFIX = 'sfa16-';                            // 버전이 다른 화면끼리는 서로 못 찾게 한다
+const PREFIX = 'sfa17-';                            // 버전이 다른 화면끼리는 서로 못 찾게 한다
 
 // 속성 8개. 상성: 불 → 얼음 → 대지 → 번개 → 바람 → 불 순환, 빛과 어둠은 서로에게 강하다
 const ELS = ['fire', 'ice', 'earth', 'thunder', 'wind', 'poison', 'light', 'dark'];
@@ -105,7 +105,8 @@ const { SKILL_CARDS: SKC, TAB_CAT: SKT } = typeof SKILL_CARDS !== 'undefined' ? 
 const SK = {};
 for (const id in SKC) { const { n, tab, act, fx, ult, nw, off, ...f } = SKC[id]; SK[id] = { n, cat: SKT[tab], ...f }; }
 const SK2 = Object.keys(SKC).filter(id => !SKC[id].off);   // 지금 고를 수 있는 스킬 (off = 뺀 카드: 관통 창)
-const LOAD_N = 8; let MP_MAX, MP_REG;   // 8칸, 마나
+const LOAD_N = 8, loadN = mode => mode === 'arena' ? 8 : 6;   // 고르는 스킬 수: 아레나 8개, 라인전·웨이브 6개 + 기본기 2칸(안티·디스펠)
+let MP_MAX, MP_REG;   // 마나
 // 기술을 쓰면 이만큼 제자리에 묶인다 (돌진은 돌진 시간 + 빈틈)
 const lockOf = D => (D.kind === 'dash' ? D.t : 0) + (D.wind || D.delay || 0) + (D.rec || 0) + (D.cnt > 1 ? (D.cnt - 1) * (D.gap || 0) : 0);
 const SKI = Object.keys(SK);
@@ -122,18 +123,19 @@ function newPlayer(i) {
     fear: 0, anti: 0, emp: 0, lnk: 0, lnkT: 0, spin: 0, curse: 0, cls: '', bs: [],   // bs: 라인전 기본기 칸 [{ id, cd }] (8칸 밖 따로 버튼)   // 12-21 개편: 공포·안티·다음 스킬 강화·사슬 남은 시간·묶인 시간·회전베기 켜짐·저주 낙인
     pk: { q: [], of: [], rr: REROLLS }, spt: 0, rdy: 0 };   // spt: 아레나 스탯 점수 남은 것, rdy: 스탯 판 준비 끝
 }
-// 고른 8칸 넣기: 버튼 스킬이 앞칸(Q부터), 오라는 뒤. 강화 카드로 pw(위력) 또는 ef(효율)이 오른다
-function setLoadout(p, ids) {
-  const ok = ids.filter(id => SK[id] && SK[id].cat).slice(0, LOAD_N), act = ok.filter(id => SK[id].cat !== 'aura');
+// 고른 칸 넣기 (n개까지): 버튼 스킬이 앞칸(Q부터), 오라는 뒤. 강화 카드로 pw(위력) 또는 ef(효율)이 오른다
+function setLoadout(p, ids, n = LOAD_N) {
+  const ok = ids.filter(id => SK[id] && SK[id].cat).slice(0, n), act = ok.filter(id => SK[id].cat !== 'aura');
   p.sk = act.concat(ok.filter(id => SK[id].cat === 'aura')).map(id => ({ id, lv: 1, pw: 0, ef: 0, cd: 0, ch: 2, pt: [0, 0, 0, 0, 0] }));   // ch: 연속 도약 모아 둔 횟수, pt: 아레나 스탯 점수 [밀기, 휘청, 범위, 세기, 쿨]
 }
-// 봇용 무작위 8개: 공격 4, 소환 1, 오라 1, 이동·방어 2
-function randLoad() {
+// 봇용 무작위: 아레나 8개 = 공격 4, 소환 1, 오라 1, 이동·방어 2 / 6개 = 공격 3, 소환 1, 오라 1, 이동·방어 1
+function randLoad(mode) {
+  const six = loadN(mode) === 6;
   const by = c => shuffle(SK2.filter(id => SK[id].cat === c));
-  return by('atk').slice(0, 4).concat(by('sum').slice(0, 1), by('aura').slice(0, 1), by('move').slice(0, 2));
+  return by('atk').slice(0, six ? 3 : 4).concat(by('sum').slice(0, 1), by('aura').slice(0, 1), by('move').slice(0, six ? 1 : 2));
 }
-// 받은 8개가 맞는지 확인 (틀리면 무작위)
-function cleanLoad(l) { const a = Array.isArray(l) ? [...new Set(l.filter(id => SK2.includes(id)))] : []; return a.length === LOAD_N ? a : randLoad(); }
+// 받은 스킬이 이 모드의 개수와 맞는지 확인 (틀리면 무작위)
+function cleanLoad(l, mode) { const a = Array.isArray(l) ? [...new Set(l.filter(id => SK2.includes(id)))] : []; return a.length === loadN(mode) ? a : randLoad(mode); }
 // 캐릭터 종류 (12-21 개편): 영웅 모양 → 직업. 무기 스킬(wpn)의 끝자리 효과 등이 직업마다 다르다
 const HERO_CLS = { lion: 'war', star: 'mage', hunter: 'arch' }, CLS = ['', 'war', 'mage', 'arch'];
 const BASE_SK = Object.keys(SKC).filter(id => SKC[id].base);   // 라인전 기본기 (카드 base: 안티·디스펠)
@@ -146,11 +148,11 @@ function newState(mode, load, load1, hr) {
     // 상대 자리(p[1])는 쓰러진 채 맵 밖에 둔다 = 몬스터 편. 몬스터 바닥 예고 공격의 속성 효과(addStatus)는 이 자리의 속성(불) 기준
     Object.assign(s.p[1], { hp: 0, x: W + 600, el: 'fire' }); s.p[0].x = W / 2 + WAVE_START;
   }
-  if (!mode) s.p.forEach(p => { p.bs = BASE_SK.map(id => ({ id, cd: 0 })); });   // 라인전(대전)만 안티·디스펠. 아레나·웨이브엔 없음
+  if (mode !== 'arena') s.p.forEach(p => { p.bs = BASE_SK.map(id => ({ id, cd: 0 })); });   // 라인전·웨이브는 안티·디스펠 2칸. 아레나엔 없음
   if (mode === 'arena') { s.mode = 'arena'; s.next = 1e9; s.rw = [0, 0]; s.rd = 1; s.p.forEach(p => { p.mhp *= ARENA_HPK; }); arenaReset(s); }
   s.cp = (mode === 'arena' ? [] : CAMPS[mode === 'wave' ? 'wave' : 'pvp']).map(c => ({ c, t: CAMP_FIRST, ids: [] }));
-  if (load) setLoadout(s.p[0], load);
-  if (load1) setLoadout(s.p[1], load1);
+  if (load) setLoadout(s.p[0], load, loadN(mode));
+  if (load1) setLoadout(s.p[1], load1, loadN(mode));
   return s;
 }
 const dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
@@ -1590,4 +1592,4 @@ function cfgSet(o) { cfMerge(CF, o || CF0); useCfg(); return CF; }   // 맵 크�
 useCfg(); setMap('pvp');
 
 // node에서 불러 쓸 때 (봇 시뮬레이션)
-if (typeof module !== 'undefined') module.exports = { SKI, ZK, r2, botSpin, CFG: CF, cfgSet, useCfg, stepProj, packSx, unpackSx, KB_MUL, SKC, setMap, MAPS, mkTowers, frontTower, CAMPS, GATES, GATE_N, LANE_T, LANE_B, randLoad, cleanLoad, SOD, soN, SO_LV, newState, stepMove, useSkill, useBase, stepWorld, pack, unpack, SK, ELS, DT, dist, towerPos, TOWER_X, H, W, pickOf, EXP_NEED, threatDir, rollSlot, WAVE_N, MT, SK2, LOAD_N, manaOf, SKILL_CARDS: SKC, TAB_CAT: SKT, ARENA_R0, KB, ARENA_ST, statAct, statAuto, stCells, pwType, ELN };
+if (typeof module !== 'undefined') module.exports = { SKI, ZK, r2, botSpin, CFG: CF, cfgSet, useCfg, stepProj, packSx, unpackSx, KB_MUL, SKC, setMap, MAPS, mkTowers, frontTower, CAMPS, GATES, GATE_N, LANE_T, LANE_B, randLoad, cleanLoad, loadN, SOD, soN, SO_LV, newState, stepMove, useSkill, useBase, stepWorld, pack, unpack, SK, ELS, DT, dist, towerPos, TOWER_X, H, W, pickOf, EXP_NEED, threatDir, rollSlot, WAVE_N, MT, SK2, LOAD_N, manaOf, SKILL_CARDS: SKC, TAB_CAT: SKT, ARENA_R0, KB, ARENA_ST, statAct, statAuto, stCells, pwType, ELN };

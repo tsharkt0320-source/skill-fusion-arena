@@ -1,7 +1,7 @@
 // 화면 UI: 시간·레벨·카드·스킬 버튼, 매 프레임 그리기, 조작 연결, 시작.
 // ---- 위 가운데: 시간, 레벨, 카드 / 오른쪽 아래: 스킬 버튼 ----
-const SLOTS = ['s0', 's1', 's2', 's3', 's4', 's5', 's6', 's7'], KEYS = ['Q', 'W', 'E', 'R', 'A', 'S', 'D', 'F'];
-const BASE_KEYS = ['Z', 'X'], BASE_COLORS = ['#ffdd78', '#53f5dc'], baseButtons = [];
+const SLOTS = ['s0', 's1', 's2', 's3', 's4', 's5', 's6', 's7'], KEYS = ['Q', 'W', 'E', 'A', 'S', 'D', 'R', 'F'];   // 2층 QWE, 1층 ASD, 3층 R F (라인전·웨이브의 3층은 디스펠·안티)
+const BASE_KEYS = ['F', 'R'], BASE_COLORS = ['#ffdd78', '#53f5dc'], baseButtons = [];
 let battlePortrait = innerWidth <= innerHeight, cameraPortrait = innerWidth < innerHeight, portraitOfferSig = '';
 function pressBase(k) {
   if (Game.s && !Game.s.over && Game.s.p[Game.me].bs?.[k]) Game.basePress = k;
@@ -102,7 +102,7 @@ function updateUI(v, s, dt) {
     const sig = sl ? sl.id + sl.lv + (sl.ef || 0) + (spinning ? 'on' : '') : '-';
     if (Game.slotSig[k] !== sig) {
       Game.slotSig[k] = sig;
-      b.hidden = !sl || D.cat === 'aura';   // 오라는 버튼 없음
+      b.hidden = !sl || D.cat === 'aura';   // 오라는 버튼 없음. 6개 모드의 7·8번 칸도 숨긴다
       if (sl) {
         const level = '<span class="landscape-battle-only">Lv</span>' + sl.lv + '<span class="portrait-battle-only">단계</span>';
         const detail = spinning ? '켜짐<span class="portrait-battle-only"> · ' + sl.lv + '단계</span><span class="skill-mana"> · 초당 −' + D.mps + '</span>' : level + '<span class="skill-mana"> · ' + Math.round(manaOf(v, sl)) + '</span>';
@@ -244,13 +244,14 @@ function arenaCd(s) {
 }
 
 // ---------- 조작 연결 ----------
-const KEYMAP = { KeyQ: 0, KeyW: 1, KeyE: 2, KeyR: 3, KeyA: 4, KeyS: 5, KeyD: 6, KeyF: 7 };
+const KEYMAP = { KeyQ: 0, KeyW: 1, KeyE: 2, KeyA: 3, KeyS: 4, KeyD: 5, KeyR: 6, KeyF: 7 };
 addEventListener('keydown', e => {
   if (e.target.tagName === 'INPUT') { if (e.key === 'Enter') startJoin($('codeIn').value.trim()); return; }
   if (e.key.startsWith('Arrow')) { Game.keys[e.key] = true; e.preventDefault(); }
   if (e.repeat || !Game.s) return;
-  if (KEYMAP[e.code] !== undefined) Game.skPress = KEYMAP[e.code];
-  else if (e.code === 'KeyZ' || e.code === 'KeyX') pressBase(e.code === 'KeyZ' ? 0 : 1);
+  const base = baseButtons.length ? BASE_KEYS.findIndex(k => e.code === 'Key' + k) : -1;   // 기본기(안티 F · 디스펠 R)가 있는 모드
+  if (base >= 0) pressBase(base);
+  else if (KEYMAP[e.code] !== undefined) Game.skPress = KEYMAP[e.code];
   else if (e.code === 'Digit1' || e.code === 'Digit2' || e.code === 'Digit3') choosePick(+e.code.slice(5));
   else if (e.code === 'Digit4') chooseReroll();
 });
@@ -275,13 +276,20 @@ $('bBot').onclick = () => openPick('bot');
 $('bWave').onclick = () => openPick('wave');
 $('bHostA').onclick = () => openPick('hostA');   // 아레나 방 만들기
 $('bBotA').onclick = () => openPick('botA');     // 봇과 아레나
-// ---- 로비: 스킬 8개 고르기 (묶음 3개를 기기에 저장) ----
-const Pick = { loads: [[], [], []], cur: 0 };
-try { const L = JSON.parse(localStorage.getItem('sfa-loads') || 'null'); if (Array.isArray(L) && L.length === 3) Pick.loads = L.map(a => (Array.isArray(a) ? a : []).filter(id => SK2.includes(id)).slice(0, LOAD_N)); Pick.cur = Math.min(2, Math.max(0, +localStorage.getItem('sfa-loadi') || 0)); } catch (er) {}
-if (!Pick.loads.some(a => a.length)) Pick.loads[0] = ['smash', 'whirl', 'mbolt', 'strike', 'tele', 'barrier', 'turret', 'aPow'];
-function savePick() { try { localStorage.setItem('sfa-loads', JSON.stringify(Pick.loads)); localStorage.setItem('sfa-loadi', String(Pick.cur)); } catch (er) {} }
-const PICKN = { wave: ['혼자 웨이브', '웨이브 시작'], bot: ['봇과 대전', '봇과 대전 시작'], host: ['방 만들기', '방 만들기'], botA: ['봇과 아레나', '봇과 아레나 시작'], hostA: ['아레나 방 만들기', '아레나 방 만들기'], join: ['방 들어가기', '방 들어가기'] };
-function openPick(mode) { Pick.mode = mode; $('pickT').textContent = '스킬 8개를 고르세요.'; $('pickD').textContent = mode === 'wave' ? '적들의 웨이브를 막아 타워를 지키세요.' : /A$/.test(mode) ? '아레나: 둥근 땅에서 상대를 쓰러뜨리세요. 3판 2선승, 밖은 용암.' : mode === 'join' ? '방장이 고른 모드(라인전·아레나)로 들어가요.' : '상대 타워를 부수거나 상대를 쓰러뜨리세요.'; $('lobby').hidden = true; $('pickRoom').hidden = false; drawPick(); }
+// ---- 로비: 스킬 고르기. 아레나 8개, 라인전·웨이브 6개를 따로 기억한다 (묶음 3개씩, 기기에 저장) ----
+const Pick = { all: { 6: [[], [], []], 8: [[], [], []] }, n: 6, cur: 0, get loads() { return this.all[this.n]; } };
+const cleanLoads = (L, n) => L.map(a => [...new Set((Array.isArray(a) ? a : []).filter(id => SK2.includes(id)))].slice(0, n));
+try {
+  const get = k => { const L = JSON.parse(localStorage.getItem(k) || 'null'); return Array.isArray(L) && L.length === 3 ? L : null; };
+  const L8 = get('sfa-loads'), L6 = get('sfa-loads6') || L8;   // 처음에는 예전 8개 묶음의 앞 6개를 가져온다
+  if (L8) Pick.all[8] = cleanLoads(L8, 8);
+  if (L6) Pick.all[6] = cleanLoads(L6, 6);
+  Pick.cur = Math.min(2, Math.max(0, +localStorage.getItem('sfa-loadi') || 0));
+} catch (er) {}
+for (const n of [6, 8]) if (!Pick.all[n].some(a => a.length)) Pick.all[n][0] = ['smash', 'whirl', 'mbolt', 'strike', 'tele', 'barrier', 'turret', 'aPow'].slice(0, n);
+function savePick() { try { localStorage.setItem('sfa-loads', JSON.stringify(Pick.all[8])); localStorage.setItem('sfa-loads6', JSON.stringify(Pick.all[6])); localStorage.setItem('sfa-loadi', String(Pick.cur)); } catch (er) {} }
+const PICKN = { wave: ['혼자 웨이브', '웨이브 시작'], bot: ['봇과 대전', '봇과 대전 시작'], host: ['방 만들기', '방 만들기'], botA: ['봇과 아레나', '봇과 아레나 시작'], hostA: ['아레나 방 만들기', '아레나 방 만들기'], join: ['방 들어가기', '방 들어가기'], joinA: ['아레나 방 들어가기', '방 들어가기'] };
+function openPick(mode) { Pick.mode = mode; Pick.n = loadN(/A$/.test(mode) ? 'arena' : ''); $('pickT').textContent = '스킬 ' + Pick.n + '개를 고르세요.'; $('pickD').textContent = mode === 'wave' ? '적들의 웨이브를 막아 타워를 지키세요.' : /A$/.test(mode) ? '아레나: 둥근 땅에서 상대를 쓰러뜨리세요. 3판 2선승, 밖은 용암.' : mode === 'join' ? '방장이 고른 모드(라인전·아레나)로 들어가요.' : '상대 타워를 부수거나 상대를 쓰러뜨리세요.'; $('lobby').hidden = true; $('pickRoom').hidden = false; drawPick(); }
 function skLine(D) {
   if (D.cat === 'aura') return '마나 없음 · 늘 켜짐';
   return '마나 ' + D.mana + ' · ' + D.cd + '초' + (D.d ? ' · 피해 ' + D.d + (D.cnt > 1 ? '×' + D.cnt : '') : '');
@@ -292,7 +300,7 @@ const TABC = { atk: '#ff7a4d', def: '#5fb4ff', sum: '#b77cff', pas: '#ffd34d', u
 const tabOf = id => SKILL_CARDS[id].tab;
 if ($("bReset")) $("bReset").onclick = () => {   // 예전 시안 화면에는 이 버튼이 없다
  const b = $("bReset"); if (!b.classList.contains("cf")) { b.classList.add("cf"); b.textContent = "다 뺄까요?"; clearTimeout(b._t); b._t = setTimeout(() => { b.classList.remove("cf"); b.textContent = "초기화"; }, 2500); return; } clearTimeout(b._t); b.classList.remove("cf"); b.textContent = "초기화"; Pick.loads[Pick.cur].length = 0; savePick(); drawPick(); };
-function pickSel(id) { const sel = Pick.loads[Pick.cur], i = sel.indexOf(id); if (i >= 0) sel.splice(i, 1); else if (sel.length < LOAD_N) sel.push(id); savePick(); drawPick(); }
+function pickSel(id) { const sel = Pick.loads[Pick.cur], i = sel.indexOf(id); if (i >= 0) sel.splice(i, 1); else if (sel.length < Pick.n) sel.push(id); savePick(); drawPick(); }
 function drawPick() {
   const sel = Pick.loads[Pick.cur], box = $('loads'); box.innerHTML = '';
   Pick.loads.forEach((a, k) => { const b = document.createElement('button'); b.textContent = '묶음 ' + (k + 1) + ' (' + a.length + ')'; if (k === Pick.cur) b.className = 'on'; b.onclick = () => { Pick.cur = k; savePick(); drawPick(); }; box.append(b); });
@@ -312,29 +320,29 @@ function drawPick() {
   for (const id of SK2) {
     if (tabOf(id) !== cur) continue;
     const D = SK[id], on = sel.includes(id), b = document.createElement('button');
-    b.className = 'skc' + (on ? ' on' : '') + (!on && sel.length >= LOAD_N ? ' full' : '');
+    b.className = 'skc' + (on ? ' on' : '') + (!on && sel.length >= Pick.n ? ' full' : '');
     b.innerHTML = '<b></b><span class="act"></span><span class="st"></span><span class="ds"></span>' + (on ? '<em>' + (D.cat === 'aura' ? '오라' : KEYS[act.indexOf(id)]) + '</em>' : '');
     b.querySelector('b').textContent = D.n; if (SKILL_CARDS[id].nw) { b.classList.add('nw'); b.querySelector('b').insertAdjacentHTML('beforeend', ' <i class="nw">새로</i>'); }   // 시안 16 새 카드
     b.querySelector('.act').textContent = SKILL_CARDS[id].act; b.querySelector('.st').textContent = skLine(D); b.querySelector('.ds').textContent = D.desc;
     b.onclick = () => pickSel(id); g.append(b);
   }
   // 오른쪽 판: 오라 + 버튼 8자리 (오라가 차지한 만큼 뒤 칸은 없음, 게임 화면과 같음)
-  $('pkN').textContent = '내 버튼 ' + sel.length + '/' + LOAD_N;
+  $('pkN').textContent = '내 버튼 ' + sel.length + '/' + Pick.n;
   const ab = $('pkAur'); ab.innerHTML = aur.length ? '' : '<span class="none">패시브(오라)는 버튼 없이 늘 켜져요</span>';
   for (const id of aur) { const b = document.createElement('button'); b.textContent = SK[id].n; b.onclick = () => pickSel(id); ab.append(b); }
   const pd = $('pkPad'); pd.innerHTML = '';
-  for (let k = 0; k < LOAD_N; k++) {
+  for (let k = 0; k < Pick.n; k++) {
     const id = act[k], b = document.createElement('div');
     if (id) { b.className = 'sl'; b.style.setProperty('--c', TABC[tabOf(id)]); b.textContent = SK[id].n; b.onclick = () => pickSel(id); }
-    else b.className = 'sl ' + (k < LOAD_N - aur.length ? 'e' : 'x');
+    else b.className = 'sl ' + (k < Pick.n - aur.length ? 'e' : 'x');
     b.insertAdjacentHTML('beforeend', '<em>' + KEYS[k] + '</em>'); pd.append(b);
   }
-  $('bGo').textContent = sel.length === LOAD_N ? '이 8개로 ' + PICKN[Pick.mode || 'wave'][1] + ' ▶' : '8개를 골라 주세요 (' + sel.length + '/' + LOAD_N + ')'; $('bGo').disabled = sel.length !== LOAD_N;
+  $('bGo').textContent = sel.length === Pick.n ? '이 ' + Pick.n + '개로 ' + PICKN[Pick.mode || 'wave'][1] + ' ▶' : Pick.n + '개를 골라 주세요 (' + sel.length + '/' + Pick.n + ')'; $('bGo').disabled = sel.length !== Pick.n;
 }
-$('bGo').onclick = () => { const sel = Pick.loads[Pick.cur]; if (sel.length !== LOAD_N) return; $('pickRoom').hidden = true; const l = sel.slice(), m = Pick.mode || 'wave';
-  if (m === 'wave') startWave(l); else if (m === 'bot' || m === 'botA') startBot(l, m === 'botA' ? 'arena' : ''); else if (m === 'host' || m === 'hostA') startHost(l, m === 'hostA' ? 'arena' : ''); else { $('lobby').hidden = false; startJoin(Pick.code, l); } };
-$('bBack').onclick = () => { $('pickRoom').hidden = true; $('lobby').hidden = false; };
-$('bJoin').onclick = () => { const c = $('codeIn').value.trim(); if (!/^\d{4}$/.test(c)) { $('lobbyMsg').textContent = '4자리 숫자 코드를 넣어 주세요'; return; } Pick.code = c; openPick('join'); };
+$('bGo').onclick = () => { const sel = Pick.loads[Pick.cur]; if (sel.length !== Pick.n) return; $('pickRoom').hidden = true; const l = sel.slice(), m = Pick.mode || 'wave';
+  if (m === 'wave') startWave(l); else if (m === 'bot' || m === 'botA') startBot(l, m === 'botA' ? 'arena' : ''); else if (m === 'host' || m === 'hostA') startHost(l, m === 'hostA' ? 'arena' : ''); else { $('lobby').hidden = false; joinLoad(l); } };
+$('bBack').onclick = () => { if (/^join/.test(Pick.mode)) return showLobby(); $('pickRoom').hidden = true; $('lobby').hidden = false; };
+$('bJoin').onclick = () => startJoin($('codeIn').value.trim());
 $('bCancel').onclick = () => showLobby();
 $('fakeLag').onchange = e => { Net.lag = +e.target.value; };
 $('btnGiveUp').onclick = () => {
