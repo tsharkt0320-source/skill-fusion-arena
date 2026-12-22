@@ -1258,7 +1258,7 @@ function shellGeo34() {
         const j = (k + 1) % 6;
         quad(corners[k], corners[j], outer[j], outer[k], BRONZE34, .89, cell);
         quad(outer[k], outer[j], inner[j], inner[k], k >= 4 ? 0xffe497 : GOLD34, .96, cell);
-        tri(inner[k].concat(1), inner[j].concat(1), center.concat(1), 0xb8f5c0, .19, cell);
+        tri(inner[k].concat(1), inner[j].concat(1), center.concat(1), 0x7ff09a, .24, cell);
       }
     };
     for (let row = 0; row < rows; row++) for (let col = 0; col < sides; col++) {
