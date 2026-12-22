@@ -284,8 +284,9 @@ function mkTower(T) {
 }
 
 // ---- 캐릭터와 미니언 모양 ----
-const MSC = { b: 1.45, c: 1.15, e: 1.75, B: 2.6, W: .8, G: 1.8, H: .6 }, MLY = { j: 1.3, K: 2.9, b: 2.0, c: 1.6, e: 2.3, B: 3.4, T: 2.3, S: 1.45, P: 1.45, W: 1.2, G: 2.8, H: 1.2 };   // 몬스터 크기, 이름표 높이
+const MSC = { b: 1.45, c: 1.15, e: 1.75, B: 2.6, W: .8, G: 1.8, H: .6 }, MLY = { j: 1.3, K: 2.9, b: 2.0, c: 1.6, e: 2.3, B: 3.4, T: 2.3, A: 2.9, M: 3.6, S: 1.45, P: 1.45, W: 1.2, G: 2.8, H: 1.2 };   // 몬스터 크기, 이름표 높이
 function mkMinion(m) {
+  if (m.ty === 'M' || m.ty === 'A') return mkMach44(m);   // 미니타워·공성 전차 (fx44.js)
   if (window.mkToonMon) { const t = mkToonMon(m); if (t) return t; }   // 툰 몬스터 (monsters.js)
   const g = new T3.Group(), c = m.ty === 'B' ? 0x6a2f8a : m.ty === 'e' ? 0xc0602a : m.ty === 'S' ? 0xe8e2cf : m.ty === 'P' ? 0xe8e2cf : m.ty === 'W' ? 0x8d96a0 : m.ty === 'G' ? 0x9a7448 : m.ty === 'H' ? 0x9fffd0 : TEAMC[m.tm], dark = m.ty === 'B' ? 0x3a1450 : m.ty === 'S' ? 0x9a937f : m.ty === 'P' ? 0x9a937f : m.ty === 'W' ? 0x4a5058 : m.ty === 'G' ? 0x5a4028 : m.ty === 'H' ? 0x3aa080 : m.tm ? 0xa3303d : 0x2c5aa8;
   const blob = new T3.Mesh(G.blob, blobM); blob.rotation.x = -PI / 2; blob.position.y = .03; blob.scale.setScalar(.7); g.add(blob);
@@ -654,7 +655,7 @@ function resetScene() {
   for (const f of fx) killFx(f); fx.length = 0;
   events28.length = 0; paths28.clear();
   for (const m of Object.values(batches28 || {})) m.count = 0;
-  reset34();
+  reset34(); reset44(); reset46();
   for (const f of floats) f.d.remove(); floats.length = 0;
   for (const p of PP) { p.life = 0; p.m.visible = false; } for (const p of SPR) { p.life = 0; p.s.visible = false; }
   TV.forEach((t, i) => { t.lab.className = 'tlab' + (Game.s && i !== Game.me ? ' foe' : ''); t.last = ''; });
@@ -845,6 +846,7 @@ function syncMinions(s, dt) {
       v.bob += dt * (mv > .3 ? 12 : 3);
       v.g.position.set(wx, Math.abs(Math.sin(v.bob)) * .06, wz);
     }
+    if (v.g.userData.tick) v.g.userData.tick(v, m, mv, dt, now);
     if (m.ty === 'X') v.face = Math.atan2(cam.position.x - wx, cam.position.z - wz);   // 허수아비는 늘 화면을 본다
     if (m.ty === 'q' && m.fa !== undefined) v.face = PI / 2 - m.fa;   // 방패거북: 규칙이 정한 방패 쪽을 본다
     v.g.rotation.y = v.face;
@@ -1789,7 +1791,7 @@ function onEvFx(e) {
     }
     case 'tw': { const tv = TV.find(t => t.x === e.x && t.y === e.y); beam(X(e.x), tv ? tv.top : 4.1, Z(e.y), X(e.tx), .9, Z(e.ty), TEAMC[e.tm], .16, .22); emit(X(e.tx), .8, Z(e.ty), 'plain', 5, 2, 2, TEAMC[e.tm]); break; }
     case 'sh': beam(X(e.x), .9, Z(e.y), X(e.tx), .7, Z(e.ty), e.tm ? 0xffc4ca : 0xbcd6ff, .05, .1); break;
-    case 'td': float(e.x, e.y, '-' + e.d, '', '', 4.6); break;
+    case 'td': towerHurt44(e); break;
     case 'dm': if (e.b === me) float(e.x, e.y, '' + e.d, e.d >= 20 ? 'cr' : 'hit', '', s.bo && Math.hypot(e.x - W / 2, e.y - H / 2) < 1 ? 3.8 : 1.6); break;   // 내가 몬스터에게 준 피해
     case 'tx': emit(X(e.x), 2, Z(e.y), 'plain', 30, 4, 3, 0xbfb6a6); shake = Math.max(shake, .6); if (!e.n) flashText(e.tm === me ? '우리 타워가 부서졌어요' : '상대 타워 파괴!', e.tm === me ? '#ff8a8a' : '#7be38f', e.tm === me ? '다음 타워를 지켜요' : '다음 타워로!'); break;
     case 'cp': emit(X(e.x), .6, Z(e.y), 'plain', e.b ? 24 : 10, 2, 2, e.b ? 0xffd84a : 0x8fdc5a); break;
@@ -1806,7 +1808,7 @@ function onEvFx(e) {
     case 'blk': { const h = heroAt(e.b); ringFx(X(h.x), Z(h.y), 1.6, 0xffffff, .3); emit(X(h.x), 1.1, Z(h.y), 'plain', 6, 3, 2, 0xffffff); float(h.x, h.y, e.sh ? '보호막' : '막음', 'res'); break; }
     case 'cx': float(e.x, e.y, '끊음!', 'eff', '', 2.4); break;   // 기절로 몬스터의 바닥 예고를 끊음
     case 'wv': flashText('웨이브 ' + e.w + (e.w === WAVE_N ? ' (마지막)' : ''), e.big === 2 ? '#d08cff' : e.big ? '#ffb347' : '#fff', (e.els || []).map(k => ELI[ELS[k]] + ' ' + ELN[ELS[k]]).join(' · ') + ' 몬스터' + (e.big === 2 ? ' · 보스 등장!' : e.big ? ' · 정예 등장' : '') + (e.g ? ' · ' + e.g.map(k => GATE_N[k]).join('·') + '쪽 문에서 와요' : '')); break;
-    case 'wc': flashText('웨이브 ' + e.w + ' 막음', '#7be38f', e.w < WAVE_N ? '잠깐 쉬어요 · 카드를 고르세요' : ''); break;
+    case 'wc': flashText('웨이브 ' + e.w + ' 막음', '#7be38f', e.w < WAVE_N ? e.w % CFG.wave.camp.every ? '잠깐 쉬어요 · ' + (CFG.wave.camp.every - e.w % CFG.wave.camp.every) + '웨이브 더 막으면 야영지' : '야영지에서 힘을 길러요' : ''); break;
     case 'die': flashText('쓰러짐', '#ff7b7b', e.t + '초 뒤 타워 앞에서 다시 일어나요'); break;
     case 'rs': { const h = heroAt(0); ringFx(X(h.x), Z(h.y), 2, 0xffe070, .5); emit(X(h.x), .3, Z(h.y), 'light', 16, 2, 4); break; }
     case 'cs': castFx(e); break;
@@ -1824,7 +1826,7 @@ function onEvFx(e) {
 function sxFx(e) {
   if (eventFx28(e)) return;
   if (skillHit27(e)) return;
-  if (sxFx40(e)) return;
+  if (sxFx40(e) || sxFx44(e) || sxFx46(e)) return;
   if (e.w === 'rw') { streak(X(e.x), Z(e.y), X(e.tx), Z(e.ty), 0x8affd0, .3, .4); burst(X(e.tx), 1, Z(e.ty), 0x8affd0, 2.2, .3); ringFx(X(e.x), Z(e.y), 1.6, 0x8affd0, .4); }
   else if (e.w === 'swap') { streak(X(e.x), Z(e.y), X(e.tx), Z(e.ty), 0xff8ad8, .3, .35); burst(X(e.x), 1, Z(e.y), 0xff8ad8, 2, .25); burst(X(e.tx), 1, Z(e.ty), 0xff8ad8, 2, .25); }
   else if (e.w === 'sil') { const h = heroAt(e.b); float(h.x, h.y, '봉인!', 'res', '', 3.4); }
@@ -1998,6 +2000,7 @@ function zoneFx(e) {
     const h = HV[e.a]; if (h) h.pose = { id: 'hammer', kind: 'slam', t: SK.hammer.wind, w: SK.hammer.wind };
     stompFx27(x, z, r); shake = Math.max(shake, .32); return;
   }
+  if (e.sk === 'finish') return;   // 큰 낫(scythe46)이 대신 그린다
   if (e.sk === 'smash') {
     slashFx(x + e.dx * .34, z + e.dy * .34, face, -.55, ORANGE27, r * .82);
     const mark = band27(1, .12, SK.smash.ang * 2, ORANGE27, .73, false);
@@ -2054,6 +2057,7 @@ const FX_PIECES = {
   summon: (e, c, [o, col]) => { const [sx, sz] = fxAt(e, c, o); pillar(sx, sz, col, .9, .45); shock(sx, sz, 1.8, 0xffffff, .35); stars(sx, .6, sz, 12, [col, 0xffffff], 4, 4, .5); },   // 소환 빛기둥
   buff: (e, c, [col, r]) => { shock(c.x, c.z, typeof r === 'string' ? c.S[r] / U : r, col, .38); burst(c.x, 1, c.z, col, 2.4, .25); stars(c.x, 1, c.z, 8, [col, 0xffffff], 3, 3, .45); },   // 내 몸 둘레 번쩍
   ghosts: (e, c, [n, life, gap]) => { for (let i = 0; i < n; i++) later(() => ghost(e.a, life), i * gap); },   // 잔상 여러 개
+  scythe: e => scythe46(e),   // 마무리 베기의 큰 낫 (fx46.js)
   leave: (e, c, [col, size, life, n, col2]) => { const ox = X(e.ox) || c.x, oz = Z(e.oy) || c.z; burst(ox, 1, oz, col, size, life); stars(ox, 1, oz, n, [col2, 0xffffff], 4, 3, .5); },   // 떠난 자리 번쩍 (순간이동)
   trail: (e, c, [col, w, life]) => { streak(X(e.ox), Z(e.oy), X(e.ox) + e.dx * c.S.v * c.S.t / U, Z(e.oy) + e.dy * c.S.v * c.S.t / U, col, w, life); },   // 돌진 길 (SK v·t)
   stabs: (e, c, [n, len, col, w, life]) => { for (let i = 0; i < n; i++) later(() => { const hh = heroAt(e.a); streak(X(hh.x), Z(hh.y), X(hh.x) + e.dx * len, Z(hh.y) + e.dy * len, col, w, life); }, c.S.wind + i * c.S.gap); },   // 찌르기 줄 (SK wind·gap)

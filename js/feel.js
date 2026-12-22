@@ -25,25 +25,20 @@ const FEEL = {
   pitch: 0.14,                // 소리 높낮이 변주
   vol: 1                      // 소리 크기 (플링크FX 전체)
 };
-// 소리 이름 짝 (사용자 결정 2026-12-15, 시안 20에서 고름)
-const SND = { swing: 'whoosh', hit: ['hit', 'sword-hit', 'crit'], charge: 'charge-up', cast: 'magic-missile', fire: 'magic-missile', knock: 'land-heavy', lava: 'fire-crackle',
-  no: 'error', round: 'confirm', zap: 'lightning', meteor: 'explosion', hammer: 'hit-heavy', ice: 'ice', seal: 'glitch', warp: 'teleport' };
 
-// ---------- 소리 ----------
+// ---------- 소리 켬·끔 (효과음 짝 표, 배경음, 크기는 sound.js) ----------
 let sndOn = (() => { try { return localStorage.getItem('sfa-sound') !== '0'; } catch (e) { return true; } })();
 const sndAt = {};
-function sfx(name, vol, gap) {
+function sfx(name, vol, gap) {   // 소리 이름을 바로 부르는 예전 방식 (boss.js). 새 짝이 있으면 그쪽으로
+  if (SND_OLD[name]) return snd(SND_OLD[name], { v: vol, gap });
   if (!sndOn || !window.SFX) return;
   const n = performance.now(); if (gap && n - (sndAt[name] || 0) < gap) return; sndAt[name] = n;
   try { SFX.play(name, { volume: vol || 1, rate: 1 + (Math.random() - 0.5) * FEEL.pitch }); } catch (e) {}
 }
-function drawSnd() { for (const id of ['btnSnd', 'bSndL']) { const b = $(id); if (b) b.textContent = sndOn ? '🔊 소리 켬' : '🔇 소리 끔'; } }
-function setSnd(on) { sndOn = on; try { localStorage.setItem('sfa-sound', on ? '1' : '0'); } catch (e) {} if (window.SFX) SFX.muted(!on); drawSnd(); }
-if (window.SFX) {
-  SFX.volume(FEEL.vol); SFX.muted(!sndOn); SFX.unlockAudio();   // 첫 터치·키를 누르면 소리가 열린다 (폰 브라우저 규칙)
-  SFX.preload([...new Set(Object.values(SND).flat())]);   // 쉬는 틈에 미리 만들어 둔다
-}
-for (const id of ['btnSnd', 'bSndL']) { const b = $(id); if (b) b.onclick = () => setSnd(!sndOn); }
+function drawSnd() { const b = $('btnSnd'); if (b) b.textContent = sndOn ? '🔊 소리' : '🔇 소리'; }
+function setSnd(on) { sndOn = on; try { localStorage.setItem('sfa-sound', on ? '1' : '0'); } catch (e) {} if (window.SFX) SFX.muted(!on); drawSnd(); if (window.Lobby || typeof Lobby !== 'undefined') drawLobby(); }
+if (window.SFX) { SFX.muted(!sndOn); SFX.unlockAudio(); }   // 첫 터치·키를 누르면 소리가 열린다 (폰 브라우저 규칙)
+$('btnSnd').onclick = () => openSnd(true);
 drawSnd();
 
 // ---------- 진동 ----------
@@ -84,7 +79,7 @@ function feelHero(i, v, dt) {
   const h = HV[i]; if (!h) return;
   if (h.gRef !== h.g) { h.gRef = h.g; h.s0 = h.g.scale.x; }
   const kt = v.kt || 0;
-  if (kt > (h.kt0 || 0) + 0.05 && v.hp > 0) { sfx(SND.knock, 1, 90); emit(X(h.x), 0.3, Z(h.y), 'plain', 10, 2.5, 1.5, 0xd8cdb4); shake = Math.max(shake, FEEL.knockShake); }
+  if (kt > (h.kt0 || 0) + 0.05 && v.hp > 0) { snd('knock', { gap: 90, x: h.x, y: h.y }); emit(X(h.x), 0.3, Z(h.y), 'plain', 10, 2.5, 1.5, 0xd8cdb4); shake = Math.max(shake, FEEL.knockShake); }
   h.kt0 = kt;
   if (kt > 0 && rnd() < 0.9) emit(X(h.x), 0.25, Z(h.y), 'plain', 1, 0.6, 0.8, 0xd8cdb4);   // 밀리는 동안 발밑 먼지
   let ox = 0, oz = 0; const fx = Math.sin(h.face), fz = Math.cos(h.face);
@@ -109,16 +104,16 @@ function feelHero(i, v, dt) {
 
 // ---------- 시전 바 (발밑) ----------
 const bars = [], barBox = document.createElement('div'); barBox.id = 'cbars'; document.body.append(barBox);
-function startBar(a, w, name) {
-  for (const b of bars) if (b.a === a) b.t = 99;
+function startBar(a, w, name, id) {
+  for (const b of bars) if (b.a === a) b.t = b.done = 99;   // 새 준비가 시작되면 앞 것은 소리 없이 지운다
   const el = document.createElement('div'); el.className = 'cbar' + (a === Game.me || Game.s.co ? '' : ' foe'); el.innerHTML = '<b></b><div class="tk"><i></i></div>'; el.querySelector('b').textContent = name;
-  barBox.append(el); bars.push({ a, w, t: 0, el, fill: el.querySelector('i') });
+  barBox.append(el); bars.push({ a, w, id, t: 0, el, fill: el.querySelector('i') });
 }
 function drawBars(dt) {
   for (const b of bars) {
     b.t += dt * feelFx();
     const k = Math.min(1, b.t / b.w); b.fill.style.width = (k * 100).toFixed(1) + '%';
-    if (k >= 1 && !b.done) { b.done = 1; b.el.classList.add('full'); if (b.a === Game.me && b.w >= 0.3) sfx(SND.fire, 0.8); }
+    if (k >= 1 && !b.done) { b.done = 1; b.el.classList.add('full'); const h = HV[b.a]; if (b.w >= 0.3 && h) skSnd(b.id, { x: h.x, y: h.y }); }
     const h = HV[b.a]; if (!h) b.t = 99; else { const p = scr(X(h.x), 0, Z(h.y)); b.el.style.transform = 'translate(' + p[0].toFixed(1) + 'px,' + (p[1] + 10).toFixed(1) + 'px) translateX(-50%)'; }
   }
   for (let i = bars.length - 1; i >= 0; i--) if (bars[i].t > bars[i].w + 0.3 || !Game.s) { bars[i].el.remove(); bars.splice(i, 1); }
@@ -129,12 +124,12 @@ const hexN = c => typeof c === 'string' ? parseInt(c.replace('#', ''), 16) : (c 
 const SLOT_IDS = ['s0', 's1', 's2', 's3', 's4', 's5', 's6', 's7'];
 function castStart(e) {
   const id = SKI[e.id], D = SK[id]; if (!D || D.cat === 'aura') return;
-  const dur = D.wind || D.delay || 0, col = hexN(CATC[D.cat]), h = HV[e.a];
+  const dur = D.wind || D.delay || 0, col = hexN(CATC[D.cat]), h = HV[e.a]; let bar = false;
   if (!SIAN27.has(id) && !isSkill28(id)) { ringFx(X(e.x), Z(e.y), 1.5, col, 0.35); burst(X(e.x), 1.1, Z(e.y), col, 1.3, 0.22); }
   if (e.a === Game.me) { const v = Game.s.p[Game.me], k = v.sk.findIndex(o => o.id === id), b = k >= 0 ? $(SLOT_IDS[k]) : baseButtons[v.bs?.findIndex(o => o.id === id)]; if (b) { b.style.setProperty('--gc', CATC[D.cat] || '#ffd166'); b.classList.remove('go'); void b.offsetWidth; b.classList.add('go'); setTimeout(() => b.classList.remove('go'), 320); } }
   if (h && (id === 'hammer' || (!h.kn && id !== 'whirl' && D.kind !== 'dash' && D.kind !== 'tele' && D.kind !== 'blink' && !D.inv))) h.pose = { id, kind: D.kind, t: 0, w: dur };
-  if (id !== 'whirl' && dur >= FEEL.barMin && !D.inv && (D.cat !== 'move' || D.kind === 'proj' || D.kind === 'tgt')) startBar(e.a, dur, D.n);
-  if (D.kind === 'tele' || D.kind === 'blink') sfx(SND.warp); else sfx(dur >= 0.3 ? SND.charge : SND.cast, 0.8);
+  if (id !== 'whirl' && dur >= FEEL.barMin && !D.inv && (D.cat !== 'move' || D.kind === 'proj' || D.kind === 'tgt')) { startBar(e.a, dur, D.n, id); bar = true; }
+  if (bar && dur >= 0.3) snd('ready', { x: e.x, y: e.y }); else skSnd(id, { x: e.x, y: e.y });   // 오래 준비하는 스킬은 모으는 소리 → 나갈 때(drawBars) 스킬 소리
   if (FEEL.tele && (D.kind === 'shot' || D.kind === 'proj') && !D.inv) teleShot(e, D, SIAN27.has(id));
 }
 function tryPress(k) {
@@ -144,12 +139,13 @@ function tryPress(k) {
   if (v.sil > 0) msg = '봉인 중';
   else if (sl.cd > 0.05 && !(SK[sl.id].kind === 'blink' && sl.ch > 0)) msg = '쿨타임 ' + (sl.cd < 1 ? sl.cd.toFixed(1) : Math.ceil(sl.cd)) + '초';
   else if ((v.mp || 0) < castMana(v, sl)) msg = '마나 부족';
+  else msg = askMsg44(s, v, sl.id);
   if (msg) showPressFailure($(SLOT_IDS[k]), msg);
 }
 function showPressFailure(b, msg) {
   if (!b) return;
   const h = heroAt(Game.me); float(h.x, h.y, msg, 'res', '', 3.2);
-  b.classList.remove('no'); void b.offsetWidth; b.classList.add('no'); sfx(SND.no, 0.7, 150);
+  b.classList.remove('no'); void b.offsetWidth; b.classList.add('no'); snd('no', { gap: 150 });
 }
 SLOT_IDS.forEach((id, k) => $(id).addEventListener('pointerdown', () => tryPress(k)));
 addEventListener('keydown', e => { if (!e.repeat && typeof KEYMAP !== 'undefined' && KEYMAP[e.code] !== undefined && e.target.tagName !== 'INPUT') tryPress(KEYMAP[e.code]); });
@@ -203,7 +199,8 @@ function slowMo(k, sec) { if (Game.role !== 'bot') return; Clock.ts = Math.min(C
 // ---------- 타격 ----------
 function hitFx(e, nf) {
   const b = e.b, d = e.d, tier = d >= FEEL.tier[1] ? 2 : d >= FEEL.tier[0] ? 1 : 0, h = HV[b], o = Game.s.co ? { x: W / 2, y: H / 2 } : HV[1 - b];
-  sfx(SND.hit[tier], 1, 40);
+  const at = h ? { x: h.x, y: h.y } : {};
+  if (b === Game.me) snd('hurt', { v: [.7, .9, 1.15][tier], gap: 40, ...at }); else snd(tier ? 'hit2' : 'hit0', { v: tier === 1 ? .6 : 1, gap: 40, ...at });
   const f = floats[nf];   // 이번 사건이 띄운 숫자
   if (f) { if (tier) { f.d.classList.add('cr'); f.d.style.fontSize = FEEL.numSize[tier]; } if (FEEL.numPop) { f.cr = true; f.vx = (rnd() < 0.5 ? -1 : 1) * (0.8 + rnd() * 0.8); } }
   if (!h) return;
@@ -220,36 +217,48 @@ function hitFx(e, nf) {
 }
 
 // ---------- 사건 (render.js onEv 뒤) ----------
+const SX_SND = { rw: ['tele', .8], swap: ['tele', .8], sil: ['dark', .8], frz: ['ice', 1], wallHit: ['ice', .6, 80], wallOff: ['ice', .6, 80], air: ['move', .8, 80], trap: ['hit2', .8, 80], tired: ['hit2', .6, 80], ctr: ['hit2', 1],
+  pop: ['blast', .9, 60], bang: ['blast', .9, 60], ram: ['hit2', 1], ham: ['slash', .8, 60], bump: ['slash', .8, 60], hamUp: ['hit0', .8, 60], grow: ['hit0', .8, 60], brk: ['thit', .9, 80], bld: ['thit', .9, 80], mini: ['bolt', .3, 120],
+  splash: ['ice', .7, 80], tblk: ['blk', .5, 120], shd: ['shield', .5, 80], dispelHit: ['dispel', .7, 80], antiAbsorb: ['blk', .8, 90],
+  tri: ['zap', .9, 60], fwork: ['blast', .9, 60], fin46: ['slash', 1, 60], cut: ['slash', .8, 60], stab: ['slash', .9, 60], flip: ['slash', .9, 60], gate: ['thit', .9, 60], stomp: ['hit2', .8, 60], drum: ['earth', .8, 60],   // 시안 46
+  rope: ['knock', .6, 100], ropeOff: ['knock', .5, 100], wardHit: ['blk', .5, 120], ice: ['ice', 1, 60], hex: ['dark', .8, 60], pass: ['tele', .7, 60], pal: ['tele', .8, 60], heal46: ['shield', .5, 80], orbHit: ['shield', .5, 80] };
 function feelEv(e, sh0, nf) {
   const s = Game.s;
   switch (e.k) {
     case 'atk':
       if (!e.burn) hitFx(e, nf);
-      else if (s.mode === 'arena') { const p = s.p[e.b]; if (p && Math.hypot(p.x - W / 2, p.y - H / 2) > s.safe) sfx(SND.lava, 0.8, 220); }
+      else if (s.mode === 'arena') { const p = s.p[e.b]; if (p && Math.hypot(p.x - W / 2, p.y - H / 2) > s.safe) sfx('fire-crackle', 0.9, 220); }
       break;
     case 'sw': {
-      if (e.autoKind) { sfx(e.autoKind === BASIC_BOLT ? SND.fire : SND.swing, 0.42, 60); break; }
-      sfx(SND.swing, 0.7, 60);
-      const h = HV[e.a]; if (h) { h.lg = FEEL.lunge[0]; const x1 = X(h.x), z1 = Z(h.y); slashFx(x1, z1, Math.atan2(X(e.tx) - x1, Z(e.ty) - z1), 0.2, 0xffffff, 1.25); }
+      const h = HV[e.a], at = h ? { x: h.x, y: h.y } : {};   // 기본 공격은 자주 나니 스킬보다 작게
+      if (e.autoKind) { snd(e.autoKind === BASIC_BOLT ? 'bolt' : 'arrow', { v: .4, gap: 60, ...at }); break; }
+      snd('slash', { v: .5, gap: 60, ...at });
+      if (h) { h.lg = FEEL.lunge[0]; const x1 = X(h.x), z1 = Z(h.y); slashFx(x1, z1, Math.atan2(X(e.tx) - x1, Z(e.ty) - z1), 0.2, 0xffffff, 1.25); }
       break;
     }
     case 'cs': castStart(e); break;
-    case 'rdx': sfx(SND.round); break;
-    case 'zap': sfx(SND.zap, 1, 60); break;
-    case 'zb': if (ZK[e.z] === 'met') sfx(SND.meteor); else if (ZK[e.z] === 'slam') sfx(SND.hammer); break;
-    case 'sx':
-      if (e.w === 'rw' || e.w === 'swap') sfx(SND.warp);
-      else if (e.w === 'sil') sfx(SND.seal);
-      else if (e.w === 'frz') sfx(SND.ice);
-      else if (e.w === 'wallHit' || e.w === 'wallOff') sfx(SND.ice, .8, 80);
-      else if (e.w === 'air') sfx(SND.warp, .7, 80);
-      else if (e.w === 'trap' || e.w === 'tired') sfx(SND.hammer, .8, 80);
-      else if (e.w === 'ctr') { sfx(SND.hammer); sfx(SND.swing); }
-      else if (e.w === 'pop') sfx(SND.meteor, .9, 60);
-      else if (e.w === 'tblk') sfx(SND.swing, .6, 120);
-      else if (e.w === 'shd') sfx(SND.cast, .5, 80);
-      else if (e.w === 'targetHit' && e.sk === 'tZap') sfx(SND.zap, 1, 60);
+    case 'rdx': if (!s.over && e.w === Game.me) snd('wc'); break;   // 라운드를 이겼을 때 (경기 끝은 sound.js의 승리·패배)
+    case 'zap': snd('zap', { v: .8, gap: 60, x: e.x, y: e.y }); break;
+    case 'zb': if (ZK[e.z] === 'met') snd('blast', { x: e.x, y: e.y }); else if (ZK[e.z] === 'slam') snd('maul', { v: .7, x: e.x, y: e.y }); break;
+    case 'dm': if (e.b === Game.me) snd(e.d >= 20 ? 'hit2' : 'hit0', { v: e.d >= 20 ? .55 : .7, gap: 90, x: e.x, y: e.y }); break;   // 내가 몬스터·미니언을 때림
+    case 'blk': { const h = HV[e.b]; if (h) snd('blk', { v: .8, gap: 90, x: h.x, y: h.y }); break; }
+    case 'dg': { const h = HV[e.b]; if (h) snd(e.pf ? 'dodge' : 'move', { v: e.pf ? 1 : .5, gap: 90, x: h.x, y: h.y }); break; }
+    case 'lv': if (e.b === Game.me) snd('lv'); break;
+    case 'pk': if (e.b === Game.me) snd('card'); break;
+    case 'mk': if (e.lh && e.b === Game.me) snd('last', { gap: 60 }); break;
+    case 'td': snd('thit', { v: e.s ? 1 : .4, gap: e.s ? 90 : 400, x: e.x, y: e.y }); break;   // e.s: 스킬로 때림. 미니언이 깎는 소리는 작고 드물게
+    case 'tx': snd('tdie'); break;
+    case 'wv': snd('wv', { v: e.big ? 1.2 : 1 }); SF.big = !!e.big; break;
+    case 'wc': snd('wc'); SF.big = false; break;
+    case 'die': snd('die'); break;
+    case 'sx': {   // 스킬이 맞거나 끝날 때: [소리, 세기, 간격]
+      const q = SX_SND[e.w], h = e.x === undefined ? HV[e.b ?? e.a] : e;
+      if (e.w === 'hop') sfx('fire-crackle', .8, 80);
+      else if (e.w === 'targetHit') { if (e.sk === 'tZap') snd('zap', { v: .8, gap: 60, ...(h ? { x: h.x, y: h.y } : {}) }); }
+      else if (q) snd(q[0], { v: q[1], gap: q[2], ...(h && h.x !== undefined ? { x: h.x, y: h.y } : {}) });
+      if (e.w === 'ram' && e.tw) snd('blast', { v: .7 });
       break;
+    }
   }
   if (shake > sh0) {   // 흔들림은 센 공격만
     const kick = shake - sh0, big = kick >= FEEL.shakeBig || (e.k === 'atk' && e.d >= FEEL.tier[1]);
@@ -261,6 +270,7 @@ function feelEv(e, sh0, nf) {
 let hpWas = [0, 0];
 function feelFrame(dt) {
   HS = Math.max(0, HS - dt);
+  soundFrame(dt);   // 배경음·승패 소리 (sound.js)
   Clock.stop = Math.max(0, Clock.stop - dt);
   if (slowLeft > 0) { slowLeft -= dt; Clock.ts = slowLeft <= 0 ? 1 : Math.min(1, Clock.ts + dt * 0.6); }
   for (const h of HV) if (h && h.fl > 0) { h.fl -= dt; if (h.fl <= 0) unflash(h); }
@@ -271,7 +281,7 @@ function feelFrame(dt) {
   const s = Game.s;
   if (s) for (let i = 0; i < 2; i++) {   // 쓰러짐: 슬로 모션(봇전) + 쇼크웨이브 + 색수차 + 진동
     const p = s.p[i]; if (!p) continue;
-    if (hpWas[i] > 0 && p.hp <= 0 && s.mode !== 'wave') { slowMo(FEEL.slowDie[0], FEEL.slowDie[1]); wave(p.x, p.y, FEEL.wave[2]); CA = Math.max(CA, FEEL.ca[3]); buzz(FEEL.hapDie[i === Game.me ? 0 : 1]); }
+    if (hpWas[i] > 0 && p.hp <= 0 && s.mode !== 'wave') { snd('die', { x: p.x, y: p.y }); slowMo(FEEL.slowDie[0], FEEL.slowDie[1]); wave(p.x, p.y, FEEL.wave[2]); CA = Math.max(CA, FEEL.ca[3]); buzz(FEEL.hapDie[i === Game.me ? 0 : 1]); }
     hpWas[i] = p.hp;
   } else hpWas = [0, 0];
   if (!s || Game.role !== 'bot') { Clock.ts = 1; Clock.stop = 0; slowLeft = 0; }

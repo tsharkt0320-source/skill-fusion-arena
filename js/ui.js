@@ -77,7 +77,7 @@ function updateUI(v, s, dt) {
     modeLabel = '';
     const n = s.m.filter(m => m.hp > 0 && m.tm === 1).length;
     setText('clock', '웨이브 ' + s.wave + '/' + WAVE_N + (s.wel && s.wel.length ? ' ' + s.wel.map(e => ELI[e]).join('') : ''));
-    setText('wave', s.dead ? '다시 일어나기 ' + Math.ceil(s.rsp) + '초' : n ? '남은 적 ' + n : s.wave >= WAVE_N ? '' : '다음 웨이브 ' + Math.max(0, Math.ceil(s.next - s.time)) + '초');
+    setText('wave', s.dead ? '다시 일어나기 ' + Math.ceil(s.rsp) + '초' : n ? '남은 적 ' + n : s.wave >= WAVE_N ? '' : s.due ? '곧 야영지' : '다음 웨이브 ' + Math.max(0, Math.ceil(s.next - s.time)) + '초');
   } else if (s.mode === 'arena') {   // 아레나: 라운드 시간, 이긴 판 수, 땅이 줄어드는지
     const rt = Math.floor(s.rt || 0);
     setText('clock', Math.floor(rt / 60) + ':' + String(rt % 60).padStart(2, '0'));
@@ -88,13 +88,13 @@ function updateUI(v, s, dt) {
   } else if (s.mode === 'boss') {   // 보스 협동전: 걸린 시간 (체력 막대는 boss.js)
     const t = Math.floor(s.time || 0); modeLabel = '보스전';
     setText('clock', Math.floor(t / 60) + ':' + String(t % 60).padStart(2, '0'));
-    setText('wave', v.hp <= 0 && !s.over ? '쓰러졌어요 · 친구가 싸우는 중' : '');
+    setText('wave', s.over ? '' : v.hp <= 0 ? '쓰러졌어요 · 친구가 옆에 서면 일어나요' : s.bo.rest > 0 ? '쉬는 시간 ' + Math.ceil(s.bo.rest) + '초' + (pkCount(v) ? ' · 카드 ' + pkCount(v) + '장 고르기' : ' · 준비 끝') : '');
   } else {
     setText('clock', mm + ':' + String(ss).padStart(2, '0'));
     setText('wave', (s.time || 0) < FIRST_WAVE ? '첫 웨이브 ' + Math.ceil(FIRST_WAVE - s.time) + '초' : '다음 웨이브 ' + Math.ceil(WAVE_T - ((s.time - FIRST_WAVE) % WAVE_T)) + '초');
   }
   if (battlePortrait) setText('portraitMode', modeLabel);
-  setText('lvT', battlePortrait ? v.lv + '단계' : 'Lv ' + v.lv); $('lvrow').hidden = s.mode === 'arena' || s.mode === 'boss';   // 아레나는 레벨 없음 (라운드 사이 스탯 점수)
+  setText('lvT', (battlePortrait ? v.lv + '단계' : 'Lv ' + v.lv) + (s.mode === 'wave' && v.spt + s.gem ? ' · 점수 ' + (v.spt + s.gem) : '')); $('lvrow').hidden = s.mode === 'arena' || s.mode === 'boss';   // 아레나는 레벨 없음 (라운드 사이 스탯 점수)
   const hk = Math.max(0, v.hp) / v.mhp; $('hpB').style.width = (hk * 100).toFixed(1) + '%'; $('hpB').style.background = hk > .5 ? '#4ee06a' : hk > .25 ? '#ffd166' : '#ff5a5a';
   setText('hpT', Math.max(0, Math.ceil(v.hp)) + ' / ' + Math.round(v.mhp));
   $('mpB').style.width = (v.mp / v.mmp * 100).toFixed(1) + '%'; setText('mpT', Math.floor(v.mp) + ' / ' + v.mmp);
@@ -114,7 +114,7 @@ function updateUI(v, s, dt) {
   $('pad').classList.toggle('held', (v.lock || 0) > 0.05);
   for (let k = 0; k < 8; k++) {
 
-    const b = $(SLOTS[k]), sl = v.sk[k], D = sl && SK[sl.id], spinning = sl && sl.id === 'whirl' && v.spin;
+    const b = $(SLOTS[k]), sl = v.sk[k], D = sl && SK[sl.id], spinning = sl && ((sl.id === 'whirl' && v.spin) || (sl.id === 'rebuild' && v.brk) || again46(v, sl.id));   // 한 번 더 누르는 상태
     const visible = !!D && !v.bs?.[BASE_SLOTS.indexOf(k)], aura = visible && D.cat === 'aura';
     const mana = visible && !aura ? Math.round(castMana(v, sl)) : '';   // 버튼 글자는 이름과 마나만 (단계는 카드에 나온다)
     const later = !sl && k < PRESS_N && !s.mode;   // 라인전: 레벨업 카드로 채울 빈칸
@@ -193,11 +193,11 @@ function frame(now) {
   if (s) {
     const views = getViews(), me = Game.me; side = me === 1 ? -1 : 1;
     for (let i = 0; i < (s.mode === 'wave' ? 1 : 2); i++) { if (feelFrozen(i)) continue; syncHero(i, views[i], dt); heroAnim(i, views[i], dt); feelHero(i, views[i], dt); }   // 히트 스톱 동안은 영웅 그림을 멈춘다
-    syncMinions(s, dt); syncTowers(s, views[me]); syncProj(s, now); syncZones(s, now, dt); syncSpecial(s, now, dt); syncField40(s, now, dt); syncBody40(s, now, dt);
+    syncMinions(s, dt); syncTowers(s, views[me]); syncProj(s, now); syncZones(s, now, dt); syncSpecial(s, now, dt); syncField40(s, now, dt); syncBody40(s, now, dt); syncField44(s, now, dt); syncBody44(s, now, dt); syncField46(s, now, dt); syncBody46(s, now, dt);
     focusX = X(HV[me].x); focusZ = Z(HV[me].y);
     updateUI(views[me], s, dt);
     Game.offX *= 0.85; Game.offY *= 0.85;
-  } else { syncTowers(null, null); syncSpecial(null); syncField40(null, 0, 0); syncBody40(null, 0, 0); }
+  } else { syncTowers(null, null); syncSpecial(null); syncField40(null, 0, 0); syncBody40(null, 0, 0); syncField44(null, 0, 0); syncBody44(null, 0, 0); syncField46(null, 0, 0); syncBody46(null, 0, 0); }
   arenaCd(s);
   // 넓은 싸움터: 좌우·위아래 모두 나를 따라간다
   const por = cameraPortrait, xm = W / U / 2, tx = por ? Math.max(-xm + 3, Math.min(xm - 3, focusX)) : Math.max(-xm + 12, Math.min(xm - 12, focusX)), zc = worldMode === 'wave' ? [12, 12] : [6.5, 5], tz = por ? Math.max(-zc[0], Math.min(zc[0], focusZ)) : Math.max(-zc[1], Math.min(zc[1], focusZ));
@@ -208,6 +208,7 @@ function frame(now) {
   else { cam.position.set(camX + (rnd() - .5) * sh, 18 + (rnd() - .5) * sh, camZ + side * 15.5); cam.lookAt(camX, 0, camZ + side * 1.4); }
   BossFx.frame(s, dt, now);   // 보스 협동전: 사자왕·예고·카메라 (boss.js)
   roundFrame(s, dt, side);   // 아레나 라운드 사이: 쓰러뜨림 카메라(게임 카메라를 덮어씀)·금 간 땅·스탯 판 (round.js)
+  campFrame(s, dt);   // 웨이브 야영지 정비 (camp.js)
   sun.position.set(camX + 8, 22, camZ + 10); sun.target.position.set(camX, 0, camZ);
   const fdt = dt * feelFx(); stepFx(fdt); partStep(fdt); starStep(fdt); flashL.intensity *= Math.pow(0.02, dt);
   drawFrame(); feelPost(); feelFrame(dt);
@@ -217,6 +218,7 @@ function frame(now) {
     for (const v of MV.values()) { place(v.lab, v.wx, v.labY, v.wz); if (v.tl) place(v.tl, v.wx, 0, v.wz, 10); }
   }
   TV.forEach(t => { if (!s || !t.show) t.lab.style.display = 'none'; else place(t.lab, X(t.x), t.labY, Z(t.y)); });
+  place44();
   for (let i = floats.length - 1; i >= 0; i--) {
     const f = floats[i]; f.t += dt; f.y += dt * (f.t < .2 ? 4 : .9); if (f.vx) f.x += f.vx * dt * Math.max(0, 1 - f.t * 1.4);   // 튀어오르는 숫자는 옆으로도
     if (f.t > .95) { f.d.remove(); floats.splice(i, 1); continue; }

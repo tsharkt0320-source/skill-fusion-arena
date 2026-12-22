@@ -55,6 +55,7 @@ const inst40 = (m, i, x, y, z, rx, ry, rz, sx, sy = sx, sz = sx) => { pose27.pos
 function syncField40(s, now, dt) {
   const seen = new Set();
   for (const F of (s && s.fo) || []) {
+    if (FK44.includes(F.k) || FK46.includes(F.k)) continue;   // fx44.js · fx46.js
     seen.add(F.id); let v = FV40.get(F.id); if (!v) FV40.set(F.id, v = mkField40(F)); v.born += dt; v.t = F.t;
     if (F.k === 'twist') {
       if (Math.hypot(F.x - v.x, F.y - v.y) > 120) { v.x = F.x; v.y = F.y; } if (!(F.w > 0)) { v.x += F.dx * SK.twist.v * dt; v.y += F.dy * SK.twist.v * dt; }
@@ -104,7 +105,7 @@ function syncBody40(s, now, dt) {
     if (ct) { const k = p.ctr / SK.counter.win; ct.position.set(x, 1, z); ct.quaternion.copy(cam.quaternion);   // 화면을 보고 선 금빛 가위표
       ct.scale.setScalar(1 + .25 * k * k); const o = .7 + .3 * Math.abs(Math.sin(now / 45)); for (const q of ct.children) q.children[0].material.opacity = o; if (rnd() < dt * 12) emit(x, 1.4, z, 'plain', 1, 1.5, 1.5, 0xffd166); }
     // 덫에 묶임: 발목의 쇠 이빨
-    const rt = need('root', live && p.root > 0, () => jaws40()); if (rt) rt.position.set(x, .05, z);
+    const rt = need('root', live && p.root > 0 && !s.bo && !look46(i), () => jaws40()); if (rt) rt.position.set(x, .05, z);
     // 그림자 분신
     const sd = need('shd', live && p.shd > 0, () => shade40(h) || new T3.Group());
     if (sd) { const q = shadowAt({ x: h.x, y: h.y }); v.kick = Math.max(0, (v.kick || 0) - dt * 4); sd.position.set(X(q.x) + Math.sin(h.g.rotation.y) * v.kick * .5, Math.sin(now / 260) * .05, Z(q.y) + Math.cos(h.g.rotation.y) * v.kick * .5); sd.rotation.y = h.g.rotation.y; if (rnd() < dt * 4) emit(sd.position.x, .3, sd.position.z, 'dark', 1, .8, 1.4); }

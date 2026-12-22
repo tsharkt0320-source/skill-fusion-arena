@@ -90,7 +90,7 @@ function tick() {
     }
     if (s.over) { sendSnap([]); return; }
     const ev = [];
-    const gap = s.mode === 'arena' && s.gp > 0;   // 아레나 라운드 사이 (쓰러뜨림 카메라·스탯 판): 아무도 안 움직인다
+    const gap = !!s.camp || (s.mode === 'arena' && s.gp > 0);   // 웨이브 야영지 정비, 아레나 라운드 사이 (쓰러뜨림 카메라·스탯 판): 아무도 안 움직인다
     const mine = localInput(), me = s.p[0];
     if (!gap) { stepMove(me, mine, DT); useSkill(s, 0, mine, ev); }
     if (Game.role === 'bot' && s.mode !== 'wave') { if (gap) botStat(s); else { const bi = botInput(); stepMove(s.p[1], bi, DT); useSkill(s, 1, bi, ev); } }
@@ -138,7 +138,7 @@ function showOver() {
   if (s.mode === 'wave') { banner((s.winner === 0 ? '승리! · ' : '패배 · ') + s.why, [['다시 하기', restart], ['로비로', () => showLobby()]], 'over', '웨이브 ' + s.wave + '/' + WAVE_N + ' · Lv' + s.p[0].lv + ' · 쓰러짐 ' + (s.deaths || 0) + '번'); return; }
   if (s.co) {
     const b = bossOf(s), t = Math.floor(s.time);
-    banner(s.winner === 0 ? '함께 이겼다!' : '다시 도전해요', Game.role === 'guest' ? [['로비로', () => showLobby()]] : [['다시 하기', restart], ['로비로', () => showLobby()]], 'over', (/친구|항복/.test(s.why) ? s.why + ' · ' : '') + '걸린 시간 ' + Math.floor(t / 60) + '분 ' + t % 60 + '초 · 안티로 막은 횟수 ' + s.bo.n.block + (b ? ' · 사자왕 체력 ' + Math.ceil(b.hp / b.mhp * 100) + '% 남음' : '') + (Game.role === 'guest' ? ' · 방장이 다시 시작하면 이어져요' : '')); return;
+    banner(s.winner === 0 ? '함께 이겼다!' : '다시 도전해요', Game.role === 'guest' ? [['로비로', () => showLobby()]] : [['다시 하기', restart], ['로비로', () => showLobby()]], 'over', (/친구|항복/.test(s.why) ? s.why + ' · ' : '') + '걸린 시간 ' + Math.floor(t / 60) + '분 ' + t % 60 + '초 · 안티로 막은 횟수 ' + s.bo.n.block + ' · 친구를 살린 횟수 ' + s.bo.n.rev + (b ? ' · 사자왕 체력 ' + Math.ceil(b.hp / b.mhp * 100) + '% 남음' : '') + (Game.role === 'guest' ? ' · 방장이 다시 시작하면 이어져요' : '')); return;
   }
   const o = s.p[1 - me], btns = Game.role === 'guest' ? [['로비로', () => showLobby()]] : [['다시 하기', restart], ['로비로', () => showLobby()]];
   const sub = '상대 Lv' + o.lv + ' · ' + (o.so.length ? '속성 ' + [...new Set(o.so)].map(e => ELN[e] + soN(o, e)).join('·') : '속성 없음') + ' · ' + o.sk.map(x => SK[x.id].n).join(', ') + (Game.role === 'guest' ? ' · 방장이 다시 시작하면 이어져요' : '');
