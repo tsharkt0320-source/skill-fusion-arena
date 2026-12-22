@@ -123,16 +123,17 @@ function newPlayer(i) {
     fear: 0, anti: 0, emp: 0, lnk: 0, lnkT: 0, spin: 0, curse: 0, cls: '', bs: [],   // bs: 라인전 기본기 칸 [{ id, cd }] (8칸 밖 따로 버튼)   // 12-21 개편: 공포·안티·다음 스킬 강화·사슬 남은 시간·묶인 시간·회전베기 켜짐·저주 낙인
     pk: { q: [], of: [], rr: REROLLS }, spt: 0, rdy: 0 };   // spt: 아레나 스탯 점수 남은 것, rdy: 스탯 판 준비 끝
 }
-// 고른 칸 넣기 (n개까지): 버튼 스킬이 앞칸(Q부터), 오라는 뒤. 강화 카드로 pw(위력) 또는 ef(효율)이 오른다
+// 고른 칸 넣기 (n개까지): 고른 차례 그대로가 버튼 자리(Q부터)다. 오라도 자기 칸을 차지한다. 강화 카드로 pw(위력) 또는 ef(효율)이 오른다
 function setLoadout(p, ids, n = LOAD_N) {
-  const ok = ids.filter(id => SK[id] && SK[id].cat).slice(0, n), act = ok.filter(id => SK[id].cat !== 'aura');
-  p.sk = act.concat(ok.filter(id => SK[id].cat === 'aura')).map(id => ({ id, lv: 1, pw: 0, ef: 0, cd: 0, ch: 2, pt: [0, 0, 0, 0, 0] }));   // ch: 연속 도약 모아 둔 횟수, pt: 아레나 스탯 점수 [밀기, 휘청, 범위, 세기, 쿨]
+  const ok = ids.filter(id => SK[id] && SK[id].cat).slice(0, n);
+  p.sk = ok.map(id => ({ id, lv: 1, pw: 0, ef: 0, cd: 0, ch: 2, pt: [0, 0, 0, 0, 0] }));   // ch: 연속 도약 모아 둔 횟수, pt: 아레나 스탯 점수 [밀기, 휘청, 범위, 세기, 쿨]
 }
 // 봇용 무작위: 아레나 8개 = 공격 4, 소환 1, 오라 1, 이동·방어 2 / 6개 = 공격 3, 소환 1, 오라 1, 이동·방어 1
 function randLoad(mode) {
   const six = loadN(mode) === 6;
   const by = c => shuffle(SK2.filter(id => SK[id].cat === c));
-  return by('atk').slice(0, six ? 3 : 4).concat(by('sum').slice(0, 1), by('aura').slice(0, 1), by('move').slice(0, six ? 1 : 2));
+  const atk = by('atk').slice(0, six ? 3 : 4), sum = by('sum').slice(0, 1), aura = by('aura').slice(0, 1);
+  return atk.concat(sum, by('move').slice(0, six ? 1 : 2), aura);   // 오라는 맨 뒤 칸
 }
 // 받은 스킬이 이 모드의 개수와 맞는지 확인 (틀리면 무작위)
 function cleanLoad(l, mode) { const a = Array.isArray(l) ? [...new Set(l.filter(id => SK2.includes(id)))] : []; return a.length === loadN(mode) ? a : randLoad(mode); }

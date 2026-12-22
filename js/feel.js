@@ -271,7 +271,7 @@ function feelFrame(dt) {
   const me = s && s.p[Game.me];
   if (me) me.sk.forEach((sl, k) => {
     const b = $(SLOT_IDS[k]); if (!b) return;
-    b.classList.toggle('sil', me.sil > 0);
+    b.classList.toggle('sil', me.sil > 0 && SK[sl.id].cat !== 'aura');   // 봉인돼도 오라는 켜져 있다
     let c = b.querySelector('.ch');
     if (SK[sl.id].kind === 'blink') { if (!c) { c = document.createElement('span'); c.className = 'ch'; b.append(c); } const t = String(sl.ch === undefined ? 2 : sl.ch); if (c.textContent !== t) c.textContent = t; b.classList.toggle('chok', sl.ch > 0); }
     else if (c) { c.remove(); b.classList.remove('chok'); }

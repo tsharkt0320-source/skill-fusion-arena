@@ -107,20 +107,20 @@ function updateUI(v, s, dt) {
   for (let k = 0; k < 8; k++) {
 
     const b = $(SLOTS[k]), sl = v.sk[k], D = sl && SK[sl.id], spinning = sl && sl.id === 'whirl' && v.spin;
-    const visible = !!D && D.cat !== 'aura' && !v.bs?.[BASE_SLOTS.indexOf(k)];
-    const mana = visible && !D.n.includes(' ') && D.kind !== 'blink' && !spinning ? ' · ' + Math.round(manaOf(v, sl)) : '';
+    const visible = !!D && !v.bs?.[BASE_SLOTS.indexOf(k)], aura = visible && D.cat === 'aura';
+    const mana = visible && !aura && !D.n.includes(' ') && D.kind !== 'blink' && !spinning ? ' · ' + Math.round(manaOf(v, sl)) : '';
     const sig = visible ? [sl.id, sl.lv, mana, !!spinning].join('|') : '-';
     if (Game.slotSig[k] !== sig) {
       Game.slotSig[k] = sig;
       b.hidden = !visible;
       if (visible) {
-        b.className = 'sk'; b.style.borderColor = spinning ? '#ffc343' : CATC[D.cat];
+        b.className = aura ? 'sk aura' : 'sk'; b.style.borderColor = spinning ? '#ffc343' : CATC[D.cat];
         b.innerHTML = '<span class="sk-name">' + D.n + '</span><span class="lv">' + sl.lv +
-          (spinning ? ' · 켜짐' : mana) + '</span><em>' + KEYS[k] + '</em><span class="cdv" hidden></span>';
+          (aura ? ' · 켜짐' : spinning ? ' · 켜짐' : mana) + '</span><em>' + (aura ? '늘' : KEYS[k]) + '</em><span class="cdv" hidden></span>';
       }
       if (visible && sl.id === 'whirl') b.setAttribute('aria-pressed', String(!!spinning)); else b.removeAttribute('aria-pressed');
     }
-    if (!visible) continue;
+    if (!visible || aura) continue;   // 오라는 누르지 않아도 늘 켜져 있다
     b.classList.toggle('nomp', (v.mp || 0) < castMana(v, sl));
     drawCooldown(b, sl.cd, spinning ? 0.3 : skCd(v, sl));
   }
@@ -266,15 +266,25 @@ $('bHostA').onclick = () => openPick('hostA');   // 아레나 방 만들기
 $('bBotA').onclick = () => openPick('botA');     // 봇과 아레나
 // ---- 로비: 스킬 고르기. 아레나 8개, 라인전·웨이브 6개를 따로 기억한다 (묶음 3개씩, 기기에 저장) ----
 const Pick = { all: { 6: [[], [], []], 8: [[], [], []] }, n: 6, cur: 0, get loads() { return this.all[this.n]; } };
-const cleanLoads = (L, n) => L.map(a => [...new Set((Array.isArray(a) ? a : []).filter(id => SK2.includes(id)))].slice(0, n));
+// 묶음 하나 = 버튼 자리 n칸 (빈칸은 null)
+const fillLoad = (a, n) => Array.from({ length: n }, (_, k) => a[k] || null);
+const cleanLoads = (L, n) => L.map(a => {
+  const seen = new Set(), ok = (Array.isArray(a) ? a : []).map(id => SK2.includes(id) && !seen.has(id) ? (seen.add(id), id) : null);
+  return fillLoad(ok.length > n ? ok.filter(Boolean) : ok, n);
+});
+const auraLast = a => a.filter(id => id && SK[id].cat !== 'aura').concat(a.filter(id => id && SK[id].cat === 'aura'));
 try {
   const get = k => { const L = JSON.parse(localStorage.getItem(k) || 'null'); return Array.isArray(L) && L.length === 3 ? L : null; };
   const L8 = get('sfa-loads'), L6 = get('sfa-loads6') || L8;   // 처음에는 예전 8개 묶음의 앞 6개를 가져온다
   if (L8) Pick.all[8] = cleanLoads(L8, 8);
   if (L6) Pick.all[6] = cleanLoads(L6, 6);
+  if (!localStorage.getItem('sfa-order')) {   // 자리를 정하기 전에 저장한 묶음: 전투에서 보이던 차례(오라는 뒤)로 한 번만 바꾼다
+    for (const n of [6, 8]) Pick.all[n] = Pick.all[n].map(a => fillLoad(auraLast(a), n));
+    localStorage.setItem('sfa-order', '1');
+  }
   Pick.cur = Math.min(2, Math.max(0, +localStorage.getItem('sfa-loadi') || 0));
 } catch (er) {}
-for (const n of [6, 8]) if (!Pick.all[n].some(a => a.length)) Pick.all[n][0] = ['smash', 'whirl', 'mbolt', 'strike', 'tele', 'barrier', 'turret', 'aPow'].slice(0, n);
+for (const n of [6, 8]) if (!Pick.all[n].some(a => a.some(Boolean))) Pick.all[n][0] = ['smash', 'whirl', 'mbolt', 'strike', 'tele', 'barrier', 'turret', 'aPow'].slice(0, n);
 function savePick() { try { localStorage.setItem('sfa-loads', JSON.stringify(Pick.all[8])); localStorage.setItem('sfa-loads6', JSON.stringify(Pick.all[6])); localStorage.setItem('sfa-loadi', String(Pick.cur)); } catch (er) {} }
 const PICKN = { wave: '웨이브 시작', bot: '봇과 대전 시작', host: '방 만들기', botA: '봇과 아레나 시작', hostA: '아레나 방 만들기', join: '방 들어가기', joinA: '방 들어가기' };
 function openPick(mode) { Pick.mode = mode; Pick.n = loadN(/A$/.test(mode) ? 'arena' : ''); Pick.detail = null; $('pickD').textContent = mode === 'wave' ? '적들의 웨이브를 막아 타워를 지키세요.' : /A$/.test(mode) ? '아레나: 둥근 땅에서 상대를 쓰러뜨리세요. 3판 2선승, 밖은 용암.' : mode === 'join' ? '방장이 고른 모드(라인전·아레나)로 들어가요.' : '상대 타워를 부수거나 상대를 쓰러뜨리세요.'; $('lobby').hidden = true; $('pickRoom').hidden = false; drawPick(); }
@@ -295,34 +305,61 @@ $('bReset').onclick = () => {
     b._t = setTimeout(disarm, 2500);
     return;
   }
-  disarm(); Pick.loads[Pick.cur].length = 0; Pick.detail = null; savePick(); drawPick();
+  disarm(); Pick.loads[Pick.cur].fill(null); Pick.detail = null; savePick(); drawPick();
 };
 $('bRandom').onclick = () => {
   const sel = Pick.loads[Pick.cur], pool = SK2.filter(id => !sel.includes(id));
-  while (sel.length < Pick.n && pool.length) {
-    const [id] = pool.splice(Math.floor(Math.random() * pool.length), 1);
-    sel.push(id);
-  }
+  for (let k = 0; k < Pick.n && pool.length; k++) if (!sel[k]) [sel[k]] = pool.splice(Math.floor(Math.random() * pool.length), 1);
   savePick(); drawPick();
 };
 function pickSel(id) {
   const sel = Pick.loads[Pick.cur], i = sel.indexOf(id);
-  if (i >= 0) sel.splice(i, 1); else if (sel.length < Pick.n) sel.push(id);
+  if (i >= 0) sel[i] = null; else { const k = sel.indexOf(null); if (k >= 0) sel[k] = id; }   // 빼면 그 자리만 비고, 담으면 첫 빈칸에
   Pick.detail = id; savePick(); drawPick();
+}
+// 내 스킬 자리: 끌어서 다른 칸에 놓으면 서로 바꾼다. 살짝 누르면(끌지 않으면) 뺀다
+function bindPadDrag(b, k, id) {
+  let sx = 0, sy = 0, drag = false, to = -1, down = false;
+  const cells = () => [...$('pkPad').children].slice(0, Pick.n);
+  const mark = n => { to = n; cells().forEach((c, j) => c.classList.toggle('drop', j === n && n !== k)); };
+  const end = () => { down = drag = false; b.classList.remove('drag'); b.style.translate = ''; mark(-1); };
+  b.addEventListener('pointerdown', e => { if (e.button) return; e.preventDefault(); down = true; drag = false; sx = e.clientX; sy = e.clientY; b.setPointerCapture(e.pointerId); });
+  b.addEventListener('pointermove', e => {
+    if (!down) return;
+    const dx = e.clientX - sx, dy = e.clientY - sy;
+    if (!drag && Math.hypot(dx, dy) < 9) return;
+    drag = true; b.classList.add('drag'); b.style.translate = dx + 'px ' + dy + 'px';
+    let best = -1, bd = 44;   // 손가락에서 가장 가까운 칸 (44px 안)
+    cells().forEach((c, j) => {
+      if (j === k) return;
+      const r = c.getBoundingClientRect(), d = Math.hypot(r.left + r.width / 2 - e.clientX, r.top + r.height / 2 - e.clientY);
+      if (d < bd) { bd = d; best = j; }
+    });
+    mark(best);
+  });
+  b.addEventListener('pointerup', () => {
+    if (!down) return;
+    const was = drag, t = to; end();
+    if (!was) return pickSel(id);
+    if (t < 0) return;
+    const sel = Pick.loads[Pick.cur]; [sel[k], sel[t]] = [sel[t], sel[k]];
+    Pick.detail = id; savePick(); drawPick();
+  });
+  b.addEventListener('pointercancel', end);
+  b.addEventListener('click', e => { if (e.detail === 0) pickSel(id); });   // 키보드로 누를 때
 }
 function drawPick() {
   const sel = Pick.loads[Pick.cur], box = $('loads'); box.innerHTML = '';
   Pick.loads.forEach((a, k) => {
-    const b = document.createElement('button'); b.textContent = '묶음 ' + (k + 1) + ' (' + a.length + ')';
+    const b = document.createElement('button'); b.textContent = '묶음 ' + (k + 1) + ' (' + a.filter(Boolean).length + ')';
     b.setAttribute('aria-pressed', String(k === Pick.cur));
     b.onclick = () => { Pick.cur = k; Pick.detail = null; savePick(); drawPick(); }; box.append(b);
   });
-  const cur = Pick.tab || 'atk', act = sel.filter(id => SK[id].cat !== 'aura'), aur = sel.filter(id => SK[id].cat === 'aura');
-  const order = act.concat(aur), remaining = Pick.n - sel.length;
+  const cur = Pick.tab || 'atk', remaining = sel.filter(id => !id).length;
   $('pickRoom').style.setProperty('--c', TABC[cur]);
   const tb = $('pkTabs'); tb.innerHTML = '';
   for (const [k, n] of PKTABS) {
-    const entries = SK2.filter(id => tabOf(id) === k), got = sel.filter(id => tabOf(id) === k).length;
+    const entries = SK2.filter(id => tabOf(id) === k), got = sel.filter(id => id && tabOf(id) === k).length;
     const nn = entries.filter(id => SKILL_CARDS[id].nw).length, b = document.createElement('button');
     b.className = 'pktab'; b.style.setProperty('--c', TABC[k]);
     b.setAttribute('aria-pressed', String(k === cur));
@@ -336,7 +373,7 @@ function drawPick() {
     const D = SK[id], on = sel.includes(id), isNew = SKILL_CARDS[id].nw, b = document.createElement('button');
     b.className = 'skc' + (isNew ? ' nw' : '') + (on ? ' on' : !remaining ? ' full' : '');
     b.setAttribute('aria-pressed', String(on));
-    b.innerHTML = '<b></b><span class="skc-meta"><span></span>' + (on ? '<em>' + (D.cat === 'aura' ? '늘' : KEYS[act.indexOf(id)]) + '</em>' : '') + '</span>';
+    b.innerHTML = '<b></b><span class="skc-meta"><span></span>' + (on ? '<em>' + (D.cat === 'aura' ? '늘' : KEYS[sel.indexOf(id)]) + '</em>' : '') + '</span>';
     b.querySelector('b').textContent = D.n;
     if (isNew) b.querySelector('b').insertAdjacentHTML('beforeend', ' <i class="nw">새로</i>');
     b.querySelector('.skc-meta span').textContent = tabName;
@@ -353,14 +390,14 @@ function drawPick() {
     info.textContent = SKILL_CARDS[id].act + ' · ' + skLine(D) + ' · ' + D.desc;
     detail.append(name, info);
   } else {
-    detail.textContent = '스킬을 누르면 담거나 뺄 수 있어요.';
+    detail.textContent = '스킬을 누르면 담거나 빼요. 아래 동그란 버튼은 끌어서 자리를 바꿔요.';
   }
   detail.scrollTop = 0;
 
   const pd = $('pkPad'); pd.innerHTML = '';
   PAD.forEach((_, k) => {
     const base = k >= Pick.n ? BASE_SLOTS.indexOf(k) : -1;
-    const id = base >= 0 ? BASE_SK[base] : order[k], b = document.createElement('button');
+    const id = base >= 0 ? BASE_SK[base] : sel[k], b = document.createElement('button');
     const aura = id && SK[id].cat === 'aura';
     b.type = 'button'; b.className = 'sk' + (aura || !id ? ' dashed' : '') + (id ? '' : ' empty');
     b.disabled = base >= 0 || !id;
@@ -377,16 +414,16 @@ function drawPick() {
       b.style.borderColor = BASE_COLORS[base];
     } else if (id) {
       b.style.borderColor = TABC[tabOf(id)];
-      b.onclick = () => pickSel(id);
+      bindPadDrag(b, k, id);
     }
     pd.append(b);
   });
-  $('pkN').textContent = remaining ? remaining + '개 더 골라요' : sel.length + '개 골랐어요';
+  $('pkN').textContent = remaining ? remaining + '개 더 골라요' : sel.length + '개 골랐어요 · 끌어서 자리 바꾸기';
   $('bRandom').disabled = !remaining;
   $('bGo').textContent = PICKN[Pick.mode || 'wave'];
   $('bGo').disabled = !!remaining;
 }
-$('bGo').onclick = () => { const sel = Pick.loads[Pick.cur]; if (sel.length !== Pick.n) return; $('pickRoom').hidden = true; const l = sel.slice(), m = Pick.mode || 'wave';
+$('bGo').onclick = () => { const sel = Pick.loads[Pick.cur]; if (sel.includes(null)) return; $('pickRoom').hidden = true; const l = sel.slice(), m = Pick.mode || 'wave';
   if (m === 'wave') startWave(l); else if (m === 'bot' || m === 'botA') startBot(l, m === 'botA' ? 'arena' : ''); else if (m === 'host' || m === 'hostA') startHost(l, m === 'hostA' ? 'arena' : ''); else { $('lobby').hidden = false; joinLoad(l); } };
 $('bBack').onclick = () => { if (/^join/.test(Pick.mode)) return showLobby(); $('pickRoom').hidden = true; $('lobby').hidden = false; };
 $('bJoin').onclick = () => startJoin($('codeIn').value.trim());
