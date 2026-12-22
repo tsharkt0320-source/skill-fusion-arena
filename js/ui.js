@@ -111,15 +111,14 @@ function updateUI(v, s, dt) {
 
     const b = $(SLOTS[k]), sl = v.sk[k], D = sl && SK[sl.id], spinning = sl && sl.id === 'whirl' && v.spin;
     const visible = !!D && !v.bs?.[BASE_SLOTS.indexOf(k)], aura = visible && D.cat === 'aura';
-    const mana = visible && !aura && !D.n.includes(' ') && D.kind !== 'blink' && !spinning ? ' · ' + Math.round(manaOf(v, sl)) : '';
-    const sig = visible ? [sl.id, sl.lv, mana, !!spinning].join('|') : '-';
+    const mana = visible && !aura ? Math.round(castMana(v, sl)) : '';   // 버튼 글자는 이름과 마나만 (단계는 카드에 나온다)
+    const sig = visible ? [sl.id, mana, !!spinning].join('|') : '-';
     if (Game.slotSig[k] !== sig) {
       Game.slotSig[k] = sig;
       b.hidden = !visible;
       if (visible) {
         b.className = aura ? 'sk aura' : 'sk'; b.style.borderColor = spinning ? '#ffc343' : CATC[D.cat];
-        b.innerHTML = '<span class="sk-name">' + D.n + '</span><span class="lv">' + sl.lv +
-          (aura ? ' · 켜짐' : spinning ? ' · 켜짐' : mana) + '</span><em>' + (aura ? '늘' : KEYS[k]) + '</em><span class="cdv" hidden></span>';
+        b.innerHTML = '<span class="sk-name">' + D.n + '</span>' + (aura ? '' : '<span class="lv base-mana">' + mana + '</span>') + '<em>' + (aura ? '늘' : KEYS[k]) + '</em><span class="cdv" hidden></span>';
       }
       if (visible && sl.id === 'whirl') b.setAttribute('aria-pressed', String(!!spinning)); else b.removeAttribute('aria-pressed');
     }
@@ -415,10 +414,7 @@ function drawPick() {
     const name = document.createElement('span'); name.className = 'sk-name'; name.textContent = id ? SK[id].n : k >= PRESS_N ? '오라' : '빈칸';
     b.append(name);
     b.insertAdjacentHTML('beforeend', '<em>' + (aura || (Pick.n > PRESS_N && k >= PRESS_N) ? '늘' : KEYS[k]) + '</em>');
-    if (aura) {
-      b.removeAttribute('aria-keyshortcuts');
-      b.insertAdjacentHTML('beforeend', '<span class="lv">늘 켜짐</span>');
-    }
+    if (aura) b.removeAttribute('aria-keyshortcuts');
     if (base >= 0) {
       b.insertAdjacentHTML('afterbegin', '<span class="lv" aria-label="고정">🔒</span>');
       b.style.borderColor = BASE_COLORS[base];

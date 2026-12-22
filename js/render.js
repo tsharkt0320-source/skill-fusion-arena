@@ -1668,7 +1668,7 @@ function onEvFx(e) {
       break;
     }
     case 'lv': { const h = heroAt(e.b); float(h.x, h.y, '레벨 업! Lv ' + e.lv, 'gold', '', 3.2); ringFx(X(h.x), Z(h.y), 2, 0xffd166, .5); pillar(X(h.x), Z(h.y), 0xffd166, .9, .6); stars(X(h.x), .8, Z(h.y), 14, [0xffd166, 0xffffff], 3, 5, .5); emit(X(h.x), .3, Z(h.y), 'light', 12, 2, 4); if (e.b === me) Game.lvFlash = 1.2; break; }
-    case 'mk': emit(X(e.x), .5, Z(e.y), 'plain', 8, 3, 3, TEAMC[e.tm]); burst(X(e.x), .7, Z(e.y), TEAMC[e.tm], 1.8, .2); stars(X(e.x), .7, Z(e.y), 6, [TEAMC[e.tm], 0xffffff], 3.5, 3, .45); if (e.b === me && e.e) float(e.x, e.y, '+' + e.e + ' EXP', 'xp' + (e.lh ? ' lh' : ''), '', 1.6); break;
+    case 'mk': emit(X(e.x), .5, Z(e.y), 'plain', 8, 3, 3, TEAMC[e.tm]); burst(X(e.x), .7, Z(e.y), TEAMC[e.tm], 1.8, .2); stars(X(e.x), .7, Z(e.y), 6, [TEAMC[e.tm], 0xffffff], 3.5, 3, .45); break;   // 경험치 글자는 띄우지 않는다 (아래 경험치 줄로 본다)
     case 'sw': {
       const h = heroAt(e.a), x1 = X(h.x), z1 = Z(h.y), x2 = X(e.tx), z2 = Z(e.ty), face = Math.atan2(x2 - x1, z2 - z1);
       if (HV[e.a]) HV[e.a].swing = .15;
