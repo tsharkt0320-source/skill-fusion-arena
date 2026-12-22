@@ -203,7 +203,7 @@ const SKILL_CARDS = {
     fx: [['emit', null, 1.6, 'plain', 8, 2, 2, 0x5ab8ff], ['banner']], ult: null },
   // 라인전 기본기 (8칸 밖 따로 버튼, 고르기 목록에 안 나옴)
   anti: { n: '안티', tab: 'def', act: '막을 둘러 모든 스킬과 상태 이상에 면역이 된다', off: 1, base: 1,
-    mana: 10, cd: 20, kind: 'anti', t: 15, desc: '15초 동안 스킬 피해·상태 이상 면역. 이동저하·평타·포탑은 맞고, 디스펠로만 벗겨짐 (라인전 기본기)',
+    mana: 10, cd: 25, kind: 'anti', t: 15, desc: '15초 동안 스킬 피해·상태 이상 면역. 이동저하·평타·포탑은 맞고, 디스펠로만 벗겨짐 (라인전 기본기)',
     fx: [['buff', 0xfff0a0, 1.6], ['banner']], ult: null },
   dispel: { n: '디스펠', tab: 'uti', act: '파동을 보내 상대의 막과 강화를 벗긴다', off: 1, base: 1,
     mana: 20, cd: 5, kind: 'dispel', rng: 360, w: 120, v: 900, desc: '걷던 방향으로 9칸 파동, 맞은 적의 안티·보호막·강화 효과를 벗김 (라인전 기본기)',
