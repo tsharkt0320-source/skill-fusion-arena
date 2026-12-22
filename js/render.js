@@ -1314,7 +1314,7 @@ function startDispel34(e) {
 }
 function endDispel34(e, now) {
   const D = SK.dispel;
-  // 종료 이벤트에는 시전자 번호가 없으므로 진행 방향과 300 끝점으로 파동을 찾는다.
+  // 종료 이벤트에는 시전자 번호가 없으므로 진행 방향과 사거리 끝점으로 파동을 찾는다.
   let match = null, best = 5;
   for (const cast of casts34) {
     if (cast.ended !== -Infinity || now - cast.at > 1500 || cast.dx * e.dx + cast.dy * e.dy < .998) continue;
@@ -1332,9 +1332,9 @@ function event34(e) {
   const absorb = e.w === 'antiAbsorb', hit = hits34[e.b + (absorb ? 2 : 0)], h = heroAt(e.b);
   if (!absorb) casts34[1 - e.b].hit = true;
   hit.at = now; hit.x = X(h.x); hit.z = Z(h.y);
-  hit.broken = absorb || e.stripped; hit.absorb = absorb;
+  hit.broken = !absorb && e.stripped; hit.absorb = absorb;
   hit.color = absorb || e.gold ? GOLD34 : e.stripped ? 0x8cddff : MINT34;
-  const msg = absorb ? '막음!' : e.gold ? '안티 해제' : e.stripped ? '강화 해제' : '벗길 것 없음';
+  const msg = absorb ? '면역!' : e.gold ? '안티 해제' : e.stripped ? '강화 해제' : '벗길 것 없음';
   float(h.x, h.y, msg, 'fx34-result' + (absorb || e.gold ? ' gold' : ''), '', HV[e.b]?.top || 2.55, false);
   if (!absorb && e.b !== Game.me) skillBanner('디스펠', msg, hex(MINT34));
 }
@@ -1407,7 +1407,7 @@ function syncDispel34(s, now) {
   }
 }
 function hit34(hit, now) {
-  const age = Math.max(0, (now - hit.at) / 1000), life = hit.absorb ? .65 : hit.broken ? .51 : .32, t = age / life;
+  const age = Math.max(0, (now - hit.at) / 1000), life = hit.absorb ? .4 : hit.broken ? .51 : .32, t = age / life;
   if (t >= 1) return;
   const r = hit.broken ? .67 + t * 1.7 : .35 + t * .72;
   piece34('ring', hit.color, (1 - t) ** 1.4, hit.x, .144, hit.z, r, 1, r);

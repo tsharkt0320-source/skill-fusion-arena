@@ -355,7 +355,7 @@ function drawPickDetail() {
   detail.innerHTML = '';
   if (id) {
     const D = SK[id], name = document.createElement('b'), info = document.createElement('span');
-    const short = id === 'dispel' ? '앞으로 쏘는 논타겟. 맞은 상대의 안티·보호막·강화를 벗겨요' : id === 'anti' ? '나에게 써요. ' + D.t + '초 안에 오는 표적 스킬 1번을 막아요' : '';
+    const short = id === 'dispel' ? '앞으로 쏘는 논타겟. 맞은 상대의 안티·보호막·강화를 벗겨요' : id === 'anti' ? D.t + '초 동안 스킬·상태 이상 면역. 이동저하·평타·포탑은 맞아요' : '';
     name.textContent = D.n;
     info.textContent = short || SKILL_CARDS[id].act + ' · ' + skLine(D) + ' · ' + D.desc;
     detail.append(name, info);

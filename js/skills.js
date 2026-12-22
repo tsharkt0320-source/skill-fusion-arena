@@ -179,7 +179,7 @@ const SKILL_CARDS = {
   rewind: { n: '되감기', tab: 'def', act: '조금 뒤 지금 자리로 돌아오며 체력을 되찾는다', nw: 1,
     mana: 25, cd: 14, kind: 'rewind', t: 2, desc: '2초 뒤 지금 자리로 돌아오고, 그동안 잃은 체력의 절반을 되찾음',
     fx: [['buff', 0x8affd0, 1.4], ['banner']], ult: null },
-  // ---- 12-21 스킬 개편 새 카드 (2단계 전까지 off). tgt = 타겟 스킬: 가까운 적 영웅을 따라가는 느린 탄, 라인전 안티에 흡수됨 ----
+  // ---- 12-21 스킬 개편 새 카드 (2단계 전까지 off). tgt = 타겟 스킬: 가까운 적 영웅을 따라가는 느린 탄, 라인전 안티에 막힘 ----
   tBolt: { n: '표적 마력탄', tab: 'atk', act: '고른 적을 끝까지 따라가는 탄을 보낸다', nw: 1,
     mana: 15, cd: 4, d: 10, kind: 'tgt', eff: 'dmg', v: 330, rng: 480, r: 12, arLife: 2.5, wind: .2, rec: .1, desc: '가까운 적을 따라가는 느린 탄 (라인전은 안티에 막힘)',
     fx: [['vring', .8, 1.1, 0xb98cff, .8, .2], ['banner'], ['muzzle', 0xb98cff, 1.6, 4]], ult: null },
@@ -202,11 +202,11 @@ const SKILL_CARDS = {
     mana: 25, cd: 12, d: 8, kind: 'tide', twK: 3, len: 360, w: 180, kb: 40, wind: .35, rec: .2, desc: '앞쪽을 넓게 쓸어 미니언·영웅·타워 모두에 약한 피해 (타워 ×3), 살짝 밀어냄',
     fx: [['emit', null, 1.6, 'plain', 8, 2, 2, 0x5ab8ff], ['banner']], ult: null },
   // 라인전 기본기 (8칸 밖 따로 버튼, 고르기 목록에 안 나옴)
-  anti: { n: '안티', tab: 'def', act: '몸에 막을 둘러 추적 스킬 한 발을 흡수한다', off: 1, base: 1,
-    mana: 10, cd: 20, kind: 'anti', t: 15, desc: '15초 동안 타겟 스킬 한 발을 흡수하면 깨짐 (라인전 기본기)',
+  anti: { n: '안티', tab: 'def', act: '막을 둘러 모든 스킬과 상태 이상에 면역이 된다', off: 1, base: 1,
+    mana: 10, cd: 20, kind: 'anti', t: 15, desc: '15초 동안 스킬 피해·상태 이상 면역. 이동저하·평타·포탑은 맞고, 디스펠로만 벗겨짐 (라인전 기본기)',
     fx: [['buff', 0xfff0a0, 1.6], ['banner']], ult: null },
   dispel: { n: '디스펠', tab: 'uti', act: '파동을 보내 상대의 막과 강화를 벗긴다', off: 1, base: 1,
-    mana: 20, cd: 8, kind: 'dispel', rng: 300, w: 120, v: 900, desc: '바라보는 쪽으로 파동, 맞은 적의 안티·보호막·강화 효과를 벗김 (라인전 기본기)',
+    mana: 20, cd: 5, kind: 'dispel', rng: 360, w: 120, v: 900, desc: '걷던 방향으로 9칸 파동, 맞은 적의 안티·보호막·강화 효과를 벗김 (라인전 기본기)',
     fx: [['vring', .9, 1.2, 0xfff0a0, .9, .2], ['banner']], ult: null }
 };
 // 탭 → 지금 규칙 코드가 쓰는 묶음 (cat)
