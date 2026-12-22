@@ -491,7 +491,7 @@ function readyBase(p, k) {
 }
 function useBase(s, i, k, ev) {
   const p = s.p[i];
-  if (s.over || s.mode || !readyBase(p, k)) return;
+  if (s.over || s.mode === 'arena' || !readyBase(p, k)) return;
   const b = p.bs[k], D = SK[b.id];
   const f = Math.hypot(p.fx, p.fy);
   let [dx, dy] = f > 0 ? [p.fx / f, p.fy / f] : autoAim(s, i, D.rng || 0);
