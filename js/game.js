@@ -9,7 +9,7 @@ const Game = {
   seq: 0, hist: [], pred: null, offX: 0, offY: 0, snaps: [],
   rtt: 0, oppRtt: 0, recv: 0, recvRate: 0, lastMsg: 0, corr: 0, link: '', reconnTimer: null,
   gid: Math.random().toString(36).slice(2, 10), guestId: '', lvFlash: 0,
-  lastQ: 0, snapN: 0, lastN: 0, pickSig: '', pickAt: 0, botT: 0,
+  lastQ: 0, out: new SnapOut(), in: new SnapIn(), pickSig: '', pickAt: 0, botT: 0,
   myHero: (() => { try { const e = localStorage.getItem('sfa-hero'); return HEROS.includes(e) ? e : 'lion'; } catch (er) { return 'lion'; } })(),
   heroes: ['lion', 'star']
 };
@@ -57,6 +57,8 @@ function startHost(load, mode) {
 function hostAccept(d) {
   Game.lastMsg = performance.now();
   if (Game.s && Game.guestId && d.gid !== Game.guestId) { Net.send({ t: 'full' }); return; }
+  if (d.gid !== Game.guestId) { Game.lastQ = 0; Game.guestQ = []; }   // 새 손님은 입력 번호가 1부터다
+  Game.out.reset();
   Game.guestId = d.gid; Game.heroes = [Game.myHero, heroOk(d.hero)];
   if (!Game.s) { Game.guestLoad = cleanLoad(d.load); Game.s = newState(Game.mode, Game.load, Game.guestLoad, Game.heroes); Game.guestQ = []; enterGame(); }
   if (Game.waiting) { Game.waiting = false; hideBanner(); }
@@ -64,6 +66,7 @@ function hostAccept(d) {
 }
 function hostRecv(d) {
   if (d.t === 'i') {
+    if (d.a !== undefined) Game.out.ack(d.a);
     for (const i of d.l) if (i.seq > Game.lastQ) { Game.lastQ = i.seq; if (Game.guestQ.length < 30) Game.guestQ.push(i); }
   }
   else if (d.t === 'hello') hostAccept(d);
@@ -93,6 +96,7 @@ function startJoin(code, load) {
 }
 function guestRecv(d) {
   if (d.t === 'start') {
+    Game.in.reset();
     clearInterval(Game.reconnTimer); Game.reconnTimer = null; hideBanner();
     Game.heroes = Array.isArray(d.hr) ? d.hr.map(heroOk) : ['lion', Game.myHero];
     if (!Game.s) { Game.s = newState(d.mode === 'arena' ? 'arena' : '', null, null, Game.heroes); Game.pred = null; Game.hist = []; Game.snaps = []; enterGame(); }
@@ -100,9 +104,9 @@ function guestRecv(d) {
   else if (d.t === 's') guestSnap(d);
   else if (d.t === 'pong') { Game.rtt = Math.round(performance.now() - d.c); Net.send({ t: 'rtt', v: Game.rtt }); }
 }
-function guestSnap(d) {
+function guestSnap(raw) {
   const s = Game.s; if (!s) return;
-  if (d.n <= Game.lastN) return; Game.lastN = d.n;
+  const got = Game.in.take(raw); if (!got) return; const d = got.st;
   const now = performance.now();
   const mine = unpack(d.p[1]), other = unpack(d.p[0]);
   s.p[0] = other; s.p[1] = mine;
@@ -113,7 +117,7 @@ function guestSnap(d) {
   s.m = d.m.map(a => ({ id: a[0], tm: a[1], ty: a[2], x: a[3], y: a[4], hp: a[5], mhp: a[6], f: a[7] & 7, psn: a[7] & 8 ? 1 : 0, crs: a[7] & 16 ? 1 : 0, ak: a[7] & 32 ? 1 : 0, summon: a[8] >= 0 ? 1 : 0, life: a[8], life0: 100 }));
   unpackSx(s, d.sx);
   Game.snaps.push({ at: now, x: other.x, y: other.y }); if (Game.snaps.length > 30) Game.snaps.shift();
-  for (const e of d.ev) onEv(e);
+  for (const e of got.ev) onEv(e);
   // 내 캐릭터 보정: 방장 결과에서 다시 시작해 아직 확인 안 된 입력을 다시 돌린다
   const before = Game.pred ? { x: Game.pred.x, y: Game.pred.y } : null;
   const p = Object.assign(newPlayer(1), mine); p.sk = mine.sk.map(o => Object.assign({}, o)); p.bs = (mine.bs || []).map(o => Object.assign({}, o));
