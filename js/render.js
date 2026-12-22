@@ -92,7 +92,7 @@ let seed = 7; const srnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483
 const TV = [];
 function canvasTex(w, h, fn, rx, ry) { const c = document.createElement('canvas'); c.width = w; c.height = h; fn(c.getContext('2d'), w, h); const t = new T3.CanvasTexture(c); t.wrapS = t.wrapT = T3.RepeatWrapping; t.repeat.set(rx, ry); return t; }
 // 싸움터: 대전 = 넓은 한 길(가운데 길 + 위아래 숲 캠프 + 팀마다 타워 2개와 본진), 웨이브 = 가운데 타워 + 동서남북 몬스터 문
-let world = null, worldMode = null;
+let world = null, worldMode = null, worldW = 0, worldH = 0;   // worldW·worldH: 지을 때의 맵 크기 (다르면 다시 짓는다)
 const TREE = {};
 // 햇살 성채 맵 (시안 32): 맵마다 GLB 하나. 받는 중이면 나무 없는 간단한 땅, 못 받으면 예전 숲 맵이 나온다
 const MAPG = {}, mapKey = mode => mode || 'lane';   // undefined = 받는 중, null = 못 받음
@@ -171,7 +171,7 @@ function buildMapGlb(M, mode, bw) {
 function buildWorld(mode) {
   mode = mode || '';
   if (world) { scene.remove(world); for (const t of TV) t.lab.remove(); TV.length = 0; }
-  world = new T3.Group(); scene.add(world); worldMode = mode; seed = 7;
+  world = new T3.Group(); scene.add(world); worldMode = mode; worldW = W; worldH = H; seed = 7;
   const wave = mode === 'wave', add = o => (world.add(o), o), M = MAPG[mapKey(mode)];
   ARN.glb = null;
   if (M) { buildMapGlb(M, mode, W / U); for (const T of mkTowers(mode)) TV.push(mkTower(T)); return; }
@@ -874,7 +874,7 @@ function syncMinions(s, dt) {
 }
 function syncTowers(s, mv) {
   const mode = s ? s.mode || '' : worldMode;   // 로비에서는 방금 하던 맵을 그대로 둔다 (맵 크기 값도 그때 것이라, 바꾸면 자리가 어긋난다)
-  if (mode !== worldMode) buildWorld(mode);   // 대전 ↔ 웨이브 ↔ 아레나: 싸움터를 새로 짓는다
+  if (mode !== worldMode || W !== worldW || H !== worldH) buildWorld(mode);   // 대전 ↔ 웨이브 ↔ 아레나: 싸움터를 새로 짓는다
   syncArena(s);
   TV.forEach((t, k) => {
     const hp = Math.max(0, s && s.t[k] ? s.t[k].hp : t.mhp);
