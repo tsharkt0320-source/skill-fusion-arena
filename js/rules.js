@@ -116,7 +116,7 @@ const { SKILL_CARDS: SKC, TAB_CAT: SKT } = typeof SKILL_CARDS !== 'undefined' ? 
 const SK = {};
 for (const id in SKC) { const { n, tab, act, fx, ult, nw, off, ...f } = SKC[id]; SK[id] = { n, cat: SKT[tab], ...f }; }
 const SK2 = Object.keys(SKC).filter(id => !SKC[id].off);   // 지금 고를 수 있는 스킬 (off = 뺀 카드: 관통 창)
-const LOAD_N = 8, loadN = mode => mode === 'arena' ? 8 : 6;   // 고르는 스킬 수: 아레나 8개, 라인전·웨이브 6개 + 기본기 2칸(안티·디스펠)
+const LOAD_N = 8, PRESS_N = 6, loadN = mode => mode === 'arena' ? 8 : 6;   // 누르는 스킬은 어디서나 6개. 맨 위 두 칸은 라인전·웨이브 = 안티·디스펠, 아레나 = 오라 2개
 let MP_MAX, MP_REG;   // 마나
 // 기술을 쓰면 이만큼 제자리에 묶인다 (돌진은 돌진 시간 + 빈틈)
 const lockOf = D => (D.kind === 'dash' ? D.t : 0) + (D.wind || D.delay || 0) + (D.rec || 0) + (D.cnt > 1 ? (D.cnt - 1) * (D.gap || 0) : 0);
@@ -131,7 +131,7 @@ function newPlayer(i) {
     mp: MP_MAX, mmp: MP_MAX, bar: 0, barT: 0, teleT: 0, tp: 0, pend: null,
     slow: 0, slowK: 0, stun: 0, burn: 0, burnD: 0, burnBy: -1, burnAcc: 0, kt: 0, kx: 0, ky: 0,
     shield: 0, chD: 0, hits: [], ox: 0, oy: 0, inv: 0, dgAge: 9, dgHit: 0, pf: 0, sil: 0, frz: 0, ghost: 0, rw: null, kT: 0,
-    fear: 0, anti: 0, emp: 0, lnk: 0, lnkT: 0, spin: 0, curse: 0, cls: '', bs: [],   // bs: 라인전 기본기 칸 [{ id, cd }] (8칸 밖 따로 버튼)   // 12-21 개편: 공포·안티·다음 스킬 강화·사슬 남은 시간·묶인 시간·회전베기 켜짐·저주 낙인
+    au: [], fear: 0, anti: 0, emp: 0, lnk: 0, lnkT: 0, spin: 0, curse: 0, cls: '', bs: [],   // bs: 라인전 기본기 칸 [{ id, cd }] (8칸 밖 따로 버튼)   // 12-21 개편: 공포·안티·다음 스킬 강화·사슬 남은 시간·묶인 시간·회전베기 켜짐·저주 낙인
     pk: { q: [], of: [], rr: REROLLS }, spt: 0, rdy: 0 };   // spt: 아레나 스탯 점수 남은 것, rdy: 스탯 판 준비 끝
 }
 // 고른 칸 넣기 (n개까지): 고른 차례 그대로가 버튼 자리(Q부터)다. 오라도 자기 칸을 차지한다. 강화 카드로 pw(위력) 또는 ef(효율)이 오른다
@@ -139,15 +139,14 @@ function setLoadout(p, ids, n = LOAD_N) {
   const ok = ids.filter(id => SK[id] && SK[id].cat).slice(0, n);
   p.sk = ok.map(id => ({ id, lv: 1, pw: 0, ef: 0, cd: 0, ch: 2, pt: [0, 0, 0, 0, 0] }));   // ch: 연속 도약 모아 둔 횟수, pt: 아레나 스탯 점수 [밀기, 휘청, 범위, 세기, 쿨]
 }
-// 봇용 무작위: 아레나 8개 = 공격 4, 소환 1, 오라 1, 이동·방어 2 / 6개 = 공격 3, 소환 1, 오라 1, 이동·방어 1
+// 봇용 무작위: 누르는 스킬 6개 = 공격 3, 소환 1, 이동·방어 2. 아레나는 맨 위 두 칸(7·8번째)에 오라 2개
 function randLoad(mode) {
-  const six = loadN(mode) === 6;
   const by = c => shuffle(SK2.filter(id => SK[id].cat === c));
-  const atk = by('atk').slice(0, six ? 3 : 4), sum = by('sum').slice(0, 1), aura = by('aura').slice(0, 1);
-  return atk.concat(sum, by('move').slice(0, six ? 1 : 2), aura);   // 오라는 맨 뒤 칸
+  const atk = by('atk').slice(0, 3), sum = by('sum').slice(0, 1), aura = by('aura').slice(0, loadN(mode) - PRESS_N);
+  return atk.concat(sum, by('move').slice(0, 2), aura);
 }
 // 받은 스킬이 이 모드의 개수와 맞는지 확인 (틀리면 무작위)
-function cleanLoad(l, mode) { const a = Array.isArray(l) ? [...new Set(l.filter(id => SK2.includes(id)))] : []; return a.length === loadN(mode) ? a : randLoad(mode); }
+function cleanLoad(l, mode) { const a = Array.isArray(l) ? [...new Set(l.filter(id => SK2.includes(id)))] : []; return a.length === loadN(mode) && a.every((id, k) => isAura(id) === k >= PRESS_N) ? a : randLoad(mode); }
 // 캐릭터 종류 (12-21 개편): 영웅 모양 → 직업. 무기 스킬(wpn)의 끝자리 효과 등이 직업마다 다르다
 const HERO_CLS = { lion: 'war', star: 'mage', hunter: 'arch' }, CLS = ['', 'war', 'mage', 'arch'];
 const BASE_SK = Object.keys(SKC).filter(id => SKC[id].base);   // 라인전 기본기 (카드 base: 안티·디스펠)
@@ -188,7 +187,10 @@ function beginGhost(p) {
   p.slow = p.stun = p.frz = p.kt = p.burn = p.burnAcc = p.psn = p.psnAcc = p.crs = p.iceN = 0;
 }
 // 오라 세기: 강화 1단계마다 +20%
-function auraV(p, id) { const sl = p.sk.find(x => x.id === id); return sl ? SK[id].val * (1 + LV_AURA * (sl.lv - 1) + ARENA_ST.AURA * ptOf(sl, 3)) : 0; }
+// 오라는 두 군데에서 온다: 아레나는 고른 칸(p.sk), 라인전·웨이브는 몬스터를 잡아 얻은 것(p.au = [{ id, lv, u: 꺼지는 시각, 0 = 끝까지 }])
+const isAura = id => !!SK[id] && SK[id].cat === 'aura';
+const aurasOf = p => p.sk.filter(x => isAura(x.id)).concat(p.au || []);
+function auraV(p, id) { const g = p.au && p.au.find(x => x.id === id); if (g) return SK[id].val * (1 + LV_AURA * (g.lv - 1)); const sl = p.sk.find(x => x.id === id); return sl ? SK[id].val * (1 + LV_AURA * (sl.lv - 1) + ARENA_ST.AURA * ptOf(sl, 3)) : 0; }
 const dmg2 = (p, sl) => (SK[sl.id].d || 0) * (1 + LV_PW * (sl.pw || 0)) * lvScale(p.lv) * (1 + auraV(p, 'aPow')) * (pwType(sl.id) === 'd' ? 1 + ARENA_ST.PW * ptOf(sl, 3) : 1);
 const pickOf = a => a[Math.floor(Math.random() * a.length)];
 function shuffle(a) { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); const t = a[i]; a[i] = a[j]; a[j] = t; } return a; }
@@ -285,7 +287,13 @@ function addPick(s, i, kind, ev) {
   P.q.push(kind); ensureOffer(p);
 }
 function ensureOffer(p) { if (p.pk.q.length && !p.pk.of.length) p.pk.of = genOffer(p, p.pk.q[0]); }
-const genOffer = (p, kind) => kind === 'so' ? offerSo(p) : offer2(p);
+const genOffer = (p, kind) => kind === 'so' ? offerSo(p) : kind === 'au' || kind === 'aB' || kind === 'aE' ? offerAu(p, kind) : offer2(p);
+// 오라 카드 3장 (서로 다른 오라). 이미 켜진 오라를 또 고르면 시간이 새로 차고 한 단계 오른다. aB 두꺼비왕 · aE 웨이브 보스(끝까지)
+function offerAu(p, kind) {
+  return shuffle(SK2.filter(isAura)).slice(0, 3).map(id => ['a', id, auraLv(p, id, kind), kind === 'aE' ? 0 : CF.aura.t]);
+}
+function auraLv(p, id, kind) { const g = p.au.find(x => x.id === id), lv = kind === 'au' ? 1 : CF.aura.big; return g ? Math.min(CF.aura.max, Math.max(lv, g.lv + 1)) : lv; }
+function giveAura(s, i, kind, ev) { if (s.p[i].hp <= 0 && s.mode !== 'wave') return; ev.push({ k: 'au', b: i, big: kind === 'au' ? 0 : 1 }); addPick(s, i, kind, ev); }
 // 강화 카드: 8칸 중 하나 강화. p = 위력 +15% (오라는 효과 +20%), f = 마나 -10%·쿨타임 -8%. 서로 다른 칸 3장
 function offer2(p) {
   const all = [];
@@ -315,6 +323,10 @@ function applyCard(s, i, c, ev, auto) {
   } else if (c[0] === 'e') {
     p.so.push(c[1]); p.el = bodyEl(p); n = ELN[c[1]] + ' 속성 (' + soN(p, c[1]) + '개)';
     ev.push({ k: 'so', b: i, el: ELS.indexOf(c[1]) });
+  } else if (c[0] === 'a') {
+    const g = p.au.find(x => x.id === c[1]), u = c[3] ? s.time + c[3] : 0;
+    if (g) { g.lv = Math.max(g.lv, c[2]); g.u = g.u && u ? Math.max(g.u, u) : 0; } else p.au.push({ id: c[1], lv: c[2], u });
+    n = SK[c[1]].n + ' ' + c[2] + '단계' + (c[3] ? ' · ' + c[3] + '초' : ' · 끝까지');
   } else { p.mhp += HP_CARD; p.hp += HP_CARD; n = '최대 체력 +' + HP_CARD; }
   ev.push({ k: 'pk', b: i, n, auto: auto ? 1 : 0 });
 }
@@ -392,12 +404,16 @@ function hurtMinion(s, m, d, by, ev, raw) {
     if (m.tm === 2) {   // 숲 캠프: 마지막으로 때린 영웅이 경험치를 다 받는다
       const k = by >= 0 && by < 2 ? by : m.ag, got = k >= 0 && s.p[k] && s.p[k].hp > 0 ? m.exp : 0;
       if (got) gainExp(s, k, got, ev);
-      ev.push({ k: 'mk', x: Math.round(m.x), y: Math.round(m.y), b: got ? k : -1, e: got, lh: got ? 1 : 0, tm: 2, cp: m.ty === 'K' ? 2 : 1 }); return;
+      ev.push({ k: 'mk', x: Math.round(m.x), y: Math.round(m.y), b: got ? k : -1, e: got, lh: got ? 1 : 0, tm: 2, cp: m.ty === 'K' ? 2 : 1 });
+      const c = (s.cp || []).find(c => c.ids.includes(m.id));   // 캠프를 다 비우면 오라 카드
+      if (got && c && !s.m.some(o => o.hp > 0 && c.ids.includes(o.id))) giveAura(s, k, m.ty === 'K' ? 'aB' : 'au', ev);
+      return;
     }
     const foe = 1 - m.tm, p = s.p[foe], e = m.exp || MT[m.ty].exp;
     const got = by === foe ? e : dist(p, m) <= EXP_SHARE ? Math.round(e / 2) : 0;
     if (got) gainExp(s, foe, got, ev);
     ev.push({ k: 'mk', x: Math.round(m.x), y: Math.round(m.y), b: foe, e: got, lh: by === foe ? 1 : 0, tm: m.tm });
+    if (s.mode === 'wave' && m.ty === 'B' && s.wave < WAVE_N) giveAura(s, 0, 'aE', ev);   // 10웨이브 보스: 끝까지 가는 오라
   }
 }
 // 흡혈 오라: 준 피해의 일부만큼 회복 (미니언·몬스터에 준 피해는 배수 전 값으로)
@@ -1105,6 +1121,7 @@ function stepWorld(s, ev) {
     ensureOffer(p);
     if (p.spin && whirlStopped(p)) { endWhirl(p, slotOf(p, 'whirl')); ev.push({ k: 'sx', w: 'whirlOff', a: i }); }
     tickTimers(p, DT);
+    if (p.au.length && p.au.some(a => a.u && a.u <= s.time)) p.au = p.au.filter(a => !a.u || a.u > s.time);
     p.aggro = Math.max(0, p.aggro - DT);
     const rk = 1 / (1 - auraV(p, 'aRes'));   // 저항 오라: 둔화·기절·화상이 빨리 풀린다
     for (const f of ['slow', 'stun', 'shield']) if (p[f] > 0) p[f] = Math.max(0, p[f] - DT * (f === 'slow' || f === 'stun' ? rk : 1));
@@ -1571,7 +1588,7 @@ function pack(p) {
     [p.pk.q.length, p.pk.of, p.pk.rr], p.mv,
     [r1(p.mp), p.mmp, p.so.map(e => ELS.indexOf(e)), r1(p.bar), r2(p.barT), r2(p.sprint || 0), r2(p.teleT), r2(p.tdx || 0), r2(p.tdy || 0), p.tp || 0, r2(p.psn || 0), r2(p.crs || 0), r2(p.hide || 0), r2(p.refl || 0),
      r2(p.sil || 0), r2(p.frz || 0), r2(p.ghost || 0), p.rw ? [r1(p.rw.x), r1(p.rw.y), r2(p.rw.t)] : 0, p.spt || 0, p.rdy || 0,
-     r2(p.fear || 0), r2(p.anti || 0), r2(p.emp || 0), r2(p.lnk || 0), r2(p.lnkT || 0), p.spin || 0, r2(p.curse || 0), CLS.indexOf(p.cls || ''), (p.bs || []).map(b => [SKI.indexOf(b.id), r2(b.cd)])]];
+     r2(p.fear || 0), r2(p.anti || 0), r2(p.emp || 0), r2(p.lnk || 0), r2(p.lnkT || 0), p.spin || 0, r2(p.curse || 0), CLS.indexOf(p.cls || ''), (p.bs || []).map(b => [SKI.indexOf(b.id), r2(b.cd)]), (p.au || []).map(a => [SKI.indexOf(a.id), a.lv, r2(a.u)])]];
 }
 function unpack(a) {
   const st = a[14], v = a[17];
@@ -1580,7 +1597,7 @@ function unpack(a) {
     slow: st[0], slowK: st[1], stun: st[2], shield: st[3], burn: st[4], kt: st[5], lock: st[6], inv: st[7], pf: st[8],
     pk: { n: a[15][0], of: a[15][1], rr: a[15][2] }, mv: a[16] || '',
     mp: v[0], mmp: v[1], so: v[2].map(k => ELS[k]), bar: v[3], barT: v[4], sprint: v[5], teleT: v[6], tdx: v[7], tdy: v[8], tp: v[9], psn: v[10], crs: v[11], hide: v[12], refl: v[13], sil: v[14], frz: v[15], ghost: v[16], rw: v[17] ? { x: v[17][0], y: v[17][1], t: v[17][2] } : null, pend: null, spt: v[18] || 0, rdy: v[19] || 0,
-    fear: v[20] || 0, anti: v[21] || 0, emp: v[22] || 0, lnk: v[23] || 0, lnkT: v[24] || 0, spin: v[25] || 0, curse: v[26] || 0, cls: CLS[v[27]] || '', bs: (v[28] || []).map(b => ({ id: SKI[b[0]], cd: b[1] })) };
+    fear: v[20] || 0, anti: v[21] || 0, emp: v[22] || 0, lnk: v[23] || 0, lnkT: v[24] || 0, spin: v[25] || 0, curse: v[26] || 0, cls: CLS[v[27]] || '', bs: (v[28] || []).map(b => ({ id: SKI[b[0]], cd: b[1] })), au: (v[29] || []).map(a => ({ id: SKI[a[0]], lv: a[1], u: a[2] })) };
   o.el = bodyEl(o);
   return o;
 }
@@ -1616,4 +1633,4 @@ function cfgSet(o) { cfMerge(CF, o || CF0); useCfg(); return CF; }   // 맵 크�
 useCfg(); setMap('pvp');
 
 // node에서 불러 쓸 때 (봇 시뮬레이션)
-if (typeof module !== 'undefined') module.exports = { SKI, ZK, r2, botSpin, CFG: CF, cfgSet, useCfg, stepProj, packSx, unpackSx, KB_MUL, SKC, setMap, MAPS, mkTowers, frontTower, CAMPS, GATES, GATE_N, LANE_T, LANE_B, randLoad, cleanLoad, loadN, SOD, soN, SO_LV, newState, stepMove, useSkill, useBase, stepWorld, pack, unpack, SK, ELS, DT, dist, towerPos, TOWER_X, H, W, pickOf, EXP_NEED, threatDir, rollSlot, WAVE_N, MT, SK2, LOAD_N, manaOf, SKILL_CARDS: SKC, TAB_CAT: SKT, ARENA_R0, KB, ARENA_ST, statAct, statAuto, stCells, pwType, ELN };
+if (typeof module !== 'undefined') module.exports = { SKI, ZK, r2, botSpin, CFG: CF, cfgSet, useCfg, stepProj, packSx, unpackSx, KB_MUL, SKC, setMap, MAPS, mkTowers, frontTower, CAMPS, GATES, GATE_N, LANE_T, LANE_B, randLoad, cleanLoad, loadN, PRESS_N, isAura, aurasOf, SOD, soN, SO_LV, newState, stepMove, useSkill, useBase, stepWorld, pack, unpack, SK, ELS, DT, dist, towerPos, TOWER_X, H, W, pickOf, EXP_NEED, threatDir, rollSlot, WAVE_N, MT, SK2, LOAD_N, manaOf, SKILL_CARDS: SKC, TAB_CAT: SKT, ARENA_R0, KB, ARENA_ST, statAct, statAuto, stCells, pwType, ELN };

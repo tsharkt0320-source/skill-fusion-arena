@@ -500,8 +500,8 @@ function shock(x, z, r, c, life, y) {
 // 하늘에서 내리꽂는 빛기둥
 function pillar(x, z, c, r, life) {
   if (!rd) return; const g = new T3.Group(); g.position.set(x, 0, z);
-  const o = new T3.Mesh(G.pillar, fmat(c, .5)), i = new T3.Mesh(G.pillar, fmat(0xffffff, .9)); o.material.blending = i.material.blending = T3.AdditiveBlending; g.add(o, i);
-  addFx(g, life || .4, (f, k) => { const w = k < .12 ? k / .12 : 1 - (k - .12) / .88; o.scale.set(r * w + .01, 2, r * w + .01); i.scale.set(r * .35 * w + .01, 2, r * .35 * w + .01); o.material.opacity = .55 * w; i.material.opacity = .95 * w; });
+  const o = new T3.Mesh(G.pillar, fmat(c, .5)), i = new T3.Mesh(G.pillar, fmat(0xffffff, .9)); g.add(o, i);   // 보통 섞기: 더하기 빛이면 밝은 돌바닥 맵에서 화면이 하얗게 탄다
+  addFx(g, life || .4, (f, k) => { const w = k < .12 ? k / .12 : 1 - (k - .12) / .88; o.scale.set(r * w + .01, 2, r * w + .01); i.scale.set(r * .35 * w + .01, 2, r * .35 * w + .01); o.material.opacity = .34 * w; i.material.opacity = .5 * w; });
 }
 // 영웅 잔상
 function ghost(i, life) {
@@ -774,7 +774,7 @@ function syncHero(i, v, dt) {
   const hk = Math.max(0, v.hp) / (v.mhp || BASE_HP);
   h.mb.style.width = ((v.mp || 0) / (v.mmp || 100) * 100).toFixed(1) + '%';
   // 오라(패시브): 오라마다 색 고리가 발밑에서 돌고, 효과에 맞는 작은 입자가 올라온다
-  const auras = v.sk.filter(x => SK[x.id].cat === 'aura').map(x => x.id), asig = auras.join();
+  const auras = aurasOf(v).map(x => x.id), asig = auras.join();
   if (asig !== h.auraSig) {
     h.auraSig = asig; for (const c of h.auraG.children.slice()) { h.auraG.remove(c); c.material.dispose(); }
     auras.forEach((id, n) => { const r = new T3.Mesh(G.thin, fmat(AURAC[id] || 0xffffff, .55)); r.rotation.x = -PI / 2; r.position.y = .05 + n * .01; r.scale.setScalar(1.05 + n * .22); r.userData.n = n; h.auraG.add(r); });
@@ -1536,6 +1536,7 @@ function onEvFx(e) {
     case 'hook': { const hh = heroAt(e.a); beam(X(hh.x), 1.1, Z(hh.y), X(e.x), 1, Z(e.y), 0xc9d1d9, .06, .25); emit(X(e.x), 1, Z(e.y), 'plain', 6, 1.5, 1, 0xc9d1d9); break; }
     case 'wh': { const hh = heroAt(e.a); beam(X(e.x), 1, Z(e.y), X(hh.x), 1.2, Z(hh.y), 0x9fffd0, .05, .3); emit(X(hh.x), 1.2, Z(hh.y), 'plain', 4, 1, 1.5, 0x9fffd0); break; }
     case 'frz': spikes(X(e.x), Z(e.y), .7, ICE(), 6, .8, G.crystal, 1); float(e.x, e.y, '빙결', 'eff'); break;
+    case 'au': { const h = heroAt(e.b), c = e.big ? 0xffb03a : 0xffe9a0; ringFx(X(h.x), Z(h.y), e.big ? 2.6 : 1.9, c, .6); stars(X(h.x), .8, Z(h.y), e.big ? 16 : 9, [c, 0xffffff], 3, 4, .5); if (e.b === me) flashText(e.big ? '강한 오라!' : '오라 획득!', '#ffd166', pkCount(Game.s.p[e.b]) > 1 ? '먼저 온 카드를 고르면 오라 카드가 나와요' : '카드 3장 중 1장을 고르세요'); break; }
     case 'pk': if (e.b === me) { const h = heroAt(e.b); float(h.x, h.y, (e.auto ? '(자동) ' : '') + '+ ' + e.n, 'gold', '', 3.4); } break;
     case 'sx': sxFx(e); break;
   }

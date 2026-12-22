@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <title>스킬 퓨전 아레나 · 라인전 시험</title>
-<meta name="claude:search" content="스킬 퓨전 아레나의 라인전 시험판. 3D 툰 캐릭터가 넓은 길에서 미니언과 함께 1:1로 싸운다. 로비에서 스킬 56개 중 6개(아레나는 8개)를 골라 마나로 쓰고, 레벨업마다 강화 카드 3장 중 하나를 고르며, Lv5·10·15에 속성 8개 중 하나를 소켓에 넣는다. 혼자 웨이브 모드도 있다. 폰은 세로·가로 모두 되고, PC와 폰을 방 코드로 연결하거나 봇과 연습한다.">
+<meta name="claude:search" content="스킬 퓨전 아레나의 라인전 시험판. 3D 툰 캐릭터가 넓은 길에서 미니언과 함께 1:1로 싸운다. 로비에서 누르는 스킬 6개(아레나는 오라 2개도)를 골라 마나로 쓰고, 숲 몬스터를 잡아 오라를 얻고, 레벨업마다 강화 카드 3장 중 하나를 고르며, Lv5·10·15에 속성 8개 중 하나를 소켓에 넣는다. 혼자 웨이브 모드도 있다. 폰은 세로·가로 모두 되고, PC와 폰을 방 코드로 연결하거나 봇과 연습한다.">
 <style>
 /* VOICE: 친구끼리 하는 시험판, 짧고 분명하게
    IDEA: 숲 사이 한 줄짜리 길을 비스듬히 내려다보는 장난감 같은 3D 전장
@@ -53,7 +53,7 @@ canvas{position:fixed;inset:0;width:100%;height:100%;display:block}
 .clock b{color:#fff;font-size:15px;margin-right:4px}
 .lvrow{position:fixed;left:50%;bottom:max(6px,env(safe-area-inset-bottom));transform:translateX(-50%);pointer-events:none;display:flex;align-items:center;gap:6px;font-size:12px;background:var(--panel);padding:1px 10px;border-radius:9px;white-space:nowrap}
 .lvrow.flash b{color:var(--gold)}
-.xp{width:160px;height:8px;background:#000a;border-radius:4px;overflow:hidden}.xp i{display:block;height:100%;width:0;background:var(--gold)}
+.lvrow .xp{width:160px;height:8px;background:#000a;border-radius:4px;overflow:hidden}.lvrow .xp i{display:block;height:100%;width:0;background:var(--gold)}
 
 .cards{display:flex;gap:6px;align-items:stretch;margin-top:2px;pointer-events:none}
 .card3{width:124px;min-height:40px;padding:4px 7px 6px;border-radius:10px;background:#0b1510;border:3px solid #888;color:#fff;text-align:left;font-size:11px;line-height:1.25;position:relative;cursor:pointer;box-shadow:0 3px 10px #0007;pointer-events:auto;word-break:keep-all}
@@ -379,7 +379,7 @@ body.kcOn #pad,body.kcOn #hud,body.kcOn #topc,body.kcOn #cdown,body.kcOn .tr,bod
 <div class="overlay" id="lobby">
   <div class="panel">
     <h1>스킬 퓨전 아레나 · 라인전 시험</h1>
-    <p>시작 전에 스킬 56개 중 6개를 골라 들어가요(아레나는 8개). 디스펠·안티는 라인전과 웨이브에서 늘 쓸 수 있어요. 레벨업마다 카드로 고른 스킬을 강화하고, Lv5·10·15엔 속성을 넣어요. 라인전과 아레나 중 골라 시작해요. 방 들어가기는 방장이 고른 쪽으로 들어가요.</p>
+    <p>시작 전에 누르는 스킬 6개를 골라 들어가요. 아레나는 오라 2개도 골라요. 디스펠·안티는 라인전과 웨이브에서 늘 쓸 수 있고, 오라는 숲 몬스터를 잡아 얻어요. 레벨업마다 카드로 고른 스킬을 강화하고, Lv5·10·15엔 속성을 넣어요. 라인전과 아레나 중 골라 시작해요. 방 들어가기는 방장이 고른 쪽으로 들어가요.</p>
     <p style="margin:8px 0 0;font-weight:700">내 영웅</p>
     <div class="els" id="heroPick"></div>
     <div class="modes">
@@ -403,7 +403,7 @@ body.kcOn #pad,body.kcOn #hud,body.kcOn #topc,body.kcOn #cdown,body.kcOn .tr,bod
     </div>
     <div class="row" style="margin-top:6px"><button class="small" id="bSndL">🔊 소리 켬</button></div>
     <p class="msg" id="lobbyMsg"></p>
-    <p class="keys">스킬 56개 중 6개(아레나는 8개)를 골라 마나로 써요. 레벨업마다 강화 카드를 고르고, Lv5·10·15에는 속성 소켓을 넣어요.<br>아레나: 둥근 땅에서 3판 2선승. 땅 밖은 용암이고, 15초 뒤부터 땅이 줄어요. 기본 공격 없이 스킬로만 싸우고, 오래 모은 스킬일수록 멀리 밀어내요. 레벨업은 없고, 라운드가 끝날 때마다 둘 다 점수 15를 받아 스킬에 찍어요 (밀기·휘청·범위·세기·쿨, 첫 판에 속성 하나).<br>혼자 웨이브: 왼쪽 내 타워를 20웨이브 동안 지켜요. 10·20웨이브에 보스, 쓰러지면 잠시 뒤 다시 일어나요.<br>PC: 방향키 이동 · Q W E · A S D 스킬 · R 디스펠 · F 안티 (아레나는 7·8번째 스킬) · 1 2 3 카드 고르기 · 4 다시 뽑기 · 기본 공격은 가까우면 자동<br>폰: 화면 왼쪽을 끌어 이동 · 오른쪽 버튼으로 스킬 · 위 카드를 눌러 고르기 · 세로·가로 모두 돼요 (세로는 화면 어디서든 끌어 이동)</p>
+    <p class="keys">누르는 스킬 6개를 골라 마나로 써요. 라인전·웨이브에서는 숲 캠프를 다 잡으면 오라 카드 3장 중 1장을 골라 90초 동안 써요. 두꺼비왕은 3단계, 10웨이브 보스는 끝까지 가는 3단계 오라를 줘요. 레벨업마다 강화 카드를 고르고, Lv5·10·15에는 속성 소켓을 넣어요.<br>아레나: 둥근 땅에서 3판 2선승. 땅 밖은 용암이고, 15초 뒤부터 땅이 줄어요. 기본 공격 없이 스킬로만 싸우고, 오래 모은 스킬일수록 멀리 밀어내요. 레벨업은 없고, 라운드가 끝날 때마다 둘 다 점수 15를 받아 스킬에 찍어요 (밀기·휘청·범위·세기·쿨, 첫 판에 속성 하나).<br>혼자 웨이브: 왼쪽 내 타워를 20웨이브 동안 지켜요. 10·20웨이브에 보스, 쓰러지면 잠시 뒤 다시 일어나요.<br>PC: 방향키 이동 · Q W E · A S D 스킬 · R 디스펠 · F 안티 (아레나는 그 두 칸이 오라라 안 눌러요) · 1 2 3 카드 고르기 · 4 다시 뽑기 · 기본 공격은 가까우면 자동<br>폰: 화면 왼쪽을 끌어 이동 · 오른쪽 버튼으로 스킬 · 위 카드를 눌러 고르기 · 세로·가로 모두 돼요 (세로는 화면 어디서든 끌어 이동)</p>
   </div>
 </div>
 

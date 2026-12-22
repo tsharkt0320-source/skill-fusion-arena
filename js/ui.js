@@ -66,6 +66,7 @@ function cardInfo(p, c) {
     const sl = p.sk[c[1]]; if (!sl) return { ty: '강화', n: '?', sub: '', col: '#888' }; const D = SK[sl.id], aura = D.cat === 'aura';
     return { ty: c[0] === 'p' ? '강화 · 위력' : '강화 · 효율', n: D.n, sub: 'Lv' + sl.lv + ' → ' + (sl.lv + 1) + ' · ' + (c[0] === 'f' ? '마나 -' + pct(1 - CFG.level.efMana) + '% · 쿨 -' + pct(1 - CFG.level.efCd) + '%' : aura ? '효과 +' + pct(CFG.level.aura) + '%' : '피해·효과 +' + pct(CFG.level.pw) + '%'), col: c[0] === 'p' ? '#ffb347' : '#7fd8ff' };
   }
+  if (c[0] === 'a') return { ty: '오라 · ' + (c[3] ? c[3] + '초' : '끝까지'), n: SK[c[1]].n + (c[2] > 1 ? ' ' + c[2] + '단계' : ''), sub: SK[c[1]].desc + (c[2] > 1 ? ' (효과 +' + pct(CFG.level.aura * (c[2] - 1)) + '%)' : ''), col: '#ffd34d' };
   return { ty: '체력', n: '최대 체력 +' + CFG.level.hpCard, sub: '모든 스킬이 최고 단계', col: '#6fdc7c' };
 }
 function updateUI(v, s, dt) {
@@ -93,7 +94,7 @@ function updateUI(v, s, dt) {
   setText('hpT', Math.max(0, Math.ceil(v.hp)) + ' / ' + Math.round(v.mhp));
   $('mpB').style.width = (v.mp / v.mmp * 100).toFixed(1) + '%'; setText('mpT', Math.floor(v.mp) + ' / ' + v.mmp);
   // 왼쪽 위: 오라 이름·레벨은 세로로, 그 옆에 속성 아이콘 (넣은 개수만큼)
-  const al = v.sk.filter(x => SK[x.id].cat === 'aura').map(x => SK[x.id].n + (battlePortrait ? ' ' + x.lv + '단계' : ' Lv.' + x.lv)), so = v.so;
+  const al = aurasOf(v).map(x => SK[x.id].n + (x.u === undefined ? '' : (x.lv > 1 ? ' ' + x.lv + '단계' : '') + (x.u ? ' ' + Math.max(0, Math.ceil(x.u - s.time)) + '초' : ' 끝까지'))), so = v.so;
   const icons = [...new Set(so)].map(e => ELI[e].repeat(soN(v, e))).join(''), at = al.join('|') + '#' + icons;
   if (Game.auraSig !== at) {
     Game.auraSig = at; const box = $('auras'); box.innerHTML = '';
@@ -268,25 +269,26 @@ $('bHostA').onclick = () => openPick('hostA');   // 아레나 방 만들기
 $('bBotA').onclick = () => openPick('botA');     // 봇과 아레나
 // ---- 로비: 스킬 고르기. 아레나 8개, 라인전·웨이브 6개를 따로 기억한다 (묶음 3개씩, 기기에 저장) ----
 const Pick = { all: { 6: [[], [], []], 8: [[], [], []] }, n: 6, cur: 0, get loads() { return this.all[this.n]; } };
-// 묶음 하나 = 버튼 자리 n칸 (빈칸은 null)
-const fillLoad = (a, n) => Array.from({ length: n }, (_, k) => a[k] || null);
 const cleanLoads = (L, n) => L.map(a => {
   const seen = new Set(), ok = (Array.isArray(a) ? a : []).map(id => SK2.includes(id) && !seen.has(id) ? (seen.add(id), id) : null);
-  return fillLoad(ok.length > n ? ok.filter(Boolean) : ok, n);
+  return sortLoad(ok, n);
 });
-const auraLast = a => a.filter(id => id && SK[id].cat !== 'aura').concat(a.filter(id => id && SK[id].cat === 'aura'));
+// 누르는 스킬은 앞 6칸, 오라는 아레나의 맨 위 두 칸(7·8번째)에만 들어간다. 예전에 저장한 묶음도 여기서 맞춘다
+const slotFor = (id, k) => isAura(id) === k >= PRESS_N;
+function sortLoad(a, n) {
+  const out = Array(n).fill(null), rest = [];
+  a.forEach((id, k) => { if (!id) return; if (k < n && slotFor(id, k)) out[k] = id; else rest.push(id); });
+  for (const id of rest) { const k = out.findIndex((x, j) => !x && slotFor(id, j)); if (k >= 0) out[k] = id; }
+  return out;
+}
 try {
   const get = k => { const L = JSON.parse(localStorage.getItem(k) || 'null'); return Array.isArray(L) && L.length === 3 ? L : null; };
   const L8 = get('sfa-loads'), L6 = get('sfa-loads6') || L8;   // 처음에는 예전 8개 묶음의 앞 6개를 가져온다
   if (L8) Pick.all[8] = cleanLoads(L8, 8);
   if (L6) Pick.all[6] = cleanLoads(L6, 6);
-  if (!localStorage.getItem('sfa-order')) {   // 자리를 정하기 전에 저장한 묶음: 전투에서 보이던 차례(오라는 뒤)로 한 번만 바꾼다
-    for (const n of [6, 8]) Pick.all[n] = Pick.all[n].map(a => fillLoad(auraLast(a), n));
-    localStorage.setItem('sfa-order', '1');
-  }
   Pick.cur = Math.min(2, Math.max(0, +localStorage.getItem('sfa-loadi') || 0));
 } catch (er) {}
-for (const n of [6, 8]) if (!Pick.all[n].some(a => a.some(Boolean))) Pick.all[n][0] = ['smash', 'whirl', 'mbolt', 'strike', 'tele', 'barrier', 'turret', 'aPow'].slice(0, n);
+for (const n of [6, 8]) if (!Pick.all[n].some(a => a.some(Boolean))) Pick.all[n][0] = ['smash', 'whirl', 'mbolt', 'strike', 'tele', 'barrier', 'aPow', 'aHp'].slice(0, n);
 function savePick() { try { localStorage.setItem('sfa-loads', JSON.stringify(Pick.all[8])); localStorage.setItem('sfa-loads6', JSON.stringify(Pick.all[6])); localStorage.setItem('sfa-loadi', String(Pick.cur)); } catch (er) {} }
 const PICKN = { wave: '웨이브 시작', bot: '봇과 대전 시작', host: '방 만들기', botA: '봇과 아레나 시작', hostA: '아레나 방 만들기', join: '방 들어가기', joinA: '방 들어가기' };
 function openPick(mode) { Pick.mode = mode; Pick.n = loadN(/A$/.test(mode) ? 'arena' : ''); Pick.detail = null; $('pickD').textContent = mode === 'wave' ? '적들의 웨이브를 막아 타워를 지키세요.' : /A$/.test(mode) ? '아레나: 둥근 땅에서 상대를 쓰러뜨리세요. 3판 2선승, 밖은 용암.' : mode === 'join' ? '방장이 고른 모드(라인전·아레나)로 들어가요.' : '상대 타워를 부수거나 상대를 쓰러뜨리세요.'; $('lobby').hidden = true; $('pickRoom').hidden = false; drawPick(); }
@@ -295,7 +297,7 @@ function skLine(D) {
   return '마나 ' + D.mana + ' · ' + D.cd + '초' + (D.d ? ' · 피해 ' + D.d + (D.cnt > 1 ? '×' + D.cnt : '') : '');
 }
 
-const PKTABS = [['atk', '⚔️ 공격'], ['def', '🛡 방어'], ['sum', '🐺 소환'], ['pas', '✨ 패시브'], ['uti', '🌀 유틸']];
+const PKTABS = [['atk', '⚔️ 공격'], ['def', '🛡 방어'], ['sum', '🐺 소환'], ['pas', '✨ 오라'], ['uti', '🌀 유틸']];
 const TABC = { atk: '#ff7a4d', def: '#5fb4ff', sum: '#b77cff', pas: '#ffd34d', uti: '#4fd6a0' };
 const tabOf = id => SKILL_CARDS[id].tab;
 $('bReset').onclick = () => {
@@ -310,13 +312,13 @@ $('bReset').onclick = () => {
   disarm(); Pick.loads[Pick.cur].fill(null); Pick.detail = null; savePick(); drawPick();
 };
 $('bRandom').onclick = () => {
-  const sel = Pick.loads[Pick.cur], pool = SK2.filter(id => !sel.includes(id));
-  for (let k = 0; k < Pick.n && pool.length; k++) if (!sel[k]) [sel[k]] = pool.splice(Math.floor(Math.random() * pool.length), 1);
+  const sel = Pick.loads[Pick.cur], pool = shuffle(SK2.filter(id => !sel.includes(id)));
+  for (let k = 0; k < Pick.n; k++) if (!sel[k]) { const j = pool.findIndex(id => slotFor(id, k)); if (j >= 0) [sel[k]] = pool.splice(j, 1); }
   savePick(); drawPick();
 };
 function pickSel(id) {
   const sel = Pick.loads[Pick.cur], i = sel.indexOf(id);
-  if (i >= 0) sel[i] = null; else { const k = sel.indexOf(null); if (k >= 0) sel[k] = id; }   // 빼면 그 자리만 비고, 담으면 첫 빈칸에
+  if (i >= 0) sel[i] = null; else { const k = sel.findIndex((x, j) => !x && slotFor(id, j)); if (k >= 0) sel[k] = id; }   // 빼면 그 자리만 비고, 담으면 첫 빈칸에
   Pick.detail = id; savePick(); drawPick();
 }
 // 내 스킬 자리: 끌어서 다른 칸에 놓으면 서로 바꾼다. 살짝 누르면(끌지 않으면) 뺀다
@@ -333,7 +335,7 @@ function bindPadDrag(b, k, id) {
     drag = true; b.classList.add('drag'); b.style.translate = dx + 'px ' + dy + 'px';
     let best = -1, bd = 44;   // 손가락에서 가장 가까운 칸 (44px 안)
     cells().forEach((c, j) => {
-      if (j === k) return;
+      if (j === k || !slotFor(id, j)) return;   // 오라와 누르는 스킬은 서로 칸을 못 바꾼다
       const r = c.getBoundingClientRect(), d = Math.hypot(r.left + r.width / 2 - e.clientX, r.top + r.height / 2 - e.clientY);
       if (d < bd) { bd = d; best = j; }
     });
@@ -360,7 +362,7 @@ function drawPickDetail() {
     info.textContent = short || SKILL_CARDS[id].act + ' · ' + skLine(D) + ' · ' + D.desc;
     detail.append(name, info);
   } else {
-    detail.textContent = '스킬을 누르면 담거나 빼요. 아래 동그란 버튼은 끌어서 자리를 바꿔요.';
+    detail.textContent = Pick.n > PRESS_N ? '누르는 스킬 6개와 오라 2개를 골라요. 동그란 버튼은 끌어서 자리를 바꿔요.' : '스킬을 누르면 담거나 빼요. 아래 동그란 버튼은 끌어서 자리를 바꿔요.';
   }
   detail.scrollTop = 0;
 }
@@ -371,10 +373,12 @@ function drawPick() {
     b.setAttribute('aria-pressed', String(k === Pick.cur));
     b.onclick = () => { Pick.cur = k; Pick.detail = null; savePick(); drawPick(); }; box.append(b);
   });
-  const cur = Pick.tab || 'atk', remaining = sel.filter(id => !id).length;
+  const tabs = PKTABS.filter(([k]) => k !== 'pas' || Pick.n > PRESS_N), full = [0, 1].map(a => !sel.some((x, k) => !x && (k >= PRESS_N) === !!a));
+  const cur = tabs.some(([k]) => k === Pick.tab) ? Pick.tab : 'atk', remaining = sel.filter(id => !id).length;
   $('pickRoom').style.setProperty('--c', TABC[cur]);
   const tb = $('pkTabs'); tb.innerHTML = '';
-  for (const [k, n] of PKTABS) {
+  tb.style.gridTemplateColumns = 'repeat(' + tabs.length + ',1fr)';
+  for (const [k, n] of tabs) {
     const entries = SK2.filter(id => tabOf(id) === k), got = sel.filter(id => id && tabOf(id) === k).length;
     const nn = entries.filter(id => SKILL_CARDS[id].nw).length, b = document.createElement('button');
     b.className = 'pktab'; b.style.setProperty('--c', TABC[k]);
@@ -387,7 +391,7 @@ function drawPick() {
   for (const id of SK2) {
     if (tabOf(id) !== cur) continue;
     const D = SK[id], on = sel.includes(id), isNew = SKILL_CARDS[id].nw, b = document.createElement('button');
-    b.className = 'skc' + (isNew ? ' nw' : '') + (on ? ' on' : !remaining ? ' full' : '');
+    b.className = 'skc' + (isNew ? ' nw' : '') + (on ? ' on' : full[+isAura(id)] ? ' full' : '');
     b.setAttribute('aria-pressed', String(on));
     b.innerHTML = '<b></b><span class="skc-meta"><span></span>' + (on ? '<em>' + (D.cat === 'aura' ? '늘' : KEYS[sel.indexOf(id)]) + '</em>' : '') + '</span>';
     b.querySelector('b').textContent = D.n;
@@ -408,9 +412,9 @@ function drawPick() {
     b.type = 'button'; b.className = 'sk' + (aura || !id ? ' dashed' : '') + (id ? '' : ' empty');
     b.disabled = !id;
     placePadSlot(b, k);
-    const name = document.createElement('span'); name.className = 'sk-name'; name.textContent = id ? SK[id].n : '빈칸';
+    const name = document.createElement('span'); name.className = 'sk-name'; name.textContent = id ? SK[id].n : k >= PRESS_N ? '오라' : '빈칸';
     b.append(name);
-    b.insertAdjacentHTML('beforeend', '<em>' + (aura ? '늘' : KEYS[k]) + '</em>');
+    b.insertAdjacentHTML('beforeend', '<em>' + (aura || (Pick.n > PRESS_N && k >= PRESS_N) ? '늘' : KEYS[k]) + '</em>');
     if (aura) {
       b.removeAttribute('aria-keyshortcuts');
       b.insertAdjacentHTML('beforeend', '<span class="lv">늘 켜짐</span>');
