@@ -157,11 +157,11 @@
   // ---- 3D 모델 영웅 (시안 18 → v39) ----
   // 모델: KayKit Adventurers Character Pack 1.0 (Kay Lousberg, CC0). 사자 기사 = Knight, 별빛 마녀 = Mage, 숲 사냥꾼 = Rogue_Hooded
   // 파일은 쓰는 동작·무기만 남겨 줄였다 (tools/glb-trim.js). 다 불러오기 전에는 위의 상자 영웅. ?nomodel 이면 상자 영웅만
-  // head = 머리 뼈 크기 (시안 22: 마녀는 머리+모자를 0.8배로 → 모자 모양 그대로 작게, 챙이 발밑 고리 안), hgt = 모델 키 (상자 영웅 키 1.7~2.1에 맞춘 값: 모델이 더 홀쭉해 키만 조금 크게), top = 이름표 높이, keep = 보이게 둘 무기, sw = 기본 공격 동작, shot = 탄 쏘기 동작
+  // head = 머리 뼈 크기 (시안 22: 마녀는 머리+모자를 0.8배로 → 모자 모양 그대로 작게, 챙이 발밑 고리 안), hgt = 모델 키 (상자 영웅 키 1.7~2.1에 맞춘 값: 모델이 더 홀쭉해 키만 조금 크게), tall = 발~머리(모자) 끝 실제 높이 (안티 보호막 크기), top = 이름표 높이, keep = 보이게 둘 무기, sw = 기본 공격 동작, shot = 탄 쏘기 동작
   const MODELS = {
-    lion: { f: 'Knight', keep: ['1H_Sword', 'Round_Shield'], hgt: 1.85, top: 2.85, sw: '1H_Melee_Attack_Slice_Horizontal', shot: 'Spellcast_Shoot' },
-    star: { f: 'Mage', keep: ['2H_Staff'], hgt: 2.45, top: 3.1, head: .8, sw: 'Spellcast_Shoot', shot: 'Spellcast_Shoot' },
-    hunter: { f: 'Rogue_Hooded', keep: ['2H_Crossbow'], hgt: 1.95, top: 2.6, sw: '2H_Ranged_Shoot', shot: '2H_Ranged_Shoot' }
+    lion: { f: 'Knight', keep: ['1H_Sword', 'Round_Shield'], hgt: 1.85, tall: 1.85, top: 2.85, sw: '1H_Melee_Attack_Slice_Horizontal', shot: 'Spellcast_Shoot' },
+    star: { f: 'Mage', keep: ['2H_Staff'], hgt: 2.45, tall: 1.98, top: 3.1, head: .8, sw: 'Spellcast_Shoot', shot: 'Spellcast_Shoot' },
+    hunter: { f: 'Rogue_Hooded', keep: ['2H_Crossbow'], hgt: 1.95, tall: 1.95, top: 2.6, sw: '2H_Ranged_Shoot', shot: '2H_Ranged_Shoot' }
   };
   const WPN = /Sword|Shield|Spellbook|Wand|Staff|Crossbow|Knife|Throwable/, KN = {};
   if (window.GLTF && !/[?&]nomodel/.test(location.search)) for (const id in MODELS) new GLTF.GLTFLoader().load('models/kaykit/' + MODELS[id].f + '.glb?v=39', g => {
@@ -187,7 +187,7 @@
     const kn = { mixer, acts, cur: null, base: '', once: null, onceEnd: 0, M: MODELS[id],
       thigh: m.getObjectByName('upperleg.r'), shin: m.getObjectByName('lowerleg.r'), hips: m.getObjectByName('hips') };
     play(kn, 'Idle', 0);
-    return { g, legs: [dummy(), dummy()], arms: [dummy(), dummy()], hips: null, torso: null, head: dummy(), hipY0: 0, top: MODELS[id].top, kn };
+    return { g, legs: [dummy(), dummy()], arms: [dummy(), dummy()], hips: null, torso: null, head: dummy(), hipY0: 0, top: MODELS[id].top, tall: MODELS[id].tall, kn };
   };
   // ---- 동작 고르기 ----
   function play(kn, name, fade = .15, once = false, ts = 1) {

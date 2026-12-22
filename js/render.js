@@ -1142,7 +1142,7 @@ function sync28(s, now) {
 // 안티·디스펠 전용 인스턴스. 시안 28의 이펙트 한도와 별개로 그린다.
 const INK34 = 0x102b41, BRONZE34 = 0x57320d, GOLD34 = 0xffcc54, MINT34 = 0x7ff5e5;
 const DISPEL_TRAIL34 = .45, WIND_LENGTH34 = 3.4;
-const TOP_PAD34 = .04, CONTACT_Y34 = .4, DENT34 = .036, RECOVER34 = .20, REBOUND34 = .35, RAYS34 = 6;
+const TOP_PAD34 = .14, TALL34 = 2, RADIUS34 = .92, CONTACT_Y34 = .4, DENT34 = .036, RECOVER34 = .20, REBOUND34 = .35, RAYS34 = 6;
 const casts34 = Array.from({ length: 2 }, () => ({ at: -Infinity, ended: -Infinity, qid: null }));
 const hits34 = Array.from({ length: 4 }, () => ({ at: -Infinity }));
 let batches34, pose34, tint34, contactRay34, contactA34, contactB34, contactC34, contactPoint34;
@@ -1452,7 +1452,6 @@ function piece34(kind, color, alpha, x, y, z, sx, sy, sz, rx = 0, ry = 0, rz = 0
   m.setColorAt(n, tint34.setHex(color, T3.LinearSRGBColorSpace));
   m.geometry.attributes.fxInstance.setXY(n, alpha, sweep);
 }
-const radius34 = top => Math.min(1.10, 1.01 + Math.max(0, top - 2.6) * .15);
 function dome34(x, z, radius, height, alpha, age, pulse, broken, hit) {
   const m = batches34.guard, n = m.count++;
   pose34.position.set(x, 0, z); pose34.scale.set(radius, height, radius); pose34.rotation.set(0, 0, 0);
@@ -1513,10 +1512,10 @@ function event34(e) {
   hit.at = now; hit.x = X(x); hit.z = Z(y);
   hit.gold = gold; hit.stripped = !absorb && !!e.stripped;
   hit.color = gold ? GOLD34 : e.stripped ? 0x8cddff : MINT34;
-  if (gold) hit.top = h?.top || window.HERO_INFO?.(heroOf(e.b))?.top || 2.55;
+  if (gold) hit.tall = h?.tall || TALL34;
   if (absorb) {
     const D = SK[e.sk], category = CATC[D?.cat];
-    hit.color = ELC[D?.el ?? SKC[e.sk]?.el] ?? COLOR28[e.sk] ?? (category ? hexN(category) : 0xffedb2);
+    hit.color = ELC[D?.el ?? SKC[e.sk]?.el] ?? COLOR28[e.sk] ?? (category ? hexN(category) : 0xffb52e);
     hit.reach = 0;
   }
   if (absorb || gold) {
@@ -1551,22 +1550,22 @@ function rebound34(hit, x, z, radius, height, pulse) {
   const angle = Math.atan2(hit.dy, hit.dx);
   for (let i = 0; i < RAYS34; i++) {
     const lane = 2 * i / (RAYS34 - 1) - 1, a = angle + lane * (.31 + .30 * t);
-    const distance = (1.07 + .15 * (i % 3)) * t * (1.52 - .52 * t);
+    const distance = (1.30 + .18 * (i % 3)) * t * (1.52 - .52 * t);
     const rise = ((i * 5) % RAYS34) * .145 - .12;
-    const length = (.37 + .054 * (i % 3)) * (1 - .42 * t), width = .056 * (1 - .48 * t);
+    const length = (.56 + .08 * (i % 3)) * (1 - .42 * t), width = .095 * (1 - .48 * t);
     piece34('rebound', hit.color, alpha, x0 + Math.cos(a) * distance, y0 + rise * t * (.55 + .45 * t),
       z0 + Math.sin(a) * distance, length, width, width, 0, -a, rise * (.35 + .52 * t));
   }
 }
 function anti34(p, h, hit, now) {
   if (!h) return;
-  const active = h.g.visible && p.hp > 0 && p.anti > 0, top = h.top || 2.55;
+  const active = h.g.visible && p.hp > 0 && p.anti > 0, tall = h.tall || TALL34;
   h.antiBadge.hidden = !active;
   if (!active) return;
   const x = X(h.x), z = Z(h.y), left = Math.min(1, p.anti / SK.anti.t);
   const age = Math.max(0, SK.anti.t - p.anti);
   const sinceHit = Math.max(0, (now - hit.at) / 1000), pulse = sinceHit < REBOUND34 ? sinceHit : -1;
-  const radius = radius34(top), height = top + TOP_PAD34, ring = radius * .86;
+  const radius = RADIUS34, height = tall + TOP_PAD34, ring = radius * .86;
   const blink = p.anti > 3 ? 1 : .33 + .67 * (.5 + .5 * Math.cos((3 - p.anti) * 2 * PI * 2.5));
   h.antiBadge.style.opacity = blink;
   if (pulse >= 0 && !hit.reach) contact34(hit);
@@ -1632,8 +1631,8 @@ function hit34(hit, now) {
   const age = Math.max(0, (now - hit.at) / 1000);
   if (hit.gold) {
     if (age >= .75) return;
-    const radius = radius34(hit.top);
-    dome34(hit.x, hit.z, radius, hit.top + TOP_PAD34, 1, 0, -1, age, hit);
+    const radius = RADIUS34;
+    dome34(hit.x, hit.z, radius, hit.tall + TOP_PAD34, 1, 0, -1, age, hit);
     if (age >= .08 && age < .38) {
       const t = (age - .08) / .30, r = radius * (.62 + t * .99);
       piece34('ring', GOLD34, .82 * (1 - t) ** 1.3, hit.x, .146, hit.z, r, 1, r);
