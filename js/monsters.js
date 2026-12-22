@@ -118,10 +118,161 @@
   // 이름표 높이
   window.TOON_MLY = { m: 2.13, r: 1.73, b: 2.67, z: 1.1, a: 1.3, c: 1.5, e: 2.4, B: 3.3, j: 1.65, K: 2.0 };
   const CACHE = {};
-  window.mkToonMon = m => {
+
+  // 파일명, 게임에서의 키, 걷기 한 주기의 초·이동 거리(키 1 기준), 공격 타격 시각.
+  const MODELS = {
+    z: ['z', .95, .8, .58, .08],
+    a: ['a', 1.15, .78, .53, .08],
+    c: ['c', 1.3, .72, .68, .08],
+    e: ['e', 2.2, .88, .74, .10],
+    B: ['Boss', 3.1, 1.16, .58, .10],
+    j: ['j', 1.35, .76, .56, .10],
+    K: ['K', 1.9, .96, .62, .10],
+    T: ['T', 2.0, 1, 0, .06],
+    S: ['S', 1.5, .8, .5, .08],
+    P: ['P', 1.5, .84, .47, .08],
+    G: ['G', 2.4, 1, .53, .10],
+    H: ['H', 1.1, .76, .61, .08],
+    W: ['W', 1.0, .68, .79, .08]
+  };
+  const assets = Object.create(null);
+  const bodyMat = new T.MeshLambertMaterial({ color: 0xd0d0d0, vertexColors: true, side: T.DoubleSide, shadowSide: T.FrontSide });
+  const glowMat = new T.MeshBasicMaterial({ vertexColors: true });
+  const shadowGeo = new T.CircleGeometry(1, 20).rotateX(-PI / 2);
+  const teamGeo = new T.RingGeometry(.94, 1, 28).rotateX(-PI / 2);
+  const teamMat = TEAM.map(color => basic(color));
+  const gltf = window.GLTF;
+  if (gltf && !/[?&]nomodel/.test(location.search)) {
+    const loader = new gltf.GLTFLoader();
+    for (const ty in MODELS) {
+      const [file, height, walk, stride, contact] = MODELS[ty];
+      const warn = error => console.warn('몬스터 모델을 못 불러왔어요', file, error);
+      loader.load('models/mon/' + file + '.glb?v=46', result => {
+        const clips = Object.fromEntries(result.animations.map(clip => [clip.name, clip]));
+        const body = result.scene.getObjectByName('body');
+        if (!body?.isSkinnedMesh || !clips.idle || !clips.walk || !clips.attack || !clips.hit || !clips.death) {
+          warn('body 또는 동작 누락');
+          return;
+        }
+        // COLOR_0의 화면 색을 그대로 쓴다. 몸 폭은 앞을 보는 자세에서 좌우(X)로 잰다.
+        if (!body.geometry.boundingBox) body.geometry.computeBoundingBox();
+        const bounds = body.geometry.boundingBox;
+        result.scene.traverse(o => {
+          if (!o.isMesh) return;
+          o.material = o === body ? bodyMat : glowMat;
+          o.castShadow = o === body && 'eBKG'.includes(ty);
+          o.frustumCulled = false;   // 움직이는 뼈를 포함한 범위는 모델 전체로 검사한다
+        });
+        assets[ty] = { scene: result.scene, clips, height, walk, stride, contact, width: bounds.max.x - bounds.min.x };
+      }, undefined, warn);
+    }
+  }
+
+  const frustum = new T.Frustum(), viewMatrix = new T.Matrix4(), sphere = new T.Sphere();
+  const corpses = [];
+  let now = 0;
+
+  function makeModel(m, asset) {
+    const g = new T.Group(), ground = new T.Group(), model = gltf.SkU.clone(asset.scene);
+    const radius = CFG.mon[m.ty].r / 40;
+    const height = Math.min(asset.height, radius * 4.8 / asset.width);
+    model.scale.setScalar(height);  // GLB의 바닥부터 꼭대기까지 1. H의 떠 있는 여백도 포함
+    g.add(ground, model);
+    const shadow = new T.Mesh(shadowGeo, blobM);
+    shadow.scale.setScalar(Math.max(.35, radius * 1.25)); shadow.position.y = .025; ground.add(shadow);
+    if ('TSPGHW'.includes(m.ty)) {
+      const ring = new T.Mesh(teamGeo, teamMat[m.tm === 1 ? 1 : 0]);
+      ring.scale.setScalar(m.ty === 'T' ? height * .42 : Math.max(.43, radius * 1.55));
+      ring.position.y = .045; ground.add(ring);
+    }
+
+    window.TOON_MLY[m.ty] = height + .3;
+    const mixer = new T.AnimationMixer(model), clips = asset.clips;
+    const idle = mixer.clipAction(clips.idle);
+    g.monModel = {
+      ground, model, mixer, idle, walk: mixer.clipAction(clips.walk),
+      attack: mixer.clipAction(clips.attack), hit: mixer.clipAction(clips.hit), death: mixer.clipAction(clips.death),
+      contact: asset.contact, walkRate: asset.stride ? asset.walk / (asset.stride * height) : 0,
+      cullRadius: height * 1.5 + .5, at: now, base: idle, baseTime: 0, current: null,
+      once: null, onceAt: 0, lastHit: -Infinity, deathAt: 0
+    };
+    return g;
+  }
+
+  function drawPose(g, action, time) {
+    const d = g.monModel, p = g.position;
+    sphere.center.set(p.x, p.y + .5, p.z);
+    sphere.radius = d.cullRadius;
+    g.visible = frustum.intersectsSphere(sphere);
+    if (!g.visible) return;
+    if (d.current !== action) {
+      if (d.current) d.current.stop();
+      d.current = action.reset().play();
+    }
+    // 시간만 추적하다 화면 안에서 필요한 포즈를 샘플링한다. 공격 시작 프레임은 정확히 contact다.
+    action.time = time;
+    d.mixer.update(0);
+  }
+
+  function updateModel(g, speed, stopped, attack, hit) {
+    const d = g.monModel;
+    const walking = !stopped && d.walkRate > 0 && speed > .15;
+    const base = walking ? d.walk : d.idle;
+    const rate = walking ? Math.max(.5, Math.min(2.5, speed * d.walkRate)) : stopped ? .08 : 1;
+    d.baseTime = base === d.base ? (d.baseTime + (now - d.at) * rate) % base.getClip().duration : 0;
+    d.base = base; d.at = now;
+
+    let time = d.once ? now - d.onceAt + (d.once === d.attack ? d.contact : 0) : 0;
+    if (d.once && time >= d.once.getClip().duration) d.once = null;
+    if (attack) {
+      d.once = d.attack; d.onceAt = now; time = d.contact;
+    } else if (hit && d.once !== d.attack && now - d.lastHit >= .3) {
+      d.once = d.hit; d.onceAt = d.lastHit = now; time = 0;
+    }
+    drawPose(g, d.once || base, d.once ? time : d.baseTime);
+  }
+
+  function dispose(g) {
+    const d = g.monModel;
+    if (d) { d.mixer.stopAllAction(); d.mixer.uncacheRoot(d.model); }
+    g.removeFromParent();
+  }
+
+  function despawn(g) {
+    if (corpses.length === 10) dispose(corpses.shift());
+    const d = g.monModel;
+    d.ground.removeFromParent();
+    d.deathAt = now;
+    corpses.push(g);
+    drawPose(g, d.death, 0);
+  }
+
+  function startFrame(cam, ms) {
+    now = ms / 1000;
+    // syncMinions는 카메라가 움직이기 전에 호출되므로 여유 있는 구로 검사한다.
+    viewMatrix.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse);
+    frustum.setFromProjectionMatrix(viewMatrix, cam.coordinateSystem);
+    while (corpses.length && now - corpses[0].monModel.deathAt >= .8) dispose(corpses.shift());
+    for (let i = 0; i < corpses.length; i++) {
+      const g = corpses[i], d = g.monModel, age = now - d.deathAt;
+      g.scale.setScalar(Math.min(1, (.8 - age) / .2));
+      drawPose(g, d.death, Math.min(age, d.death.getClip().duration));
+    }
+  }
+
+  function mkToonMon(m) {
+    const asset = assets[m.ty];
+    if (asset) return makeModel(m, asset);
     const f = DEF[m.ty]; if (!f) return null;
     const key = m.ty + (/[mrb]/.test(m.ty) ? m.tm : '');
     if (!CACHE[key]) { const [g, s] = f(m.tm === 1 ? 1 : 0); g.scale.setScalar(s); CACHE[key] = g; }
     return CACHE[key].clone();
-  };
+  }
+  mkToonMon.hasModel = ty => !!assets[ty];
+  mkToonMon.startFrame = startFrame;
+  mkToonMon.update = updateModel;
+  mkToonMon.despawn = despawn;
+  mkToonMon.dispose = dispose;
+  mkToonMon.clearDeaths = () => { while (corpses.length) dispose(corpses.pop()); };
+  window.mkToonMon = mkToonMon;
 })();

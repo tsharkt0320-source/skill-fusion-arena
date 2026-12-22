@@ -553,7 +553,14 @@ function resetScene() {
   for (const link of tetherMeshes.values()) release27(link);
   tetherMeshes.clear();
   HV[0] = HV[1] = null;
-  for (const v of MV.values()) { scene.remove(v.g); v.lab.remove(); if (v.tl) v.tl.remove(); } MV.clear();
+  const mon = window.mkToonMon;
+  for (const v of MV.values()) {
+    if (v.g.monModel) mon.dispose(v.g); else scene.remove(v.g);
+    if (v.elRing) v.elRing.material.dispose();
+    v.lab.remove(); if (v.tl) v.tl.remove();
+  }
+  MV.clear();
+  mon?.clearDeaths?.();
   if (minionStunStars) minionStunStars.count = 0;
   for (const v of PV.values()) { scene.remove(v.g); if (v.link) release27(v.link); } PV.clear();
   for (const v of ZV.values()) { scene.remove(v.g); if (v.met) scene.remove(v.met); } ZV.clear();
@@ -716,30 +723,48 @@ let affAt = 0;   // 상성 글자를 너무 자주 띄우지 않게
 let minionStunStars;
 function syncMinions(s, dt) {
   let starCount = 0;
-  const stunTurn = performance.now() / 145;
-  const seen = new Set(), me = Game.me;
+  const now = performance.now(), stunTurn = now / 145, me = Game.me, mon = window.mkToonMon;
+  mon?.startFrame?.(cam, now);
   for (const m of s.m) {
+    const ak = m.ak | 0;
     let v = MV.get(m.id);
     if (!v) {
-      v = { g: mkMinion(m), x: m.x, y: m.y, face: m.tm ? -PI / 2 : PI / 2, bob: rnd() * 6 };
+      v = { id: m.id, g: mkMinion(m), x: m.x, y: m.y, face: m.tm ? -PI / 2 : PI / 2, bob: rnd() * 6, ak, hp: m.hp };
       const lab = document.createElement('div'); lab.className = 'mlab' + (m.tm !== me ? ' foe' : ''); const bar = document.createElement('span'); bar.className = 'bar'; const b = document.createElement('b'); bar.append(b); lab.append(bar); labs.append(lab);
       if (m.summon) { v.tl = document.createElement('span'); v.tl.className = 'stm'; v.tlb = document.createElement('i'); v.tl.append(v.tlb); labs.append(v.tl); }   // 소환물 발밑: 남은 시간 게이지
-      if (m.el) { const ic = document.createElement('i'); ic.className = 'mel'; ic.textContent = ELI[m.el]; lab.prepend(ic); const r = new T3.Mesh(G.thin, fmat(ELC[m.el], .75)); r.rotation.x = -PI / 2; r.position.y = .06; r.scale.setScalar(.6); v.g.add(r); }   // 몬스터 속성: 이름표 아이콘 + 발밑 색 고리
+      if (m.el) { const ic = document.createElement('i'); ic.className = 'mel'; ic.textContent = ELI[m.el]; lab.prepend(ic); const r = new T3.Mesh(G.thin, fmat(ELC[m.el], .75)); r.rotation.x = -PI / 2; r.position.y = .06; r.scale.setScalar(.6); v.g.add(r); v.elRing = r; }   // 몬스터 속성: 이름표 아이콘 + 발밑 색 고리
       v.lab = lab; v.bar = b; scene.add(v.g); MV.set(m.id, v);
+    } else if (!v.g.monModel && mon?.hasModel?.(m.ty)) {
+      scene.remove(v.g);
+      v.g = mkMinion(m);
+      if (v.elRing) v.g.add(v.elRing);
+      scene.add(v.g);
     }
-    seen.add(m.id);
+    v.seen = true;
     const px = v.x, py = v.y, k = Math.min(1, dt * 12); v.x += (m.x - v.x) * k; v.y += (m.y - v.y) * k;
     const mv = Math.hypot(v.x - px, v.y - py); if (mv > .3) { const tf = Math.atan2(v.x - px, v.y - py); let d = tf - v.face; d = Math.atan2(Math.sin(d), Math.cos(d)); v.face += d * Math.min(1, dt * 8); }
-    v.bob += dt * (mv > .3 ? 12 : 3);
-    const wx = X(v.x), wz = Z(v.y); v.g.position.set(wx, Math.abs(Math.sin(v.bob)) * .06, wz); v.g.rotation.y = v.face;
-    v.bar.style.width = (Math.max(0, m.hp) / m.mhp * 100).toFixed(0) + '%';
-    if (m.hp > 0 && (m.psn || 0) > 0 && rnd() < dt * (2 + m.psn)) emit(v.wx, .9, v.wz, 'poison', 1, .5, 1.2);   // 중독
-    if (m.hp > 0 && (m.crs || 0) > 0 && rnd() < dt * 5) emit(v.wx, 1.2, v.wz, 'dark', 1, .6, .5);   // 저주
-    if (v.tl && m.life !== undefined) { const k = Math.max(0, m.life) / (m.life0 || m.life || 1); v.tlb.style.width = (k * 100).toFixed(1) + '%'; v.tlb.style.background = k > .3 ? '#b98cff' : '#ff9a6b'; }
-    v.labY = (window.TOON_MLY && TOON_MLY[m.ty]) || MLY[m.ty] || 1.45; if (m.ty === 'H' && rnd() < dt * 5) emit(wx, 1, wz, 'plain', 1, .5, 1, 0x9fffd0); if (v.g.userData.spin) v.g.userData.spin.rotation.y += dt * 3; v.wx = wx; v.wz = wz;
     const f = m.f !== undefined ? m.f : (m.slow > 0 ? 1 : 0) | (m.stun > 0 ? 2 : 0) | (m.burn > 0 ? 4 : 0);
+    const stunned = (f & 2) || m.stun > 0;
+    const wx = X(v.x), wz = Z(v.y);
+    if (v.g.monModel) {
+      v.g.position.set(wx, 0, wz);
+      mon.update(v.g, mv / (Math.max(.001, dt) * U), stunned, ak !== v.ak, m.hp < v.hp);
+    } else {
+      v.bob += dt * (mv > .3 ? 12 : 3);
+      v.g.position.set(wx, Math.abs(Math.sin(v.bob)) * .06, wz);
+    }
+    v.g.rotation.y = v.face;
+    v.ak = ak; v.hp = m.hp;
+    v.bar.style.width = (Math.max(0, m.hp) / m.mhp * 100).toFixed(0) + '%';
+    if (m.hp > 0 && (m.psn || 0) > 0 && rnd() < dt * (2 + m.psn)) emit(wx, .9, wz, 'poison', 1, .5, 1.2);   // 중독
+    if (m.hp > 0 && (m.crs || 0) > 0 && rnd() < dt * 5) emit(wx, 1.2, wz, 'dark', 1, .6, .5);   // 저주
+    if (v.tl && m.life !== undefined) { const k = Math.max(0, m.life) / (m.life0 || m.life || 1); v.tlb.style.width = (k * 100).toFixed(1) + '%'; v.tlb.style.background = k > .3 ? '#b98cff' : '#ff9a6b'; }
+    v.labY = window.TOON_MLY?.[m.ty] || MLY[m.ty] || 1.45;
+    if (m.ty === 'H' && rnd() < dt * 5) emit(wx, 1, wz, 'plain', 1, .5, 1, 0x9fffd0);
+    if (v.g.userData.spin) v.g.userData.spin.rotation.y += dt * 3;
+    v.wx = wx; v.wz = wz;
     if (f & 1 && rnd() < dt * 5) emit(wx, .2, wz, 'ice', 1, .3, 1);
-    if ((f & 2) && m.hp > 0 && starCount < 60) {
+    if (stunned && m.hp > 0 && starCount < 60) {
       if (!minionStunStars) {
         minionStunStars = new T3.InstancedMesh(stunStarGeo(), stunStarMat(), 60);
         minionStunStars.frustumCulled = false; scene.add(minionStunStars);
@@ -753,7 +778,13 @@ function syncMinions(s, dt) {
     }
     if (f & 4 && rnd() < dt * 10) emit(wx, .6, wz, 'fire', 1, .4, 1.2);
   }
-  for (const [id, v] of MV) if (!seen.has(id)) { scene.remove(v.g); v.lab.remove(); if (v.tl) v.tl.remove(); MV.delete(id); }
+  for (const v of MV.values()) {
+    if (v.seen) { v.seen = false; continue; }
+    v.lab.remove(); if (v.tl) v.tl.remove();
+    if (v.elRing) { v.elRing.removeFromParent(); v.elRing.material.dispose(); }
+    if (v.g.monModel) mon.despawn(v.g); else scene.remove(v.g);
+    MV.delete(v.id);
+  }
   if (minionStunStars) { minionStunStars.count = starCount; minionStunStars.instanceMatrix.needsUpdate = true; }
 }
 function syncTowers(s, mv) {
