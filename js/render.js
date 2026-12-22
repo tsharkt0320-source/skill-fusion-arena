@@ -17,7 +17,7 @@ const smoke = c => SC[c] || (SC[c] = new T3.MeshBasicMaterial({ color: c, transp
 const fmat = (c, op) => { const m = new T3.MeshBasicMaterial({ color: c, transparent: true, opacity: op, side: T3.DoubleSide, depthWrite: false }); m.userData.own = 1; return m; };
 const SIAN27 = new Set(['smash', 'hammer', 'whirl', 'ghost', 'hook', 'chain']);
 const COLOR28 = { tBolt: 0xb273ff, tCurse: 0xb273ff, tStun: 0xaab9c9, tBurn: 0x348cff, tZap: 0x83deff, anti: 0xffdd78, dispel: 0x53f5dc };
-const WHITE28 = 0xf4faff, TEAL28 = COLOR28.dispel, SKY28 = COLOR28.tZap, GOLD28 = COLOR28.anti;
+const WHITE28 = 0xf4faff, TEAL28 = COLOR28.dispel, SKY28 = COLOR28.tZap;
 const isSkill28 = id => Object.hasOwn(COLOR28, id);
 const STEEL27 = 0xc9d1d9, MINT27 = 0x8ff0b0, ORANGE27 = 0xff883c;
 const surface27 = (c, op) => { const m = fmat(c, op); m.forceSinglePass = true; return m; };
@@ -618,10 +618,10 @@ function skillBanner(t, sub, col) {
 function scr(x, y, z) { v3.set(x, y, z).project(cam); return [(v3.x + 1) / 2 * VW, (1 - v3.y) / 2 * VH, v3.z < 1 && Math.abs(v3.x) < 1.15 && Math.abs(v3.y) < 1.15]; }
 function place(el, x, y, z, ay, sc) { const p = scr(x, y, z); if (!p[2]) { el.style.display = 'none'; return; } el.style.display = ''; el.style.transform = 'translate(' + p[0].toFixed(1) + 'px,' + p[1].toFixed(1) + 'px) translate(-50%,' + (ay || -100) + '%)' + (sc ? ' scale(' + sc.toFixed(2) + ')' : ''); }
 const floats = [];
-function float(gx, gy, txt, cls, sub, h) {
+function float(gx, gy, txt, cls, sub, h, jitter = true) {
   if (!rd || floats.length > 40) return; const d = document.createElement('div'); d.className = 'dmg ' + (cls || ''); d.textContent = txt;
   if (sub) { const s = document.createElement('small'); s.textContent = sub; d.append(s); } labs.append(d);
-  floats.push({ d, x: X(gx) + (rnd() - .5) * .7, z: Z(gy), y: h || 2.5, t: 0, cr: /\b(cr|eff|gold)\b/.test(cls || '') });
+  floats.push({ d, x: X(gx) + (jitter ? (rnd() - .5) * .7 : 0), z: Z(gy), y: h || 2.5, t: 0, cr: /\b(cr|eff|gold)\b/.test(cls || '') });
 }
 function flashText(t, c, sub) { const f = $('flash'); f.textContent = t; f.style.color = c || '#fff'; if (sub) { const s = document.createElement('small'); s.textContent = sub; f.append(s); } f.classList.remove('go'); void f.offsetWidth; f.classList.add('go'); }
 
@@ -652,6 +652,7 @@ function resetScene() {
   for (const f of fx) killFx(f); fx.length = 0;
   events28.length = 0; paths28.clear();
   for (const m of Object.values(batches28 || {})) m.count = 0;
+  reset34();
   for (const f of floats) f.d.remove(); floats.length = 0;
   for (const p of PP) { p.life = 0; p.m.visible = false; } for (const p of SPR) { p.life = 0; p.s.visible = false; }
   TV.forEach((t, i) => { t.lab.className = 'tlab' + (Game.s && i !== Game.me ? ' foe' : ''); t.last = ''; });
@@ -719,6 +720,10 @@ function syncHero(i, v, dt) {
       const lab = document.createElement('div'); lab.className = 'lab' + (i === me ? ' me' : ''); const nm = document.createElement('span'); nm.className = 'nm';
       const bar = document.createElement('span'); bar.className = 'bar'; const b = document.createElement('b'); bar.append(b);
       const mbar = document.createElement('span'); mbar.className = 'bar mp'; const mb = document.createElement('b'); mbar.append(mb); lab.append(nm, bar, mbar); labs.append(lab);
+      if (!FX34_B) {
+        h.antiBadge = document.createElement('span'); h.antiBadge.className = 'anti-badge';
+        h.antiBadge.hidden = true; lab.append(h.antiBadge);
+      }
       h.auraG = new T3.Group(); h.auraSig = ''; scene.add(h.auraG);
       h.soG = new T3.Group(); h.soSig = ''; scene.add(h.soG);
       Object.assign(h, { lab, nm, bar: b, mbar, mb, lastNm: '' });
@@ -960,20 +965,11 @@ function init28() {
   }
   const nose = new T3.Path();
   nose.moveTo(-.11, -.33); nose.lineTo(0, -.13); nose.lineTo(.11, -.33); nose.closePath(); skull.holes.push(nose);
-  const ribbon = [], edge = a => [-.5 * a * a, 1 + .22 * (1 - a * a), a];
-  for (let i = 0; i < 14; i++) {
-    const a = edge(i / 7 - 1), b = edge((i + 1) / 7 - 1);
-    const c = [a[0] - .65, .48, a[2]], d = [b[0] - .65, .48, b[2]];
-    ribbon.push(...a, ...c, ...b, ...c, ...d, ...b);
-  }
-  const wave = new T3.BufferGeometry();
-  wave.setAttribute('position', new T3.Float32BufferAttribute(ribbon, 3));
   const sphere = new T3.SphereGeometry(1, 14, 9), rock = new T3.DodecahedronGeometry(1, 0);
-  const lit = light27(0xffffff, .86), solid = surface27(0xffffff, .78);
+  const lit = light27(0xffffff, .86);
   const geometries = {
     box: [G.seg, lit], ball: [sphere, lit], rock: [rock, lit], ring: [G.halo, lit],
-    rim: [G.thin, lit], skull: [new T3.ShapeGeometry(skull), lit], wave: [wave, lit],
-    film: [sphere, surface27(0xffffff, .16)], shard: [rock, solid], puff: [sphere, surface27(0xffffff, .32)]
+    rim: [G.thin, lit], skull: [new T3.ShapeGeometry(skull), lit], puff: [sphere, surface27(0xffffff, .32)]
   };
   batches28 = {};
   for (const [key, [geo, mat]] of Object.entries(geometries)) {
@@ -1011,25 +1007,9 @@ function bolt28(a, b, light, now, n = 5) {
     from = to;
   }
 }
-function dispelRibbon28(x, z, dx, dy, width, light) {
-  const yaw = Math.atan2(-dy, dx);
-  for (const [offset, height, depth, color] of [[0, .44, 1, TEAL28], [.01, .48, .91, WHITE28], [-.42, .16, .8, SKY28], [-.86, .065, .58, TEAL28]]) {
-    shape28('wave', color, x + dx * offset, .024, z + dy * offset, depth, height, width, 0, yaw, 0, light);
-  }
-}
 function flight28(q, now) {
   const id = q.sk, color = COLOR28[id], dt = q.at ? Math.min(.08, (now - q.at) / 1000) : 0;
   const x = X(q.x + q.vx * dt), z = Z(q.y + q.vy * dt);
-  if (id === 'dispel') {
-    const dx = q.vx / SK.dispel.v, dy = q.vy / SK.dispel.v, half = SK.dispel.w / (2 * U);
-    dispelRibbon28(x, z, dx, dy, half, .85);
-    for (let i = 0; i < 9; i++) {
-      const a = i / 4 - 1, f = (now / 100 + i * .31) % 1, back = a * a * .53 + f * .49;
-      shape28('rock', i % 2 ? WHITE28 : TEAL28, x - dx * back - dy * a * half, .38 + f * .5, z - dy * back + dx * a * half,
-        .077 * (1 - f), .056, .063, f * 5, i, f * 7, 1 - f);
-    }
-    return;
-  }
   let trail = paths28.get(q.id);
   if (!trail) { trail = []; paths28.set(q.id, trail); }
   const p = [x, 1.1, z], t = now / 1000;
@@ -1069,15 +1049,14 @@ function queue28(e, id, life) {
   events28.push({ e, id, at: performance.now(), life });
 }
 function eventFx28(e) {
-  const life = { targetHit: .86, targetFade: .58, targetReflect: .47, antiAbsorb: .68, dispelHit: .59, dispelFade: .24 }[e.w];
+  if (e.w === 'antiAbsorb' || e.w === 'dispelHit' || e.w === 'dispelFade') { event34(e); return true; }
+  const life = { targetHit: .86, targetFade: .58, targetReflect: .47 }[e.w];
   if (!life) return false;
-  queue28(e, e.sk || 'dispel', life);
+  queue28(e, e.sk, life);
   const h = e.b === undefined ? null : heroAt(e.b);
-  if (e.w === 'antiAbsorb') float(h.x, h.y, '흡수', 'gold');
   if (e.w === 'targetReflect') float(h.x, h.y, '반사 · 마나 +' + e.mp, 'res');
   if (e.w === 'targetFade') float(e.x, e.y, '추적 탄 소멸 · ' + SK[e.sk].arLife + '초', 'res');
   if (e.w === 'targetHit' && e.sk === 'tBurn') float(h.x, h.y, '마나 −' + e.mp, 'res');
-  if (e.w === 'dispelHit' && e.stripped) float(h.x, h.y, e.gold ? '안티 해제' : '강화 해제', 'res');
   return true;
 }
 function cast28(e, id, age, now) {
@@ -1094,13 +1073,6 @@ function cast28(e, id, age, now) {
       link28('box', 0xff647e, tip, [tip[0], y, tip[2] - dz * .23], .043, light);
     }
   }
-  if (id === 'dispel') {
-    const w = SK.dispel.w / (2 * U), r = SK.dispel.rng / U;
-    for (const side of [-1, 1]) {
-      const sx = -e.dy * w * side, sz = e.dx * w * side;
-      link28('box', TEAL28, [x + sx, .045, z + sz], [x + sx + r * e.dx, .045, z + sz + r * e.dy], .025, flare * .6);
-    }
-  }
 }
 function impact28(e, id, age, now) {
   const x = X(e.x), z = Z(e.y), w = e.w;
@@ -1112,20 +1084,15 @@ function impact28(e, id, age, now) {
     }
     return;
   }
-  if (w === 'dispelFade') {
-    dispelRibbon28(x, z, e.dx, e.dy, SK.dispel.w / (2 * U), 1 - age / .24);
-    return;
-  }
-  const breaking = w === 'antiAbsorb' || (w === 'dispelHit' && e.stripped);
-  const color = e.gold || w === 'antiAbsorb' ? GOLD28 : w === 'targetReflect' ? 0xe9caff
+  const color = w === 'targetReflect' ? 0xe9caff
     : id === 'tBolt' ? 0xff8947 : id === 'tStun' ? 0xffe461 : COLOR28[id];
-  const fade = Math.max(0, 1 - age / .33), count = breaking ? 15 : id === 'tBurn' ? 13 : 8;
+  const fade = Math.max(0, 1 - age / .33), count = id === 'tBurn' ? 13 : 8;
   shape28('rim', color, x, .048, z, .35 + age * 3.8, .35 + age * 3.8, 1, -PI / 2, 0, 0, fade);
   shape28('ball', WHITE28, x, .98, z, .24 + age * .55, .16, .23, 0, 0, 0, fade * fade);
   for (let i = 0; i < count; i++) {
     const a = i * 2.399, r = .23 + age * (1.1 + i % 3), size = .08 + i % 3 * .025;
-    const light = Math.max(0, 1 - age / (breaking ? .64 : .45));
-    shape28(breaking ? 'shard' : 'rock', i % 4 ? color : id === 'tBurn' ? SKY28 : WHITE28,
+    const light = Math.max(0, 1 - age / .45);
+    shape28('rock', i % 4 ? color : id === 'tBurn' ? SKY28 : WHITE28,
       x + Math.cos(a) * r, Math.max(.04, .88 + (i % 4 - 1) * .13 + age * 1.4 - age * age * 4), z + Math.sin(a) * r,
       size * light, size * .58, size * 1.4, age * 8 + i, i, a, light);
   }
@@ -1156,6 +1123,7 @@ function sync28(s, now) {
   if (!batches28) init28();
   pieces28 = 0;
   for (const m of Object.values(batches28)) m.count = 0;
+  sync34(s, now);
   for (let i = events28.length - 1; i >= 0; i--) {
     const { e, id, at, life } = events28[i], age = Math.max(0, (now - at) / 1000);
     if (age >= life) { events28.splice(i, 1); continue; }
@@ -1163,24 +1131,315 @@ function sync28(s, now) {
     else impact28(e, id, age, now);
   }
   const seen = new Set();
-  for (const q of s.pr) if (isSkill28(q.sk)) { flight28(q, now); seen.add(q.id); }
+  for (const q of s.pr) if (q.sk !== 'dispel' && isSkill28(q.sk)) { flight28(q, now); seen.add(q.id); }
   for (const id of paths28.keys()) if (!seen.has(id)) paths28.delete(id);
   for (const [i, p] of s.p.entries()) {
     const h = HV[i];
     if (!h || !h.g.visible || p.hp <= 0) continue;
     const x = X(h.x), z = Z(h.y), top = h.top || 2.45;
     if (p.curse > 0) shape28('skull', COLOR28.tCurse, x, top + .46, z, .23, .23, .23, cam.rotation.x, cam.rotation.y, -.1);
-    if (p.anti > 0) {
-      shape28('film', GOLD28, x, 1.12, z, .99, 1.2, .91);
-      shape28('rim', GOLD28, x + (p.curse > 0 ? .46 : 0), top + .47, z, .18, .18, .18, cam.rotation.x, cam.rotation.y);
-      for (let k = 0; k < 13; k++) {
-        const y = (k + .5) * 2 / 13 - 1, a = k * 2.399 + now * .00095, r = Math.sqrt(1 - y * y);
-        shape28('ball', k % 3 ? GOLD28 : WHITE28, x + .99 * r * Math.cos(a), 1.12 + y * 1.2, z + .91 * r * Math.sin(a), .042, .042, .042, 0, 0, 0, .68);
-      }
-    }
   }
   for (const m of Object.values(batches28)) if (m.count) { m.instanceMatrix.needsUpdate = true; m.instanceColor.needsUpdate = true; }
 }
+// 시안 34: 보통 섞기 재질에 색과 테두리를 함께 넣어 모양당 한 번씩 그린다.
+const FX34_B = new URLSearchParams(location.search).get('fx34') === 'b';
+const INK34 = 0x102b41, BRONZE34 = 0x57320d, GOLD34 = 0xffcc54, MINT34 = 0x7ff5e5;
+const DISPEL_TRAIL34 = .45;
+const casts34 = Array.from({ length: 2 }, () => ({ at: -Infinity, ended: -Infinity, qid: null }));
+const hits34 = Array.from({ length: 4 }, () => ({ at: -Infinity }));
+let batches34;
+
+function geo34(draw) {
+  const positions = [], colors = [], style = [], tint = new T3.Color();
+  const tri = (a, b, c, color, alpha = 1) => {
+    tint.setHex(color, T3.LinearSRGBColorSpace);
+    for (const v of [a, b, c]) {
+      positions.push(v[0], v[1], v[2]);
+      colors.push(tint.r, tint.g, tint.b);
+      style.push(alpha, v[3] || 0);
+    }
+  };
+  const quad = (a, b, c, d, color, alpha) => {
+    tri(a, b, c, color, alpha); tri(a, c, d, color, alpha);
+  };
+  draw(tri, quad);
+  const g = new T3.BufferGeometry();
+  g.setAttribute('position', new T3.Float32BufferAttribute(positions, 3));
+  g.setAttribute('color', new T3.Float32BufferAttribute(colors, 3));
+  g.setAttribute('fxStyle', new T3.Float32BufferAttribute(style, 2));
+  return g;
+}
+function stripGeo34() {
+  return geo34((tri, quad) => {
+    const slab = (x1, z1, x2, z2, y, c, a) => quad([x1, y, z1], [x2, y, z1], [x2, y, z2], [x1, y, z2], c, a);
+    slab(0, -1, 1, 1, 0, 0x108d8c, .40);
+    for (const side of [-1, 1]) {
+      slab(0, side * .92, 1, side, .002, INK34, .90);
+      slab(.009, side * .87, .991, side * .92, .003, MINT34, .88);
+    }
+    slab(0, -.92, .013, .92, .002, INK34, .88);
+    slab(.987, -.92, 1, .92, .002, INK34, .88);
+    for (let i = 0; i < 5; i++) {
+      const x = .10 + i * .18;
+      const arrow = (a, b, tip, span, y, c) => {
+        const points = [[x+a,y,-span],[x+b,y,-span],[x+tip,y,0],[x+b,y,span],[x+a,y,span],[x+tip-b+a,y,0]];
+        quad(points[0], points[1], points[2], points[5], c);
+        quad(points[5], points[2], points[3], points[4], c);
+      };
+      arrow(0, .040, .098, .51, .004, INK34);
+      arrow(.011, .032, .080, .38, .005, 0xb4fff2);
+    }
+  });
+}
+function waveGeo34() {
+  return geo34((tri, quad) => {
+    const colors = [INK34, 0xeaffff, MINT34, 0x159e9f, INK34];
+    // 폭 양끝에서는 초승달의 꼬리와 바람 벽의 물결이 모두 낮아진다.
+    const profile = (a, row, band) => {
+      const arch = 1 - a * a;
+      const curl = FX34_B ? Math.sin(a * 5 + band * 1.3) * .13 : 0;
+      const depth = FX34_B ? .24 : .13 + .53 * arch;
+      const crest = FX34_B ? .13 + arch * (.45 - band * .085) + curl * .36 : .13 + arch * .57;
+      return [-.46 * a * a + curl - band * .32 - depth * [0, .09, .23, .55, .91, 1][row],
+        .045 + crest * [.63, .94, 1, .78, .22, .07][row], a];
+    };
+    for (let band = FX34_B ? 2 : 0; band >= 0; band--) {
+      for (let i = 0; i < 24; i++) {
+        const a = i / 12 - 1, b = (i + 1) / 12 - 1;
+        for (let row = 0; row < colors.length; row++) {
+          quad(profile(a, row, band), profile(b, row, band), profile(b, row+1, band), profile(a, row+1, band), colors[row]);
+        }
+      }
+    }
+  });
+}
+function shellGeo34() {
+  return geo34((tri, quad) => {
+    const corners = [[0, .33], [.5, .165], [.5, -.165], [0, -.33], [-.5, -.165], [-.5, .165]];
+    for (let row = 0; row < 2; row++) for (let i = 0; i < 12; i++) {
+      const cx = i + row * .5, cy = .40 + row * .495;
+      const point = (k, f) => {
+        const [u, dy] = corners[k], a = (cx + u * f) * PI / 6, y = cy + dy * f;
+        const r = .98 - .20 * Math.abs(y - .64);
+        return [Math.cos(a) * r, y, Math.sin(a) * r];
+      };
+      for (let k = 0; k < 6; k++) {
+        const j = (k + 1) % 6;
+        quad(point(k, 1), point(j, 1), point(j, .87), point(k, .87), BRONZE34, .94);
+        quad(point(k, .87), point(j, .87), point(j, .76), point(k, .76), GOLD34, .93);
+        tri(point(k, .76), point(j, .76), point(k, 0), i % 3 ? 0xffc955 : 0xffe39b, .23);
+      }
+    }
+  });
+}
+function ringGeo34() {
+  return geo34((tri, quad) => {
+    const widths = [.73, .79, .87, .94, 1], colors = [0x424242, 0xffffff, 0xd7b365, 0x424242];
+    const point = (i, r) => {
+      const t = i / 64, a = t * 2 * PI;
+      return [Math.sin(a) * r, 0, -Math.cos(a) * r, t];
+    };
+    for (let i = 0; i < 64; i++) for (let j = 0; j < colors.length; j++) {
+      quad(point(i, widths[j]), point(i+1, widths[j]), point(i+1, widths[j+1]), point(i, widths[j+1]), colors[j]);
+    }
+  });
+}
+function crestGeo34(shard) {
+  return geo34((tri, quad) => {
+    const corners = shard ? [[-.76,.62],[.73,1],[.52,-.18],[-.48,-1],[-.68,-.3]]
+      : [[-.84,.57],[0,.81],[.84,.57],[.73,-.16],[.38,-.61],[0,-.93],[-.38,-.61],[-.73,-.16]];
+    const point = (i, f) => [corners[i][0] * f, corners[i][1] * f, .12 * (1 - f)];
+    const border = shard ? 0x424242 : BRONZE34, rim = shard ? 0xffffff : 0xffef9c;
+    for (let i = 0; i < corners.length; i++) {
+      const j = (i + 1) % corners.length;
+      quad(point(i, 1), point(j, 1), point(j, .80), point(i, .80), border);
+      quad(point(i, .80), point(j, .80), point(j, .63), point(i, .63), rim);
+      tri(point(i, .63), point(j, .63), [0, 0, .12], shard ? (i < 2 ? 0xffffff : 0xb2b2b2) : (i < 4 ? GOLD34 : 0xe99620));
+    }
+    if (!shard) {
+      quad([0,.40,.13],[.22,.05,.13],[0,-.30,.13],[-.22,.05,.13], BRONZE34);
+      quad([0,.33,.14],[.15,.05,.14],[0,-.22,.14],[-.15,.05,.14], 0xfff5ba);
+    }
+  });
+}
+function init34() {
+  const material = surface27(0xffffff, 1);
+  material.vertexColors = true; material.fog = false;
+  material.onBeforeCompile = shader => {
+    shader.vertexShader = shader.vertexShader
+      .replace('#include <common>', '#include <common>\nattribute vec2 fxStyle, fxInstance;\nvarying vec4 vFx34;')
+      .replace('#include <begin_vertex>', '#include <begin_vertex>\nvFx34 = vec4(fxStyle, fxInstance);');
+    shader.fragmentShader = shader.fragmentShader
+      .replace('#include <common>', '#include <common>\nvarying vec4 vFx34;')
+      .replace('#include <color_fragment>', `#include <color_fragment>
+        if (vFx34.y > vFx34.w) discard;
+        if (vFx34.w < .999 && vFx34.y > vFx34.w - .005) diffuseColor.rgb *= .35;
+        diffuseColor.a *= vFx34.x * vFx34.z;`);
+  };
+  const geometries = { strip: stripGeo34(), ring: ringGeo34(), guard: FX34_B ? crestGeo34(false) : shellGeo34(),
+    wave: waveGeo34(), shard: crestGeo34(true) };
+  batches34 = {};
+  let order = 1;
+  for (const [key, g] of Object.entries(geometries)) {
+    g.setAttribute('fxInstance', new T3.InstancedBufferAttribute(new Float32Array(LIMIT28 * 2), 2).setUsage(T3.DynamicDrawUsage));
+    const m = new T3.InstancedMesh(g, material, LIMIT28);
+    m.instanceMatrix.setUsage(T3.DynamicDrawUsage);
+    m.setColorAt(0, tint28.setHex(0xffffff));
+    m.instanceColor.setUsage(T3.DynamicDrawUsage);
+    m.count = 0; m.frustumCulled = false; m.renderOrder = order++;
+    scene.add(m); batches34[key] = m;
+  }
+}
+function piece34(kind, color, alpha, x, y, z, sx, sy, sz, rx = 0, ry = 0, rz = 0, sweep = 1) {
+  if (pieces28 >= LIMIT28 || alpha <= 0) return;
+  const m = batches34[kind], n = m.count++;
+  pose28.position.set(x, y, z); pose28.scale.set(sx, sy, sz); pose28.rotation.set(rx, ry, rz);
+  pose28.updateMatrix(); m.setMatrixAt(n, pose28.matrix);
+  m.setColorAt(n, tint28.setHex(color, T3.LinearSRGBColorSpace));
+  m.geometry.attributes.fxInstance.setXY(n, alpha, sweep);
+  pieces28++;
+}
+
+function reset34() {
+  for (const cast of casts34) { cast.at = -Infinity; cast.ended = -Infinity; cast.qid = null; }
+  for (const hit of hits34) hit.at = -Infinity;
+  if (batches34) for (const key in batches34) batches34[key].count = 0;
+}
+function startDispel34(e) {
+  const cast = casts34[e.a], len = Math.hypot(e.dx, e.dy);
+  if (!len) return;
+  cast.at = performance.now(); cast.ended = -Infinity;
+  cast.x = e.x; cast.y = e.y; cast.dx = e.dx / len; cast.dy = e.dy / len;
+  cast.qid = null; cast.progress = 0; cast.hit = false;
+}
+function endDispel34(e, now) {
+  const D = SK.dispel;
+  // 종료 이벤트에는 시전자 번호가 없으므로 진행 방향과 300 끝점으로 파동을 찾는다.
+  let match = null, best = 5;
+  for (const cast of casts34) {
+    if (cast.ended !== -Infinity || now - cast.at > 1500 || cast.dx * e.dx + cast.dy * e.dy < .998) continue;
+    const d = Math.hypot(cast.x + cast.dx * D.rng - e.x, cast.y + cast.dy * D.rng - e.y);
+    if (d < best) { match = cast; best = d; }
+  }
+  if (!match) return;
+  match.ended = now;
+  // 발사 좌표를 알고 있으면 계속 같은 띠를 그리고, 끝점은 종료 조각에만 쓴다.
+  match.endX = X(e.x); match.endZ = Z(e.y);
+}
+function event34(e) {
+  const now = performance.now();
+  if (e.w === 'dispelFade') { endDispel34(e, now); return; }
+  const absorb = e.w === 'antiAbsorb', hit = hits34[e.b + (absorb ? 2 : 0)], h = heroAt(e.b);
+  if (!absorb) casts34[1 - e.b].hit = true;
+  hit.at = now; hit.x = X(h.x); hit.z = Z(h.y);
+  hit.broken = absorb || e.stripped; hit.absorb = absorb;
+  hit.color = absorb || e.gold ? GOLD34 : e.stripped ? 0x8cddff : MINT34;
+  const msg = absorb ? '막음!' : e.gold ? '안티 해제' : e.stripped ? '강화 해제' : '벗길 것 없음';
+  float(h.x, h.y, msg, 'fx34-result' + (absorb || e.gold ? ' gold' : ''), '', HV[e.b]?.top || 2.55, false);
+  if (!absorb && e.b !== Game.me) skillBanner('디스펠', msg, hex(MINT34));
+}
+function anti34(p, h) {
+  if (h?.antiBadge) h.antiBadge.hidden = !(h.g.visible && p.hp > 0 && p.anti > 0);
+  if (!h?.g.visible || p.hp <= 0 || !(p.anti > 0)) return;
+  const x = X(h.x), z = Z(h.y), left = Math.min(1, p.anti / SK.anti.t), age = SK.anti.t - p.anti;
+  const open = Math.min(1, Math.max(0, age) / .15), grow = 1 - (1 - open) ** 3;
+  const blink = p.anti > 3 ? 1 : .33 + .67 * (.5 + .5 * Math.cos((3 - p.anti) * 2 * PI * 2.5));
+  if (h.antiBadge) h.antiBadge.style.opacity = blink;
+  piece34('ring', GOLD34, blink, x, .137, z, 1.17, 1, 1.17, 0, 0, 0, left);
+  if (age < .30) {
+    const r = .83 + 2.4 * age;
+    piece34('ring', 0xffefac, (1 - age / .30) * .87, x, .147, z, r, 1, r);
+  }
+  if (!FX34_B) {
+    const r = .65 + .35 * grow;
+    piece34('guard', 0xffffff, blink * (.50 + .50 * grow), x, 0, z, r, r, r);
+    return;
+  }
+  for (let i = 0; i < 3; i++) {
+    const a = age * 2.6 + i * 2 * PI / 3, r = .62 + grow * .42;
+    const sx = x + Math.cos(a) * r, sz = z + Math.sin(a) * r;
+    const size = .29 * (.55 + grow * .45), yaw = Math.atan2(cam.position.x - sx, cam.position.z - sz);
+    piece34('guard', 0xffffff, blink, sx, .70 + .12 * Math.sin(a), sz, size, size, size, -.22, yaw, .18 * Math.cos(a));
+  }
+}
+function wave34(x, z, dx, dy, advance) {
+  piece34('wave', 0xffffff, 1, x, .10, z, advance, 1, SK.dispel.w / (2 * U), 0, Math.atan2(-dy, dx));
+}
+function syncDispel34(s, now) {
+  const D = SK.dispel, duration = D.rng / D.v;
+  for (const q of s.pr) {
+    if (q.sk !== 'dispel') continue;
+    const cast = casts34[q.o], speed = Math.hypot(q.vx, q.vy);
+    const dx = q.vx / speed, dy = q.vy / speed;
+    if (cast.ended === -Infinity && now - cast.at < 1000 && (cast.qid === null || cast.qid === q.id)) {
+      if (cast.qid === null) {
+        // 방장에선 남은 수명으로 정확한 시작점을 복원한다. 손님에선 시전 좌표를 투사체 직선에 맞춘다.
+        const d = q.life === undefined ? (q.x - cast.x) * dx + (q.y - cast.y) * dy : D.rng - q.life * D.v;
+        cast.x = q.x - dx * d; cast.y = q.y - dy * d;
+        cast.dx = dx; cast.dy = dy; cast.qid = q.id;
+      }
+      const t = q.at === undefined ? 0 : Math.max(0, Math.min(.08, (now - q.at) / 1000));
+      const d = (q.x - cast.x) * dx + (q.y - cast.y) * dy + D.v * t;
+      cast.progress = Math.min(D.rng, Math.max(cast.progress, d));
+    } else if (cast.qid !== q.id) {
+      // 재접속 뒤 시전 이벤트 없이 스냅샷만 도착해도 움직이는 파동은 그린다.
+      wave34(X(q.x), Z(q.y), dx, dy, 1);
+    }
+  }
+  for (const cast of casts34) {
+    const age = Math.max(0, (now - cast.at) / 1000);
+    if (age >= duration + DISPEL_TRAIL34 && cast.ended === -Infinity) continue;
+    const tail = cast.ended === -Infinity ? Math.max(0, age - duration) : Math.max(0, (now - cast.ended) / 1000);
+    if (tail >= DISPEL_TRAIL34) continue;
+    const x = X(cast.x), z = Z(cast.y), yaw = Math.atan2(-cast.dy, cast.dx);
+    piece34('strip', 0xffffff, (1 - tail / DISPEL_TRAIL34) ** 1.1, x, .111, z, D.rng / U, 1, D.w / (2 * U), 0, yaw);
+    if (cast.ended === -Infinity && age < duration) {
+      const d = (cast.qid === null ? Math.min(D.rng, age * D.v) : cast.progress) / U;
+      wave34(x + cast.dx * d, z + cast.dy * d, cast.dx, cast.dy, Math.min(1, .16 + d));
+    } else if (cast.ended !== -Infinity && !cast.hit && tail < .22) {
+      const f = 1 - tail / .22;
+      for (let i = -1; i <= 1; i++) {
+        const side = i * (.34 + tail * 2), forward = tail * (2 - Math.abs(i));
+        piece34('shard', MINT34, f, cast.endX + cast.dx * forward - cast.dy * side, .20 + f * .16,
+          cast.endZ + cast.dy * forward + cast.dx * side, .12 * f, .16 * f, .12, -.48, yaw, i + tail * 8);
+      }
+    }
+  }
+}
+function hit34(hit, now) {
+  const age = Math.max(0, (now - hit.at) / 1000), life = hit.absorb ? .65 : hit.broken ? .51 : .32, t = age / life;
+  if (t >= 1) return;
+  const r = hit.broken ? .67 + t * 1.7 : .35 + t * .72;
+  piece34('ring', hit.color, (1 - t) ** 1.4, hit.x, .144, hit.z, r, 1, r);
+  if (!hit.broken) {
+    const ripple = .26 + t * .55;
+    piece34('ring', hit.color, (1 - t) * .48, hit.x, .149, hit.z, ripple, 1, ripple);
+    return;
+  }
+  for (let i = 0; i < 10; i++) {
+    const a = i * 2.399, r = .58 + age * (2 + i % 4 * .46);
+    const size = (.15 + i % 3 * .034) * (1 - t * .77);
+    const y = Math.max(.11, .58 + i % 4 * .15 + age * (1.25 + i % 3 * .37) - age * age * 4);
+    piece34('shard', hit.color, 1 - t * t, hit.x + Math.cos(a) * r, y, hit.z + Math.sin(a) * r,
+      size, size * 1.48, size, .4 + age * 7 + i, a + age * 5, a + age * 8);
+  }
+}
+function sync34(s, now) {
+  if (!batches34) init34();
+  for (const key in batches34) batches34[key].count = 0;
+  // 두 영웅 모두 켠 B안(10), 파동/잔상(8), 막음·해제(44) = 최대 62조각.
+  for (let i = 0; i < s.p.length; i++) anti34(s.p[i], HV[i]);
+  syncDispel34(s, now);
+  for (const hit of hits34) hit34(hit, now);
+  for (const key in batches34) {
+    const m = batches34[key];
+    if (!m.count) continue;
+    m.instanceMatrix.needsUpdate = true;
+    m.instanceColor.needsUpdate = true;
+    m.geometry.attributes.fxInstance.needsUpdate = true;
+  }
+}
+
 function syncZones(s, now, dt) {
   const seen = new Set();
   for (const z of s.zn) {
@@ -1522,7 +1781,8 @@ const FX_PIECES = {
 function castFx(e) {
   const id = SKI[e.id], h = HV[e.a];
   if (isSkill28(id)) {
-    queue28(e, id, .42);
+    if (id === 'dispel') startDispel34(e);
+    else if (id !== 'anti') queue28(e, id, .42);
     if (e.a === Game.me) skillBanner(SK[id].n, '', hex(COLOR28[id]));
     return;
   }

@@ -4,6 +4,7 @@
 const SLOTS = ['s0', 's1', 's2', 's3', 's4', 's5', 's6', 's7'], KEYS = ['Q', 'W', 'E', 'A', 'S', 'D', 'R', 'F'];
 const PAD = [[185, 95], [123, 95], [61, 95], [154, 33], [92, 33], [30, 33], [92, 157], [30, 157]];
 const BASE_SLOTS = [7, 6], BASE_KEYS = BASE_SLOTS.map(k => KEYS[k]), BASE_COLORS = ['#ffdd78', '#53f5dc'], baseButtons = [];
+const BASE_HINT = { anti: '나에게', dispel: '앞으로 발사' };
 let battlePortrait = innerWidth <= innerHeight, cameraPortrait = innerWidth < innerHeight;
 
 function placePadSlot(button, k) {
@@ -39,9 +40,10 @@ function updateBaseButtons(v) {
     baseButtons.length = 0;
     slots.forEach(({ id }, k) => {
       const b = document.createElement('button'), D = SK[id];
-      b.type = 'button'; b.className = 'sk'; b.style.borderColor = BASE_COLORS[k];
+      b.type = 'button'; b.className = 'sk base-skill'; b.style.borderColor = BASE_COLORS[k];
       placePadSlot(b, BASE_SLOTS[k]);
-      b.innerHTML = '<span class="sk-name">' + D.n + '</span><span class="lv">' + D.mana + ' 마나</span><em>' + BASE_KEYS[k] + '</em><span class="cdv" hidden></span>';
+      b.innerHTML = '<span class="sk-name">' + D.n + '</span><span class="base-hint">' + BASE_HINT[id] +
+        '</span><span class="lv base-mana">' + D.mana + '</span><em>' + BASE_KEYS[k] + '</em><span class="cdv" hidden></span>';
       b.addEventListener('pointerdown', e => { e.preventDefault(); pressBase(k); });
       b.addEventListener('click', e => { if (e.detail === 0) pressBase(k); });
       pad.append(b); baseButtons.push(b);
@@ -51,7 +53,7 @@ function updateBaseButtons(v) {
     const b = baseButtons[k], D = SK[id];
     b.classList.toggle('nomp', v.mp < D.mana);
     drawCooldown(b, cd, D.cd);
-    const label = D.n + (cd > 0 ? ' · 쿨타임 ' + Math.ceil(cd) + '초' : ' · 마나 ' + D.mana);
+    const label = D.n + ' · ' + BASE_HINT[id] + ' · 마나 ' + D.mana + (cd > 0 ? ' · 쿨타임 ' + Math.ceil(cd) + '초' : '');
     if (b.getAttribute('aria-label') !== label) b.setAttribute('aria-label', label);
   });
 }
@@ -348,6 +350,20 @@ function bindPadDrag(b, k, id) {
   b.addEventListener('pointercancel', end);
   b.addEventListener('click', e => { if (e.detail === 0) pickSel(id); });   // 키보드로 누를 때
 }
+function drawPickDetail() {
+  const detail = $('pkDetail'), id = Pick.detail;
+  detail.innerHTML = '';
+  if (id) {
+    const D = SK[id], name = document.createElement('b'), info = document.createElement('span');
+    const short = id === 'dispel' ? '앞으로 쏘는 논타겟. 맞은 상대의 안티·보호막·강화를 벗겨요' : id === 'anti' ? '나에게 써요. ' + D.t + '초 안에 오는 표적 스킬 1번을 막아요' : '';
+    name.textContent = D.n;
+    info.textContent = short || SKILL_CARDS[id].act + ' · ' + skLine(D) + ' · ' + D.desc;
+    detail.append(name, info);
+  } else {
+    detail.textContent = '스킬을 누르면 담거나 빼요. 아래 동그란 버튼은 끌어서 자리를 바꿔요.';
+  }
+  detail.scrollTop = 0;
+}
 function drawPick() {
   const sel = Pick.loads[Pick.cur], box = $('loads'); box.innerHTML = '';
   Pick.loads.forEach((a, k) => {
@@ -382,17 +398,7 @@ function drawPick() {
   }
   g.scrollTop = scroll;
 
-  const detail = $('pkDetail'), id = Pick.detail;
-  detail.innerHTML = '';
-  if (id) {
-    const D = SK[id], name = document.createElement('b'), info = document.createElement('span');
-    name.textContent = D.n;
-    info.textContent = SKILL_CARDS[id].act + ' · ' + skLine(D) + ' · ' + D.desc;
-    detail.append(name, info);
-  } else {
-    detail.textContent = '스킬을 누르면 담거나 빼요. 아래 동그란 버튼은 끌어서 자리를 바꿔요.';
-  }
-  detail.scrollTop = 0;
+  drawPickDetail();
 
   const pd = $('pkPad'); pd.innerHTML = '';
   PAD.forEach((_, k) => {
@@ -400,7 +406,7 @@ function drawPick() {
     const id = base >= 0 ? BASE_SK[base] : sel[k], b = document.createElement('button');
     const aura = id && SK[id].cat === 'aura';
     b.type = 'button'; b.className = 'sk' + (aura || !id ? ' dashed' : '') + (id ? '' : ' empty');
-    b.disabled = base >= 0 || !id;
+    b.disabled = !id;
     placePadSlot(b, k);
     const name = document.createElement('span'); name.className = 'sk-name'; name.textContent = id ? SK[id].n : '빈칸';
     b.append(name);
@@ -412,6 +418,9 @@ function drawPick() {
     if (base >= 0) {
       b.insertAdjacentHTML('afterbegin', '<span class="lv" aria-label="고정">🔒</span>');
       b.style.borderColor = BASE_COLORS[base];
+      b.removeAttribute('aria-keyshortcuts');
+      b.setAttribute('aria-label', SK[id].n + ' · 고정 스킬 설명');
+      b.onclick = () => { Pick.detail = id; drawPickDetail(); };
     } else if (id) {
       b.style.borderColor = TABC[tabOf(id)];
       bindPadDrag(b, k, id);
