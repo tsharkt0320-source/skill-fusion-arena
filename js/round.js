@@ -137,7 +137,7 @@ function scClear() { while (CRK.length) scDrop(CRK.pop()); }
 // 칸 [0 밀기, 1 휘청, 2 범위, 3 세기, 4 쿨] (rules.js stCells). [−]는 이번 판에 찍은 것만. 방장·봇은 바로 statAct, 손님은 방장에게 보낸다
 const STC = [['밀기', '#ff8a3c', '더 멀리 날아감'], ['휘청', '#c69cff', '더 오래 못 움직임'], ['범위', '#5ddcb0', '맞는 곳이 넓어짐'], ['세기', '#ffe08a', '효과가 커짐'], ['쿨', '#7fb8ff', '더 자주 씀']];
 const PWN = { dist: '거리 +', amt: '흡수 +', life: '시간 +', t: '시간 +', heal: '회복 +', push: '밀기 +', inv: '무적 +', d: '피해 +' };
-const PN = { open: false, base: null, sig: '', tm: null, bar: null };
+const PN = { open: false, base: null, sig: '', tm: null, bar: null, sec: '', fill: '' };
 function auraTxt(id, n) {   // 레벨이 없으니 기본값 기준
   const v = SK[id].val * (1 + ARENA_ST.AURA * n), P = x => Math.round(x * 100);
   return ({ aPow: '피해 +' + P(v) + '%', aHp: '초당 +' + v.toFixed(1), aSpd: '이동 +' + P(v) + '%', aLeech: '흡혈 ' + P(v) + '%', aDef: '받는 피해 -' + P(v) + '%', aMana: '마나 +' + P(v) + '%',
@@ -164,15 +164,20 @@ function stpFrame(s) {
   }
   const o = s.p[1 - Game.me], sig = JSON.stringify([p.sk.map(x => x.pt), p.spt, p.so, p.rdy, o.rdy, o.rdy ? o.sk.map(x => x.pt) : 0, o.so, s.rw]);
   if (sig !== PN.sig) { PN.sig = sig; stpDraw(s, p, o); }
-  const left = Math.max(0, s.gt || 0); if (PN.tm) PN.tm.textContent = Math.ceil(left) + '초'; if (PN.bar) PN.bar.style.width = (left / ARENA_ST.TIME * 100).toFixed(1) + '%';
+  const left = Math.max(0, s.gt || 0), sec = Math.ceil(left) + '초', fill = (left / ARENA_ST.TIME * 100).toFixed(1) + '%';
+  if (PN.tm && PN.sec !== sec) { PN.sec = sec; PN.tm.textContent = sec; }
+  if (PN.bar && PN.fill !== fill) { PN.fill = fill; PN.bar.style.width = fill; }
 }
 function stpDraw(s, p, o) {
   const S = ARENA_ST, B = PN.base, L = p.spt, me = Game.me, lock = !!p.rdy, w = s.gw, esc = t => String(t).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
   const barN = Math.max(S.PTS, B.spt), wt = w === undefined || w < 0 ? '무승부' : w === me ? '내가 이겼어요' : '상대가 이겼어요';
+  const disabled = lock ? ' disabled' : '';
+  const auto = (extra = '') => '<button class="auto' + extra + '" data-a="auto"' + disabled + '>추천대로 찍기</button>';
   let h = '<div class="hd"><span class="t">' + (s.rd - 1) + '라운드 끝 · ' + wt + '</span><span class="s">나 ' + s.rw[me] + ' : ' + s.rw[1 - me] + ' 상대 · 다음 ' + s.rd + '라운드</span>' +
     '<span class="pts">남은 점수 <big>' + L + '</big><span class="bar10">' + Array.from({ length: barN }, (_, i) => '<i class="' + (i < L ? '' : 'u') + '"></i>').join('') + '</span></span></div>';
-  h += '<div class="help"><span class="guide">' + (lock ? '준비 끝! 상대를 기다려요' : L > 0 ? '[+]를 눌러 점수 ' + L + '개를 넣으세요' + (B.spt > S.PTS ? ' (지난 판 남은 점수 포함)' : '') : '다 넣었어요! "준비 끝"을 누르세요') + '</span>' +
-    STC.map(c => '<span><b style="color:' + c[1] + '">' + c[0] + '</b> ' + c[2] + '</span>').join('') + '<button class="auto" data-a="auto"' + (lock ? ' disabled' : '') + '>추천대로 찍기</button></div>';
+  h += '<div class="help"><span class="guide landscape-battle-only">' + (lock ? '준비 끝! 상대를 기다려요' : L > 0 ? '[+]를 눌러 점수 ' + L + '개를 넣으세요' + (B.spt > S.PTS ? ' (지난 판 남은 점수 포함)' : '') : '다 넣었어요! "준비 끝"을 누르세요') + '</span>' +
+    '<span class="guide portrait-battle-only">' + (lock ? '준비 끝! 상대를 기다려요' : '+를 누르면 1점을 쓰고, 숫자를 누르면 1점이 돌아와요.') + '</span>' +
+    STC.map(c => '<span><b style="color:' + c[1] + '">' + c[0] + '</b> ' + c[2] + '</span>').join('') + auto() + '</div>';
   if (!B.so.length) {   // 속성: 처음 스탯 판에서 하나 (안 고르면 판이 닫힐 때 아무거나)
     const el = p.so[0];
     h += '<div class="stel"><span class="lb">속성 하나 고르기</span>' + ELS.map((e, k) => '<button class="el' + (e === el ? ' on' : '') + '" data-e="' + k + '" style="--ec:' + hex(ELC[e]) + '"' + (lock ? ' disabled' : '') + '>' + ELI[e] + ' ' + ELN[e] + '</button>').join('') +
@@ -187,6 +192,7 @@ function stpDraw(s, p, o) {
       if (j === undefined) { h += '<div class="cell none">' + (cat === 'aura' && c === 1 ? '오라는 세기만 있어요' : '') + '</div>'; continue; }
       const n = sl.pt[j], b0 = (B.pt[k] && B.pt[k][j]) || 0, canM = !lock && n > b0, canP = !lock && L > 0 && n < S.MAX;
       h += '<div class="cell" style="--tc:' + STC[j][1] + '"><span class="lb">' + STC[j][0] + '</span><span class="pips">' + Array.from({ length: S.MAX }, (_, i) => '<i class="pip' + (i < n ? (i < b0 ? ' f o' : ' f') : '') + '"></i>').join('') + '</span>' +
+        '<button class="portrait-battle-only portrait-stat-value" data-k="' + k + '" data-j="' + j + '" data-d="-" aria-label="' + esc(D.n) + ' ' + STC[j][0] + ' ' + n + '/' + S.MAX + ', 1점 빼기"' + (canM ? '' : ' disabled') + '><small>' + STC[j][0] + '</small>' + n + '/' + S.MAX + '</button>' +
         '<button class="pm m' + (canM ? '' : ' off') + '" data-k="' + k + '" data-j="' + j + '" data-d="-">−</button><button class="pm' + (canP ? '' : ' off') + '" data-k="' + k + '" data-j="' + j + '" data-d="+">+</button><span class="v">' + esc(cellTxt(sl.id, j, n)) + '</span></div>';
     }
     h += '</div>';
@@ -197,8 +203,13 @@ function stpDraw(s, p, o) {
     foe = '<b>상대 준비 끝</b> · ' + (tot.map((n, j) => n ? STC[j][0] + ' ' + n : '').filter(Boolean).join(', ') || '안 찍음') + (o.so[0] ? ' · ' + ELN[o.so[0]] + ' 속성' : '');
   }
   h += '</div><div class="ft"><span class="fo">' + foe + '</span><span class="tm" id="stpTm"></span><span class="tb"><i id="stpBar"></i></span>' +
-    '<button class="ud" data-a="undo"' + (lock ? ' disabled' : '') + '>처음으로</button><button class="go' + (L === 0 && !lock ? ' pulse' : '') + (lock ? ' wait' : '') + '" data-a="go">' + (lock ? (o.rdy ? s.rd + '라운드 시작!' : '상대 기다리는 중…') : '준비 끝 ▶') + '</button></div>';
-  $('stpIn').innerHTML = h; PN.tm = $('stpTm'); PN.bar = $('stpBar');
+    auto(' portrait-battle-only') +
+    '<button class="ud" data-a="undo"' + disabled + '>처음으로</button><button class="go' + (L === 0 && !lock ? ' pulse' : '') + (lock ? ' wait' : '') + '" data-a="go">' + (lock ? (o.rdy ? s.rd + '라운드 시작!' : '상대 기다리는 중…') : '<span class="landscape-battle-only">준비 끝 ▶</span><span class="portrait-battle-only">준비 끝</span>') + '</button></div>';
+  const panel = $('stpIn'), prevRows = panel.querySelector('.rows');
+  const scroll = battlePortrait && prevRows ? prevRows.scrollTop : 0;
+  panel.innerHTML = h;
+  if (scroll) panel.querySelector('.rows').scrollTop = scroll;
+  PN.tm = $('stpTm'); PN.bar = $('stpBar'); PN.sec = ''; PN.fill = '';
 }
 $('stpIn').addEventListener('click', e => {
   const b = e.target.closest('button'); if (!b || b.disabled || b.classList.contains('off')) return;

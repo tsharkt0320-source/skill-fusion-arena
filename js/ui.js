@@ -2,6 +2,7 @@
 // ---- 위 가운데: 시간, 레벨, 카드 / 오른쪽 아래: 스킬 버튼 ----
 const SLOTS = ['s0', 's1', 's2', 's3', 's4', 's5', 's6', 's7'], KEYS = ['Q', 'W', 'E', 'R', 'A', 'S', 'D', 'F'];
 const BASE_KEYS = ['Z', 'X'], BASE_COLORS = ['#ffdd78', '#53f5dc'], baseButtons = [];
+let battlePortrait = innerWidth <= innerHeight, cameraPortrait = innerWidth < innerHeight, portraitOfferSig = '';
 function pressBase(k) {
   if (Game.s && !Game.s.over && Game.s.p[Game.me].bs?.[k]) Game.basePress = k;
 }
@@ -14,7 +15,7 @@ function updateBaseButtons(v) {
     $('mprow').classList.toggle('with-base', slots.length > 0);
     slots.forEach(({ id }, k) => {
       const b = document.createElement('button'), D = SK[id];
-      b.type = 'button'; b.className = 'sk base-sk'; b.style.gridArea = 'bs' + k;
+      b.type = 'button'; b.className = 'sk base-sk base-sk-' + k; b.style.gridArea = 'bs' + k;
       b.style.borderColor = BASE_COLORS[k];
       b.setAttribute('aria-keyshortcuts', BASE_KEYS[k]);
       b.innerHTML = '<span class="base-label">' + D.n + '</span><em>' + BASE_KEYS[k] + '</em><span class="base-cd" aria-hidden="true"></span>';
@@ -27,7 +28,8 @@ function updateBaseButtons(v) {
     const b = baseButtons[k], D = SK[id];
     b.style.setProperty('--cd', Math.min(100, cd / D.cd * 100).toFixed(1) + '%');
     b.classList.toggle('nomp', v.mp < D.mana);
-    b.setAttribute('aria-label', D.n + (cd > 0 ? ' · 쿨타임 ' + Math.ceil(cd) + '초' : ' · 마나 ' + D.mana));
+    const label = D.n + (cd > 0 ? ' · 쿨타임 ' + Math.ceil(cd) + '초' : ' · 마나 ' + D.mana);
+    if (b.getAttribute('aria-label') !== label) b.setAttribute('aria-label', label);
   });
 }
 const baseStyle = document.createElement('style');
@@ -35,9 +37,6 @@ baseStyle.textContent = `
   #pad.with-base { grid-template-columns: repeat(5, auto); grid-template-areas: "k0 k1 k2 k3 bs0" "k4 k5 k6 k7 bs1"; }
   .base-sk .base-label { position: relative; z-index: 1; }
   .base-sk .base-cd { position: absolute; inset: 0; border-radius: 50%; pointer-events: none; background: conic-gradient(#000b var(--cd, 0%), transparent 0); }
-  @media (orientation: portrait) and (max-width: 460px) {
-    #mprow.with-base { bottom: calc(max(6px, env(safe-area-inset-bottom)) + 131px); }
-  }
 `;
 document.head.append(baseStyle);
 // 오라 효과 글: 지금 레벨 기준 세기
@@ -62,25 +61,30 @@ function cardInfo(p, c) {
 }
 function updateUI(v, s, dt) {
   const left = Math.max(0, GAME_T - (s.time || 0)), mm = Math.floor(left / 60), ss = Math.floor(left % 60);
+  let modeLabel = '라인전';
   if (s.mode === 'wave') {
+    modeLabel = '';
     const n = s.m.filter(m => m.hp > 0 && m.tm === 1).length;
     setText('clock', '웨이브 ' + s.wave + '/' + WAVE_N + (s.wel && s.wel.length ? ' ' + s.wel.map(e => ELI[e]).join('') : ''));
     setText('wave', s.dead ? '다시 일어나기 ' + Math.ceil(s.rsp) + '초' : n ? '남은 적 ' + n : s.wave >= WAVE_N ? '' : '다음 웨이브 ' + Math.max(0, Math.ceil(s.next - s.time)) + '초');
   } else if (s.mode === 'arena') {   // 아레나: 라운드 시간, 이긴 판 수, 땅이 줄어드는지
     const rt = Math.floor(s.rt || 0);
     setText('clock', Math.floor(rt / 60) + ':' + String(rt % 60).padStart(2, '0'));
-    setText('wave', s.rd + '라운드 · ' + s.rw[0] + ' : ' + s.rw[1] + (s.hold > 0 ? ' · 준비' : s.rt > ARENA_CLOSE_T ? ' · 용암이 가운데까지 차오르는 중' : s.safe < ARENA_R0 ? ' · 땅이 줄어드는 중' : ' · ' + Math.max(0, Math.ceil(ARENA_SHRINK_T - s.rt)) + '초 뒤 땅이 줄어듦'));
+    modeLabel = s.rd + '라운드 · ' + s.rw[0] + ' : ' + s.rw[1];
+    const status = s.hold > 0 ? '준비' : s.rt > ARENA_CLOSE_T ? '용암이 가운데까지 차오르는 중' : s.safe < ARENA_R0 ? '땅이 줄어드는 중' : Math.max(0, Math.ceil(ARENA_SHRINK_T - s.rt)) + '초 뒤 땅이 줄어듦';
+    setText('wave', battlePortrait ? status : modeLabel + ' · ' + status);
     if (s.rdShown !== s.rd && !s.gp) { s.rdShown = s.rd; flashText(s.rd + '라운드!', '#ffd166', s.rw[0] + ' : ' + s.rw[1]); }   // 스탯 판이 닫힌 뒤에
   } else {
-  setText('clock', mm + ':' + String(ss).padStart(2, '0'));
-  setText('wave', (s.time || 0) < FIRST_WAVE ? '첫 웨이브 ' + Math.ceil(FIRST_WAVE - s.time) + '초' : '다음 웨이브 ' + Math.ceil(WAVE_T - ((s.time - FIRST_WAVE) % WAVE_T)) + '초');
+    setText('clock', mm + ':' + String(ss).padStart(2, '0'));
+    setText('wave', (s.time || 0) < FIRST_WAVE ? '첫 웨이브 ' + Math.ceil(FIRST_WAVE - s.time) + '초' : '다음 웨이브 ' + Math.ceil(WAVE_T - ((s.time - FIRST_WAVE) % WAVE_T)) + '초');
   }
-  setText('lvT', 'Lv ' + v.lv); $('lvrow').hidden = s.mode === 'arena';   // 아레나는 레벨 없음 (라운드 사이 스탯 점수)
+  if (battlePortrait) setText('portraitMode', modeLabel);
+  setText('lvT', battlePortrait ? v.lv + '단계' : 'Lv ' + v.lv); $('lvrow').hidden = s.mode === 'arena';   // 아레나는 레벨 없음 (라운드 사이 스탯 점수)
   const hk = Math.max(0, v.hp) / v.mhp; $('hpB').style.width = (hk * 100).toFixed(1) + '%'; $('hpB').style.background = hk > .5 ? '#4ee06a' : hk > .25 ? '#ffd166' : '#ff5a5a';
   setText('hpT', Math.max(0, Math.ceil(v.hp)) + ' / ' + Math.round(v.mhp));
   $('mpB').style.width = (v.mp / v.mmp * 100).toFixed(1) + '%'; setText('mpT', Math.floor(v.mp) + ' / ' + v.mmp);
   // 왼쪽 위: 오라 이름·레벨은 세로로, 그 옆에 속성 아이콘 (넣은 개수만큼)
-  const al = v.sk.filter(x => SK[x.id].cat === 'aura').map(x => SK[x.id].n + ' Lv.' + x.lv), so = v.so;
+  const al = v.sk.filter(x => SK[x.id].cat === 'aura').map(x => SK[x.id].n + (battlePortrait ? ' ' + x.lv + '단계' : ' Lv.' + x.lv)), so = v.so;
   const icons = [...new Set(so)].map(e => ELI[e].repeat(soN(v, e))).join(''), at = al.join('|') + '#' + icons;
   if (Game.auraSig !== at) {
     Game.auraSig = at; const box = $('auras'); box.innerHTML = '';
@@ -99,43 +103,86 @@ function updateUI(v, s, dt) {
     if (Game.slotSig[k] !== sig) {
       Game.slotSig[k] = sig;
       b.hidden = !sl || D.cat === 'aura';   // 오라는 버튼 없음
-      if (sl) { b.className = 'sk'; b.style.borderColor = spinning ? '#ffc343' : CATC[D.cat]; b.innerHTML = D.n + '<span class="lv">' + (spinning ? '켜짐 · 초당 −' + D.mps : 'Lv' + sl.lv + ' · ' + Math.round(manaOf(v, sl))) + '</span><em>' + KEYS[k] + '</em><span class="cdv" hidden></span>'; }
+      if (sl) {
+        const level = '<span class="landscape-battle-only">Lv</span>' + sl.lv + '<span class="portrait-battle-only">단계</span>';
+        const detail = spinning ? '켜짐<span class="portrait-battle-only"> · ' + sl.lv + '단계</span><span class="skill-mana"> · 초당 −' + D.mps + '</span>' : level + '<span class="skill-mana"> · ' + Math.round(manaOf(v, sl)) + '</span>';
+        b.className = 'sk'; b.style.borderColor = spinning ? '#ffc343' : CATC[D.cat];
+        b.innerHTML = D.n + '<span class="lv">' + detail + '</span><em>' + KEYS[k] + '</em><span class="cdv" hidden></span>';
+      }
       else { b.className = 'sk empty'; b.style.borderColor = ''; b.innerHTML = '빈 칸<em>' + KEYS[k] + '</em>'; }
       if (sl && sl.id === 'whirl') b.setAttribute('aria-pressed', String(!!spinning)); else b.removeAttribute('aria-pressed');
     }
     if (sl) b.classList.toggle('nomp', (v.mp || 0) < castMana(v, sl));
-    const o = b.querySelector('.cdv'); if (o && sl) { if (sl.cd > 0.05) { o.hidden = false; const t = sl.cd < 1 ? sl.cd.toFixed(1) : String(Math.ceil(sl.cd)); if (o.textContent !== t) o.textContent = t; } else o.hidden = true; }
+    const o = b.querySelector('.cdv');
+    if (o && sl) {
+      const cooling = sl.cd > 0.05;
+      if (o.hidden === cooling) o.hidden = !cooling;
+      if (cooling) {
+        const t = sl.cd < 1 ? sl.cd.toFixed(1) : String(Math.ceil(sl.cd));
+        if (o.textContent !== t) o.textContent = t;
+        if (battlePortrait && !b.hidden) {
+          const sweep = Math.min(100, Math.round(sl.cd / (spinning ? 0.3 : skCd(v, sl)) * 100)) + '%';
+          if (o.style.getPropertyValue('--skill-cd') !== sweep) o.style.setProperty('--skill-cd', sweep);
+        }
+      }
+    }
   }
   updateBaseButtons(v);
   // 카드: 고른 뒤 방장 답이 오기 전에는 숨긴다 (1초 지나도 그대로면 다시 보여 준다)
   const cnt = pkCount(v), of = v.pk.of || [], sig = JSON.stringify(of) + cnt + '|' + v.pk.rr;
   if (Game.pickSig && (Game.pickSig !== sig || performance.now() - Game.pickAt > 1000)) Game.pickSig = '';
   const show = of.length > 0 && !Game.pickSig && !s.over;
-  const box3 = $('cards'); box3.hidden = !show;
+  const box3 = $('cards'), fold = $('cardFold');
+  if (box3.hidden === show) box3.hidden = !show;
+  if (fold.hidden === show) fold.hidden = !show;
+  if (Game.cardSig === null || !of.length || s.over) {
+    portraitOfferSig = '';
+    if (box3.classList.contains('portrait-open')) setPortraitCards(false);
+  }
+  if (show && battlePortrait && portraitOfferSig !== sig) {
+    portraitOfferSig = sig;
+    setText('portraitCardCount', cnt + '장');
+    fold.animate([{ boxShadow: '0 0 0 1px #ffd16644' }, { boxShadow: '0 0 12px 4px #ffd166cc', offset: .35 }, { boxShadow: 'none' }], 600);
+  }
   if (show && Game.cardSig !== sig + v.sk.map(x => x.lv).join()) {
     Game.cardSig = sig + v.sk.map(x => x.lv).join(); box3.innerHTML = '';
     of.forEach((c, k) => {
       const ci = cardInfo(v, c), b = document.createElement('button'); b.className = 'card3'; b.style.borderColor = ci.col;
       b.innerHTML = '<em>' + (k + 1) + '</em><span class="ty"></span><b></b><span class="sub"></span>';
       b.querySelector('.ty').textContent = ci.ty; b.querySelector('b').textContent = ci.n; b.querySelector('.sub').textContent = ci.sub;
-      b.addEventListener('pointerdown', ev => { ev.preventDefault(); ev.stopPropagation(); choosePick(k + 1); });
+      bindCardChoice(b, () => choosePick(k + 1));
       box3.append(b);
     });
     const meta = document.createElement('div'); meta.className = 'cmeta';
     const n = document.createElement('span'); n.textContent = '카드 ' + cnt + '장'; meta.append(n);
-    if (v.pk.rr > 0) { const r = document.createElement('button'); r.textContent = '다시 뽑기 ' + v.pk.rr + ' (4)'; r.addEventListener('pointerdown', ev => { ev.preventDefault(); ev.stopPropagation(); chooseReroll(); }); meta.append(r); }
+    const reroll = document.createElement('button');
+    reroll.textContent = v.pk.rr > 0 ? '다시 뽑기 ' + v.pk.rr + ' (4)' : '다시 뽑기 0';
+    if (v.pk.rr > 0) bindCardChoice(reroll, chooseReroll);
+    else { reroll.className = 'portrait-battle-only'; reroll.disabled = true; }
+    meta.append(reroll);
     box3.append(meta);
   }
 }
 const txtCache = {};
 function setText(id, t) { if (txtCache[id] !== t) { txtCache[id] = t; $(id).textContent = t; } }
+function setPortraitCards(open) {
+  $('cards').classList.toggle('portrait-open', open);
+  $('cardFold').setAttribute('aria-expanded', String(open));
+}
+$('cardFold').addEventListener('click', () => setPortraitCards(!$('cards').classList.contains('portrait-open')));
+function bindCardChoice(button, choose) {
+  button.addEventListener('pointerdown', ev => { if (!battlePortrait) { ev.preventDefault(); ev.stopPropagation(); choose(); } });
+  button.addEventListener('click', () => { if (battlePortrait) choose(); });
+}
 function pickBusy(v) { const sig = JSON.stringify(v.pk.of) + pkCount(v) + '|' + v.pk.rr; const busy = Game.pickSig === sig && performance.now() - Game.pickAt < 1000; return busy ? null : sig; }
-function choosePick(k) { const s = Game.s; if (!s || s.over) return; const v = s.p[Game.me]; if (!v.pk.of || k > v.pk.of.length) return; const sig = pickBusy(v); if (!sig) return; Game.pkPress = k; Game.pickSig = sig; Game.pickAt = performance.now(); }
+function choosePick(k) { const s = Game.s; if (!s || s.over) return; const v = s.p[Game.me]; if (!v.pk.of || k > v.pk.of.length) return; const sig = pickBusy(v); if (!sig) return; Game.pkPress = k; Game.pickSig = sig; Game.pickAt = performance.now(); setPortraitCards(false); }
 function chooseReroll() { const s = Game.s; if (!s || s.over) return; const v = s.p[Game.me]; if (!v.pk.of || !v.pk.of.length || v.pk.rr <= 0) return; const sig = pickBusy(v); if (!sig) return; Game.rrPress = true; Game.pickSig = sig; Game.pickAt = performance.now(); }
 
 function resize() {
   VW = innerWidth; VH = innerHeight;
-  if (rd) { rd.setSize(VW, VH, false); bloomSize(VW, VH); cam.aspect = VW / VH; cam.fov = VW < VH ? 66 : 42; cam.updateProjectionMatrix(); }   // 세로 화면도 된다 (카메라가 길을 따라 본다)
+  battlePortrait = VW <= VH;
+  cameraPortrait = VW < VH;
+  if (rd) { rd.setSize(VW, VH, false); bloomSize(VW, VH); cam.aspect = VW / VH; cam.fov = cameraPortrait ? 66 : 42; cam.updateProjectionMatrix(); }   // 세로 화면도 된다 (카메라가 길을 따라 본다)
 }
 addEventListener('resize', resize);
 
@@ -155,7 +202,7 @@ function frame(now) {
   } else { syncTowers(null, null); syncSpecial(null); }
   arenaCd(s);
   // 넓은 싸움터: 좌우·위아래 모두 나를 따라간다
-  const por = VW < VH, xm = W / U / 2, tx = por ? Math.max(-xm + 3, Math.min(xm - 3, focusX)) : Math.max(-xm + 12, Math.min(xm - 12, focusX)), zc = worldMode === 'wave' ? [12, 12] : [6.5, 5], tz = por ? Math.max(-zc[0], Math.min(zc[0], focusZ)) : Math.max(-zc[1], Math.min(zc[1], focusZ));
+  const por = cameraPortrait, xm = W / U / 2, tx = por ? Math.max(-xm + 3, Math.min(xm - 3, focusX)) : Math.max(-xm + 12, Math.min(xm - 12, focusX)), zc = worldMode === 'wave' ? [12, 12] : [6.5, 5], tz = por ? Math.max(-zc[0], Math.min(zc[0], focusZ)) : Math.max(-zc[1], Math.min(zc[1], focusZ));
   camX += (tx - camX) * Math.min(1, dt * (s ? 5 : 1)); camZ += (tz - camZ) * Math.min(1, dt * (s ? 5 : 1));
   shake = Math.max(0, shake - dt); const sh = shake * .7;
   // 가로: 옆에서 본다 (길이 좌우). 세로: 내 타워 쪽 뒤에서 본다 (길이 아래→위)
@@ -193,7 +240,7 @@ function arenaCd(s) {
   const el = $('cdown');
   if (!key) { if (!el.hidden) el.hidden = true; cdKey = ''; return; }
   if (key !== cdKey) { cdKey = key; el.innerHTML = html; el.classList.remove('go'); void el.offsetWidth; el.classList.add('go'); }
-  el.hidden = false;
+  if (el.hidden) el.hidden = false;
 }
 
 // ---------- 조작 연결 ----------
