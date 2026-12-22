@@ -1,24 +1,47 @@
 // 화면 UI: 시간·레벨·카드·스킬 버튼, 매 프레임 그리기, 조작 연결, 시작.
 // ---- 위 가운데: 시간, 레벨, 카드 / 오른쪽 아래: 스킬 버튼 ----
-const SLOTS = ['s0', 's1', 's2', 's3', 's4', 's5', 's6', 's7'], KEYS = ['Q', 'W', 'E', 'A', 'S', 'D', 'R', 'F'];   // 2층 QWE, 1층 ASD, 3층 R F (라인전·웨이브의 3층은 디스펠·안티)
-const BASE_KEYS = ['F', 'R'], BASE_COLORS = ['#ffdd78', '#53f5dc'], baseButtons = [];
-let battlePortrait = innerWidth <= innerHeight, cameraPortrait = innerWidth < innerHeight, portraitOfferSig = '';
+
+const SLOTS = ['s0', 's1', 's2', 's3', 's4', 's5', 's6', 's7'], KEYS = ['Q', 'W', 'E', 'A', 'S', 'D', 'R', 'F'];
+const PAD = [[185, 95], [123, 95], [61, 95], [154, 33], [92, 33], [30, 33], [92, 157], [30, 157]];
+const BASE_SLOTS = [7, 6], BASE_KEYS = BASE_SLOTS.map(k => KEYS[k]), BASE_COLORS = ['#ffdd78', '#53f5dc'], baseButtons = [];
+let battlePortrait = innerWidth <= innerHeight, cameraPortrait = innerWidth < innerHeight;
+
+function placePadSlot(button, k) {
+  const [x, y] = PAD[k];
+  button.style.setProperty('--pad-x', x + 'px');
+  button.style.setProperty('--pad-y', y + 'px');
+  button.setAttribute('aria-keyshortcuts', KEYS[k]);
+}
+SLOTS.forEach((id, k) => placePadSlot($(id), k));
+
+function drawCooldown(button, cd, duration) {
+  const overlay = button.querySelector('.cdv'), cooling = cd > 0.05;
+  if (overlay.hidden === cooling) overlay.hidden = !cooling;
+  if (!cooling) return;
+  const t = cd < 1 ? cd.toFixed(1) : String(Math.ceil(cd));
+  if (overlay.textContent !== t) overlay.textContent = t;
+  const sweep = Math.min(100, Math.round(cd / duration * 100)) + '%';
+  if (overlay.style.getPropertyValue('--skill-cd') !== sweep) overlay.style.setProperty('--skill-cd', sweep);
+}
 function pressBase(k) {
-  if (Game.s && !Game.s.over && Game.s.p[Game.me].bs?.[k]) Game.basePress = k;
+  const s = Game.s;
+  if (!s || s.over) return;
+  const p = s.p[Game.me], slot = p.bs?.[k];
+  if (!slot) return;
+  Game.basePress = k;
+  if (slot.cd > 0.05) showPressFailure(baseButtons[k], '쿨타임 ' + (slot.cd < 1 ? slot.cd.toFixed(1) : Math.ceil(slot.cd)) + '초');
+  else if (p.mp < SK[slot.id].mana) showPressFailure(baseButtons[k], '마나 부족');
 }
 function updateBaseButtons(v) {
   const slots = v.bs || [], pad = $('pad');
   if (slots.length !== baseButtons.length) {
     for (const b of baseButtons) b.remove();
     baseButtons.length = 0;
-    pad.classList.toggle('with-base', slots.length > 0);
-    $('mprow').classList.toggle('with-base', slots.length > 0);
     slots.forEach(({ id }, k) => {
       const b = document.createElement('button'), D = SK[id];
-      b.type = 'button'; b.className = 'sk base-sk base-sk-' + k; b.style.gridArea = 'bs' + k;
-      b.style.borderColor = BASE_COLORS[k];
-      b.setAttribute('aria-keyshortcuts', BASE_KEYS[k]);
-      b.innerHTML = '<span class="base-label">' + D.n + '</span><em>' + BASE_KEYS[k] + '</em><span class="base-cd" aria-hidden="true"></span>';
+      b.type = 'button'; b.className = 'sk'; b.style.borderColor = BASE_COLORS[k];
+      placePadSlot(b, BASE_SLOTS[k]);
+      b.innerHTML = '<span class="sk-name">' + D.n + '</span><span class="lv">' + D.mana + ' 마나</span><em>' + BASE_KEYS[k] + '</em><span class="cdv" hidden></span>';
       b.addEventListener('pointerdown', e => { e.preventDefault(); pressBase(k); });
       b.addEventListener('click', e => { if (e.detail === 0) pressBase(k); });
       pad.append(b); baseButtons.push(b);
@@ -26,30 +49,14 @@ function updateBaseButtons(v) {
   }
   slots.forEach(({ id, cd }, k) => {
     const b = baseButtons[k], D = SK[id];
-    b.style.setProperty('--cd', Math.min(100, cd / D.cd * 100).toFixed(1) + '%');
     b.classList.toggle('nomp', v.mp < D.mana);
+    drawCooldown(b, cd, D.cd);
     const label = D.n + (cd > 0 ? ' · 쿨타임 ' + Math.ceil(cd) + '초' : ' · 마나 ' + D.mana);
     if (b.getAttribute('aria-label') !== label) b.setAttribute('aria-label', label);
   });
 }
-const baseStyle = document.createElement('style');
-baseStyle.textContent = `
-  #pad.with-base { grid-template-columns: repeat(5, auto); grid-template-areas: "k0 k1 k2 k3 bs0" "k4 k5 k6 k7 bs1"; }
-  .base-sk .base-label { position: relative; z-index: 1; }
-  .base-sk .base-cd { position: absolute; inset: 0; border-radius: 50%; pointer-events: none; background: conic-gradient(#000b var(--cd, 0%), transparent 0); }
-`;
-document.head.append(baseStyle);
-// 오라 효과 글: 지금 레벨 기준 세기
-function auraDesc(p, id) {
-  const k = auraV(p, id);
-  if (id === 'aPow') return '주는 피해 +' + Math.round(k * 100) + '%';
-  if (id === 'aHp') return '초당 체력 +' + (k * lvScale(p.lv)).toFixed(1);
-  if (id === 'aSpd') return '이동 속도 +' + Math.round(k * 100) + '%';
-  if (id === 'aLeech') return '준 피해의 ' + Math.round(k * 100) + '% 회복';
-  return '';
-}
 const ELI = { fire: '🔥', ice: '❄️', earth: '🪨', thunder: '⚡', wind: '💨', poison: '☠️', light: '✨', dark: '🌑' };   // 속성 아이콘
-const CATN = { atk: '공격', aura: '오라', sum: '소환', move: '이동·방어' }, CATC = { atk: '#ff8a5c', aura: '#ffd166', sum: '#b98cff', move: '#7fd8ff' };
+const CATC = { atk: '#ff8a5c', aura: '#ffd166', sum: '#b98cff', move: '#7fd8ff' };
 const pct = v => Math.round(v * 100);   // 비율 → % 숫자 (카드 글자는 config.js 설정 표에서 읽는다)
 function cardInfo(p, c) {
   if (c[0] === 'e') { const n = soN(p, c[1]); return { ty: '속성 소켓 · ' + (n ? n + 1 + '개째' : '새 속성'), n: ELN[c[1]], sub: SOD[c[1]][Math.min(2, n)], col: hex(ELC[c[1]]) }; }
@@ -98,52 +105,33 @@ function updateUI(v, s, dt) {
   // 스킬 버튼 (묶여 있는 동안 어둡게)
   $('pad').classList.toggle('held', (v.lock || 0) > 0.05);
   for (let k = 0; k < 8; k++) {
+
     const b = $(SLOTS[k]), sl = v.sk[k], D = sl && SK[sl.id], spinning = sl && sl.id === 'whirl' && v.spin;
-    const sig = sl ? sl.id + sl.lv + (sl.ef || 0) + (spinning ? 'on' : '') : '-';
+    const visible = !!D && D.cat !== 'aura' && !v.bs?.[BASE_SLOTS.indexOf(k)];
+    const mana = visible && !D.n.includes(' ') && D.kind !== 'blink' && !spinning ? ' · ' + Math.round(manaOf(v, sl)) : '';
+    const sig = visible ? [sl.id, sl.lv, mana, !!spinning].join('|') : '-';
     if (Game.slotSig[k] !== sig) {
       Game.slotSig[k] = sig;
-      b.hidden = !sl || D.cat === 'aura';   // 오라는 버튼 없음. 6개 모드의 7·8번 칸도 숨긴다
-      if (sl) {
-        const level = '<span class="landscape-battle-only">Lv</span>' + sl.lv + '<span class="portrait-battle-only">단계</span>';
-        const detail = spinning ? '켜짐<span class="portrait-battle-only"> · ' + sl.lv + '단계</span><span class="skill-mana"> · 초당 −' + D.mps + '</span>' : level + '<span class="skill-mana"> · ' + Math.round(manaOf(v, sl)) + '</span>';
+      b.hidden = !visible;
+      if (visible) {
         b.className = 'sk'; b.style.borderColor = spinning ? '#ffc343' : CATC[D.cat];
-        b.innerHTML = D.n + '<span class="lv">' + detail + '</span><em>' + KEYS[k] + '</em><span class="cdv" hidden></span>';
+        b.innerHTML = '<span class="sk-name">' + D.n + '</span><span class="lv">' + sl.lv +
+          (spinning ? ' · 켜짐' : mana) + '</span><em>' + KEYS[k] + '</em><span class="cdv" hidden></span>';
       }
-      else { b.className = 'sk empty'; b.style.borderColor = ''; b.innerHTML = '빈 칸<em>' + KEYS[k] + '</em>'; }
-      if (sl && sl.id === 'whirl') b.setAttribute('aria-pressed', String(!!spinning)); else b.removeAttribute('aria-pressed');
+      if (visible && sl.id === 'whirl') b.setAttribute('aria-pressed', String(!!spinning)); else b.removeAttribute('aria-pressed');
     }
-    if (sl) b.classList.toggle('nomp', (v.mp || 0) < castMana(v, sl));
-    const o = b.querySelector('.cdv');
-    if (o && sl) {
-      const cooling = sl.cd > 0.05;
-      if (o.hidden === cooling) o.hidden = !cooling;
-      if (cooling) {
-        const t = sl.cd < 1 ? sl.cd.toFixed(1) : String(Math.ceil(sl.cd));
-        if (o.textContent !== t) o.textContent = t;
-        if (battlePortrait && !b.hidden) {
-          const sweep = Math.min(100, Math.round(sl.cd / (spinning ? 0.3 : skCd(v, sl)) * 100)) + '%';
-          if (o.style.getPropertyValue('--skill-cd') !== sweep) o.style.setProperty('--skill-cd', sweep);
-        }
-      }
-    }
+    if (!visible) continue;
+    b.classList.toggle('nomp', (v.mp || 0) < castMana(v, sl));
+    drawCooldown(b, sl.cd, spinning ? 0.3 : skCd(v, sl));
   }
   updateBaseButtons(v);
   // 카드: 고른 뒤 방장 답이 오기 전에는 숨긴다 (1초 지나도 그대로면 다시 보여 준다)
   const cnt = pkCount(v), of = v.pk.of || [], sig = JSON.stringify(of) + cnt + '|' + v.pk.rr;
   if (Game.pickSig && (Game.pickSig !== sig || performance.now() - Game.pickAt > 1000)) Game.pickSig = '';
   const show = of.length > 0 && !Game.pickSig && !s.over;
-  const box3 = $('cards'), fold = $('cardFold');
+
+  const box3 = $('cards');
   if (box3.hidden === show) box3.hidden = !show;
-  if (fold.hidden === show) fold.hidden = !show;
-  if (Game.cardSig === null || !of.length || s.over) {
-    portraitOfferSig = '';
-    if (box3.classList.contains('portrait-open')) setPortraitCards(false);
-  }
-  if (show && battlePortrait && portraitOfferSig !== sig) {
-    portraitOfferSig = sig;
-    setText('portraitCardCount', cnt + '장');
-    fold.animate([{ boxShadow: '0 0 0 1px #ffd16644' }, { boxShadow: '0 0 12px 4px #ffd166cc', offset: .35 }, { boxShadow: 'none' }], 600);
-  }
   if (show && Game.cardSig !== sig + v.sk.map(x => x.lv).join()) {
     Game.cardSig = sig + v.sk.map(x => x.lv).join(); box3.innerHTML = '';
     of.forEach((c, k) => {
@@ -156,26 +144,26 @@ function updateUI(v, s, dt) {
     const meta = document.createElement('div'); meta.className = 'cmeta';
     const n = document.createElement('span'); n.textContent = '카드 ' + cnt + '장'; meta.append(n);
     const reroll = document.createElement('button');
-    reroll.textContent = v.pk.rr > 0 ? '다시 뽑기 ' + v.pk.rr + ' (4)' : '다시 뽑기 0';
-    if (v.pk.rr > 0) bindCardChoice(reroll, chooseReroll);
-    else { reroll.className = 'portrait-battle-only'; reroll.disabled = true; }
+    reroll.textContent = '다시 뽑기 ' + v.pk.rr;
+    if (v.pk.rr > 0) {
+      reroll.setAttribute('aria-keyshortcuts', '4');
+      reroll.insertAdjacentHTML('beforeend', '<span class="reroll-key" aria-hidden="true"> (4)</span>');
+    }
+    reroll.disabled = v.pk.rr <= 0;
+    if (!reroll.disabled) bindCardChoice(reroll, chooseReroll);
     meta.append(reroll);
     box3.append(meta);
   }
 }
 const txtCache = {};
 function setText(id, t) { if (txtCache[id] !== t) { txtCache[id] = t; $(id).textContent = t; } }
-function setPortraitCards(open) {
-  $('cards').classList.toggle('portrait-open', open);
-  $('cardFold').setAttribute('aria-expanded', String(open));
-}
-$('cardFold').addEventListener('click', () => setPortraitCards(!$('cards').classList.contains('portrait-open')));
+
 function bindCardChoice(button, choose) {
-  button.addEventListener('pointerdown', ev => { if (!battlePortrait) { ev.preventDefault(); ev.stopPropagation(); choose(); } });
-  button.addEventListener('click', () => { if (battlePortrait) choose(); });
+  button.addEventListener('pointerdown', ev => { if (!battlePortrait) { ev.preventDefault(); choose(); } });
+  button.addEventListener('click', ev => { if (battlePortrait || ev.detail === 0) choose(); });
 }
 function pickBusy(v) { const sig = JSON.stringify(v.pk.of) + pkCount(v) + '|' + v.pk.rr; const busy = Game.pickSig === sig && performance.now() - Game.pickAt < 1000; return busy ? null : sig; }
-function choosePick(k) { const s = Game.s; if (!s || s.over) return; const v = s.p[Game.me]; if (!v.pk.of || k > v.pk.of.length) return; const sig = pickBusy(v); if (!sig) return; Game.pkPress = k; Game.pickSig = sig; Game.pickAt = performance.now(); setPortraitCards(false); }
+function choosePick(k) { const s = Game.s; if (!s || s.over) return; const v = s.p[Game.me]; if (!v.pk.of || k > v.pk.of.length) return; const sig = pickBusy(v); if (!sig) return; Game.pkPress = k; Game.pickSig = sig; Game.pickAt = performance.now(); }
 function chooseReroll() { const s = Game.s; if (!s || s.over) return; const v = s.p[Game.me]; if (!v.pk.of || !v.pk.of.length || v.pk.rr <= 0) return; const sig = pickBusy(v); if (!sig) return; Game.rrPress = true; Game.pickSig = sig; Game.pickAt = performance.now(); }
 
 function resize() {
@@ -288,56 +276,115 @@ try {
 } catch (er) {}
 for (const n of [6, 8]) if (!Pick.all[n].some(a => a.length)) Pick.all[n][0] = ['smash', 'whirl', 'mbolt', 'strike', 'tele', 'barrier', 'turret', 'aPow'].slice(0, n);
 function savePick() { try { localStorage.setItem('sfa-loads', JSON.stringify(Pick.all[8])); localStorage.setItem('sfa-loads6', JSON.stringify(Pick.all[6])); localStorage.setItem('sfa-loadi', String(Pick.cur)); } catch (er) {} }
-const PICKN = { wave: ['혼자 웨이브', '웨이브 시작'], bot: ['봇과 대전', '봇과 대전 시작'], host: ['방 만들기', '방 만들기'], botA: ['봇과 아레나', '봇과 아레나 시작'], hostA: ['아레나 방 만들기', '아레나 방 만들기'], join: ['방 들어가기', '방 들어가기'], joinA: ['아레나 방 들어가기', '방 들어가기'] };
-function openPick(mode) { Pick.mode = mode; Pick.n = loadN(/A$/.test(mode) ? 'arena' : ''); $('pickT').textContent = '스킬 ' + Pick.n + '개를 고르세요.'; $('pickD').textContent = mode === 'wave' ? '적들의 웨이브를 막아 타워를 지키세요.' : /A$/.test(mode) ? '아레나: 둥근 땅에서 상대를 쓰러뜨리세요. 3판 2선승, 밖은 용암.' : mode === 'join' ? '방장이 고른 모드(라인전·아레나)로 들어가요.' : '상대 타워를 부수거나 상대를 쓰러뜨리세요.'; $('lobby').hidden = true; $('pickRoom').hidden = false; drawPick(); }
+const PICKN = { wave: '웨이브 시작', bot: '봇과 대전 시작', host: '방 만들기', botA: '봇과 아레나 시작', hostA: '아레나 방 만들기', join: '방 들어가기', joinA: '방 들어가기' };
+function openPick(mode) { Pick.mode = mode; Pick.n = loadN(/A$/.test(mode) ? 'arena' : ''); Pick.detail = null; $('pickD').textContent = mode === 'wave' ? '적들의 웨이브를 막아 타워를 지키세요.' : /A$/.test(mode) ? '아레나: 둥근 땅에서 상대를 쓰러뜨리세요. 3판 2선승, 밖은 용암.' : mode === 'join' ? '방장이 고른 모드(라인전·아레나)로 들어가요.' : '상대 타워를 부수거나 상대를 쓰러뜨리세요.'; $('lobby').hidden = true; $('pickRoom').hidden = false; drawPick(); }
 function skLine(D) {
   if (D.cat === 'aura') return '마나 없음 · 늘 켜짐';
   return '마나 ' + D.mana + ' · ' + D.cd + '초' + (D.d ? ' · 피해 ' + D.d + (D.cnt > 1 ? '×' + D.cnt : '') : '');
 }
-// 탭 (시안 12 "나"): 카드의 tab으로 나눈다. 고른 스킬은 오른쪽 판에 실제 버튼 자리(위 Q W E R, 아래 A S D F)대로 보인다
+
 const PKTABS = [['atk', '⚔️ 공격'], ['def', '🛡 방어'], ['sum', '🐺 소환'], ['pas', '✨ 패시브'], ['uti', '🌀 유틸']];
 const TABC = { atk: '#ff7a4d', def: '#5fb4ff', sum: '#b77cff', pas: '#ffd34d', uti: '#4fd6a0' };
 const tabOf = id => SKILL_CARDS[id].tab;
-if ($("bReset")) $("bReset").onclick = () => {   // 예전 시안 화면에는 이 버튼이 없다
- const b = $("bReset"); if (!b.classList.contains("cf")) { b.classList.add("cf"); b.textContent = "다 뺄까요?"; clearTimeout(b._t); b._t = setTimeout(() => { b.classList.remove("cf"); b.textContent = "초기화"; }, 2500); return; } clearTimeout(b._t); b.classList.remove("cf"); b.textContent = "초기화"; Pick.loads[Pick.cur].length = 0; savePick(); drawPick(); };
-function pickSel(id) { const sel = Pick.loads[Pick.cur], i = sel.indexOf(id); if (i >= 0) sel.splice(i, 1); else if (sel.length < Pick.n) sel.push(id); savePick(); drawPick(); }
+$('bReset').onclick = () => {
+  const b = $('bReset'), armed = b.classList.contains('cf');
+  const disarm = () => { b.classList.remove('cf'); b.textContent = '초기화'; };
+  clearTimeout(b._t);
+  if (!armed) {
+    b.classList.add('cf'); b.textContent = '다 뺄까요?';
+    b._t = setTimeout(disarm, 2500);
+    return;
+  }
+  disarm(); Pick.loads[Pick.cur].length = 0; Pick.detail = null; savePick(); drawPick();
+};
+$('bRandom').onclick = () => {
+  const sel = Pick.loads[Pick.cur], pool = SK2.filter(id => !sel.includes(id));
+  while (sel.length < Pick.n && pool.length) {
+    const [id] = pool.splice(Math.floor(Math.random() * pool.length), 1);
+    sel.push(id);
+  }
+  savePick(); drawPick();
+};
+function pickSel(id) {
+  const sel = Pick.loads[Pick.cur], i = sel.indexOf(id);
+  if (i >= 0) sel.splice(i, 1); else if (sel.length < Pick.n) sel.push(id);
+  Pick.detail = id; savePick(); drawPick();
+}
 function drawPick() {
   const sel = Pick.loads[Pick.cur], box = $('loads'); box.innerHTML = '';
-  Pick.loads.forEach((a, k) => { const b = document.createElement('button'); b.textContent = '묶음 ' + (k + 1) + ' (' + a.length + ')'; if (k === Pick.cur) b.className = 'on'; b.onclick = () => { Pick.cur = k; savePick(); drawPick(); }; box.append(b); });
+  Pick.loads.forEach((a, k) => {
+    const b = document.createElement('button'); b.textContent = '묶음 ' + (k + 1) + ' (' + a.length + ')';
+    b.setAttribute('aria-pressed', String(k === Pick.cur));
+    b.onclick = () => { Pick.cur = k; Pick.detail = null; savePick(); drawPick(); }; box.append(b);
+  });
   const cur = Pick.tab || 'atk', act = sel.filter(id => SK[id].cat !== 'aura'), aur = sel.filter(id => SK[id].cat === 'aura');
+  const order = act.concat(aur), remaining = Pick.n - sel.length;
   $('pickRoom').style.setProperty('--c', TABC[cur]);
-  // 탭
   const tb = $('pkTabs'); tb.innerHTML = '';
   for (const [k, n] of PKTABS) {
-    const all = SK2.filter(id => tabOf(id) === k).length, got = sel.filter(id => tabOf(id) === k).length, b = document.createElement('button');
-    b.className = 'pktab' + (k === cur ? ' on' : ''); b.style.setProperty('--c', TABC[k]);
-    const nn = SK2.filter(id => tabOf(id) === k && SKILL_CARDS[id].nw).length;
-    b.innerHTML = n + (got ? '<i>' + got + '</i>' : '') + '<small>' + all + '장' + (nn ? ' · <span class="nwt">새 ' + nn + '</span>' : '') + '</small>';
+    const entries = SK2.filter(id => tabOf(id) === k), got = sel.filter(id => tabOf(id) === k).length;
+    const nn = entries.filter(id => SKILL_CARDS[id].nw).length, b = document.createElement('button');
+    b.className = 'pktab'; b.style.setProperty('--c', TABC[k]);
+    b.setAttribute('aria-pressed', String(k === cur));
+    b.innerHTML = n + (got ? '<i>' + got + '</i>' : '') + '<small>' + entries.length + '장' + (nn ? ' · <span class="nwt">새 ' + nn + '</span>' : '') + '</small>';
     b.onclick = () => { Pick.tab = k; drawPick(); $('skgrid').scrollTop = 0; }; tb.append(b);
   }
-  // 카드: 굵은 줄 = 이 스킬만 하는 일 (act)
-  const g = $('skgrid'); g.innerHTML = '';
+  const g = $('skgrid'), scroll = g.scrollTop, tabName = PKTABS.find(([k]) => k === cur)[1];
+  g.innerHTML = '';
   for (const id of SK2) {
     if (tabOf(id) !== cur) continue;
-    const D = SK[id], on = sel.includes(id), b = document.createElement('button');
-    b.className = 'skc' + (on ? ' on' : '') + (!on && sel.length >= Pick.n ? ' full' : '');
-    b.innerHTML = '<b></b><span class="act"></span><span class="st"></span><span class="ds"></span>' + (on ? '<em>' + (D.cat === 'aura' ? '오라' : KEYS[act.indexOf(id)]) + '</em>' : '');
-    b.querySelector('b').textContent = D.n; if (SKILL_CARDS[id].nw) { b.classList.add('nw'); b.querySelector('b').insertAdjacentHTML('beforeend', ' <i class="nw">새로</i>'); }   // 시안 16 새 카드
-    b.querySelector('.act').textContent = SKILL_CARDS[id].act; b.querySelector('.st').textContent = skLine(D); b.querySelector('.ds').textContent = D.desc;
+    const D = SK[id], on = sel.includes(id), isNew = SKILL_CARDS[id].nw, b = document.createElement('button');
+    b.className = 'skc' + (isNew ? ' nw' : '') + (on ? ' on' : !remaining ? ' full' : '');
+    b.setAttribute('aria-pressed', String(on));
+    b.innerHTML = '<b></b><span class="skc-meta"><span></span>' + (on ? '<em>' + (D.cat === 'aura' ? '늘' : KEYS[act.indexOf(id)]) + '</em>' : '') + '</span>';
+    b.querySelector('b').textContent = D.n;
+    if (isNew) b.querySelector('b').insertAdjacentHTML('beforeend', ' <i class="nw">새로</i>');
+    b.querySelector('.skc-meta span').textContent = tabName;
+    b.title = D.desc;
     b.onclick = () => pickSel(id); g.append(b);
   }
-  // 오른쪽 판: 오라 + 버튼 8자리 (오라가 차지한 만큼 뒤 칸은 없음, 게임 화면과 같음)
-  $('pkN').textContent = '내 버튼 ' + sel.length + '/' + Pick.n;
-  const ab = $('pkAur'); ab.innerHTML = aur.length ? '' : '<span class="none">패시브(오라)는 버튼 없이 늘 켜져요</span>';
-  for (const id of aur) { const b = document.createElement('button'); b.textContent = SK[id].n; b.onclick = () => pickSel(id); ab.append(b); }
-  const pd = $('pkPad'); pd.innerHTML = '';
-  for (let k = 0; k < Pick.n; k++) {
-    const id = act[k], b = document.createElement('div');
-    if (id) { b.className = 'sl'; b.style.setProperty('--c', TABC[tabOf(id)]); b.textContent = SK[id].n; b.onclick = () => pickSel(id); }
-    else b.className = 'sl ' + (k < Pick.n - aur.length ? 'e' : 'x');
-    b.insertAdjacentHTML('beforeend', '<em>' + KEYS[k] + '</em>'); pd.append(b);
+  g.scrollTop = scroll;
+
+  const detail = $('pkDetail'), id = Pick.detail;
+  detail.innerHTML = '';
+  if (id) {
+    const D = SK[id], name = document.createElement('b'), info = document.createElement('span');
+    name.textContent = D.n;
+    info.textContent = SKILL_CARDS[id].act + ' · ' + skLine(D) + ' · ' + D.desc;
+    detail.append(name, info);
+  } else {
+    detail.textContent = '스킬을 누르면 담거나 뺄 수 있어요.';
   }
-  $('bGo').textContent = sel.length === Pick.n ? '이 ' + Pick.n + '개로 ' + PICKN[Pick.mode || 'wave'][1] + ' ▶' : Pick.n + '개를 골라 주세요 (' + sel.length + '/' + Pick.n + ')'; $('bGo').disabled = sel.length !== Pick.n;
+  detail.scrollTop = 0;
+
+  const pd = $('pkPad'); pd.innerHTML = '';
+  PAD.forEach((_, k) => {
+    const base = k >= Pick.n ? BASE_SLOTS.indexOf(k) : -1;
+    const id = base >= 0 ? BASE_SK[base] : order[k], b = document.createElement('button');
+    const aura = id && SK[id].cat === 'aura';
+    b.type = 'button'; b.className = 'sk' + (aura || !id ? ' dashed' : '') + (id ? '' : ' empty');
+    b.disabled = base >= 0 || !id;
+    placePadSlot(b, k);
+    const name = document.createElement('span'); name.className = 'sk-name'; name.textContent = id ? SK[id].n : '빈칸';
+    b.append(name);
+    b.insertAdjacentHTML('beforeend', '<em>' + (aura ? '늘' : KEYS[k]) + '</em>');
+    if (aura) {
+      b.removeAttribute('aria-keyshortcuts');
+      b.insertAdjacentHTML('beforeend', '<span class="lv">늘 켜짐</span>');
+    }
+    if (base >= 0) {
+      b.insertAdjacentHTML('afterbegin', '<span class="lv" aria-label="고정">🔒</span>');
+      b.style.borderColor = BASE_COLORS[base];
+    } else if (id) {
+      b.style.borderColor = TABC[tabOf(id)];
+      b.onclick = () => pickSel(id);
+    }
+    pd.append(b);
+  });
+  $('pkN').textContent = remaining ? remaining + '개 더 골라요' : sel.length + '개 골랐어요';
+  $('bRandom').disabled = !remaining;
+  $('bGo').textContent = PICKN[Pick.mode || 'wave'];
+  $('bGo').disabled = !!remaining;
 }
 $('bGo').onclick = () => { const sel = Pick.loads[Pick.cur]; if (sel.length !== Pick.n) return; $('pickRoom').hidden = true; const l = sel.slice(), m = Pick.mode || 'wave';
   if (m === 'wave') startWave(l); else if (m === 'bot' || m === 'botA') startBot(l, m === 'botA' ? 'arena' : ''); else if (m === 'host' || m === 'hostA') startHost(l, m === 'hostA' ? 'arena' : ''); else { $('lobby').hidden = false; joinLoad(l); } };

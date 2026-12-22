@@ -131,7 +131,7 @@ function castStart(e) {
   const id = SKI[e.id], D = SK[id]; if (!D || D.cat === 'aura') return;
   const dur = D.wind || D.delay || 0, col = hexN(CATC[D.cat]), h = HV[e.a];
   if (!SIAN27.has(id) && !isSkill28(id)) { ringFx(X(e.x), Z(e.y), 1.5, col, 0.35); burst(X(e.x), 1.1, Z(e.y), col, 1.3, 0.22); }
-  if (e.a === Game.me) { const v = Game.s.p[Game.me], k = v.sk.findIndex(o => o.id === id), b = k >= 0 && $(SLOT_IDS[k]); if (b) { b.style.setProperty('--gc', CATC[D.cat] || '#ffd166'); b.classList.remove('go'); void b.offsetWidth; b.classList.add('go'); setTimeout(() => b.classList.remove('go'), 320); } }
+  if (e.a === Game.me) { const v = Game.s.p[Game.me], k = v.sk.findIndex(o => o.id === id), b = k >= 0 ? $(SLOT_IDS[k]) : baseButtons[v.bs?.findIndex(o => o.id === id)]; if (b) { b.style.setProperty('--gc', CATC[D.cat] || '#ffd166'); b.classList.remove('go'); void b.offsetWidth; b.classList.add('go'); setTimeout(() => b.classList.remove('go'), 320); } }
   if (h && (id === 'hammer' || (!h.kn && id !== 'whirl' && D.kind !== 'dash' && D.kind !== 'tele' && D.kind !== 'blink' && !D.inv))) h.pose = { id, kind: D.kind, t: 0, w: dur };
   if (id !== 'whirl' && dur >= FEEL.barMin && !D.inv && (D.cat !== 'move' || D.kind === 'proj' || D.kind === 'tgt')) startBar(e.a, dur, D.n);
   if (D.kind === 'tele' || D.kind === 'blink') sfx(SND.warp); else sfx(dur >= 0.3 ? SND.charge : SND.cast, 0.8);
@@ -144,8 +144,11 @@ function tryPress(k) {
   if (v.sil > 0) msg = '봉인 중';
   else if (sl.cd > 0.05 && !(SK[sl.id].kind === 'blink' && sl.ch > 0)) msg = '쿨타임 ' + (sl.cd < 1 ? sl.cd.toFixed(1) : Math.ceil(sl.cd)) + '초';
   else if ((v.mp || 0) < castMana(v, sl)) msg = '마나 부족';
-  if (!msg) return;
-  const h = heroAt(Game.me), b = $(SLOT_IDS[k]); float(h.x, h.y, msg, 'res', '', 3.2);
+  if (msg) showPressFailure($(SLOT_IDS[k]), msg);
+}
+function showPressFailure(b, msg) {
+  if (!b) return;
+  const h = heroAt(Game.me); float(h.x, h.y, msg, 'res', '', 3.2);
   b.classList.remove('no'); void b.offsetWidth; b.classList.add('no'); sfx(SND.no, 0.7, 150);
 }
 SLOT_IDS.forEach((id, k) => $(id).addEventListener('pointerdown', () => tryPress(k)));
