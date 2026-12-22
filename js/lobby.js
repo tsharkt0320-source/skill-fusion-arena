@@ -44,7 +44,7 @@ const LB_MODES = [
   { id: 'lane', n: '라인전', img: 'lane', room: 'host', bot: 'bot' },
   { id: 'arena', n: '아레나', img: 'arena', room: 'hostA', bot: 'botA' },
   { id: 'wave', n: '웨이브', img: 'wave', solo: 'wave' },
-  { id: 'boss', n: '보스전', img: 'fire', off: true },
+  { id: 'boss', n: '보스전', img: 'fire', room: 'hostB', bot: 'boss', off: !/[?&]boss\b/.test(location.search) },   // 만드는 중: 주소에 ?boss를 붙인 시험 화면에서만 들어간다
 ];
 // face: 동그란 얼굴 그림을 자르는 자리 [왼쪽 %, 위 %, 높이 %]
 const LB_HERO = {
@@ -115,7 +115,7 @@ function drawLobby() {
   });
   [...$('lbDots').children].forEach((e, k) => e.classList.toggle('on', k === Lobby.m));
   const room = $('lbRoom');
-  room.innerHTML = M.off ? sym('lock') + '준비 중' : M.solo ? sym('wave') + '시작' : sym('two') + '방 만들기';
+  room.innerHTML = M.off ? sym('lock') + '준비 중' : M.solo ? sym(M.id) + '시작' : sym('two') + '방 만들기';
   room.disabled = !!M.off || Lobby.noGame || (!M.solo && Lobby.noNet);
   $('lbBot').disabled = !M.bot || Lobby.noGame; $('lbJoin').disabled = Lobby.noNet;
   $('lbSnd').firstElementChild.innerHTML = sym(sndOn ? 'snd' : 'mute'); $('lbSnd').setAttribute('aria-label', sndOn ? '소리 끄기' : '소리 켜기');
@@ -238,7 +238,7 @@ function bindPadDrag(b, k, id) {
 function drawPickDetail() {
   const box = $('pkDetail'), id = Pick.detail; box.innerHTML = '';
   box.classList.toggle('more', !!Pick.more && !!id); box.disabled = !id;
-  if (!id) { box.innerHTML = '<p>스킬을 누르면 담아요. 동그란 버튼은 끌어서 자리를 바꿔요.</p>'; return; }
+  if (!id) { box.innerHTML = '<p>' + (Pick.mode === 'joinB' && Game.coHero ? '친구가 ' + heroTitle(Game.myHero) + (Game.myHero === 'hunter' ? '을' : '를') + ' 골랐어요. 이번 판에는 ' + heroTitle(Game.coHero) + ' 모습으로 함께 싸워요.' : '스킬을 누르면 담아요. 동그란 버튼은 끌어서 자리를 바꿔요.') + '</p>'; return; }
   const D = SK[id], base = id === 'dispel' || id === 'anti';
   const act = id === 'dispel' ? '앞으로 쏘아 상대의 안티·보호막·강화를 벗긴다' : id === 'anti' ? D.t + '초 동안 스킬과 상태 이상을 막는다' : SKILL_CARDS[id].act;
   box.innerHTML = '<span class="bk-ic bk-' + (base ? 'fix' : tabOf(id)) + '">' + icon(id) + '</span><span class="bk-tx"><b></b>' +
@@ -250,8 +250,8 @@ function drawPickDetail() {
 $('pkDetail').onclick = () => { if (Pick.detail) { Pick.more = !Pick.more; drawPickDetail(); } };
 function drawPick() {
   const sel = Pick.loads[Pick.cur], box = $('loads'), arena = Pick.n > PRESS_N, solo = Pick.mode === 'wave'; box.innerHTML = '';
-  const M = LB_MODES.find(x => x.id === (arena ? 'arena' : solo ? 'wave' : 'lane'));
-  $('pkMode').innerHTML = sym(M.id) + M.n; $('pkHero').src = heroImg(Game.myHero);
+  const M = LB_MODES.find(x => x.id === (arena ? 'arena' : solo ? 'wave' : /^(boss|hostB|joinB)$/.test(Pick.mode) ? 'boss' : 'lane'));
+  $('pkMode').innerHTML = sym(M.id) + M.n; $('pkHero').src = heroImg(Pick.mode === 'joinB' && Game.coHero || Game.myHero);
   Pick.loads.forEach((a, k) => {
     const b = document.createElement('button'); b.textContent = k + 1; b.setAttribute('aria-label', '묶음 ' + (k + 1) + ', ' + a.filter(Boolean).length + '개');
     b.setAttribute('aria-pressed', String(k === Pick.cur));
@@ -296,8 +296,8 @@ function drawPick() {
 }
 $('bGo').onclick = () => {
   const sel = Pick.loads[Pick.cur]; if (sel.includes(null)) return;
-  $('pickRoom').hidden = true; const l = sel.slice(), m = Pick.mode || 'wave';
-  if (m === 'wave') startWave(l); else if (m === 'bot' || m === 'botA') startBot(l, m === 'botA' ? 'arena' : ''); else if (m === 'host' || m === 'hostA') startHost(l, m === 'hostA' ? 'arena' : ''); else { $('lobby').hidden = false; joinLoad(l); }
+  $('pickRoom').hidden = true; const l = sel.slice(), m = Pick.mode || 'wave', host = /^host/;
+  if (m === 'wave') startWave(l); else if (m === 'boss') startBoss(l); else if (m === 'bot' || m === 'botA') startBot(l, m === 'botA' ? 'arena' : ''); else if (host.test(m)) startHost(l, m === 'hostA' ? 'arena' : m === 'hostB' ? 'boss' : ''); else { $('lobby').hidden = false; joinLoad(l); }
 };
 $('bBack').onclick = () => { if (/^join/.test(Pick.mode)) return showLobby(); $('pickRoom').hidden = true; $('lobby').hidden = false; drawLobby(); };
 $('lobbyMsg').textContent = '';   // '불러오는 중…' 지우기

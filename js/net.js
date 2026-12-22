@@ -99,16 +99,22 @@ function kDec(b, e) {
 }
 // 방장이 보낼 지금 상태 (알림 ev는 따로)
 function snapOf(s) {
-  return {
+  const st = {
     tm: Math.round(s.time * 10) / 10, t2: s.t.map(t => Math.round(t.hp)),
     m: s.m.map(m => [m.id, m.tm, m.ty, Math.round(m.x), Math.round(m.y), Math.round(m.hp), Math.round(m.mhp), (m.slow > 0 ? 1 : 0) | (m.stun > 0 ? 2 : 0) | (m.burn > 0 ? 4 : 0) | (m.psn > 0 ? 8 : 0) | (m.crs > 0 ? 16 : 0) | (m.ak ? 32 : 0), m.summon ? Math.round(Math.max(0, m.life) / (m.life0 || 1) * 100) : -1]),
     p: [pack(s.p[0]), pack(s.p[1])],
-    pr: s.pr.concat(s.cpr || []).map(q => [q.id, q.o, Math.round(q.x), Math.round(q.y), Math.round(q.vx), Math.round(q.vy), ELS.indexOf(q.el), SKI.indexOf(q.sk), q.shard ? 1 : 0]),   // 새 특수 탄(cpr)도 같이
+    pr: s.pr.concat(s.cpr || []).map(q => {
+      const shot = [q.id, q.o, Math.round(q.x), Math.round(q.y), Math.round(q.vx), Math.round(q.vy), ELS.indexOf(q.el), SKI.indexOf(q.sk), q.shard ? 1 : 0];
+      if (q.autoKind) shot.push(q.autoKind);
+      return shot;
+    }),
     sx: packSx(s),   // 사슬·흡수 줄, 중력 구슬 자리
     z: s.zn.map(z => [z.id, ZK.indexOf(z.k), Math.round(z.x), Math.round(z.y), r2(z.dx), r2(z.dy), r2(z.t), r2(z.t0), z.r, z.w || 0, ELS.indexOf(z.el), z.o]),
     a: s.mode === 'arena' ? [s.rw[0], s.rw[1], s.rd, Math.round(s.safe), r2(s.hold), r2(s.rt), s.gp || 0, r2(s.gt || 0), s.gw === undefined ? -1 : s.gw] : 0,   // 아레나: 이긴 판 수, 라운드, 안전한 땅 반지름, 준비 시간, 라운드 시간, 라운드 사이(카메라·스탯 판)
     over: s.over, w: s.winner, why: s.why
   };
+  if (s.bo) st.bo = packBo(s.bo);   // 보스 협동전만
+  return st;
 }
 // 방장 쪽: push(상태, 알림) → 보낼 묶음. ack(n) = 손님이 n번째까지 받음 (0이면 기준을 버리고 통째로)
 class SnapOut {

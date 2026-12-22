@@ -107,7 +107,7 @@
       cr.add(at(tm(new T.OctahedronGeometry(.05), 0xff3a6a, .03), 0, .03, .22));
       return g; }
   };
-  const TEAM = [0x3d8bff, 0xff4d5e], BELLY = [0xc8e0ff, 0xffd0d6];
+  const TEAM = [0x3d8bff, 0xff4d5e, 0x8fdc5a], BELLY = [0xc8e0ff, 0xffd0d6];
   // 게임 종류 → [만들기, 크기]. 대전 미니언은 팀마다 따로 만든다
   const DEF = {
     m: tm_ => [M.skel(TEAM[tm_]), 1.27], r: tm_ => [M.owl(TEAM[tm_], BELLY[tm_]), 1.13], b: tm_ => [M.orc(0x7ab040, TEAM[tm_]), 1.67],   // 미니언 40 (시안 13, 예전 30)
@@ -181,7 +181,7 @@
     const shadow = new T.Mesh(shadowGeo, blobM);
     shadow.scale.setScalar(Math.max(.35, radius * 1.25)); shadow.position.y = .025; ground.add(shadow);
     if ('TSPGHW'.includes(m.ty)) {
-      const ring = new T.Mesh(teamGeo, teamMat[m.tm === 1 ? 1 : 0]);
+      const ring = new T.Mesh(teamGeo, teamMat[Game.s && Game.s.co ? (m.tm === Game.me ? 0 : 2) : m.tm === 1 ? 1 : 0]);
       ring.scale.setScalar(m.ty === 'T' ? height * .42 : Math.max(.43, radius * 1.55));
       ring.position.y = .045; ground.add(ring);
     }

@@ -111,7 +111,7 @@ function feelHero(i, v, dt) {
 const bars = [], barBox = document.createElement('div'); barBox.id = 'cbars'; document.body.append(barBox);
 function startBar(a, w, name) {
   for (const b of bars) if (b.a === a) b.t = 99;
-  const el = document.createElement('div'); el.className = 'cbar' + (a === Game.me ? '' : ' foe'); el.innerHTML = '<b></b><div class="tk"><i></i></div>'; el.querySelector('b').textContent = name;
+  const el = document.createElement('div'); el.className = 'cbar' + (a === Game.me || Game.s.co ? '' : ' foe'); el.innerHTML = '<b></b><div class="tk"><i></i></div>'; el.querySelector('b').textContent = name;
   barBox.append(el); bars.push({ a, w, t: 0, el, fill: el.querySelector('i') });
 }
 function drawBars(dt) {
@@ -157,7 +157,7 @@ addEventListener('keydown', e => { if (!e.repeat && typeof KEYMAP !== 'undefined
 // ---------- 탄 판정 미리 보기 (준비하는 동안 바닥에 길) ----------
 const TELE = [];
 function teleShot(e, D, mint) {
-  const len = Math.min(D.rng || 400, 700) / U, wd = Math.max(0.35, (D.r || 12) * 2 / U), col = mint ? 0x8ff0b0 : e.a === Game.me ? 0x7dfcff : 0xff4455, x1 = X(e.x), z1 = Z(e.y);
+  const len = Math.min(D.rng || 400, 700) / U, wd = Math.max(0.35, (D.r || 12) * 2 / U), col = mint ? 0x8ff0b0 : e.a === Game.me ? 0x7dfcff : Game.s.co ? 0x8fdc5a : 0xff4455, x1 = X(e.x), z1 = Z(e.y);
   const m = new T3.Mesh(new T3.PlaneGeometry(wd, len), new T3.MeshBasicMaterial({ color: col, transparent: true, opacity: 0, depthWrite: false }));
   m.rotation.x = -PI / 2; const g = new T3.Group(); g.add(m); m.position.z = len / 2; g.position.set(x1, 0.06, z1); g.rotation.y = Math.atan2(X(e.x + e.dx * 100) - x1, Z(e.y + e.dy * 100) - z1);
   scene.add(g); TELE.push({ g, m, t: 0, w: Math.max(0.15, D.wind || 0) + 0.08 });
@@ -202,7 +202,7 @@ function slowMo(k, sec) { if (Game.role !== 'bot') return; Clock.ts = Math.min(C
 
 // ---------- 타격 ----------
 function hitFx(e, nf) {
-  const b = e.b, d = e.d, tier = d >= FEEL.tier[1] ? 2 : d >= FEEL.tier[0] ? 1 : 0, h = HV[b], o = HV[1 - b];
+  const b = e.b, d = e.d, tier = d >= FEEL.tier[1] ? 2 : d >= FEEL.tier[0] ? 1 : 0, h = HV[b], o = Game.s.co ? { x: W / 2, y: H / 2 } : HV[1 - b];
   sfx(SND.hit[tier], 1, 40);
   const f = floats[nf];   // 이번 사건이 띄운 숫자
   if (f) { if (tier) { f.d.classList.add('cr'); f.d.style.fontSize = FEEL.numSize[tier]; } if (FEEL.numPop) { f.cr = true; f.vx = (rnd() < 0.5 ? -1 : 1) * (0.8 + rnd() * 0.8); } }
@@ -228,6 +228,7 @@ function feelEv(e, sh0, nf) {
       else if (s.mode === 'arena') { const p = s.p[e.b]; if (p && Math.hypot(p.x - W / 2, p.y - H / 2) > s.safe) sfx(SND.lava, 0.8, 220); }
       break;
     case 'sw': {
+      if (e.autoKind) { sfx(e.autoKind === BASIC_BOLT ? SND.fire : SND.swing, 0.42, 60); break; }
       sfx(SND.swing, 0.7, 60);
       const h = HV[e.a]; if (h) { h.lg = FEEL.lunge[0]; const x1 = X(h.x), z1 = Z(h.y); slashFx(x1, z1, Math.atan2(X(e.tx) - x1, Z(e.ty) - z1), 0.2, 0xffffff, 1.25); }
       break;

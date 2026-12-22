@@ -84,12 +84,16 @@ function updateUI(v, s, dt) {
     const status = s.hold > 0 ? '준비' : s.rt > ARENA_CLOSE_T ? '용암이 가운데까지 차오르는 중' : s.safe < ARENA_R0 ? '땅이 줄어드는 중' : Math.max(0, Math.ceil(ARENA_SHRINK_T - s.rt)) + '초 뒤 땅이 줄어듦';
     setText('wave', battlePortrait ? status : modeLabel + ' · ' + status);
     if (s.rdShown !== s.rd && !s.gp) { s.rdShown = s.rd; flashText(s.rd + '라운드!', '#ffd166', s.rw[0] + ' : ' + s.rw[1]); }   // 스탯 판이 닫힌 뒤에
+  } else if (s.mode === 'boss') {   // 보스 협동전: 걸린 시간 (체력 막대는 boss.js)
+    const t = Math.floor(s.time || 0); modeLabel = '보스전';
+    setText('clock', Math.floor(t / 60) + ':' + String(t % 60).padStart(2, '0'));
+    setText('wave', v.hp <= 0 && !s.over ? '쓰러졌어요 · 친구가 싸우는 중' : '');
   } else {
     setText('clock', mm + ':' + String(ss).padStart(2, '0'));
     setText('wave', (s.time || 0) < FIRST_WAVE ? '첫 웨이브 ' + Math.ceil(FIRST_WAVE - s.time) + '초' : '다음 웨이브 ' + Math.ceil(WAVE_T - ((s.time - FIRST_WAVE) % WAVE_T)) + '초');
   }
   if (battlePortrait) setText('portraitMode', modeLabel);
-  setText('lvT', battlePortrait ? v.lv + '단계' : 'Lv ' + v.lv); $('lvrow').hidden = s.mode === 'arena';   // 아레나는 레벨 없음 (라운드 사이 스탯 점수)
+  setText('lvT', battlePortrait ? v.lv + '단계' : 'Lv ' + v.lv); $('lvrow').hidden = s.mode === 'arena' || s.mode === 'boss';   // 아레나는 레벨 없음 (라운드 사이 스탯 점수)
   const hk = Math.max(0, v.hp) / v.mhp; $('hpB').style.width = (hk * 100).toFixed(1) + '%'; $('hpB').style.background = hk > .5 ? '#4ee06a' : hk > .25 ? '#ffd166' : '#ff5a5a';
   setText('hpT', Math.max(0, Math.ceil(v.hp)) + ' / ' + Math.round(v.mhp));
   $('mpB').style.width = (v.mp / v.mmp * 100).toFixed(1) + '%'; setText('mpT', Math.floor(v.mp) + ' / ' + v.mmp);
@@ -198,6 +202,7 @@ function frame(now) {
   // 가로: 옆에서 본다 (길이 좌우). 세로: 내 타워 쪽 뒤에서 본다 (길이 아래→위)
   if (por) { cam.position.set(camX - side * 12 + (rnd() - .5) * sh, 19 + (rnd() - .5) * sh, camZ + (rnd() - .5) * sh); cam.lookAt(camX + side * 4.5, 0, camZ); }
   else { cam.position.set(camX + (rnd() - .5) * sh, 18 + (rnd() - .5) * sh, camZ + side * 15.5); cam.lookAt(camX, 0, camZ + side * 1.4); }
+  BossFx.frame(s, dt, now);   // 보스 협동전: 사자왕·예고·카메라 (boss.js)
   roundFrame(s, dt, side);   // 아레나 라운드 사이: 쓰러뜨림 카메라(게임 카메라를 덮어씀)·금 간 땅·스탯 판 (round.js)
   sun.position.set(camX + 8, 22, camZ + 10); sun.target.position.set(camX, 0, camZ);
   const fdt = dt * feelFx(); stepFx(fdt); partStep(fdt); starStep(fdt); flashL.intensity *= Math.pow(0.02, dt);
