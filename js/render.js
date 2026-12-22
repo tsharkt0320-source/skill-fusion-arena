@@ -164,9 +164,9 @@ function buildArena() {
 }
 function syncArena(s) {
   if (worldMode !== 'arena' || !ARN.edge) return;
-  const sf = s && s.safe || ARENA_R0;
-  if (Math.abs(sf - ARN.r) > 1) { ARN.r = sf; if (ARN.lava) { world.remove(ARN.lava); ARN.lava.geometry.dispose(); } ARN.lava = flatM(new T3.RingGeometry(sf / U, ARENA_OUT / U, 72), ARN.mat, .03); }
-  ARN.edge.scale.setScalar(sf / U);
+  const sf = s && s.safe !== undefined ? s.safe : ARENA_R0;   // 0 = 용암이 가운데까지 덮음
+  if (!ARN.lava || Math.abs(sf - ARN.r) > 1) { ARN.r = sf; if (ARN.lava) { world.remove(ARN.lava); ARN.lava.geometry.dispose(); } ARN.lava = flatM(new T3.RingGeometry(sf / U, ARENA_OUT / U, 72), ARN.mat, .03); }
+  ARN.edge.scale.setScalar(Math.max(.001, sf / U));
   const now = performance.now(); ARN.mat.color.setHSL(.04 + Math.sin(now / 300) * .01, 1, .5 + Math.sin(now / 200) * .05);   // 용암이 일렁인다
 }
 function mkTower(T) {

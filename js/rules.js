@@ -1201,7 +1201,7 @@ function stepWorld(s, ev) {
     const d0 = s.p[0].hp <= 0, d1 = s.p[1].hp <= 0;
     if ((d0 || d1) && s.mode === 'arena') arenaRoundEnd(s, d0, d1, ev);
     else if (d0 || d1) { s.over = true; s.winner = d0 && d1 ? -1 : (d0 ? 1 : 0); s.why = d0 && d1 ? '동시에 쓰러짐 (서든데스 자리)' : '1킬'; }
-    else if (s.time >= GAME_T) {
+    else if (s.mode !== 'arena' && s.time >= GAME_T) {   // 10분 끝은 라인전만 (아레나는 용암이 끝낸다)
       const sum = tm => Math.round(s.t.filter(t => t.tm === tm).reduce((v, t) => v + t.hp, 0));
       s.over = true; const a = sum(0), b = sum(1);
       s.winner = a === b ? -1 : a > b ? 0 : 1; s.why = a === b ? '10분 끝, 타워 체력 같음 (서든데스 자리)' : '10분 끝, 남은 타워 체력 비교';
@@ -1414,7 +1414,7 @@ function unpackSx(s, a) {
 // 둥근 경기장 반지름 11칸(440), 바깥 벽 13칸(520). 3판 2선승. 레벨·경험치 없음 → 라운드 사이 스탯 점수 (ARENA_ST)
 // 위험 지대 = 용암: 안전한 땅 밖에 있는 동안 초당 체력 10%. 라운드 15초 뒤부터 땅이 초당 6씩 줄어 5칸(200)까지
 // 사용자: 스킬로 쓰러뜨리는 게 기본, 용암은 거들기 → 스킬 피해 100%, 아레나 체력 2배
-let ARENA_R0, ARENA_OUT, ARENA_MIN, ARENA_SHRINK_T, ARENA_SHRINK_V, ARENA_LAVA, ARENA_HPK, ARENA_WINS, ARENA_HOLD, ARENA_SPAWN;   // 아레나는 레벨업 없음 (시안 21, v42)
+let ARENA_R0, ARENA_OUT, ARENA_MIN, ARENA_SHRINK_T, ARENA_SHRINK_V, ARENA_LAVA, ARENA_CLOSE_T, ARENA_CLOSE_V, ARENA_CLOSE_K, ARENA_HPK, ARENA_WINS, ARENA_HOLD, ARENA_SPAWN;   // 아레나는 레벨업 없음 (시안 21, v42)
 // ---- 아레나 라운드 사이 스탯 점수 (시안 21 → v42, 2026-12-16 사용자 결정). 수치는 config.js 설정 표 arena.st 한곳 (v43) ----
 // PTS 판마다 두 사람 같은 점수 (남으면 다음 판에) · MAX 한 칸 최대 · FIRST 스탯 판이 처음 열리는 라운드 (2 = 1라운드 끝난 뒤) · TIME 판 시간(초) · CAM 쓰러뜨림 카메라(초)
 // KB 밀기 +10%/점 · STG 휘청 +0.05초/점 · RNG 범위 +6%/점 · PW 세기 +10%/점 · CD 쿨 -5%/점 · AURA 오라 세기 (기본값의) +20%/점 (힘 오라 10% → 점수마다 +2%p)
@@ -1466,10 +1466,16 @@ function stepArena(s, ev) {
   if (s.hold > 0) { s.hold -= DT; s.p.forEach((p, i) => Object.assign(p, arenaSpawn(i), { kt: 0 })); s.pr = []; s.zn = []; s.cq = []; s.cpr = []; s.tt = []; s.gf = []; return; }   // 라운드 시작 전 2초: 제자리
   s.rt += DT;
   if (s.rt > ARENA_SHRINK_T) s.safe = Math.max(ARENA_MIN, ARENA_R0 - (s.rt - ARENA_SHRINK_T) * ARENA_SHRINK_V);
+  let lavaK = ARENA_LAVA;
+  if (s.rt > ARENA_CLOSE_T) {   // 긴 라운드: 남은 땅까지 용암이 차오르고, 다 덮이면 점점 뜨거워져 반드시 끝난다
+    const left = ARENA_MIN - (s.rt - ARENA_CLOSE_T) * ARENA_CLOSE_V;
+    s.safe = Math.max(0, Math.min(s.safe, left));
+    if (left < 0) lavaK *= 1 - left / ARENA_CLOSE_V * ARENA_CLOSE_K;
+  }
   for (let i = 0; i < 2; i++) {
     const p = s.p[i]; if (p.hp <= 0 || ghostInv(p)) continue;
     if (Math.hypot(p.x - W / 2, p.y - H / 2) <= s.safe) continue;
-    const dm = p.mhp * ARENA_LAVA * DT; p.hp -= dm; p.calm = 0; p.hzA += dm; p.lvS += dm;   // 용암
+    const dm = p.mhp * lavaK * DT; p.hp -= dm; p.calm = 0; p.hzA += dm; p.lvS += dm;   // 용암
     if (p.hzA >= 3) { ev.push({ k: 'atk', b: i, d: Math.round(p.hzA), e: 0, el: 0, burn: 1 }); p.hzA = 0; }
   }
 }
@@ -1573,7 +1579,7 @@ function useCfg() {
   CAMPS = c.at; CAMP_FIRST = c.first; CAMP_LEASH = c.leash; CAMP_WK = c.waveK; CAMP_TK = c.timeK;
   SUM_AGGRO = CF.summon.aggro; SUM_KEEP = CF.summon.keep; SUM_MAX = CF.summon.max; SYN = CF.summon.syn;
   KB_MUL = k.mul; KB_BASE = k.base; KB_W = k.w; STAG_T = k.stag; MAGMA_PUSH = k.magma; KB_SHIELD = k.shield; KB_FRZ = k.frz;
-  ARENA_R0 = a.r0; ARENA_OUT = a.out; ARENA_MIN = a.min; ARENA_SHRINK_T = a.shrinkT; ARENA_SHRINK_V = a.shrinkV; ARENA_LAVA = a.lava;
+  ARENA_R0 = a.r0; ARENA_OUT = a.out; ARENA_MIN = a.min; ARENA_SHRINK_T = a.shrinkT; ARENA_SHRINK_V = a.shrinkV; ARENA_LAVA = a.lava; ARENA_CLOSE_T = a.closeT; ARENA_CLOSE_V = a.closeV; ARENA_CLOSE_K = a.closeK;
   ARENA_HPK = a.hpk; ARENA_WINS = a.wins; ARENA_HOLD = a.hold; ARENA_SPAWN = a.spawn; ARENA_ST = a.st;
   GAME_T = CF.time.game; FIRST_WAVE = CF.time.firstWave; WAVE_T = CF.time.waveT;
   EL_WIN = e.win; EL_LOSE = e.lose; EL_SAME = e.same; SOX = e.so;

@@ -69,7 +69,7 @@ function updateUI(v, s, dt) {
   } else if (s.mode === 'arena') {   // 아레나: 라운드 시간, 이긴 판 수, 땅이 줄어드는지
     const rt = Math.floor(s.rt || 0);
     setText('clock', Math.floor(rt / 60) + ':' + String(rt % 60).padStart(2, '0'));
-    setText('wave', s.rd + '라운드 · ' + s.rw[0] + ' : ' + s.rw[1] + (s.hold > 0 ? ' · 준비' : s.safe < ARENA_R0 ? ' · 땅이 줄어드는 중' : ' · ' + Math.max(0, Math.ceil(ARENA_SHRINK_T - s.rt)) + '초 뒤 땅이 줄어듦'));
+    setText('wave', s.rd + '라운드 · ' + s.rw[0] + ' : ' + s.rw[1] + (s.hold > 0 ? ' · 준비' : s.rt > ARENA_CLOSE_T ? ' · 용암이 가운데까지 차오르는 중' : s.safe < ARENA_R0 ? ' · 땅이 줄어드는 중' : ' · ' + Math.max(0, Math.ceil(ARENA_SHRINK_T - s.rt)) + '초 뒤 땅이 줄어듦'));
     if (s.rdShown !== s.rd && !s.gp) { s.rdShown = s.rd; flashText(s.rd + '라운드!', '#ffd166', s.rw[0] + ' : ' + s.rw[1]); }   // 스탯 판이 닫힌 뒤에
   } else {
   setText('clock', mm + ':' + String(ss).padStart(2, '0'));
@@ -186,6 +186,9 @@ function arenaCd(s) {
     const left = ARENA_SHRINK_T - (s.rt || 0);
     if (left > 0 && left <= CD_LEAD) { const k = Math.ceil(left); key = 'n' + k; html = '<b>' + k + '</b>초 뒤 땅이 줄어요'; }
     else if (left <= 0 && left > -2) { key = 'm'; html = '땅이 줄어들어요!'; }
+    const cl = ARENA_CLOSE_T - (s.rt || 0);   // 긴 라운드: 용암이 가운데까지
+    if (cl > 0 && cl <= CD_LEAD) { const k = Math.ceil(cl); key = 'c' + k; html = '<b>' + k + '</b>초 뒤 용암이 다 덮어요'; }
+    else if (cl <= 0 && cl > -2) { key = 'cm'; html = '용암이 가운데까지 차올라요!'; }
   }
   const el = $('cdown');
   if (!key) { if (!el.hidden) el.hidden = true; cdKey = ''; return; }
