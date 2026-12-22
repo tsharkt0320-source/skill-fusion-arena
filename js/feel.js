@@ -241,6 +241,13 @@ function feelEv(e, sh0, nf) {
       if (e.w === 'rw' || e.w === 'swap') sfx(SND.warp);
       else if (e.w === 'sil') sfx(SND.seal);
       else if (e.w === 'frz') sfx(SND.ice);
+      else if (e.w === 'wallHit' || e.w === 'wallOff') sfx(SND.ice, .8, 80);
+      else if (e.w === 'air') sfx(SND.warp, .7, 80);
+      else if (e.w === 'trap' || e.w === 'tired') sfx(SND.hammer, .8, 80);
+      else if (e.w === 'ctr') { sfx(SND.hammer); sfx(SND.swing); }
+      else if (e.w === 'pop') sfx(SND.meteor, .9, 60);
+      else if (e.w === 'tblk') sfx(SND.swing, .6, 120);
+      else if (e.w === 'shd') sfx(SND.cast, .5, 80);
       else if (e.w === 'targetHit' && e.sk === 'tZap') sfx(SND.zap, 1, 60);
       break;
   }

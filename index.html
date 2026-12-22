@@ -61,6 +61,9 @@ canvas{position:fixed;inset:0;width:100%;height:100%;display:block}
 .card3 b{display:block;font-size:14px;margin:1px 0}
 .card3 .sub{color:#e6efe9;display:block}
 .card3 em{position:absolute;right:6px;top:3px;font-style:normal;color:#9fb0a4;font-size:11px}
+.card3 .c-ic{float:left;width:30px;height:30px;margin:1px 6px 0 0;border-radius:50%;display:grid;place-items:center;font-size:19px;color:#14100a}.card3 .c-ic svg{width:1em;height:1em;fill:currentColor;display:block}
+.card3.new .sub{clear:both;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}
+.sk.later{opacity:.45;pointer-events:none;border-style:dashed;background:#0b151088}
 .cmeta{display:flex;flex-direction:column;gap:4px;justify-content:center;align-items:center;font-size:11px}
 .cmeta > span{background:var(--panel);border-radius:8px;padding:1px 5px;text-align:center}
 .cmeta button{min-height:40px;background:#33403a;color:#fff;border:1px solid #ffffff33;border-radius:8px;font-size:11px;padding:2px 5px;pointer-events:auto;cursor:pointer}
@@ -178,6 +181,10 @@ canvas{position:fixed;inset:0;width:100%;height:100%;display:block}
 #pkPad .sk{font-size:29px;padding:0;color:#fff;background:linear-gradient(var(--a),var(--b));border:0;box-shadow:inset 0 2px 0 #ffffff66,0 0 0 2px #ffe3a0,0 5px 8px #0008}
 #pickRoom #pkPad .sk{touch-action:none}#pkPad .sk em{font:400 13px/1.35 Jua,sans-serif;padding:0 5px;border-radius:7px}
 #pkPad .sk.empty{opacity:1;background:#2a150899;box-shadow:inset 0 0 0 3px #e0b057a0;color:#e0b057}
+#pkPad .sk.later{opacity:.55;pointer-events:none}
+#pickRoom.swap{z-index:70}#pickRoom.lock .bk-book,#pickRoom.lock #pkPad,#pickRoom.lock .bk-tabs,#pickRoom.lock .bk-b{pointer-events:none;opacity:.6}
+#pickRoom .bk-ln.used{opacity:.42;filter:grayscale(1);cursor:default}
+.bk-clk{min-width:58px;height:46px;border-radius:15px;background:#2a1508;color:#ffe08a;font:400 26px/46px Jua,sans-serif;text-align:center;box-shadow:inset 0 0 0 2px #e0b057}.bk-clk.hot{background:#a5301a;color:#fff}
 #pkPad .sk.drag{z-index:5;scale:1.15}
 #pkPad .sk.drop{box-shadow:0 0 0 4px #fff,0 0 16px 6px #ffd166}
 @media (orientation:landscape){
@@ -521,7 +528,7 @@ try {
   const [a, b, c] = await Promise.all(['EffectComposer', 'RenderPass', 'UnrealBloomPass'].map(n => import('three/addons/postprocessing/' + n + '.js')));
   window.PP = { EffectComposer: a.EffectComposer, RenderPass: b.RenderPass, UnrealBloomPass: c.UnrealBloomPass };
 } catch (e) { window.PP = null; }
-const V = 48, FILES = ['config', 'skills', 'rules', 'net', 'game', 'input', 'render', 'monsters', 'hero', 'feel', 'boss', 'round', 'lobby', 'ui'];
+const V = 49, FILES = ['config', 'skills', 'rules', 'net', 'game', 'input', 'render', 'fx40', 'monsters', 'hero', 'feel', 'boss', 'round', 'lobby', 'ui'];
 // 3D 모델 영웅 도구 (hero.js), 효과음 플링크FX (feel.js). 못 불러오면 상자 영웅·소리 없이 그냥 돈다
 try { const [a, b, c] = await Promise.all([import('three/addons/loaders/GLTFLoader.js'), import('three/addons/utils/SkeletonUtils.js'), import('three/addons/utils/BufferGeometryUtils.js')]); window.GLTF = { GLTFLoader: a.GLTFLoader, SkU: b, merge: c.mergeGeometries }; } catch (e) { window.GLTF = null; }
 try { window.SFX = await import('./js/vendor/plinkfx/index.js?v=' + V); } catch (e) { window.SFX = null; }

@@ -840,18 +840,21 @@ function syncMinions(s, dt) {
     const wx = X(v.x), wz = Z(v.y);
     if (v.g.monModel) {
       v.g.position.set(wx, 0, wz);
-      mon.update(v.g, mv / (Math.max(.001, dt) * U), stunned, ak !== v.ak, m.hp < v.hp);
+      mon.update(v.g, mv / (Math.max(.001, dt) * U), stunned, ak !== v.ak, m.hp < v.hp, m.dig ? 'dig' : m.gnd > 0 && m.ty === 'D' ? 'tired' : '');
     } else {
       v.bob += dt * (mv > .3 ? 12 : 3);
       v.g.position.set(wx, Math.abs(Math.sin(v.bob)) * .06, wz);
     }
+    if (m.ty === 'X') v.face = Math.atan2(cam.position.x - wx, cam.position.z - wz);   // 허수아비는 늘 화면을 본다
+    if (m.ty === 'q' && m.fa !== undefined) v.face = PI / 2 - m.fa;   // 방패거북: 규칙이 정한 방패 쪽을 본다
     v.g.rotation.y = v.face;
+    const alt = monHeight40(m, v, dt, now); v.g.position.y += alt; if (v.g.monModel) v.g.monModel.ground.position.y = -alt; if (v.elRing) v.elRing.position.y = .06 - alt; if (m.big) v.g.scale.setScalar(1.4);
     v.ak = ak; v.hp = m.hp;
     v.bar.style.width = (Math.max(0, m.hp) / m.mhp * 100).toFixed(0) + '%';
     if (m.hp > 0 && (m.psn || 0) > 0 && rnd() < dt * (2 + m.psn)) emit(wx, .9, wz, 'poison', 1, .5, 1.2);   // 중독
     if (m.hp > 0 && (m.crs || 0) > 0 && rnd() < dt * 5) emit(wx, 1.2, wz, 'dark', 1, .6, .5);   // 저주
     if (v.tl && m.life !== undefined) { const k = Math.max(0, m.life) / (m.life0 || m.life || 1); v.tlb.style.width = (k * 100).toFixed(1) + '%'; v.tlb.style.background = k > .3 ? '#b98cff' : '#ff9a6b'; }
-    v.labY = window.TOON_MLY?.[m.ty] || MLY[m.ty] || 1.45;
+    v.labY = window.TOON_MLY?.[m.ty] || MLY[m.ty] || 1.45; v.labY = m.dig ? .9 : v.labY * (m.big ? 1.4 : 1) + alt;
     if (m.ty === 'H' && rnd() < dt * 5) emit(wx, 1, wz, 'plain', 1, .5, 1, 0x9fffd0);
     if (v.g.userData.spin) v.g.userData.spin.rotation.y += dt * 3;
     v.wx = wx; v.wz = wz;
@@ -963,6 +966,7 @@ function syncProj(s, now) {
     if (!v && (q.sk === 'hook' || q.sk === 'chain')) {
       v = { g: tetherTip(q.sk), link: makeTether() }; scene.add(v.g, v.link); PV.set(q.id, v);
     }
+    if (!v && (q.sk === 'arrows' || q.sk === 'buck')) { v = { g: wpnShot(q) }; scene.add(v.g); PV.set(q.id, v); }   // 영웅 무기 모습 (WPN_LOOK)
     if (!v && SK[q.sk] && SK[q.sk].kind === 'proj') { v = { g: projMesh(q), sp: 1 }; scene.add(v.g); PV.set(q.id, v); }
     if (!v) { const g = q.sk === 'boomer' ? (() => { const o = new T3.Group(), a = new T3.Mesh(G.arc, glow(0xffd166)); a.rotation.x = -PI / 2; a.scale.setScalar(.38); o.add(a); o.userData.spin = a; o.userData.el = 'wind'; return o; })() : q.sk === 'hook' ? (() => { const o = new T3.Group(), a = mesh(G.spike, 0xc9d1d9, false); a.rotation.x = PI / 2; a.scale.setScalar(.8); o.add(a); return o; })() : q.sk === 'spear' || q.sk === 'snipe' ? (() => { const o = new T3.Group(), a = mesh(G.seg, 0xc9d1d9, false); a.scale.set(.08, .08, 1.3); o.add(a); const tip = mesh(G.spike, 0xffffff, false); tip.rotation.x = PI / 2; tip.position.z = .65; tip.scale.setScalar(.6); o.add(tip); return o; })() : q.sk === 'buck' ? mesh(G.core, glow(0xffd28a), false) : q.sk === 'arrows' ? (() => { const o = new T3.Group(), a = mesh(G.seg, 0xe8d8b0, false); a.scale.set(.06, .06, .7); o.add(a); const tip = mesh(G.core, glow(0xffffff), false); tip.position.z = .35; tip.scale.setScalar(.5); o.add(tip); return o; })() : q.sk === 'mbolt' ? (() => { const o = new T3.Group(); o.add(mesh(G.orb, glow(0xb98cff), false)); o.add(mesh(G.core, glow(0xffffff), false)); return o; })() : (!q.sk || q.sk === 'auto') ? mesh(G.core, glow(q.mon ? 0xff6a4a : 0xd8c8ff), false) : orbMesh(q.el, 1.15); v = { g }; scene.add(g); PV.set(q.id, v); }
     seen.add(q.id);
@@ -1820,6 +1824,7 @@ function onEvFx(e) {
 function sxFx(e) {
   if (eventFx28(e)) return;
   if (skillHit27(e)) return;
+  if (sxFx40(e)) return;
   if (e.w === 'rw') { streak(X(e.x), Z(e.y), X(e.tx), Z(e.ty), 0x8affd0, .3, .4); burst(X(e.tx), 1, Z(e.ty), 0x8affd0, 2.2, .3); ringFx(X(e.x), Z(e.y), 1.6, 0x8affd0, .4); }
   else if (e.w === 'swap') { streak(X(e.x), Z(e.y), X(e.tx), Z(e.ty), 0xff8ad8, .3, .35); burst(X(e.x), 1, Z(e.y), 0xff8ad8, 2, .25); burst(X(e.tx), 1, Z(e.ty), 0xff8ad8, 2, .25); }
   else if (e.w === 'sil') { const h = heroAt(e.b); float(h.x, h.y, '봉인!', 'res', '', 3.4); }
@@ -2039,7 +2044,7 @@ function runFx(e, c, steps) { for (const s of steps) { const f = FX_PIECES[s[0]]
 const FX_PIECES = {
   swing: (e, c, [v]) => { if (c.h) c.h.swing = v; },   // 영웅 휘두르기 자세 (기본 .22)
   shake: (e, c, [v]) => { shake = Math.max(shake, v); },   // 화면 흔들림
-  banner: (e, c) => { if (e.a === Game.me && c.S.cat !== 'aura') skillBanner(c.S.n + '!!', '', BANC[c.S.cat] || '#ffb347'); },   // 내 스킬 이름 크게
+  banner: (e, c) => { if (e.a === Game.me && c.S.cat !== 'aura') skillBanner(skName(SKI[e.id], Game.s && Game.s.p[e.a].cls, c.h && c.h.hero) + '!!', '', BANC[c.S.cat] || '#ffb347'); },   // 내 스킬 이름 크게
   emit: (e, c, [o, y, ...r]) => { const [px, pz] = fxAt(e, c, o); emit(px, y, pz, ...r); },   // 알갱이 뿌리기
   ring: (e, c, [o, ...r]) => { const [px, pz] = fxAt(e, c, o); ringFx(px, pz, ...r); },   // 바닥 고리
   vring: (e, c, [o, y, ...r]) => { const [px, pz] = fxAt(e, c, o); vring(px, y, pz, c.face, ...r); },   // 앞을 향한 세운 고리 (쏘는 손)

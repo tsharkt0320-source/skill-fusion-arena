@@ -72,9 +72,9 @@ function arenaBot(s, b, me, idx) {
 
 // 봇 연습: 스탯 판이 열리면 2~5초 고민하는 척하다 추천대로 찍고 준비 끝 (시안 21)
 function botStat(s) {
-  const b = s.p[1]; if (s.gp !== 2 || b.rdy) { Game.botStAt = 0; return; }
+  const b = s.p[1]; if ((s.gp !== 2 && s.gp !== 3) || b.rdy) { Game.botStAt = 0; return; }
   const now = performance.now(); if (!Game.botStAt) Game.botStAt = now + 2000 + Math.random() * 3000;
-  if (now >= Game.botStAt) { statAct(s, 1, ['auto']); statAct(s, 1, ['go']); Game.botStAt = 0; }
+  if (now >= Game.botStAt) { if (s.gp === 2) statAct(s, 1, ['auto']); statAct(s, 1, ['go']); Game.botStAt = 0; }
 }
 // 한 칸(1/30초)마다: 방장은 판정, 손님은 입력 보내기 + 예측
 function tick() {

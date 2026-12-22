@@ -1,12 +1,12 @@
 // 아레나 라운드 사이 (시안 21 → v42): 쓰러뜨림 카메라 · 금 간 땅 · 스탯 판.
-// 판정은 rules.js (s.gp: 1 카메라 · 2 스탯 판, s.gt 남은 시간, s.gw 이긴 쪽, statAct). 여기는 화면만 그린다. 방장·손님·봇 모두 같은 화면
+// 판정은 rules.js (s.gp: 1 카메라 · 3 스킬 바꾸기 · 2 스탯 판, s.gt 남은 시간, s.gw 이긴 쪽, statAct). 여기는 화면만 그린다. 방장·손님·봇 모두 같은 화면
 // ui.js frame이 매 장면 roundFrame을, render.js onEv가 roundEv를 부른다. 수치는 rules.js ARENA_ST 한곳
 const RD = { s: null, rd: -1 };
 const josa = (w, a, b) => { const c = w.charCodeAt(w.length - 1); return c >= 0xAC00 && c <= 0xD7A3 && (c - 0xAC00) % 28 ? a : b; };   // 받침 있으면 a
 const heroName = i => HERO_INFO(Game.heroes[i]).n;
 
 function roundFrame(s, dt, side) {
-  if (s !== RD.s) { RD.s = s; RD.rd = -1; kcEnd(); KC.key = ''; stpClose(); scClear(); }
+  if (s !== RD.s) { RD.s = s; RD.rd = -1; kcEnd(); KC.key = ''; stpClose(); swapClose(); scClear(); }
   if (!s || s.mode !== 'arena') return;
   if (s.rd !== RD.rd) { if (RD.rd !== -1) scClear(); RD.rd = s.rd; }   // 다음 라운드: 자국 지우기
   scStep(dt);
@@ -14,7 +14,8 @@ function roundFrame(s, dt, side) {
   const key = s.rd + ':' + s.rw.join(':');
   if (s.gp === 1 && !KC.on && KC.key !== key) { KC.key = key; kcStart(s, s.gw === undefined ? -1 : s.gw); }
   if (KC.on) { if (s.gp !== 1) kcEnd(); else KC_CAM(dt, side); }
-  // ② 스탯 판
+  // ② 스킬 바꾸기 (lobby.js의 스킬 책) → ③ 스탯 판
+  if (s.gp === 3 && !s.over) swapFrame(s); else swapClose();
   if (s.gp === 2 && !s.over) stpFrame(s); else stpClose();
 }
 function roundEv(e) {
@@ -152,7 +153,7 @@ function cellTxt(id, j, n) {
   const t = pwType(id); return t === 'aura' ? auraTxt(id, n) : (PWN[t] || '+') + Math.round(n * S.PW * 100) + '%';
 }
 function stDo(a) {
-  const s = Game.s; if (!s || s.gp !== 2) return;
+  const s = Game.s; if (!s || (s.gp !== 2 && s.gp !== 3)) return;
   if (Game.role === 'guest') Net.send({ t: 'st', a }); else statAct(s, Game.me, a);
 }
 function stpClose() { if (!PN.open) return; PN.open = false; PN.base = null; PN.sig = ''; $('stp').hidden = true; }

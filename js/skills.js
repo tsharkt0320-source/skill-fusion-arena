@@ -38,7 +38,7 @@ const SKILL_CARDS = {
   rush: { n: '돌진 베기', tab: 'atk', act: '앞으로 달려들며 벤다',
     mana: 20, cd: 6, d: 14, kind: 'dash', v: 1220, t: 0.18, rec: 0.25, desc: '앞으로 220 돌진하며 벤다',
     fx: [['trail', 0xffc39a, .7, .45], ['later', .15, [['slash', 'hero', -.4, 0xffc39a, 1.1]]], ['banner'], ['ghosts', 4, .3, .045]], ult: null },
-  hammer: { n: '내려찍기', tab: 'atk', act: '내 둘레를 내려찍어 기절시킨다',
+  hammer: { n: '내려찍기', tab: 'atk', act: '내 둘레를 내려찍어 기절시킨다', gnd: 1,
     mana: 30, cd: 10, d: 22, kind: 'slam', rng: 140, wind: 0.6, rec: 0.25, miss: 0.6, stun: 0.9, desc: '0.6초 동안 한쪽 다리를 들었다가 땅을 찍어 내 주위 기절 0.9초 (예고가 보임, 빗나가면 빈틈)',
     fx: [['swing', .08], ['emit', null, 1.6, 'earth', 6, 1, 2], ['banner']], ult: null },
   buck: { n: '산탄', tab: 'atk', act: '부채꼴로 여러 탄을 흩뿌린다',
@@ -71,7 +71,7 @@ const SKILL_CARDS = {
   vamp: { n: '흡혈 베기', tab: 'atk', act: '앞을 베고 준 피해만큼 체력을 되찾는다', off: 1,   // off: 12-21 사용자 결정으로 뺌 (번호 유지)
     mana: 20, cd: 5, d: 14, kind: 'arc', rng: 120, ang: 0.6, heal: 0.4, wind: 0.25, rec: 0.15, desc: '앞을 베고 준 피해의 40% 회복',
     fx: [['later', 'wind', [['slash', null, -.4, 0xff4d6a, 1.1], ['emit', null, 1, 'plain', 8, 1.5, 2, 0xff4d6a]]], ['banner']], ult: null },
-  fissure: { n: '갈라진 땅', tab: 'atk', act: '앞으로 길게 땅을 갈라 친다',
+  fissure: { n: '갈라진 땅', tab: 'atk', act: '앞으로 길게 땅을 갈라 친다', gnd: 1,
     mana: 20, cd: 5.5, d: 20, kind: 'line', len: 340, w: 70, delay: 0.42, rec: 0.25, miss: 0.5, rng: 340, zt: 3, zs: 0.3, desc: '앞으로 땅을 가르고, 갈라진 길은 3초 동안 밟으면 느려짐',
     fx: [['emit', null, .3, 'earth', 8, 2, 3], ['banner']], ult: null },
   boomer: { n: '부메랑', tab: 'atk', act: '던지면 돌아오며 두 번 맞힌다',
@@ -95,7 +95,7 @@ const SKILL_CARDS = {
   hook: { n: '갈고리', tab: 'uti', act: '맞힌 적을 내 앞으로 끌어온다',
     mana: 25, cd: 10, d: 6, kind: 'shot', v: 650, rng: 450, r: 12, cnt: 1, pull: 1, stun: 0.5, wind: 0.15, rec: 0.15, desc: '적은 끌어와 0.5초 기절, 벽엔 내가 날아감, 소환물은 끌려옴, 보호막·안티는 벗김',
     fx: [['vring', .8, 1.1, 0xc9d1d9, .8, .2], ['banner'], ['muzzle', 0xc9d1d9, 1.7, 4]], ult: null },
-  tremor: { n: '흔들린 대지', tab: 'atk', act: '제자리에서 땅을 여러 번 흔든다',
+  tremor: { n: '흔들린 대지', tab: 'atk', act: '제자리에서 땅을 여러 번 흔든다', gnd: 1,
     mana: 20, cd: 7, d: 7, kind: 'tremor', rng: 150, pulse: 3, every: 0.5, wind: 0.3, rec: 0.2, desc: '앞으로 땅울림이 나아가며 닿은 적 피해와 둔화 40% 2초',
     fx: [['emit', null, .3, 'earth', 10, 2.5, 3], ['shake', .08], ['banner']], ult: null },
   drop: { n: '유성 낙하', tab: 'atk', act: '먼 자리를 찍어 늦게 큰 피해',
@@ -133,7 +133,7 @@ const SKILL_CARDS = {
   thrust: { n: '밀어치기', tab: 'atk', act: '앞을 크게 휘둘러 멀리 날려 보낸다', nw: 1,
     mana: 15, cd: 5, d: 8, kind: 'arc', wind: .7, rec: .2, rng: 120, ang: .7, desc: '0.7초 모은 뒤 앞의 적을 멀리 날림 (피해는 작음)',
     fx: [['swing', .08], ['emit', null, 1.2, 'plain', 8, 1, 2, 0xffe0a0], ['banner']], ult: null },
-  magma: { n: '마그마 굴리기', tab: 'atk', act: '불덩이를 굴려 닿은 적을 계속 밀어낸다', nw: 1,
+  magma: { n: '마그마 굴리기', tab: 'atk', act: '불덩이를 굴려 닿은 적을 계속 밀어낸다', gnd: 1, nw: 1,
     mana: 25, cd: 9, d: 6, kind: 'proj', wind: .5, rec: .2, v: 170, rng: 420, r: 30, desc: '불덩이가 천천히 굴러가며 닿은 적을 계속 밀어냄',
     fx: [['emit', null, 1, 'fire', 8, 1, 2], ['banner'], ['muzzle', 0xff7a2a, 1.8, 5]], ult: null },
   bolt: { n: '번개 줄기', tab: 'atk', act: '앞줄의 첫 적을 날아가는 시간 없이 바로 맞힌다', nw: 1,
@@ -207,8 +207,44 @@ const SKILL_CARDS = {
     fx: [['buff', 0xfff0a0, 1.6], ['banner']], ult: null },
   dispel: { n: '디스펠', tab: 'uti', act: '파동을 보내 상대의 막과 강화를 벗긴다', off: 1, base: 1,
     mana: 20, cd: 5, kind: 'dispel', rng: 360, w: 120, v: 900, desc: '걷던 방향으로 9칸 파동, 맞은 적의 안티·보호막·강화 효과를 벗김 (라인전 기본기)',
-    fx: [['vring', .9, 1.2, 0xfff0a0, .9, .2], ['banner']], ult: null }
+    fx: [['vring', .9, 1.2, 0xfff0a0, .9, .2], ['banner']], ult: null },
+  // ---- 12-22 시안 40: 새 스킬 9개. gnd = 땅 스킬(하늘 몬스터에게 안 맞음), wpn = 영웅 무기 모습으로 나감 (아래 WPN_LOOK) ----
+  twist: { n: '회오리', tab: 'atk', act: '앞으로 가는 회오리가 적을 하늘로 띄운다', nw: 1,
+    mana: 20, cd: 9, d: 10, kind: 'twist', v: 240, rng: 460, r: 42, air: 0.8, wind: .25, rec: .1, desc: '지나가는 적을 모두 0.8초 띄움. 하늘 몬스터는 3초 동안 땅에 떨어짐',
+    fx: [['ring', null, 1.3, 0xbfeee0, .35], ['emit', null, .6, 'plain', 8, 2, 2, 0xd8fff0], ['banner']], ult: null },
+  rain: { n: '화살비', tab: 'atk', act: '정한 자리에 3초 동안 내 무기가 쏟아진다', nw: 1, wpn: 1,
+    mana: 25, cd: 10, d: 4, kind: 'rain', rng: 420, r: 95, dur: 3, tick: .5, wind: .25, rec: .1, desc: '적이 있는 자리에 3초 동안 0.5초마다 쏟아짐 (전사 칼날·마법사 별·궁수 화살)',
+    fx: [['emit', null, 1.6, 'plain', 8, 1.5, 3, 0xffe0a0], ['banner']], ult: null },
+  wall: { n: '얼음벽', tab: 'def', act: '앞에 벽을 세워 길과 탄을 막는다', nw: 1,
+    mana: 20, cd: 12, kind: 'wall', t: 4, hits: 6, half: 85, th: 14, gap: 85, rec: .15, desc: '4초 동안 서 있는 벽. 아무도 못 지나가고 상대 탄을 막음. 6번 맞으면 깨짐',
+    fx: [['emit', 1.6, .8, 'plain', 14, 2.4, 2.5, 0xbfefff], ['banner']], ult: null },
+  hold: { n: '버티기', tab: 'def', act: '3초 동안 체력이 1 아래로 안 떨어진다', nw: 1,
+    mana: 15, cd: 18, kind: 'hold', t: 3, desc: '3초 동안 아무리 맞아도 체력 1이 남음',
+    fx: [['ring', null, 1.5, 0xff7a5a, .4], ['banner'], ['buff', 0xff8a5a, 1.6]], ult: null },
+  counter: { n: '반격 자세', tab: 'def', act: '맞는 순간 때린 적 뒤로 가서 벤다', nw: 1,
+    mana: 15, cd: 9, d: 18, kind: 'counter', win: .6, rng: 520, rec: .6, desc: '0.6초 안에 맞으면 피해를 막고 적 뒤로 가서 벰. 안 맞으면 빈틈',
+    fx: [['vring', .6, 1.2, 0xfff2c0, .9, .3], ['banner']], ult: null },
+  dummy: { n: '허수아비', tab: 'sum', act: '몬스터를 끌어모으는 허수아비를 세운다', nw: 1,
+    mana: 20, cd: 14, kind: 'dummy', st: 'X', hp: 120, life: 5, pull: 320, rec: .15, desc: '5초 동안 가까운 미니언·몬스터·소환수가 허수아비만 때림',
+    fx: [['ring', 1.4, 1.2, 0xe8c070, .4], ['banner'], ['summon', 1.4, 0xe8c070]], ult: null },
+  shadow: { n: '그림자 분신', tab: 'sum', act: '분신이 내 다음 스킬을 한 번 더 쓴다', nw: 1,
+    mana: 25, cd: 13, kind: 'shadow', t: 4, k: .5, lag: .35, rec: .1, desc: '4초 안에 쓰는 공격·설치·소환 스킬을 분신이 한 번 더 씀 (피해 절반)',
+    fx: [['ghosts', 3, .4, .05], ['emit', null, 1, 'dark', 10, 1.4, 1.2], ['banner']], ult: null },
+  hawk: { n: '사냥매', tab: 'sum', act: '하늘을 나는 매가 적을 쪼고 돌아온다', nw: 1,
+    mana: 20, cd: 12, d: 5, kind: 'hawk', st: 'F', hp: 20, life: 10, rng: 420, rec: .1, desc: '10초 동안 멀리 있는 적을 쪼고 돌아옴. 하늘 몬스터를 먼저 노림',
+    fx: [['emit', null, 1.8, 'plain', 8, 1.6, 2, 0xe8b070], ['banner'], ['summon', .6, 0xe8b070]], ult: null },
+  trap: { n: '덫 놓기', tab: 'uti', act: '밟으면 묶이는 덫을 땅에 숨긴다', nw: 1, gnd: 1,
+    mana: 15, cd: 8, d: 8, kind: 'trap', t: 1.2, max: 2, r: 30, life: 25, arm: .5, gap: 40, rec: .1, desc: '밟으면 1.2초 동안 못 걸음. 두 개까지 놓고, 상대에게는 흐릿하게 보임',
+    fx: [['ring', .8, .8, 0xd8c8a0, .3], ['banner']], ult: null }
 };
+// 영웅마다 한 번만 정하는 무기 모습 (2026-12-22 사용자). 무기 스킬(wpn)은 이 표대로 보인다. 새 영웅은 HERO에 한 줄 넣고, 없으면 같은 직업 것을 쓴다
+// n 무기 이름 · shot 모양(render.js: blade 칼날 · star 별 · arrow 화살) · c 색 · nm 그 스킬의 다른 이름
+const WPN_LOOK = {
+  CLS: { war: { n: '칼날', shot: 'blade', c: 0xffc070, nm: { rain: '칼날비' } }, mage: { n: '별', shot: 'star', c: 0xb98cff, nm: { rain: '별비' } }, arch: { n: '화살', shot: 'arrow', c: 0xa8e070, nm: { rain: '화살비' } } },
+  HERO: {}
+};
+const wpnLook = (cls, hero) => WPN_LOOK.HERO[hero] || WPN_LOOK.CLS[cls] || WPN_LOOK.CLS.arch;
+const skName = (id, cls, hero) => { const c = SKILL_CARDS[id]; return c ? (c.wpn && wpnLook(cls, hero).nm[id]) || c.n : ''; };
 // 탭 → 지금 규칙 코드가 쓰는 묶음 (cat)
 const TAB_CAT = { atk: 'atk', def: 'move', uti: 'move', sum: 'sum', pas: 'aura' };
-if (typeof module !== 'undefined') module.exports = { SKILL_CARDS, TAB_CAT };
+if (typeof module !== 'undefined') module.exports = { SKILL_CARDS, TAB_CAT, WPN_LOOK, wpnLook, skName };

@@ -133,7 +133,16 @@
     P: ['P', 1.5, .84, .47, .08],
     G: ['G', 2.4, 1, .53, .10],
     H: ['H', 1.1, .76, .61, .08],
-    W: ['W', 1.0, .68, .79, .08]
+    W: ['W', 1.0, .68, .79, .08],
+    // 시안 40: 하늘·땅 몬스터 6종과 소환물 2종
+    v: ['v', 1.09, .3, .85, .08],
+    y: ['y', 1.24, .32, .94, .10],
+    o: ['o', 1.57, 1.42, .51, .10],
+    D: ['D', 2.16, .6, .89, .10],
+    u: ['u', 1.34, .66, .46, .09],
+    q: ['q', 1.87, 1.02, .43, .10],
+    X: ['X', 2.05, 1.2, 0, .09],
+    F: ['F', 1.3, .88, 1.02, .09]
   };
   const assets = Object.create(null);
   const bodyMat = new T.MeshLambertMaterial({ color: 0xd0d0d0, vertexColors: true, side: T.DoubleSide, shadowSide: T.FrontSide });
@@ -147,7 +156,7 @@
     for (const ty in MODELS) {
       const [file, height, walk, stride, contact] = MODELS[ty];
       const warn = error => console.warn('몬스터 모델을 못 불러왔어요', file, error);
-      loader.load('models/mon/' + file + '.glb?v=46', result => {
+      loader.load('models/mon/' + file + '.glb?v=49', result => {
         const clips = Object.fromEntries(result.animations.map(clip => [clip.name, clip]));
         const body = result.scene.getObjectByName('body');
         if (!body?.isSkinnedMesh || !clips.idle || !clips.walk || !clips.attack || !clips.hit || !clips.death) {
@@ -160,7 +169,7 @@
         result.scene.traverse(o => {
           if (!o.isMesh) return;
           o.material = o === body ? bodyMat : glowMat;
-          o.castShadow = o === body && 'eBKG'.includes(ty);
+          o.castShadow = o === body && 'eBKGDq'.includes(ty);
           o.frustumCulled = false;   // 움직이는 뼈를 포함한 범위는 모델 전체로 검사한다
         });
         assets[ty] = { scene: result.scene, clips, height, walk, stride, contact, width: bounds.max.x - bounds.min.x };
@@ -175,12 +184,12 @@
   function makeModel(m, asset) {
     const g = new T.Group(), ground = new T.Group(), model = gltf.SkU.clone(asset.scene);
     const radius = CFG.mon[m.ty].r / 40;
-    const height = Math.min(asset.height, radius * 4.8 / asset.width);
+    const height = 'vyoDuqXF'.includes(m.ty) ? asset.height : Math.min(asset.height, radius * 4.8 / asset.width);   // 날개·팔이 긴 것은 폭으로 줄이지 않는다
     model.scale.setScalar(height);  // GLB의 바닥부터 꼭대기까지 1. H의 떠 있는 여백도 포함
     g.add(ground, model);
     const shadow = new T.Mesh(shadowGeo, blobM);
     shadow.scale.setScalar(Math.max(.35, radius * 1.25)); shadow.position.y = .025; ground.add(shadow);
-    if ('TSPGHW'.includes(m.ty)) {
+    if ('TSPGHWXF'.includes(m.ty)) {
       const ring = new T.Mesh(teamGeo, teamMat[Game.s && Game.s.co ? (m.tm === Game.me ? 0 : 2) : m.tm === 1 ? 1 : 0]);
       ring.scale.setScalar(m.ty === 'T' ? height * .42 : Math.max(.43, radius * 1.55));
       ring.position.y = .045; ground.add(ring);
@@ -194,7 +203,8 @@
       attack: mixer.clipAction(clips.attack), hit: mixer.clipAction(clips.hit), death: mixer.clipAction(clips.death),
       contact: asset.contact, walkRate: asset.stride ? asset.walk / (asset.stride * height) : 0,
       cullRadius: height * 1.5 + .5, at: now, base: idle, baseTime: 0, current: null,
-      once: null, onceAt: 0, lastHit: -Infinity, deathAt: 0
+      once: null, onceAt: 0, lastHit: -Infinity, deathAt: 0, y0: 0, ex: '', exAt: 0,
+      more: Object.fromEntries(['tired', 'dig', 'up'].filter(k => clips[k]).map(k => [k, mixer.clipAction(clips[k])]))
     };
     return g;
   }
@@ -214,8 +224,15 @@
     d.mixer.update(0);
   }
 
-  function updateModel(g, speed, stopped, attack, hit) {
+  function updateModel(g, speed, stopped, attack, hit, ex = '') {
     const d = g.monModel;
+    // 따로 있는 동작: tired(지침, 되풀이) · dig(땅으로, 끝자세 유지) · up(튀어나오기)
+    if (d.ex === 'dig' && !ex && d.more.up) { d.once = d.more.up; d.onceAt = now; attack = false; }
+    if (ex !== d.ex) { d.ex = ex; d.exAt = now; }
+    if (ex && d.more[ex]) {
+      const a = d.more[ex], len = a.getClip().duration, t = now - d.exAt;
+      d.once = null; d.at = now; drawPose(g, a, ex === 'tired' ? t % len : Math.min(t, len - .001)); return;
+    }
     const walking = !stopped && d.walkRate > 0 && speed > .15;
     const base = walking ? d.walk : d.idle;
     const rate = walking ? Math.max(.5, Math.min(2.5, speed * d.walkRate)) : stopped ? .08 : 1;
@@ -242,7 +259,7 @@
     if (corpses.length === 10) dispose(corpses.shift());
     const d = g.monModel;
     d.ground.removeFromParent();
-    d.deathAt = now;
+    d.deathAt = now; d.y0 = g.position.y;
     corpses.push(g);
     drawPose(g, d.death, 0);
   }
@@ -255,7 +272,7 @@
     while (corpses.length && now - corpses[0].monModel.deathAt >= .8) dispose(corpses.shift());
     for (let i = 0; i < corpses.length; i++) {
       const g = corpses[i], d = g.monModel, age = now - d.deathAt;
-      g.scale.setScalar(Math.min(1, (.8 - age) / .2));
+      g.scale.setScalar(Math.min(1, (.8 - age) / .2)); g.position.y = d.y0 * Math.max(0, 1 - (age / .4) ** 2);   // 하늘 몬스터는 떨어지면서 쓰러진다
       drawPose(g, d.death, Math.min(age, d.death.getClip().duration));
     }
   }

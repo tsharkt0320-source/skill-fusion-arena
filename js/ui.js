@@ -62,6 +62,7 @@ const CATC = { atk: '#ff8a5c', aura: '#ffd166', sum: '#b98cff', move: '#7fd8ff' 
 const pct = v => Math.round(v * 100);   // 비율 → % 숫자 (카드 글자는 config.js 설정 표에서 읽는다)
 function cardInfo(p, c) {
   if (c[0] === 'e') { const n = soN(p, c[1]); return { ty: '속성 소켓 · ' + (n ? n + 1 + '개째' : '새 속성'), n: ELN[c[1]], sub: SOD[c[1]][Math.min(2, n)], col: hex(ELC[c[1]]) }; }
+  if (c[0] === 'n') { const D = SK[c[1]], t = PKTABS.find(x => x[0] === tabOf(c[1])); return { ty: '새 ' + (t ? t[1] : '스킬') + (isGnd(c[1]) ? ' · 땅' : ''), n: skName(c[1], p.cls, Game.myHero), sub: SKILL_CARDS[c[1]].act, col: CATC[D.cat], ic: c[1] }; }
   if (c[0] === 'p' || c[0] === 'f') {
     const sl = p.sk[c[1]]; if (!sl) return { ty: '강화', n: '?', sub: '', col: '#888' }; const D = SK[sl.id], aura = D.cat === 'aura';
     return { ty: c[0] === 'p' ? '강화 · 위력' : '강화 · 효율', n: D.n, sub: 'Lv' + sl.lv + ' → ' + (sl.lv + 1) + ' · ' + (c[0] === 'f' ? '마나 -' + pct(1 - CFG.level.efMana) + '% · 쿨 -' + pct(1 - CFG.level.efCd) + '%' : aura ? '효과 +' + pct(CFG.level.aura) + '%' : '피해·효과 +' + pct(CFG.level.pw) + '%'), col: c[0] === 'p' ? '#ffb347' : '#7fd8ff' };
@@ -116,13 +117,15 @@ function updateUI(v, s, dt) {
     const b = $(SLOTS[k]), sl = v.sk[k], D = sl && SK[sl.id], spinning = sl && sl.id === 'whirl' && v.spin;
     const visible = !!D && !v.bs?.[BASE_SLOTS.indexOf(k)], aura = visible && D.cat === 'aura';
     const mana = visible && !aura ? Math.round(castMana(v, sl)) : '';   // 버튼 글자는 이름과 마나만 (단계는 카드에 나온다)
-    const sig = visible ? [sl.id, mana, !!spinning].join('|') : '-';
+    const later = !sl && k < PRESS_N && !s.mode;   // 라인전: 레벨업 카드로 채울 빈칸
+    const sig = visible ? [sl.id, mana, !!spinning].join('|') : later ? '?' : '-';
     if (Game.slotSig[k] !== sig) {
       Game.slotSig[k] = sig;
-      b.hidden = !visible;
+      b.hidden = !visible && !later;
+      if (later) { b.className = 'sk later'; b.style.borderColor = ''; b.innerHTML = '<span class="sk-name">?</span><em>' + KEYS[k] + '</em>'; }
       if (visible) {
         b.className = aura ? 'sk aura' : 'sk'; b.style.borderColor = spinning ? '#ffc343' : CATC[D.cat];
-        b.innerHTML = '<span class="sk-name">' + D.n + '</span>' + (aura ? '' : '<span class="lv base-mana">' + mana + '</span>') + '<em>' + (aura ? '늘' : KEYS[k]) + '</em><span class="cdv" hidden></span>';
+        b.innerHTML = '<span class="sk-name">' + skName(sl.id, v.cls, Game.myHero) + '</span>' + (aura ? '' : '<span class="lv base-mana">' + mana + '</span>') + '<em>' + (aura ? '늘' : KEYS[k]) + '</em><span class="cdv" hidden></span>';
       }
       if (visible && sl.id === 'whirl') b.setAttribute('aria-pressed', String(!!spinning)); else b.removeAttribute('aria-pressed');
     }
@@ -143,6 +146,7 @@ function updateUI(v, s, dt) {
     of.forEach((c, k) => {
       const ci = cardInfo(v, c), b = document.createElement('button'); b.className = 'card3'; b.style.borderColor = ci.col;
       b.innerHTML = '<em>' + (k + 1) + '</em><span class="ty"></span><b></b><span class="sub"></span>';
+      if (ci.ic) { b.classList.add('new'); b.insertAdjacentHTML('afterbegin', '<i class="c-ic" style="background:' + ci.col + '">' + icon(ci.ic) + '</i>'); }
       b.querySelector('.ty').textContent = ci.ty; b.querySelector('b').textContent = ci.n; b.querySelector('.sub').textContent = ci.sub;
       bindCardChoice(b, () => choosePick(k + 1));
       box3.append(b);
@@ -189,11 +193,11 @@ function frame(now) {
   if (s) {
     const views = getViews(), me = Game.me; side = me === 1 ? -1 : 1;
     for (let i = 0; i < (s.mode === 'wave' ? 1 : 2); i++) { if (feelFrozen(i)) continue; syncHero(i, views[i], dt); heroAnim(i, views[i], dt); feelHero(i, views[i], dt); }   // 히트 스톱 동안은 영웅 그림을 멈춘다
-    syncMinions(s, dt); syncTowers(s, views[me]); syncProj(s, now); syncZones(s, now, dt); syncSpecial(s, now, dt);
+    syncMinions(s, dt); syncTowers(s, views[me]); syncProj(s, now); syncZones(s, now, dt); syncSpecial(s, now, dt); syncField40(s, now, dt); syncBody40(s, now, dt);
     focusX = X(HV[me].x); focusZ = Z(HV[me].y);
     updateUI(views[me], s, dt);
     Game.offX *= 0.85; Game.offY *= 0.85;
-  } else { syncTowers(null, null); syncSpecial(null); }
+  } else { syncTowers(null, null); syncSpecial(null); syncField40(null, 0, 0); syncBody40(null, 0, 0); }
   arenaCd(s);
   // 넓은 싸움터: 좌우·위아래 모두 나를 따라간다
   const por = cameraPortrait, xm = W / U / 2, tx = por ? Math.max(-xm + 3, Math.min(xm - 3, focusX)) : Math.max(-xm + 12, Math.min(xm - 12, focusX)), zc = worldMode === 'wave' ? [12, 12] : [6.5, 5], tz = por ? Math.max(-zc[0], Math.min(zc[0], focusZ)) : Math.max(-zc[1], Math.min(zc[1], focusZ));
