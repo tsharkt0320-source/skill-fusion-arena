@@ -53,7 +53,7 @@ let WAVE_HP2;   // 웨이브 몬스터 체력 배수
 let WAVE_N, WAVE_GAP, WAVE_MAX, WAVE_FIRST, WAVE_CNT0, WAVE_CNTK, WAVE_CNTM, WAVE_HPK, WAVE_DMGK, WAVE_EXPK, RSP0, RSPK, LANE_K;
 let EXP_A, EXP_B; const EXP_NEED = lv => EXP_A + EXP_B * lv;   // lv → lv+1에 필요한 경험치
 const lvScale = lv => 1 + (lv - 1) * HP_PER_LV / BASE_HP;
-const PREFIX = 'sfa22-';                            // 버전이 다른 화면끼리는 서로 못 찾게 한다
+const PREFIX = 'sfa23-';                            // 버전이 다른 화면끼리는 서로 못 찾게 한다
 
 // 속성 8개. 상성: 불 → 얼음 → 대지 → 번개 → 바람 → 불 순환, 빛과 어둠은 서로에게 강하다
 const ELS = ['fire', 'ice', 'earth', 'thunder', 'wind', 'poison', 'light', 'dark'];
@@ -1489,9 +1489,9 @@ function stepWorld(s, ev) {
     { const pd = dotTick(p) * curseDamage(p); if (pd && p.hp > 0 && !ghostInv(p) && !inWard(s, p)) { p.hp -= pd; holdHp(p); p.calm = 0; p.psnAcc = (p.psnAcc || 0) + pd; if (p.psnAcc >= 2) { ev.push({ k: 'atk', b: i, d: Math.round(p.psnAcc), e: 0, el: 5, burn: 1 }); p.psnAcc = 0; } } }
     if (p.dashT > 0 && SK[p.mv] && SK[p.mv].kind === 'dash' && SK[p.mv].d) for (const t of foesIn(s, i, p.x, p.y, 42 * rgK(slotOf(p, p.mv)))) if (!p.hits.includes(t)) { p.hits.push(t); hit(s, i, t, p.chD, '', ev); knock(s, t, KB[p.mv], [p.dx, p.dy], slotOf(p, p.mv)); }
     p.atk -= DT;
-    if (!s.over && s.mode !== 'arena' && p.atk <= 0 && p.hp > 0 && !(p.stun > 0) && p.dashT <= 0 && !(p.lock > 0) && !(p.frog > 0) && !(p.hide > 0 && !stab46(s, i))) {
+    if (!s.over && !(s.mode === 'arena' && (s.hold > 0 || !CF.arena.atk)) && p.atk <= 0 && p.hp > 0 && !(p.stun > 0) && p.dashT <= 0 && !(p.lock > 0) && !(p.frog > 0) && !(p.hide > 0 && !stab46(s, i))) {
       { const F = !(p.ham > 0) && ballAim(s, i); if (F) { shootBall(s, i, F, ev); continue; } }
-      const hs = p.ham > 0 ? slotOf(p, 'maul') : null, t = pickTarget(s, i, hs ? dmg2(p, hs) + p.hamN : 0), base = ATK_DMG * lvScale(p.lv) * (1 + auraV(p, 'aPow')) + (p.gi > 0 ? SK.giant.hit * lvScale(p.lv) : 0);
+      const hs = p.ham > 0 ? slotOf(p, 'maul') : null, t = pickTarget(s, i, hs ? dmg2(p, hs) + p.hamN : 0), base = ATK_DMG * (s.mode === 'arena' ? CF.arena.atk : 1) * lvScale(p.lv) * (1 + auraV(p, 'aPow')) + (p.gi > 0 ? SK.giant.hit * lvScale(p.lv) : 0);
       if (t) {
         p.hide = 0;
         p.atk = ATK_CD / (soN(p, 'wind') >= 3 ? 1.15 : 1) / (1 + auraV(p, 'aAtk')) / (p.dr > 0 ? 1 + SK.drum.val : 1);

@@ -134,11 +134,11 @@ function scStep(dt) {
 }
 function scClear() { while (CRK.length) scDrop(CRK.pop()); }
 
-// ===================== 스탯 판 (시안 31) =====================
-// 칸 [0 밀기, 1 휘청, 2 범위, 3 세기, 4 쿨] (rules.js stCells). [−]는 이번 판에 찍은 것만. 방장·봇은 바로 statAct, 손님은 방장에게 보낸다
-const STC = [['밀기', '#ff8a3c', '더 멀리 날아감'], ['휘청', '#c69cff', '더 오래 못 움직임'], ['범위', '#5ddcb0', '맞는 곳이 넓어짐'], ['세기', '#ffe08a', '효과가 커짐'], ['쿨', '#7fb8ff', '더 자주 씀']];
-const PWN = { dist: '거리 +', amt: '흡수 +', life: '시간 +', t: '시간 +', heal: '회복 +', push: '밀기 +', inv: '무적 +', d: '피해 +' };
-const PN = { open: false, base: null, sig: '', tm: null, bar: null, sec: '', fill: '' };
+// ===================== 스탯 판 (시안 55 다: 스킬 카드 여덟 장) =====================
+// 칸 [0 밀치기, 1 스턴, 2 범위, 3 세기, 4 쿨] (rules.js stCells). [−]는 이번 판에 찍은 것만. 방장·봇은 바로 statAct, 손님은 방장에게 보낸다
+const STC = [['밀치기', '#d9541e', '맞은 상대가 더 멀리 날아가요'], ['스턴', '#8a4fd0', '맞은 상대가 더 오래 못 움직여요'], ['범위', '#17876a', '스킬이 닿는 곳이 넓어져요'], ['세기', '#b06c00', '스킬 효과가 커져요'], ['쿨', '#2b74c9', '스킬을 더 자주 써요']];
+const PWN = { dist: '거리 +', amt: '흡수 +', life: '시간 +', t: '시간 +', heal: '회복 +', push: '밀치기 +', inv: '무적 +', d: '피해 +' };
+const PN = { open: false, base: null, sig: '', tm: null, bar: null, sec: '', fill: '', tip: '' };
 function auraTxt(id, n) {   // 레벨이 없으니 기본값 기준
   const v = SK[id].val * (1 + ARENA_ST.AURA * n), P = x => Math.round(x * 100);
   return ({ aPow: '피해 +' + P(v) + '%', aHp: '초당 +' + v.toFixed(1), aSpd: '이동 +' + P(v) + '%', aLeech: '흡혈 ' + P(v) + '%', aDef: '받는 피해 -' + P(v) + '%', aMana: '마나 +' + P(v) + '%',
@@ -152,6 +152,17 @@ function cellTxt(id, j, n) {
   if (j === 4) return '-' + Math.round(n * S.CD * 100) + '%';
   const t = pwType(id); return t === 'aura' ? auraTxt(id, n) : (PWN[t] || '+') + Math.round(n * S.PW * 100) + '%';
 }
+// 카드 안에 이름과 나란히 적는 짧은 값
+const cellVal = (j, n) => { const S = ARENA_ST; return !n ? '' : j === 0 ? '+' + Math.round(n * S.KB * 100) + '%' : j === 1 ? '+' + (n * S.STG).toFixed(2) + '초' : j === 2 ? '+' + Math.round(n * S.RNG * 100) + '%' : j === 4 ? '-' + Math.round(n * S.CD * 100) + '%' : ''; };
+// 속성 설명 한 줄 (아레나는 하나만 넣으니 첫 값. 수치는 config.js el.so)
+function elSay(e) {
+  const o = SOX[e], P = x => Math.round(x * 100) + '%';
+  return e === 'fire' ? '맞은 적이 ' + o.t[0] + '초 동안 불타요 (초당 ' + o.d[0] + ')' : e === 'ice' ? '맞은 적이 ' + o.t[0] + '초 동안 ' + P(o.k[0]) + ' 느려져요' : e === 'thunder' ? P(o.c[0]) + ' 확률로 근처 적에게 번개 피해 ' + o.d[0] :
+    e === 'wind' ? '맞은 적을 조금 밀고, 나는 ' + P(o.sp[0]) + ' 빨라져요' : e === 'earth' ? P(o.c[0]) + ' 확률로 ' + o.t[0] + '초 기절시켜요' : e === 'poison' ? '맞힐수록 독이 쌓여요 (' + o.max[0] + '번까지)' :
+    e === 'light' ? '준 피해의 ' + P(o.k[0]) + '만큼 회복해요' : '맞은 적이 3초 동안 ' + P(o.k[0]) + ' 더 아파요';
+}
+// 속성 상성 한 줄: 무엇에 강하고 약한지
+function elVs(e) { const a = ELS.filter(x => elMult(e, x) > 1).map(x => ELN[x]), b = ELS.filter(x => elMult(e, x) < .8).map(x => ELN[x]); return (a.length ? a.join('·') + '에 강함' : '') + (b.length ? ' · ' + b.join('·') + '에 약함' : ''); }
 function stDo(a) {
   const s = Game.s; if (!s || (s.gp !== 2 && s.gp !== 3)) return;
   if (Game.role === 'guest') Net.send({ t: 'st', a }); else statAct(s, Game.me, a);
@@ -160,51 +171,49 @@ function stpClose() { if (!PN.open) return; PN.open = false; PN.base = null; PN.
 function stpFrame(s) {
   const p = s.p[Game.me];
   if (!PN.open) {   // 판을 연 때의 내 점수 = [−] 한계·남은 점수 막대 길이 (방장은 rules.js st0와 같다)
-    PN.open = true; PN.sig = ''; $('stp').hidden = false;
+    PN.open = true; PN.sig = ''; PN.tip = ''; $('stp').hidden = false;
     PN.base = p.st0 || { spt: p.spt, pt: p.sk.map(x => x.pt.slice()), so: p.so.slice() };
   }
   const o = s.p[1 - Game.me], sig = JSON.stringify([p.sk.map(x => x.pt), p.spt, p.so, p.rdy, o.rdy, o.rdy ? o.sk.map(x => x.pt) : 0, o.so, s.rw]);
   if (sig !== PN.sig) { PN.sig = sig; stpDraw(s, p, o); }
-  const left = Math.max(0, s.gt || 0), sec = Math.ceil(left) + '초', fill = (left / ARENA_ST.TIME * 100).toFixed(1) + '%';
+  const left = Math.max(0, s.gt || 0), sec = Math.ceil(left) + '초 남음', fill = (left / ARENA_ST.TIME * 100).toFixed(1) + '%';
   if (PN.tm && PN.sec !== sec) { PN.sec = sec; PN.tm.textContent = sec; }
   if (PN.bar && PN.fill !== fill) { PN.fill = fill; PN.bar.style.width = fill; }
 }
 function stpDraw(s, p, o) {
   const S = ARENA_ST, B = PN.base, L = p.spt, me = Game.me, lock = !!p.rdy, w = s.gw, esc = t => String(t).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
 
-  const wt = w === undefined || w < 0 ? '무승부' : w === me ? '내가 이겼어요' : '상대가 이겼어요';
-  const disabled = lock ? ' disabled' : '';
-  let h = '<div class="hd"><div><h1>스탯 판</h1><span class="s">' + (s.rd - 1) + '라운드 · ' + wt + ' · 나 ' + s.rw[me] + ' : ' + s.rw[1 - me] + ' 상대</span></div>' +
-    '<span class="meter">남은 점수<big>' + L + '</big></span>' +
-    '<span class="meter">남은 시간<big class="tm"></big><span class="tb"><i></i></span></span></div>';
-  if (!B.so.length) {   // 속성: 처음 스탯 판에서 하나 (안 고르면 판이 닫힐 때 아무거나)
-    const el = p.so[0];
-    h += '<div class="stel">' + ELS.map((e, k) => '<button class="el' + (e === el ? ' on' : '') + '" aria-pressed="' + (e === el) + '" data-e="' + k + '" style="--ec:' + hex(ELC[e]) + '"' + disabled + '>' + ELI[e] + ' ' + ELN[e] + '</button>').join('') +
-      '<span class="ed">' + (el ? esc(SOD[el][0]) : '속성 하나를 고르면 모든 공격에 효과가 실려요.') + '</span></div>';
-  }
+  const wt = w === undefined || w < 0 ? '무승부' : w === me ? '이겼어요' : '졌어요';
+  const disabled = lock ? ' disabled' : '', el = p.so[0], pick = !B.so.length, need = pick && !el;
+  const flag = (n, c) => [0, 1].map(i => '<i class="' + c + (i < n ? ' on' : '') + '"></i>').join('');
+  let h = '<div class="hd"><div class="tt"><h1>' + (s.rd - 1) + '라운드 ' + wt + '</h1><span class="sc" role="img" aria-label="나 ' + s.rw[me] + ' 대 ' + s.rw[1 - me] + ' 상대">' + flag(s.rw[me], 'me') + '<b>:</b>' + flag(s.rw[1 - me], 'ri') + (pick ? '' : '<span class="myel">' + ELI[el] + ' ' + ELN[el] + ' 속성</span>') + '</span></div>' +
+    '<span class="left' + (L ? '' : ' zero') + '">남은 스탯 <b>' + L + '</b></span><span class="time"><span class="tm"></span><span class="tb"><i></i></span></span></div>';
+  if (pick)   // 속성: 처음 스탯 판에서 하나. 안 고르면 [준비 끝]이 안 눌리고, 시간이 다 되면 아무거나
+    h += '<div class="stel' + (need ? ' need' : '') + '"><h2>' + (need ? '속성을 하나 고르세요!' : ELI[el] + ' ' + ELN[el] + ' 속성') + '</h2><div class="els">' +
+      ELS.map((e, k) => '<button class="el' + (e === el ? ' on' : '') + '" aria-pressed="' + (e === el) + '" data-e="' + k + '" style="--ec:' + hex(ELC[e]) + '"' + disabled + '><i>' + ELI[e] + '</i>' + ELN[e] + '</button>').join('') + '</div>' +
+      '<p class="ed">' + (el ? '<b>' + elSay(el) + '</b><small>' + elVs(el) + '</small>' : '<b>내 모든 공격에 붙는 힘이에요</b><small>누르면 설명이 나오고, 다시 바꿀 수 있어요</small>') + '</p></div>';
   h += '<div class="rows">';
   p.sk.forEach((sl, k) => {
-    const D = SK[sl.id], cat = D.cat, key = cat === 'aura' ? '늘' : KEYS[k];
-    h += '<div class="rw" style="--c:' + CATC[cat] + '"><span class="nm" title="' + esc(D.desc) + '"><span class="ky">' + key + '</span>' + esc(D.n) + '</span>';
+    const D = SK[sl.id];
+    h += '<div class="cd bk-' + SKILL_CARDS[sl.id].tab + '"><div class="cap"><span class="ic">' + icon(sl.id) + '</span><b>' + esc(D.n) + '</b></div><div class="in">';
     for (const j of stCells(sl.id)) {
       const n = sl.pt[j], b0 = (B.pt[k] && B.pt[k][j]) || 0, canM = !lock && n > b0, canP = !lock && L > 0 && n < S.MAX;
-      const [name, color, desc] = STC[j], effect = cellTxt(sl.id, j, n), label = esc(D.n) + ' ' + name;
-      const data = ' data-k="' + k + '" data-j="' + j + '"';
-      h += '<div class="cell" style="--tc:' + color + '" title="' + esc(effect ? desc + ' · ' + effect : desc) + '"><span class="lb">' + name + ' <b>' + n + '/' + S.MAX + '</b></span>' +
-        '<button class="pm m"' + data + ' data-d="-" aria-label="' + label + ' 1점 빼기"' + (canM ? '' : ' disabled') + '>−</button>' +
+      const [name, color] = STC[j], label = esc(D.n) + ' ' + name, data = ' data-k="' + k + '" data-j="' + j + '"';
+      h += '<div class="cell" style="--tc:' + color + '"><button class="pm m"' + data + ' data-d="-" aria-label="' + label + ' 1점 빼기"' + (canM ? '' : ' disabled') + '>−</button>' +
+        '<button class="lb"' + data + ' data-d="?" aria-label="' + label + ' ' + n + '점, 뜻 보기"><span>' + name + ' <small>' + (j === 3 && n ? cellTxt(sl.id, j, n).replace(/^[^+\-\d]*/, '') : cellVal(j, n)) + '</small></span><span class="pp">' + Array.from({ length: S.MAX }, (_, i) => '<i' + (i < n ? ' class="on"' : '') + '></i>').join('') + '</span></button>' +
         '<button class="pm"' + data + ' data-d="+" aria-label="' + label + ' 1점 더하기"' + (canP ? '' : ' disabled') + '>+</button></div>';
     }
-    h += '</div>';
+    h += '</div></div>';
   });
-  let foe = '상대 고르는 중…';
+  let foe = '상대가 고르는 중…';
   if (o.rdy) {
     const tot = [0, 0, 0, 0, 0]; for (const sl of o.sk) for (let j = 0; j < 5; j++) tot[j] += (sl.pt && sl.pt[j]) || 0;
-    foe = '<b>상대 준비 끝</b> · ' + (tot.map((n, j) => n ? STC[j][0] + ' ' + n : '').filter(Boolean).join(', ') || '안 찍음') + (o.so[0] ? ' · ' + ELN[o.so[0]] + ' 속성' : '');
+    foe = '<b>상대 준비 끝</b> ' + (tot.map((n, j) => n ? STC[j][0] + ' ' + n : '').filter(Boolean).join(' · ') || '안 찍음') + (o.so[0] ? ' · ' + ELN[o.so[0]] : '');
   }
-  h += '</div><div class="ft"><span class="fo">' + foe + '</span>' +
-    '<button class="auto" data-a="auto"' + disabled + '>추천대로 찍기</button>' +
-    '<button class="ud" data-a="undo"' + disabled + '>처음으로</button><button class="go' + (L === 0 && !lock ? ' pulse' : '') + (lock ? ' wait' : '') + '" data-a="go"' + disabled + '>' +
-    (lock ? (o.rdy ? s.rd + '라운드 시작!' : '상대 기다리는 중…') : '준비 끝') + '</button></div>';
+  h += '</div><div class="ft"><span class="fo" role="status">' + (PN.tip || foe) + '</span>' +
+    '<button class="ud" data-a="undo" aria-label="처음으로"' + disabled + '><svg viewBox="0 0 24 24"><path d="M12 5V1L6 6.5 12 12V8a5 5 0 1 1-5 5H4a8 8 0 1 0 8-8z"/></svg></button>' +
+    '<button class="auto" data-a="auto"' + disabled + '>추천</button><button class="go' + (L === 0 && !lock && !need ? ' pulse' : '') + (lock ? ' wait' : '') + (need ? ' need' : '') + '" data-a="go"' + disabled + '>' +
+    (lock ? (o.rdy ? s.rd + '라운드 시작!' : '상대 기다리는 중…') : need ? '속성을 골라 주세요' : '준비 끝') + '</button></div>';
   const panel = $('stpIn'), scroll = panel.querySelector('.rows')?.scrollTop || 0;
   panel.innerHTML = h;
   if (scroll) panel.querySelector('.rows').scrollTop = scroll;
@@ -212,6 +221,12 @@ function stpDraw(s, p, o) {
 }
 $('stpIn').addEventListener('click', e => {
   const b = e.target.closest('button'); if (!b || b.disabled) return;
+  const s = Game.s, p = s && s.p[Game.me]; if (!p) return;
+  if (b.dataset.a === 'go' && !PN.base.so.length && !p.so.length) {   // 속성부터 고르게: 속성 칸을 흔들어 보여 준다
+    const q = $('stpIn').querySelector('.stel'); q.classList.remove('shake'); void q.offsetWidth; q.classList.add('shake'); return;
+  }
+  PN.tip = b.dataset.k !== undefined ? '<b>' + STC[+b.dataset.j][0] + '</b> ' + STC[+b.dataset.j][2] : '';
+  if (b.dataset.d === '?') { PN.sig = ''; return; }
   if (b.dataset.a) stDo([b.dataset.a]);
   else if (b.dataset.e !== undefined) stDo(['e', +b.dataset.e]);
   else if (b.dataset.k !== undefined) stDo([b.dataset.d, +b.dataset.k, +b.dataset.j]);

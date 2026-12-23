@@ -125,7 +125,7 @@ function updateUI(v, s, dt) {
       if (later) { b.className = 'sk later'; b.style.borderColor = ''; b.innerHTML = '<span class="sk-name">?</span><em>' + KEYS[k] + '</em>'; }
       if (visible) {
         b.className = aura ? 'sk aura' : 'sk'; b.style.borderColor = spinning ? '#ffc343' : CATC[D.cat];
-        b.innerHTML = '<span class="sk-name">' + skName(sl.id, v.cls, Game.myHero) + '</span>' + (aura ? '' : '<span class="lv base-mana">' + mana + '</span>') + '<em>' + (aura ? '늘' : KEYS[k]) + '</em><span class="cdv" hidden></span>';
+        b.innerHTML = '<span class="sk-name">' + skName(sl.id, v.cls, Game.myHero) + '</span>' + (aura ? '' : '<span class="lv base-mana">' + mana + '</span>') + (aura ? '' : '<em>' + KEYS[k] + '</em>') + '<span class="cdv" hidden></span>';
       }
       if (visible && sl.id === 'whirl') b.setAttribute('aria-pressed', String(!!spinning)); else b.removeAttribute('aria-pressed');
     }

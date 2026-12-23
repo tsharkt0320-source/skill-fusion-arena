@@ -339,11 +339,11 @@ function drawPick() {
   PAD.forEach((_, k) => {
     const base = k >= Pick.n ? BASE_SLOTS.indexOf(k) : -1, id = base >= 0 ? BASE_SK[base] : sel[k], aura = k >= PRESS_N && base < 0;
     const later = !id && k >= Pick.n && k < PRESS_N;   // 라인전: 싸우면서 카드로 채울 칸
-    const b = document.createElement('button'), key = aura ? '늘' : KEYS[k];
+    const b = document.createElement('button'), key = aura ? '' : KEYS[k];
     b.type = 'button'; b.className = 'sk ' + (later ? 'empty later' : id ? 'bk-' + (base >= 0 ? 'fix' : tabOf(id)) : 'empty'); b.disabled = !id && !later;
     placePadSlot(b, k); if (aura) b.removeAttribute('aria-keyshortcuts');
-    b.innerHTML = (id ? icon(id) : later ? '' : '<span>+</span>') + '<em>' + key + '</em>';
-    b.setAttribute('aria-label', key + ' ' + (id ? SK[id].n : aura ? '오라 빈칸' : later ? '지금은 못 골라요. 레벨업 카드로 채우는 칸' : '빈칸') + (base >= 0 ? ' 고정' : ''));
+    b.innerHTML = (id ? icon(id) : later ? '' : '<span>+</span>') + (key ? '<em>' + key + '</em>' : '');
+    b.setAttribute('aria-label', (key || '오라') + ' ' + (id ? SK[id].n : aura ? '오라 빈칸' : later ? '지금은 못 골라요. 레벨업 카드로 채우는 칸' : '빈칸') + (base >= 0 ? ' 고정' : ''));
     if (base >= 0) b.onclick = () => { Pick.detail = id; drawPickDetail(); };
     else if (id) bindPadDrag(b, k, id);
     else if (later) b.onclick = () => { const t = $('pkTip'); t.classList.remove('hey'); void t.offsetWidth; t.classList.add('hey'); };   // 자물쇠 칸(img/lock.svg, 시안 53 나)을 누르면 안내가 톡 튄다
