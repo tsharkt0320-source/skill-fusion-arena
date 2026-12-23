@@ -59,7 +59,7 @@ function embers(L, now, dt) {
   d.count = q; a.count = b.count = n; for (const m of EMB.m) m.instanceMatrix.needsUpdate = true;
 }
 function mk(F) {
-  const v = { k: F.k, o: F.o, x: F.x, y: F.y, born: 0, F }, g = v.g = new T3.Group(), c = TEAMC[F.o], x = X(F.x), z = Z(F.y);
+  const v = { k: F.k, o: F.o, x: F.x, y: F.y, born: 0, F }, g = v.g = new T3.Group(), c = teamCol(F.o), x = X(F.x), z = Z(F.y);
   switch (F.k) {
     case 'star': { v.s = mPt(F.hp); v.r = flat(G.ring, 0x4fe3ff, .8, .5); v.p = new T3.Mesh(CY(.03, .03, 1.1, 6), surface27(0x4fe3ff, .6)); v.p.position.y = .55; v.l = new T3.Mesh(G.seg, surface27(0x4fe3ff, .55)); g.add(v.s, v.r, v.p); scene.add(v.l); ringFx(x, z, .9, 0x4fe3ff, .3); break; }
     case 'tri': { const P = [[F.x, F.y], [F.dx, F.dy], [F.r, F.hp]].map(p => new V3(X(p[0]), .1, Z(p[1]))); v.P = P; v.ls = P.map(() => { const m = new T3.Mesh(G.seg, surface27(0xaef4ff, .95)); g.add(m); return m; }); v.ss = P.map((p, i) => { const s = mPt(i + 1); s.position.set(p.x, 1.3, p.z); g.add(s); return s; }); v.f = triMesh(P, 0x1b1040, .15); g.add(v.f); break; }
@@ -127,9 +127,9 @@ function syncBody(s, now, dt) {
       if ((U0.hp0 = (U0.hp0 || 0) + dt) > .55) { U0.hp0 = 0; const q = mPlus(0x7dea8a, 0x1c5a28), a = rnd() * 6.3; addFx(q, .9, (f, k2) => { q.position.set(x + Math.cos(a) * .75, .9 + k2 * 1.5, z + Math.sin(a) * .75); q.quaternion.copy(cam.quaternion); q.scale.setScalar(1.15 * Math.sin(PI * cl(k2 * 1.1)) + .01); }); }
       v.rtx = [x, z]; } else if (v.rtx) { if (live) { ringFx(v.rtx[0], v.rtx[1], 1.5, 0x9dff8a, .4); stars(v.rtx[0], .8, v.rtx[1], 14, [0xffd9ec, 0x9dea6a, 0xffffff], 3.6, 3.6, .45); } v.rtx = null; }
     // 북
-    const dr = need('dr', live && p.dr > 0, mDrum); if (dr) { const sd = Game.me === 1 ? -1 : 1, beat = (now / 300) % 1, k = bk(dr.userData.b / .3) * cl(p.dr * 3); dr.position.set(x + Math.cos(face) * .95, .62 + Math.abs(Math.sin(now / 300 * PI)) * .1, z - Math.sin(face) * .95); dr.rotation.y = face; dr.scale.set(k * (1 + .12 * (1 - beat) ** 3), k, k * (1 + .12 * (1 - beat) ** 3)); dr.userData.s.forEach((q, n) => { const b = ((now / 600) + n * .5) % 1; q.rotation.set(-1.1 + Math.abs(b - .5) * 2.4, 0, (n ? 1 : -1) * .5); }); if (beat < (dr.userData.pb || 0)) { shock(x, z, 2.1, 0xffb04a, .42); stars(dr.position.x, 1.3, dr.position.z, 3, [0xffd27a, 0xff7a4a], 2.4, 2.6, .34); } dr.userData.pb = beat; }
+    const dr = need('dr', live && p.dr > 0, mDrum); if (dr) { const sd = camS(), beat = (now / 300) % 1, k = bk(dr.userData.b / .3) * cl(p.dr * 3); dr.position.set(x + Math.cos(face) * .95, .62 + Math.abs(Math.sin(now / 300 * PI)) * .1, z - Math.sin(face) * .95); dr.rotation.y = face; dr.scale.set(k * (1 + .12 * (1 - beat) ** 3), k, k * (1 + .12 * (1 - beat) ** 3)); dr.userData.s.forEach((q, n) => { const b = ((now / 600) + n * .5) % 1; q.rotation.set(-1.1 + Math.abs(b - .5) * 2.4, 0, (n ? 1 : -1) * .5); }); if (beat < (dr.userData.pb || 0)) { shock(x, z, 2.1, 0xffb04a, .42); stars(dr.position.x, 1.3, dr.position.z, 3, [0xffd27a, 0xff7a4a], 2.4, 2.6, .34); } dr.userData.pb = beat; }
     // 개구리: 영웅 대신 개구리가 폴짝거린다
-    const fr = need('frog', live && p.frog > 0, () => { burst(x, 1, z, 0x9aff6a, 3, .3); emit(x, .9, z, 'poison', 18, 3, 2.5); return mFrog(TEAMC[i]); }); if (fr) { const j = (now / 420) % 1, y = Math.sin(j * PI) * .55, q = j < .1 || j > .9 ? .8 : 1.08; fr.position.set(x, y, z); fr.rotation.y = face; fr.scale.set(1.25 / Math.sqrt(q), 1.25 * q, 1.25 / Math.sqrt(q)); h.g.visible = false; v.fro = 1; } else if (v.fro) { v.fro = 0; if (p && p.hp > 0) { burst(x, 1, z, 0xffffff, 2.4, .25); emit(x, .9, z, 'poison', 12, 3, 2); } }
+    const fr = need('frog', live && p.frog > 0, () => { burst(x, 1, z, 0x9aff6a, 3, .3); emit(x, .9, z, 'poison', 18, 3, 2.5); return mFrog(teamCol(i)); }); if (fr) { const j = (now / 420) % 1, y = Math.sin(j * PI) * .55, q = j < .1 || j > .9 ? .8 : 1.08; fr.position.set(x, y, z); fr.rotation.y = face; fr.scale.set(1.25 / Math.sqrt(q), 1.25 * q, 1.25 / Math.sqrt(q)); h.g.visible = false; v.fro = 1; } else if (v.fro) { v.fro = 0; if (p && p.hp > 0) { burst(x, 1, z, 0xffffff, 2.4, .25); emit(x, .9, z, 'poison', 12, 3, 2); } }
     // 거꾸로 걷기: 머리 위를 도는 보라 화살표
     const rv = need('rev', live && p.rev > 0, () => mArrows(0xb77aff, .5)); if (rv) { rv.position.set(x, (h.top || 2.45) + .55, z); rv.quaternion.copy(cam.quaternion); rv.rotateZ(now / 200); rv.scale.setScalar(bk(rv.userData.b / .2)); if (rnd() < dt * 8) emit(x, 2, z, 'dark', 1, .8, .5); }
     // 무거운 발: 두 발에 달린 쇠공이 갈수록 커진다
@@ -209,5 +209,5 @@ const syncField46 = Fx46.syncField, syncBody46 = Fx46.syncBody, sxFx46 = Fx46.sx
 const look46 = i => ICE46[i] > 0 || !!(Game.s && Game.s.fo && Game.s.fo.some(F => F.k === 'rope' && (F.o === i || F.dy === -(i + 1))));   // 묶인 까닭이 밧줄·얼음이면 덫 이빨을 안 그린다
 function askMsg46(s, v, id) {
   const D = SK[id]; if (!ASK46.includes(D.kind) || askAim(s, Game.me, D)) return '';
-  return { wire: '조금 더 떨어져서', pass: BAD46.some(k => v[k] > 0) ? '가까이에 적이 없어요' : '걸린 것이 없어요', pal: '걷던 쪽에 우리 편이 없어요', fwork: '내 소환수가 없어요' }[D.kind] || '가까이에 적이 없어요';
+  return { wire: '조금 더 떨어져서', pass: BAD46.some(k => v[k] > 0) ? '가까이에 적이 없어요' : '걸린 것이 없어요', pal: '걷던 쪽에 우리 편이 없어요', fwork: '내 소환수가 없어요', cloud: '가까이에 적이 없어요' }[D.kind] || '가까이에 적이 없어요';
 }

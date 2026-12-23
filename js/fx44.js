@@ -5,7 +5,7 @@ const FV44 = new Map(), HX44 = [null, null], TG44 = new Set(), MACH44 = new Map(
 const Fx44 = (() => {
 if (!T3) return {};
 const V3 = T3.Vector3, cl = (x, a = 0, b = 1) => Math.max(a, Math.min(b, x)), eo = k => 1 - (1 - cl(k)) ** 3, bk = k => { k = cl(k) - 1; return 1 + 2.7 * k * k * k + 1.7 * k * k; };
-const camS = () => Game.me === 1 ? -1 : 1;   // 손님은 반대쪽에서 본다
+const camS = () => Game.me === 1 && !(Game.s && Game.s.co) ? -1 : 1;   // 손님은 반대쪽에서 본다
 const grad = (() => { const c = document.createElement('canvas'); c.width = 3; c.height = 1; const x = c.getContext('2d'); ['#808080', '#c8c8c8', '#fff'].forEach((q, i) => { x.fillStyle = q; x.fillRect(i, 0, 1, 1); }); const t = new T3.CanvasTexture(c); t.minFilter = t.magFilter = T3.NearestFilter; return t; })();
 const INK = new T3.MeshBasicMaterial({ color: 0x181424, side: T3.BackSide }), tM = {}, toon = (c, em = 0) => tM[c + '_' + em] || (tM[c + '_' + em] = new T3.MeshToonMaterial({ color: new T3.Color(c).multiplyScalar(.6), gradientMap: grad, emissive: em }));
 function tn(geo, c, x = 0, y = 0, z = 0, e = .07, em = 0) {
@@ -30,7 +30,7 @@ function mMagnet() {
   const g = GR(tn(TR(.42, .16, 10, 20, PI), 0xe8404c, 0, 0, 0, .08)); for (const s of [-1, 1]) { g.add(tn(CY(.16, .16, .3), 0xe8404c, s * .42, -.15, 0, .08), tn(CY(.165, .165, .24), 0xf1f4fa, s * .42, -.41, 0, .08)); } return g;
 }
 function mTank(tm) {
-  const g = new T3.Group(), W = 0xa8703f, D = 0x6d4526, B = TEAMC[tm];
+  const g = new T3.Group(), W = 0xa8703f, D = 0x6d4526, B = teamCol(tm);
   g.add(tn(BX(1.05, .28, 1.7), D, 0, .48, 0), tn(BX(.95, .5, 1.35), W, 0, .85, -.05)); for (const s of [-1, 1]) { const r = tn(BX(.74, .1, 1.72), B, s * .29, 1.38, -.05); r.rotation.z = -s * .62; g.add(r); }
   const ram = GR(tn(CY(.2, .2, 1.7), W, 0, 0, 0), tn(SP(.34), 0xffc24a, 0, .95, 0, .09)); for (const s of [-1, 1]) { const k = tn(TR(.19, .075, 8, 14, PI * 1.5), 0xfff0c8, s * .36, .9, 0, .05); k.rotation.set(0, PI / 2, s * .4); ram.add(k); } ram.rotation.x = PI / 2; ram.position.set(0, .86, .55); g.add(ram); g.userData.ram = ram;
   g.userData.w = []; for (const s of [-1, 1]) for (const z of [-.6, .55]) { const w = GR(); const c = tn(CY(.36, .36, .18, 12), D, 0, 0, 0, .08); c.rotation.z = PI / 2; const sp = tn(BX(.22, .6, .1), 0xe0b070, 0, 0, 0, 0), s2 = tn(BX(.22, .1, .6), 0xe0b070, 0, 0, 0, 0); w.add(c, sp, s2); w.position.set(s * .62, .36, z); g.add(w); g.userData.w.push(w); }
@@ -163,8 +163,8 @@ function sx(e) {
     case 'hamUp': { if (v) { v.np = .5; v.show = 1.4; } const c = heroAt(e.a), k = camS(); float(c.x - (cameraPortrait ? 0 : 50) * k, c.y - (cameraPortrait ? 50 : 0) * k, '+1', 'gold', '', 2.6, false); return true; }
     case 'hop': { const a = new V3(x, 1.2, z), t = e.big && towerAt(e.tx, e.ty), b = new V3(X(e.tx) + (t ? Math.sign(x - X(e.tx)) * 1.35 : 0), t ? .8 : .4, Z(e.ty)), o = GR(new T3.Mesh(SP(.2), surface27(0xffe88a, 1)), new T3.Mesh(SP(.32), light27(0xff6a1a, .55))); addFx(o, .4, (f, k, dt) => { arc(o, a, b, k, 1.7); emit(o.position.x, o.position.y, o.position.z, 'fire', 1, .8, 1); }); return true; }
     case 'brk': if (v) v.from = new V3(x, 0, z); burst(x, 1.8, z, 0xd8e4ff, 2.6, .3); emit(x, 2, z, 'earth', 16, 4, 3); shake = Math.max(shake, .2); hurtNum(e.x, e.y, '-' + e.d, ''); return true;
-    case 'bld': if (v) v.site = new V3(x, 0, z); { const r = new T3.Mesh(G.thin, fmat(TEAMC[e.a], .5)); r.rotation.x = -PI / 2; r.position.set(x, .07, z); addFx(r, 2.2, (f, k) => { r.scale.setScalar(MT.M.rng / U * eo(k * 5)); r.material.opacity = .5 * (1 - k); }); } later(() => { shock(x, z, 2, 0xbcd6ff, .5); emit(x, .3, z, 'earth', 14, 4, 2); stars(x, 2.2, z, 12, [0xbcd6ff, 0xffffff], 5, 4, .5); }, 1.35); return true;
-    case 'mini': { const t = MV.get(e.b), y = t ? t.g.userData.top || 2 : 2; beam(x, y, z, X(e.tx), .8, Z(e.ty), TEAMC[e.a], .12, .24); burst(x, y, z, 0x9fc8ff, 1.2, .18); emit(X(e.tx), .8, Z(e.ty), 'plain', 5, 2, 2, TEAMC[e.a]); return true; }
+    case 'bld': if (v) v.site = new V3(x, 0, z); { const r = new T3.Mesh(G.thin, fmat(teamCol(e.a), .5)); r.rotation.x = -PI / 2; r.position.set(x, .07, z); addFx(r, 2.2, (f, k) => { r.scale.setScalar(MT.M.rng / U * eo(k * 5)); r.material.opacity = .5 * (1 - k); }); } later(() => { shock(x, z, 2, 0xbcd6ff, .5); emit(x, .3, z, 'earth', 14, 4, 2); stars(x, 2.2, z, 12, [0xbcd6ff, 0xffffff], 5, 4, .5); }, 1.35); return true;
+    case 'mini': { const t = MV.get(e.b), y = t ? t.g.userData.top || 2 : 2; beam(x, y, z, X(e.tx), .8, Z(e.ty), teamCol(e.a), .12, .24); burst(x, y, z, 0x9fc8ff, 1.2, .18); emit(X(e.tx), .8, Z(e.ty), 'plain', 5, 2, 2, teamCol(e.a)); return true; }
     case 'bump': burst(x, .8, z, 0xffe0a0, 1.6, .2); shake = Math.max(shake, .12); return true;
     case 'ram': {
       const f = Math.atan2(e.dx, e.dy), g = mTank(0), end = () => { emit(g.position.x, .8, g.position.z, 'dark', 8, 3, 2); scatter27(G.seg, g.position.x, .5, g.position.z, 16, 0x8a5a30, 1.8, .7); }; g.scale.setScalar(1.25); g.rotation.y = f; g.position.set(x, 0, z);
@@ -184,5 +184,5 @@ const place44 = () => { for (const t of TG44) place(t.d, t.x, t.y, t.z, -50); };
 function askMsg44(s, v, id) {
   const D = SK[id]; if (!D.ask || askAim(s, Game.me, D)) return '';
   if (ASK46.includes(D.kind)) return askMsg46(s, v, id);
-  return id === 'rebuild' ? (frontTower(s, Game.me).hp > D.cost + 1 ? '우리 타워 옆에서 눌러요' : '타워 체력 부족') : id === 'jam' ? '상대 타워 가까이에서' : '가까이에 붙일 곳이 없어요';
+  return id === 'rebuild' ? (myTower(s, Game.me).hp > D.cost + 1 ? '우리 타워 옆에서 눌러요' : '타워 체력 부족') : id === 'jam' ? '상대 타워 가까이에서' : '가까이에 붙일 곳이 없어요';
 }

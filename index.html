@@ -186,7 +186,11 @@ canvas{position:fixed;inset:0;width:100%;height:100%;display:block}
 #pkPad .sk{font-size:29px;padding:0;color:#fff;background:linear-gradient(var(--a),var(--b));border:0;box-shadow:inset 0 2px 0 #ffffff66,0 0 0 2px #ffe3a0,0 5px 8px #0008}
 #pickRoom #pkPad .sk{touch-action:none}#pkPad .sk em{font:400 13px/1.35 Jua,sans-serif;padding:0 5px;border-radius:7px}
 #pkPad .sk.empty{opacity:1;background:#2a150899;box-shadow:inset 0 0 0 3px #e0b057a0;color:#e0b057}
-#pkPad .sk.later{opacity:.55;pointer-events:none}
+#pkPad .sk.later{opacity:1;pointer-events:auto;cursor:default;background:url(img/lock.svg) 50%/100% no-repeat;box-shadow:0 4px 7px #0008;color:#e0b057}#pkPad .sk.later em{opacity:.75}
+.bk-tip{position:absolute;left:max(12px,var(--safe-left));right:max(12px,var(--safe-right));top:calc(max(12px,var(--safe-top)) + 54px);height:46px;border-radius:14px;background:linear-gradient(#ffe9a8,#f3c45c);color:#5a3208;box-shadow:0 3px 0 #8c5524;display:flex;align-items:center;gap:11px;padding:0 12px;font-size:15.5px;line-height:1.2;letter-spacing:-.4px;white-space:nowrap}.bk-tip[hidden]{display:none}
+.bk-tip b{display:block;color:#a5301a;font-size:16.5px}.bk-tip i{position:relative;flex:none;width:42px;height:32px}.bk-tip i u{position:absolute;left:11px;top:2px;width:20px;height:28px;border-radius:4px;background:#a5301a;color:#fff2cf;box-shadow:0 0 0 1.5px #fff2cf,0 2px 3px #0006;font:400 16px/28px Jua,sans-serif;text-align:center;text-decoration:none}.bk-tip i u:nth-child(1){transform:translateX(-10px) rotate(-14deg);background:#1f6fcb}.bk-tip i u:nth-child(2){transform:translateX(10px) rotate(14deg);background:#13895f}
+.bk-tip.hey{animation:tipHey .45s}@keyframes tipHey{30%{transform:scale(1.05)}60%{transform:scale(.98)}}
+#pickRoom.few .bk-book{top:calc(max(12px,var(--safe-top)) + 114px)}#pickRoom.few .bk-tabs{top:calc(max(12px,var(--safe-top)) + 128px)}
 #pickRoom.swap{z-index:70}#pickRoom.lock .bk-book,#pickRoom.lock #pkPad,#pickRoom.lock .bk-tabs,#pickRoom.lock .bk-b{pointer-events:none;opacity:.6}
 #pickRoom .bk-ln.used{opacity:.42;filter:grayscale(1);cursor:default}
 .bk-clk{min-width:58px;height:46px;border-radius:15px;background:#2a1508;color:#ffe08a;font:400 26px/46px Jua,sans-serif;text-align:center;box-shadow:inset 0 0 0 2px #e0b057}.bk-clk.hot{background:#a5301a;color:#fff}
@@ -203,6 +207,8 @@ canvas{position:fixed;inset:0;width:100%;height:100%;display:block}
   .lb-sheet{width:min(560px,100%)}.lb-dim .lb-sheet{display:grid;grid-template-columns:200px minmax(0,1fr);gap:0 18px;align-items:center}.lb-dim .lb-sheet h3{grid-column:1/3;margin-bottom:8px}.lb-pic{margin:0}.lb-code{gap:6px;margin:0}.lb-code b{font-size:30px}.lb-keys button{height:48px}
   .bk-bar{right:calc(max(0px,var(--safe-right)) + 228px)}
   .bk-book{right:calc(max(0px,var(--safe-right)) + 290px);bottom:calc(max(6px,var(--safe-bottom)) + 14px)}
+  .bk-tip{right:calc(max(0px,var(--safe-right)) + 228px)}@media (min-width:780px){.bk-tip span{display:flex;gap:9px;align-items:baseline}}@media (max-width:779px){.bk-tip{font-size:13.5px;line-height:1.15}.bk-tip b{font-size:14.5px}}
+  #pickRoom.few .bk-tip{height:38px}#pickRoom.few .bk-book{top:calc(max(12px,var(--safe-top)) + 104px)}#pickRoom.few .bk-tabs{top:calc(max(12px,var(--safe-top)) + 106px)}
   .bk-tabs{right:calc(max(0px,var(--safe-right)) + 228px);bottom:calc(max(6px,var(--safe-bottom)) + 14px);top:calc(max(12px,var(--safe-top)) + 66px);gap:6px}
   .bk-tabs button,.bk-tabs button[aria-pressed="true"]{padding-right:0!important;border-radius:0 13px 13px 0;flex-basis:60px;font-size:14px;gap:3px}.bk-tabs button{width:54px}.bk-tabs button[aria-pressed="true"]{width:64px}#pickRoom .bk-tabs svg{font-size:21px}
   #pickRoom .bk-dt{height:62px;margin-top:4px}#pickRoom .bk-dt.more{min-height:62px}
@@ -231,6 +237,19 @@ canvas{position:fixed;inset:0;width:100%;height:100%;display:block}
 @media (max-height:760px),(orientation:landscape){.cp-sk>div{padding:4px 6px;gap:3px 6px}.cp-sk b{line-height:26px;padding-left:34px}.cp-ic{left:6px;top:4px;width:26px;height:26px}#camp .cp-sk button{height:42px}.cp-bd{gap:6px}.cp-row{min-height:56px;padding:3px 12px}.cp-row i{width:42px;height:42px}#camp .cp-row button{height:44px}.cp-pan{gap:8px;padding-top:10px}}
 @media (orientation:landscape){.cp-pan{left:auto;top:0;width:calc(442px + var(--safe-right));height:auto;border-radius:22px 0 0 22px;padding:10px max(12px,var(--safe-right)) max(12px,var(--safe-bottom)) 12px}.cp-pan.in{animation-name:cpSide}.cp-top,.cp-next{right:calc(454px + var(--safe-right))}.cp-next{bottom:max(14px,var(--safe-bottom))}#camp nav button{height:42px}}
 @media (orientation:landscape) and (max-height:380px){#camp nav button{height:40px}#camp .cp-go,#camp .cp-un{height:48px}#camp .cp-sk button{height:38px}.cp-pan{gap:6px;padding-top:8px}.cp-bd{gap:5px}.cp-row{min-height:54px}}
+/* 함께 하는 웨이브 (duo.js, 시안 51) */
+#duoMate{display:grid;grid-template-columns:36px 92px;gap:0 7px;align-items:center;padding:3px 9px 3px 4px;border-radius:11px;background:#0a1730d9;box-shadow:inset 0 0 0 2px #6ee08a;color:#aef5bf;font-size:13px;font-weight:700;line-height:1.3;white-space:nowrap;pointer-events:none}#duoMate[hidden],#duoMap[hidden]{display:none}
+#duoMate img{width:36px;height:36px;border-radius:8px;object-fit:cover;object-position:50% 6%;background:#2a4272;grid-row:1/3}#duoMate i{height:8px;border-radius:4px;background:#26364f;overflow:hidden}#duoMate b{display:block;height:100%;background:#6ee08a}
+#duoMate.dn{box-shadow:inset 0 0 0 2px #ff8a6a;color:#ffc0ac}#duoMate.dn img{filter:grayscale(1)}#duoMate.dn b{background:#ffb03a}
+#duoMap{width:104px;height:104px;border-radius:12px;box-shadow:0 0 0 2px #ffffff90;pointer-events:none}
+#duoEdge{position:fixed;inset:0;z-index:21;pointer-events:none;overflow:hidden}#duoEdge>div{position:absolute;left:-21px;top:-21px;width:42px;height:42px;border-radius:50%;background:#0a1730;box-shadow:inset 0 0 0 3px var(--c);--c:#6ee08a;display:grid;place-items:center}#duoEdge>div[hidden]{display:none}#duoEdge .dn,#duoEdge .tw{--c:#ff7a5a}
+#duoEdge u{position:absolute;inset:0}#duoEdge u::after{content:"";position:absolute;left:100%;top:50%;margin:-10px 0 0 1px;border:10px solid transparent;border-left:13px solid var(--c);border-right:0}#duoEdge img{width:36px;height:36px;border-radius:50%;object-fit:cover;object-position:50% 6%;position:relative}#duoEdge b{font-size:24px;color:#fff;position:relative}#duoEdge em{position:absolute;top:44px;font-style:normal;font-weight:800;font-size:13px;color:#ffd9cc;text-shadow:0 1px 3px #000,0 0 3px #000;white-space:nowrap}
+.cp-fr{position:absolute;left:max(12px,var(--safe-left));right:max(12px,var(--safe-right));bottom:calc(min(500px,66vh) + 76px);display:flex;align-items:center;gap:8px;background:#0a1730ec;border-radius:14px;padding:4px 10px 4px 5px;box-shadow:inset 0 0 0 2px #6ee08a;font-size:14px}.cp-fr img{width:34px;height:34px;border-radius:9px;object-fit:cover;object-position:50% 6%;background:#2a4272;flex:none}.cp-fr span{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.cp-fr b{font-weight:400;color:#aef5bf;margin-right:8px}.cp-fr em{font-style:normal;font-size:13px;border-radius:8px;padding:4px 8px;background:#33496f;white-space:nowrap}.cp-fr em.ok{background:#2f9e57}
+#camp .cp-go.w{background:linear-gradient(#8be39b,#2f9e57);color:#06260f;box-shadow:inset 0 3px 0 #fff6,0 5px 0 #14602d}
+@media (orientation:landscape){#duoMap{position:fixed;left:max(10px,var(--safe-left));top:max(8px,var(--safe-top))}#duoMate{position:fixed;left:max(8px,var(--safe-left));bottom:calc(max(6px,var(--safe-bottom)) + 44px)}
+  .duoOn .auras{top:calc(max(8px,var(--safe-top)) + 114px)}.duoOn .net{left:auto;right:max(8px,var(--safe-right));top:calc(max(6px,var(--safe-top)) + 46px);text-align:right}
+  .cp-fr{right:calc(454px + var(--safe-right));bottom:calc(max(12px,var(--safe-bottom)) + 66px)}}
+@media (orientation:portrait){#duoMate{grid-area:3/1;justify-self:start}#duoMap{position:static;grid-area:3/2/6/3;justify-self:end;width:108px;height:108px}.duoOn #auras{grid-area:4/1}.duoOn #net{grid-area:6/2}}
 @keyframes cpSide{from{transform:translateX(60px);opacity:0}}@media (prefers-reduced-motion:reduce){.cp-pan.in{animation:none}}
 
 #joy{position:fixed;left:0;top:0;width:120px;height:120px;margin:-60px 0 0 -60px;border:3px solid #ffffff66;border-radius:50%;pointer-events:none}
@@ -443,7 +462,9 @@ body.kcOn #pad,body.kcOn #hud,body.kcOn #topc,body.kcOn #cdown,body.kcOn .tr,bod
   #bsay{top:64%;left:132px;right:6px;font-size:17px}
   #boss{grid-area:1/1/2/3}.bossOn .battle-time{grid-area:2/1}.bossOn #tr{grid-area:2/2}.bossOn #mprow{grid-area:3/1}.bossOn #wave{grid-area:5/1/6/3;max-width:min(94%,340px)}.bossOn #auras{grid-area:4/2;justify-self:end}
   #bmate{grid-area:4/1;justify-self:start}
+  .dragonOn.duoOn #duoMap{grid-area:3/2/7/3}.dragonOn.duoOn #duoMate{grid-area:4/1}.dragonOn.duoOn #wave{grid-area:5/1;justify-self:start}.dragonOn.duoOn #auras{grid-area:6/1;justify-self:start}.dragonOn.duoOn #net{grid-area:7/2}   /* 큰 용 체력 막대만큼 한 줄씩 아래로 */
 }
+@media (orientation:landscape){.dragonOn #bsay{bottom:calc(max(8px,var(--safe-bottom)) + 28px)}}   /* 레벨 막대를 안 가리게 */
 </style>
 </head>
 <body>
@@ -530,6 +551,7 @@ body.kcOn #pad,body.kcOn #hud,body.kcOn #topc,body.kcOn #cdown,body.kcOn .tr,bod
 
 <div class="overlay" id="pickRoom" hidden>
   <div class="bk-bar"><button class="bk-b" id="bBack" aria-label="뒤로"><svg aria-hidden="true"><use href="#i-lt"/></svg></button><h1 id="pkMode"></h1><div class="loads" id="loads"></div><button class="bk-b" id="bRandom" aria-label="빈칸을 아무거나 채우기"><svg aria-hidden="true"><use href="#i-dice"/></svg></button></div>
+  <div class="bk-tip" id="pkTip" hidden><i aria-hidden="true"><u></u><u></u><u>?</u></i><span><b>처음엔 스킬 2개만 골라요</b>레벨업하면 랜덤 스킬 카드가 떠요</span></div>
   <div class="bk-book"><div class="skgrid" id="skgrid"></div><button class="bk-dt" id="pkDetail"></button></div>
   <div class="bk-tabs" id="pkTabs"></div>
   <img class="bk-hero" id="pkHero" alt="" draggable="false">
@@ -560,7 +582,7 @@ try {
   const [a, b, c] = await Promise.all(['EffectComposer', 'RenderPass', 'UnrealBloomPass'].map(n => import('three/addons/postprocessing/' + n + '.js')));
   window.PP = { EffectComposer: a.EffectComposer, RenderPass: b.RenderPass, UnrealBloomPass: c.UnrealBloomPass };
 } catch (e) { window.PP = null; }
-const V = 49, FILES = ['config', 'skills', 'rules', 'net', 'game', 'input', 'render', 'fx40', 'fx44', 'fx46', 'monsters', 'hero', 'feel', 'sound', 'lion', 'boss', 'round', 'camp', 'lobby', 'ui'];
+const V = 50, FILES = ['config', 'skills', 'rules', 'net', 'game', 'input', 'render', 'fx40', 'fx44', 'fx46', 'fx52', 'monsters', 'hero', 'feel', 'sound', 'lion', 'boss', 'round', 'camp', 'duo', 'dragon', 'lobby', 'ui'];
 // 3D 모델 영웅 도구 (hero.js), 효과음 플링크FX (feel.js). 못 불러오면 상자 영웅·소리 없이 그냥 돈다
 try { const [a, b, c] = await Promise.all([import('three/addons/loaders/GLTFLoader.js'), import('three/addons/utils/SkeletonUtils.js'), import('three/addons/utils/BufferGeometryUtils.js')]); window.GLTF = { GLTFLoader: a.GLTFLoader, SkU: b, merge: c.mergeGeometries }; } catch (e) { window.GLTF = null; }
 try { window.SFX = await import('./js/vendor/plinkfx/index.js?v=' + V); } catch (e) { window.SFX = null; }

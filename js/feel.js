@@ -221,7 +221,8 @@ const SX_SND = { rw: ['tele', .8], swap: ['tele', .8], sil: ['dark', .8], frz: [
   pop: ['blast', .9, 60], bang: ['blast', .9, 60], ram: ['hit2', 1], ham: ['slash', .8, 60], bump: ['slash', .8, 60], hamUp: ['hit0', .8, 60], grow: ['hit0', .8, 60], brk: ['thit', .9, 80], bld: ['thit', .9, 80], mini: ['bolt', .3, 120],
   splash: ['ice', .7, 80], tblk: ['blk', .5, 120], shd: ['shield', .5, 80], dispelHit: ['dispel', .7, 80], antiAbsorb: ['blk', .8, 90],
   tri: ['zap', .9, 60], fwork: ['blast', .9, 60], fin46: ['slash', 1, 60], cut: ['slash', .8, 60], stab: ['slash', .9, 60], flip: ['slash', .9, 60], gate: ['thit', .9, 60], stomp: ['hit2', .8, 60], drum: ['earth', .8, 60],   // 시안 46
-  rope: ['knock', .6, 100], ropeOff: ['knock', .5, 100], wardHit: ['blk', .5, 120], ice: ['ice', 1, 60], hex: ['dark', .8, 60], pass: ['tele', .7, 60], pal: ['tele', .8, 60], heal46: ['shield', .5, 80], orbHit: ['shield', .5, 80] };
+  rope: ['knock', .6, 100], ropeOff: ['knock', .5, 100], wardHit: ['blk', .5, 120], ice: ['ice', 1, 60], hex: ['dark', .8, 60], pass: ['tele', .7, 60], pal: ['tele', .8, 60], heal46: ['shield', .5, 80], orbHit: ['shield', .5, 80],
+  netHit: ['knock', .7, 80], starHit: ['hit2', 1, 60], orbHit52: ['dark', .7, 60], blink52: ['tele', 1, 60], pop52: ['blast', .8, 40], raise: ['dark', .9, 80] };   // 시안 52
 function feelEv(e, sh0, nf) {
   const s = Game.s;
   switch (e.k) {
@@ -250,7 +251,8 @@ function feelEv(e, sh0, nf) {
     case 'tx': snd('tdie'); break;
     case 'wv': snd('wv', { v: e.big ? 1.2 : 1 }); SF.big = !!e.big; break;
     case 'wc': snd('wc'); SF.big = false; break;
-    case 'die': snd('die'); break;
+    case 'die': snd('die', e.b === undefined || e.b === Game.me ? undefined : { v: .6 }); break;
+    case 'rev': snd('lv'); break;
     case 'sx': {   // 스킬이 맞거나 끝날 때: [소리, 세기, 간격]
       const q = SX_SND[e.w], h = e.x === undefined ? HV[e.b ?? e.a] : e;
       if (e.w === 'hop') sfx('fire-crackle', .8, 80);

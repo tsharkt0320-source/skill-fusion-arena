@@ -1,10 +1,10 @@
 // 웨이브 야영지 정비 (시안 49 "다", 2026-12-23 사용자): 다섯 웨이브마다 싸움을 멈추고 점수를 스킬·타워·영웅에 나눠 쓴다.
-// 판정은 rules.js campOpen·campAct (s.camp 열림, p.spt 남은 점수, s.gem 고를 속성 수, s.els 속성 후보). 여기는 화면만 그린다
+// 판정은 rules.js campOpen·campAct (s.camp 열림, p.spt 남은 점수, s.wp[나].gem 고를 속성 수, els 속성 후보). 여기는 화면만 그린다. 둘이 하는 웨이브면 친구 줄(duo.js duoCamp)과 준비 단추가 나오고, 손님은 고른 것을 방장에게 보낸다
 const CP_MON = { z: ['집게 졸개', '떼로 몰려와 가까이서 때려요'], a: ['가시 궁수', '멀리서 쏴요'], c: ['돌격병', '예고한 줄로 돌진해요'], e: ['정예', '땅을 내리쳐 둘레를 때려요'], B: ['성채골렘 (보스)', '내려찍기와 긴 충격파를 써요'],
   v: ['꼬마박쥐', '셋이 갈지자로 날아와요. 땅 스킬에 안 맞아요'], u: ['두더지', '땅속으로 와서 튀어나와요'], o: ['펑펑풍선', '타워에 닿으면 터져요. 먼저 터뜨리세요'], y: ['쏜살벌', '겨눈 뒤 돌진해요. 빗나가면 1초 멈춰요'],
-  q: ['방패거북', '앞에서 때리면 거의 안 아파해요. 뒤를 노리세요'], D: ['꼬마용 (보스)', '불을 뿜고 나면 내려앉아 지쳐요'], X: ['큰 용 (마지막 보스)', '불을 뿜고 나면 내려앉아 지쳐요'] };
-const CP_BIG = { 5: 'e', 10: 'B', 15: 'D', 20: 'B', 25: 'e', 30: 'X' };   // rules.js spawnMonsters의 정예·보스 웨이브
-const cpImg = t => 'img/mon/' + (t === 'B' ? 'bossB' : t === 'D' || t === 'X' ? 'bossD' : t) + '.webp', cpNum = n => Math.round(n).toLocaleString('ko');
+  q: ['방패거북', '앞에서 때리면 거의 안 아파해요. 뒤를 노리세요'], D: ['꼬마용 (보스)', '불을 뿜고 나면 내려앉아 지쳐요'], Y: ['큰 용 (마지막 보스)', '하늘에서 불을 뿜다가 땅에 내려와 싸워요. 노란 공격은 안티로 막아요'] };
+const CP_BIG = { 5: 'e', 10: 'B', 15: 'D', 20: 'B', 25: 'e', 30: 'Y' };   // rules.js spawnMonsters의 정예·보스 웨이브
+const cpImg = t => 'img/mon/' + (t === 'B' ? 'bossB' : t === 'D' ? 'bossD' : t === 'Y' ? 'bossY' : t) + '.webp', cpNum = n => Math.round(n).toLocaleString('ko');
 const CP = { on: false, tab: 'sk', k: 0, view: '', tip: 0 };
 const cpBox = document.createElement('div'); cpBox.id = 'camp'; cpBox.hidden = true; document.body.append(cpBox);
 
@@ -20,7 +20,7 @@ function cpNext(s) {
     L.slice(0, 5).map(([t, w, c]) => '<button data-m="' + t + '" data-w="' + w + '" class="' + c + '" aria-label="' + CP_MON[t][0] + '"><img src="' + cpImg(t) + '" alt=""></button>').join('') + '</div></div>';
 }
 function cpDraw() {
-  const s = Game.s, p = s.p[0], T = s.t[0], D = CFG.wave.camp, L = CFG.level, n = p.spt, off = x => x ? ' disabled' : '';
+  const s = Game.s, p = s.p[Game.me], g = s.wp[Game.me], duo = s.co && s.n > 1, rd = duo && p.rdy, T = s.t[0], D = CFG.wave.camp, L = CFG.level, n = p.spt, off = x => x || rd ? ' disabled' : '', old = cpBox.querySelector('.cp-bd'), top = old && CP.drawn === CP.tab ? old.scrollTop : 0; CP.drawn = CP.tab;
   const row = (ic, name, sub, act, label, dis) => '<div class="cp-row"><i>' + ic + '</i><div><b>' + name + '</b><span>' + sub + '</span></div><button data-a="' + act + '"' + off(dis) + '>' + label + '</button></div>';
   const svg = d => '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="' + d + '"/></svg>';
   let body = '';
@@ -33,12 +33,12 @@ function cpDraw() {
     row(svg('M12 1l9 3v7c0 6-4 10-9 12-5-2-9-6-9-12V4z'), '단단한 벽', '최대 체력 +' + D.wall + ', 체력도 +' + D.wall, 'wall', '점수 1', n < 1) +
     row(svg('M2 9l14-5 3 8-14 4zM6 17a4 4 0 1 1 8 0 4 4 0 0 1-8 0z'), '빠른 대포' + (T.gun ? ' ' + T.gun + '번' : ''), '타워가 ' + pct(D.gun) + '% 더 자주 쏴요', 'gun', '점수 1', n < 1) + '</div>';
   else body = '<div class="cp-bd">' + row('❤️', '튼튼한 몸', '최대 체력 +' + L.hpCard + ' (지금 ' + cpNum(p.mhp) + ')', 'h', '점수 1', n < 1) +
-    (s.gem ? s.els.map(e => row(ELI[e], ELN[e] + ' 속성', SOD[e][Math.min(2, soN(p, e))], 'e,' + e, '고르기', false)).join('')
+    (g.gem ? g.els.map(e => row(ELI[e], ELN[e] + ' 속성', SOD[e][Math.min(2, soN(p, e))], 'e,' + e, '고르기', false)).join('')
       : '<p class="cp-none">속성은 ' + SO_LV.join('·') + '레벨에 하나씩 골라요' + (p.so.length ? '<br>지금: ' + p.so.map(e => ELI[e] + ' ' + ELN[e]).join(', ') : '') + '</p>') + '</div>';
-  const left = n || s.gem;
-  cpBox.innerHTML = '<div class="cp-top"><b>웨이브 ' + s.wave + ' 막음!</b><span>레벨 ' + (s.lv0 < p.lv ? s.lv0 + ' → ' : '') + '<em>' + p.lv + '</em></span><button data-snd aria-label="소리 크기">🔊</button></div>' + cpNext(s) +
-    '<section class="cp-pan"><nav>' + [['sk', '스킬'], ['tw', '타워'], ['me', '영웅']].map(([t, l]) => '<button data-tab="' + t + '" aria-pressed="' + (CP.tab === t) + '">' + l + (t === 'me' && s.gem ? '<i aria-label="속성 고르기"></i>' : '') + '</button>').join('') + '<span><b>' + n + '</b>점</span></nav>' + body +
-    '<div class="cp-ft"><button class="cp-un" data-a="un"' + off(!s.undo.length) + '>되돌리기</button><button class="cp-go" data-a="go">웨이브 ' + (s.wave + 1) + ' 시작' + (left ? '<small>' + (n ? '남은 점수는' : '속성은') + ' 다음에 써도 돼요</small>' : '') + '</button></div></section>';
+  const left = n || g.gem;
+  cpBox.innerHTML = '<div class="cp-top"><b>웨이브 ' + s.wave + ' 막음!</b><span>레벨 ' + (g.lv0 < p.lv ? g.lv0 + ' → ' : '') + '<em>' + p.lv + '</em></span><button data-snd aria-label="소리 크기">🔊</button></div>' + cpNext(s) + duoCamp(s) +
+    '<section class="cp-pan"><nav>' + [['sk', '스킬'], ['tw', '타워'], ['me', '영웅']].map(([t, l]) => '<button data-tab="' + t + '" aria-pressed="' + (CP.tab === t) + '">' + l + (t === 'me' && g.gem ? '<i aria-label="속성 고르기"></i>' : '') + '</button>').join('') + '<span><b>' + n + '</b>점</span></nav>' + body +
+    '<div class="cp-ft"><button class="cp-un" data-a="un"' + off(!g.undo.length) + '>되돌리기</button><button class="cp-go' + (rd ? ' w' : '') + '" data-a="go">' + (duo ? (rd ? '준비했어요' : '준비') + '<small class="cp-wt"></small>' : '웨이브 ' + (s.wave + 1) + ' 시작') + (left && !duo ? '<small>' + (n ? '남은 점수는' : '속성은') + ' 다음에 써도 돼요</small>' : '') + '</button></div></section>';
 }
 cpBox.addEventListener('click', ev => {
   const b = ev.target.closest('button'), s = Game.s; if (!b || !s || !s.camp) return; const d = b.dataset;
@@ -50,20 +50,25 @@ cpBox.addEventListener('click', ev => {
     cpBox.append(e); e.style.left = r.x + r.width / 2 + 'px'; e.style.top = Math.max(6, r.top - e.offsetHeight - 10) + 'px'; clearTimeout(CP.tip); CP.tip = setTimeout(() => e.remove(), 2600); return;
   }
   if (!d.a) return;
-  const a = d.a.split(','), T = s.t[0]; if (a[0] === 'p' || a[0] === 'f') a[1] = +a[1];
-  if (!campAct(s, a)) return;
+  const a = d.a.split(','), T = s.t[0], me = Game.me; if (a[0] === 'p' || a[0] === 'f') a[1] = +a[1];
+  if (Game.role === 'guest') Net.send({ t: 'cp', a }); else if (!campAct(s, a, me)) return;   // 손님은 방장의 답이 오면 화면이 바뀐다
   if (a[0] === 'go') return campFrame(s, 0);
   if (a[0] !== 'un') {
     const tw = a[0] === 'fix' || a[0] === 'wall' || a[0] === 'gun'; snd(tw ? 'shield' : 'card');
     if (tw) { ringFx(X(T.x), Z(T.y), 2.4, 0x8dffad, .5); stars(X(T.x), 2, Z(T.y), 10, [0x8dffad, 0xffffff], 3, 4, .5); }
-    else ringFx(X(s.p[0].x), Z(s.p[0].y), 1.6, 0xffd166, .5);
+    else ringFx(X(s.p[me].x), Z(s.p[me].y), 1.6, 0xffd166, .5);
   }
   cpDraw();
 });
+const cpSig = s => s.co ? JSON.stringify([s.n, s.t[0].hp, s.t[0].mhp, s.t[0].gun, s.p.map((p, i) => [p.spt, p.rdy, p.mhp, p.so, p.sk.map(x => [x.pw, x.ef]), s.wp[i].gem, s.wp[i].undo.length, s.wp[i].act])]) : '';
 // 매 장면 (ui.js frame): 열고 닫기, 타워와 영웅이 판에 안 가리게 화면을 민다
 function campFrame(s, dt) {
   const on = !!(s && s.camp && !s.over);
-  if (on !== CP.on) { CP.on = on; cpBox.hidden = !on; document.body.classList.toggle('camp', on); Game.joy.id = null; if (on) { CP.tab = 'sk'; cpDraw(); cpBox.querySelector('.cp-pan').classList.add('in'); } else cpBox.innerHTML = ''; }
+  if (on !== CP.on) { CP.on = on; cpBox.hidden = !on; document.body.classList.toggle('camp', on); Game.joy.id = null; if (on) { CP.tab = 'sk'; CP.sig = cpSig(s); cpDraw(); cpBox.querySelector('.cp-pan').classList.add('in'); } else { cpBox.innerHTML = ''; if (s && s.co && s.n > 1 && !s.over) flashText('출발!', '#ffd166', '곧 웨이브 ' + (s.wave + 1) + '이 와요'); } }
+  if (on && s.co) {   // 친구가 무엇을 하거나 방장의 답이 오면 다시 그린다
+    const g = cpSig(s); if (g !== CP.sig) { CP.sig = g; cpDraw(); }
+    const e = cpBox.querySelector('.cp-wt'), t = duoWait(s) || (s.p[Game.me].rdy ? '친구를 기다려요' : '둘 다 누르면 웨이브 ' + (s.wave + 1) + ' 시작'), u = t + (s.p[Game.me].rdy ? ' · 누르면 취소' : ''); if (e && e.textContent !== u) e.textContent = u;
+  }
   CP.k = on ? Math.min(1, CP.k + dt * 3) : Math.max(0, CP.k - dt * 4);
   if (!CP.k) { if (CP.view) { CP.view = ''; cam.clearViewOffset(); } return; }
   const pan = cpBox.querySelector('.cp-pan'), k = CP.k * CP.k * (3 - 2 * CP.k); if (pan) { CP.w = pan.offsetWidth; CP.h = pan.offsetHeight; }

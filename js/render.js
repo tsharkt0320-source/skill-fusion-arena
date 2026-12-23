@@ -2,7 +2,7 @@
 // ---------- 3D 화면 (그리기만, 판정 없음) ----------
 const T3 = window.THREE;
 const U = 40, X = x => (x - W / 2) / U, Z = y => (y - H / 2) / U, PI = Math.PI, rnd = Math.random;
-const TEAMC = [0x3d8bff, 0xff4d5e, 0x8fdc5a], TEAMS = ['#3d8bff', '#ff4d5e', '#8fdc5a'];   // 파랑 팀, 빨강 팀, 숲 캠프
+const TEAMC = [0x3d8bff, 0xff4d5e, 0x8fdc5a], TEAMS = ['#3d8bff', '#ff4d5e', '#8fdc5a'], teamCol = t => { const s = Game.s; return TEAMC[t === 3 ? 1 : s && s.co && t < 2 ? (t === Game.me ? 0 : 2) : t]; };   // 협동: 나 파랑, 친구 초록, 웨이브 몬스터(3) 빨강.      // 파랑 팀, 빨강 팀, 숲 캠프
 const ELC = { fire: 0xff6a3d, ice: 0x7fd8ff, earth: 0xc8924e, thunder: 0xffe14a, wind: 0x8ff0b0, poison: 0x9be34a, light: 0xfff3b0, dark: 0x9a63ff };
 const hex = c => '#' + c.toString(16).padStart(6, '0');
 const cv = $('cv'), labs = $('labs');
@@ -279,7 +279,7 @@ function mkTower(T) {
   ruin.visible = false; g.add(alive, ruin); g.scale.setScalar(sc);
   g.position.set(X(T.x), 0, Z(T.y)); world.add(g);
   const ring = new T3.Mesh(G.thin, fmat(0xff3b30, .55)); ring.rotation.x = -PI / 2; ring.position.set(X(T.x), .06, Z(T.y)); ring.scale.setScalar(TOWER_RANGE / U); ring.visible = false; world.add(ring);
-  const lab = document.createElement('div'); lab.className = 'tlab' + (Game.s && TV.length !== Game.me ? ' foe' : ''); const n = document.createElement('span'); n.className = 'n'; const bar = document.createElement('span'); bar.className = 'bar'; const b = document.createElement('b'); bar.append(b); lab.append(n, bar); labs.append(lab);
+  const lab = document.createElement('div'); lab.className = 'tlab' + (Game.s && !Game.s.co && TV.length !== Game.me ? ' foe' : ''); const n = document.createElement('span'); n.className = 'n'; const bar = document.createElement('span'); bar.className = 'bar'; const b = document.createElement('b'); bar.append(b); lab.append(n, bar); labs.append(lab);
   return { g, alive, ruin, cr, ring, lab, n, bar: b, last: '', x: T.x, y: T.y, tm: T.tm, mhp: T.mhp, top: top * sc, labY: (labY || top + 1) * sc };
 }
 
@@ -288,7 +288,7 @@ const MSC = { b: 1.45, c: 1.15, e: 1.75, B: 2.6, W: .8, G: 1.8, H: .6 }, MLY = {
 function mkMinion(m) {
   if (m.ty === 'M' || m.ty === 'A') return mkMach44(m);   // 미니타워·공성 전차 (fx44.js)
   if (window.mkToonMon) { const t = mkToonMon(m); if (t) return t; }   // 툰 몬스터 (monsters.js)
-  const g = new T3.Group(), c = m.ty === 'B' ? 0x6a2f8a : m.ty === 'e' ? 0xc0602a : m.ty === 'S' ? 0xe8e2cf : m.ty === 'P' ? 0xe8e2cf : m.ty === 'W' ? 0x8d96a0 : m.ty === 'G' ? 0x9a7448 : m.ty === 'H' ? 0x9fffd0 : TEAMC[m.tm], dark = m.ty === 'B' ? 0x3a1450 : m.ty === 'S' ? 0x9a937f : m.ty === 'P' ? 0x9a937f : m.ty === 'W' ? 0x4a5058 : m.ty === 'G' ? 0x5a4028 : m.ty === 'H' ? 0x3aa080 : m.tm ? 0xa3303d : 0x2c5aa8;
+  const g = new T3.Group(), c = m.ty === 'B' ? 0x6a2f8a : m.ty === 'e' ? 0xc0602a : m.ty === 'S' ? 0xe8e2cf : m.ty === 'P' ? 0xe8e2cf : m.ty === 'W' ? 0x8d96a0 : m.ty === 'G' ? 0x9a7448 : m.ty === 'H' ? 0x9fffd0 : teamCol(m.tm), dark = m.ty === 'B' ? 0x3a1450 : m.ty === 'S' ? 0x9a937f : m.ty === 'P' ? 0x9a937f : m.ty === 'W' ? 0x4a5058 : m.ty === 'G' ? 0x5a4028 : m.ty === 'H' ? 0x3aa080 : m.tm ? 0xa3303d : 0x2c5aa8;
   const blob = new T3.Mesh(G.blob, blobM); blob.rotation.x = -PI / 2; blob.position.y = .03; blob.scale.setScalar(.7); g.add(blob);
   if (m.ty === 'j' || m.ty === 'K') {   // 숲 캠프: 동글동글한 젤리, 두꺼비 왕
     const K = m.ty === 'K', body = mesh(G.sph, K ? 0x8a5ad8 : 0x6fdc6a); body.scale.set(2.4, 1.9, 2.4); body.position.y = .5; g.add(body);
@@ -655,10 +655,10 @@ function resetScene() {
   for (const f of fx) killFx(f); fx.length = 0;
   events28.length = 0; paths28.clear();
   for (const m of Object.values(batches28 || {})) m.count = 0;
-  reset34(); reset44(); reset46();
+  reset34(); reset44(); reset46(); reset52();
   for (const f of floats) f.d.remove(); floats.length = 0;
   for (const p of PP) { p.life = 0; p.m.visible = false; } for (const p of SPR) { p.life = 0; p.s.visible = false; }
-  TV.forEach((t, i) => { t.lab.className = 'tlab' + (Game.s && i !== Game.me ? ' foe' : ''); t.last = ''; });
+  TV.forEach((t, i) => { t.lab.className = 'tlab' + (Game.s && !Game.s.co && i !== Game.me ? ' foe' : ''); t.last = ''; });
   Game.cardSig = null; Game.slotSig = []; Game.auraSig = null;
 }
 function heroAt(i) { if (i === BOSS_B) return { x: W / 2, y: H / 2 }; const h = HV[i]; return h ? { x: h.x, y: h.y } : Game.s.p[i]; }
@@ -817,8 +817,9 @@ function syncMinions(s, dt) {
   let starCount = 0;
   const now = performance.now(), stunTurn = now / 145, me = Game.me, mon = window.mkToonMon;
   mon?.startFrame?.(cam, now);
-  for (const m of s.m) {
-    if (m.ty === 'L') continue;   // 보스는 boss.js
+  for (let m of s.m) {
+    if (m.ty === 'L' || (m.ty === 'Y' && DragonFx.ok())) continue;   // 보스는 boss.js, 큰 용은 dragon.js
+    if (m.ty === 'Y') m = Object.assign({}, m, { ty: 'D', big: 1, gnd: m.dph > 1 || m.tired > 0 ? 1 : 0 });   // 큰 용 모델이 없으면 꼬마용을 크게
     const ak = m.ak | 0;
     let v = MV.get(m.id);
     if (!v) {
@@ -889,11 +890,11 @@ function syncTowers(s, mv) {
   if (mode !== worldMode || W !== worldW || H !== worldH) buildWorld(mode);   // 대전 ↔ 웨이브 ↔ 아레나: 싸움터를 새로 짓는다
   syncArena(s);
   TV.forEach((t, k) => {
-    const hp = Math.max(0, s && s.t[k] ? s.t[k].hp : t.mhp);
+    const hp = Math.max(0, s && s.t[k] ? s.t[k].hp : t.mhp), mhp = s && s.t[k] ? s.t[k].mhp : t.mhp;   // 최대 체력은 야영지에서 늘어난다
     t.alive.visible = hp > 0; t.ruin.visible = hp <= 0; t.cr.rotation.y += .02;
-    const txt = String(Math.ceil(hp)); if (txt !== t.last) { t.n.textContent = txt; t.bar.style.width = (hp / t.mhp * 100).toFixed(1) + '%'; t.last = txt; }
+    const txt = String(Math.ceil(hp)); if (txt !== t.last) { t.n.textContent = txt; t.bar.style.width = (hp / mhp * 100).toFixed(1) + '%'; t.last = txt; }
     t.show = hp > 0;
-    t.ring.visible = !!(s && mv && t.tm !== Game.me && hp > 0 && dist(mv, t) < TOWER_RANGE + 90);
+    t.ring.visible = !!(s && mv && t.tm !== Game.me && !s.co && hp > 0 && dist(mv, t) < TOWER_RANGE + 90);
   });
 }
 // 새 특수 탄 모양 (시안 16): 색 구슬 + 하얀 속. 얼음·봉인은 뿔, 마그마는 크게
@@ -930,7 +931,7 @@ function projMesh(q) {
   const o = new T3.Group(), c = PCOL[q.sk] || 0xffffff;
   o.add(mesh(G.orb, glow(c), false)); o.add(mesh(G.core, glow(0xffffff), false));
   if (q.sk === 'freeze' || q.sk === 'silence') { const sp = mesh(G.spike, glow(c), false); sp.rotation.x = PI / 2; sp.scale.setScalar(.7); o.add(sp); }
-  o.scale.setScalar(q.sk === 'magma' ? 2.6 : q.shard ? .55 : q.sk === 'gravity' ? 1.5 : 1.15); return o;
+  o.scale.setScalar(q.sk === 'magma' ? 2 : q.shard ? .55 : q.sk === 'gravity' ? 1.5 : 1.15); return o;
 }
 function basicShotMesh(kind) {
   const shot = new T3.Group();
@@ -1601,11 +1602,11 @@ function anti34(p, h, hit, now) {
   const active = h.g.visible && p.hp > 0 && p.anti > 0, tall = h.tall || TALL34;
   h.antiBadge.hidden = !active;
   if (!active) return;
-  const x = X(h.x), z = Z(h.y), full = Game.s.co ? CFG.boss.antiT : SK.anti.t, left = Math.min(1, p.anti / full);
+  const x = X(h.x), z = Z(h.y), full = Game.s.bo ? CFG.boss.antiT : SK.anti.t, left = Math.min(1, p.anti / full);
   const age = Math.max(0, full - p.anti);
   const sinceHit = Math.max(0, (now - hit.at) / 1000), pulse = sinceHit < REBOUND34 ? sinceHit : -1;
   const radius = RADIUS34, height = tall + TOP_PAD34, ring = radius * .86;
-  const blink = p.anti > 3 || Game.s.co ? 1 : .33 + .67 * (.5 + .5 * Math.cos((3 - p.anti) * 2 * PI * 2.5));
+  const blink = p.anti > 3 || Game.s.bo ? 1 : .33 + .67 * (.5 + .5 * Math.cos((3 - p.anti) * 2 * PI * 2.5));
   h.antiBadge.style.opacity = blink;
   if (pulse >= 0 && !hit.reach) contact34(hit);
   piece34('ring', GOLD34, blink, x, .137, z, ring, 1, ring, 0, 0, 0, left);
@@ -1715,10 +1716,11 @@ function sync34(s, now) {
   }
 }
 
+const isDrZ = z => /^d[A-Z]/.test(z.k);   // 큰 용의 예고
 function syncZones(s, now, dt) {
   const seen = new Set();
   for (const z of s.zn) {
-    if (z.o === 2) continue;   // 보스의 예고는 boss.js
+    if (z.o === 2 || isDrZ(z)) continue;   // 보스의 예고는 boss.js, 큰 용은 dragon.js
     const mint = z.k === 'slam' || (z.k === 'arc' && Math.abs(z.t0 - SK.smash.wind) < .001);
     const left = z.at ? z.t - (now - z.at) / 1000 : z.t, k = Math.max(0, Math.min(1, 1 - left / z.t0)), c = mint ? MINT27 : ELC[z.el] || 0xff3b30;
     let v = ZV.get(z.id);
@@ -1761,7 +1763,7 @@ function syncZones(s, now, dt) {
 function onEv(e) {
   const sh0 = shake, nf = floats.length;
   onEvFx(e);
-  if (Game.s && rd) { heroAnimEv(e); feelEv(e, sh0, nf); roundEv(e); BossFx.ev(e); }   // roundEv: 아레나 금 간 땅 (round.js)
+  if (Game.s && rd) { heroAnimEv(e); feelEv(e, sh0, nf); roundEv(e); BossFx.ev(e); DragonFx.ev(e); }   // roundEv: 아레나 금 간 땅 (round.js)
 }
 function onEvFx(e) {
   const s = Game.s; if (!s || !rd) return;
@@ -1777,7 +1779,7 @@ function onEvFx(e) {
       break;
     }
     case 'lv': { const h = heroAt(e.b); float(h.x, h.y, '레벨 업! Lv ' + e.lv, 'gold', '', 3.2); ringFx(X(h.x), Z(h.y), 2, 0xffd166, .5); pillar(X(h.x), Z(h.y), 0xffd166, .9, .6); stars(X(h.x), .8, Z(h.y), 14, [0xffd166, 0xffffff], 3, 5, .5); emit(X(h.x), .3, Z(h.y), 'light', 12, 2, 4); if (e.b === me) Game.lvFlash = 1.2; break; }
-    case 'mk': emit(X(e.x), .5, Z(e.y), 'plain', 8, 3, 3, TEAMC[e.tm]); burst(X(e.x), .7, Z(e.y), TEAMC[e.tm], 1.8, .2); stars(X(e.x), .7, Z(e.y), 6, [TEAMC[e.tm], 0xffffff], 3.5, 3, .45); break;   // 경험치 글자는 띄우지 않는다 (아래 경험치 줄로 본다)
+    case 'mk': emit(X(e.x), .5, Z(e.y), 'plain', 8, 3, 3, teamCol(e.tm)); burst(X(e.x), .7, Z(e.y), teamCol(e.tm), 1.8, .2); stars(X(e.x), .7, Z(e.y), 6, [teamCol(e.tm), 0xffffff], 3.5, 3, .45); break;   // 경험치 글자는 띄우지 않는다 (아래 경험치 줄로 본다)
     case 'sw': {
       if (e.autoKind) {
         const h = HV[e.a];
@@ -1793,7 +1795,7 @@ function onEvFx(e) {
     case 'sh': beam(X(e.x), .9, Z(e.y), X(e.tx), .7, Z(e.ty), e.tm ? 0xffc4ca : 0xbcd6ff, .05, .1); break;
     case 'td': towerHurt44(e); break;
     case 'dm': if (e.b === me) float(e.x, e.y, '' + e.d, e.d >= 20 ? 'cr' : 'hit', '', s.bo && Math.hypot(e.x - W / 2, e.y - H / 2) < 1 ? 3.8 : 1.6); break;   // 내가 몬스터에게 준 피해
-    case 'tx': emit(X(e.x), 2, Z(e.y), 'plain', 30, 4, 3, 0xbfb6a6); shake = Math.max(shake, .6); if (!e.n) flashText(e.tm === me ? '우리 타워가 부서졌어요' : '상대 타워 파괴!', e.tm === me ? '#ff8a8a' : '#7be38f', e.tm === me ? '다음 타워를 지켜요' : '다음 타워로!'); break;
+    case 'tx': emit(X(e.x), 2, Z(e.y), 'plain', 30, 4, 3, 0xbfb6a6); shake = Math.max(shake, .6); if (!e.n) flashText(e.tm === me || s.co ? '우리 타워가 부서졌어요' : '상대 타워 파괴!', e.tm === me || s.co ? '#ff8a8a' : '#7be38f', s.co ? '' : e.tm === me ? '다음 타워를 지켜요' : '다음 타워로!'); break;
     case 'cp': emit(X(e.x), .6, Z(e.y), 'plain', e.b ? 24 : 10, 2, 2, e.b ? 0xffd84a : 0x8fdc5a); break;
     case 'boom': if (e.el < 0) { const c = e.autoKind === BASIC_ARROW ? 0xffd280 : e.autoKind === BASIC_BOLT ? 0xd79bff : 0xe8dcff; emit(X(e.x), 1, Z(e.y), 'plain', 5, 1.5, 1, c); stars(X(e.x), 1, Z(e.y), 3, c, 2.5, 1.5, .35); } else { impact(X(e.x), Z(e.y), e.big ? 1.1 : .7, ELS[e.el], 0); burst(X(e.x), 1, Z(e.y), ELC[ELS[e.el]], e.big ? 2.6 : 1.8, .2); stars(X(e.x), 1, Z(e.y), 6, [ELC[ELS[e.el]], 0xffffff], 4, 2.5, .45); } break;
     case 'hm': emit(X(e.x), .7, Z(e.y), ELS[e.el] || 'plain', 5, 2, 2); stars(X(e.x), .9, Z(e.y), 3, [ELC[ELS[e.el]] || 0xffffff, 0xffffff], 2.5, 2, .38); if (e.w && performance.now() - affAt > 400) { affAt = performance.now(); float(e.x, e.y, e.w > 0 ? '효과 좋음!' : '효과 약함', e.w > 0 ? 'eff' : 'xp'); } break;
@@ -1807,10 +1809,11 @@ function onEvFx(e) {
     case 'dg': { const h = heroAt(e.b); if (e.pf) { float(h.x, h.y, '완벽 회피!', 'gold', '다음 스킬 +30%', 3.0); ringFx(X(h.x), Z(h.y), 2.2, 0xffd166, .45); emit(X(h.x), 1, Z(h.y), 'light', 14, 3, 3); } else { float(h.x, h.y, '회피', 'res'); ringFx(X(h.x), Z(h.y), 1.4, 0xcfeaff, .3); } break; }
     case 'blk': { const h = heroAt(e.b); ringFx(X(h.x), Z(h.y), 1.6, 0xffffff, .3); emit(X(h.x), 1.1, Z(h.y), 'plain', 6, 3, 2, 0xffffff); float(h.x, h.y, e.sh ? '보호막' : '막음', 'res'); break; }
     case 'cx': float(e.x, e.y, '끊음!', 'eff', '', 2.4); break;   // 기절로 몬스터의 바닥 예고를 끊음
-    case 'wv': flashText('웨이브 ' + e.w + (e.w === WAVE_N ? ' (마지막)' : ''), e.big === 2 ? '#d08cff' : e.big ? '#ffb347' : '#fff', (e.els || []).map(k => ELI[ELS[k]] + ' ' + ELN[ELS[k]]).join(' · ') + ' 몬스터' + (e.big === 2 ? ' · 보스 등장!' : e.big ? ' · 정예 등장' : '') + (e.g ? ' · ' + e.g.map(k => GATE_N[k]).join('·') + '쪽 문에서 와요' : '')); break;
+    case 'wv': flashText('웨이브 ' + e.w + (e.w === WAVE_N ? ' (마지막)' : ''), e.big > 1 ? '#d08cff' : e.big ? '#ffb347' : '#fff', (e.els || []).map(k => ELI[ELS[k]] + ' ' + ELN[ELS[k]]).join(' · ') + ' 몬스터' + (e.big === 3 ? ' · 큰 용 등장!' : e.big === 2 ? ' · 보스 등장!' : e.big ? ' · 정예 등장' : '') + (e.g ? ' · ' + e.g.map(k => GATE_N[k]).join('·') + '쪽 문에서 와요' : '')); break;
     case 'wc': flashText('웨이브 ' + e.w + ' 막음', '#7be38f', e.w < WAVE_N ? e.w % CFG.wave.camp.every ? '잠깐 쉬어요 · ' + (CFG.wave.camp.every - e.w % CFG.wave.camp.every) + '웨이브 더 막으면 야영지' : '야영지에서 힘을 길러요' : ''); break;
-    case 'die': flashText('쓰러짐', '#ff7b7b', e.t + '초 뒤 타워 앞에서 다시 일어나요'); break;
-    case 'rs': { const h = heroAt(0); ringFx(X(h.x), Z(h.y), 2, 0xffe070, .5); emit(X(h.x), .3, Z(h.y), 'light', 16, 2, 4); break; }
+    case 'die': if (e.b === undefined || e.b === me) flashText('쓰러짐', '#ff7b7b', e.t + '초 뒤 타워 앞에서 다시 일어나요' + (e.b !== undefined && CFG.wave.co.rev ? ' · 친구가 옆에 서면 바로' : '')); else flashText('친구가 쓰러졌어요', '#ffb08a', CFG.wave.co.rev ? '옆에 ' + CFG.wave.co.rev + '초 서 있으면 일어나요' : e.t + '초 뒤 다시 일어나요'); break;
+    case 'rev': { const h = heroAt(e.b); ringFx(X(h.x), Z(h.y), 2.4, 0x8dffad, .6); pillar(X(h.x), Z(h.y), 0x8dffad, .9, .6); stars(X(h.x), .8, Z(h.y), 14, [0x8dffad, 0xffffff], 3, 5, .5); flashText(e.b === me ? '친구가 살려 줬어요!' : '친구를 살렸어요!', '#8dffad'); break; }
+    case 'rs': { const h = heroAt(e.b || 0); ringFx(X(h.x), Z(h.y), 2, 0xffe070, .5); emit(X(h.x), .3, Z(h.y), 'light', 16, 2, 4); break; }
     case 'cs': castFx(e); break;
     case 'zb': zoneFx(e); break;
     case 'so': { const h = heroAt(e.b), el = ELS[e.el]; impact(X(h.x), Z(h.y), 1.6, el, 1); ringFx(X(h.x), Z(h.y), 2.4, ELC[el], .6); if (e.b === me) flashText(ELN[el] + ' 속성!', hex(ELC[el]), '모든 공격에 ' + ELN[el] + ' 효과가 실려요'); break; }
@@ -1826,7 +1829,7 @@ function onEvFx(e) {
 function sxFx(e) {
   if (eventFx28(e)) return;
   if (skillHit27(e)) return;
-  if (sxFx40(e) || sxFx44(e) || sxFx46(e)) return;
+  if (sxFx40(e) || sxFx44(e) || sxFx46(e) || sxFx52(e)) return;
   if (e.w === 'rw') { streak(X(e.x), Z(e.y), X(e.tx), Z(e.ty), 0x8affd0, .3, .4); burst(X(e.tx), 1, Z(e.ty), 0x8affd0, 2.2, .3); ringFx(X(e.x), Z(e.y), 1.6, 0x8affd0, .4); }
   else if (e.w === 'swap') { streak(X(e.x), Z(e.y), X(e.tx), Z(e.ty), 0xff8ad8, .3, .35); burst(X(e.x), 1, Z(e.y), 0xff8ad8, 2, .25); burst(X(e.tx), 1, Z(e.ty), 0xff8ad8, 2, .25); }
   else if (e.w === 'sil') { const h = heroAt(e.b); float(h.x, h.y, '봉인!', 'res', '', 3.4); }

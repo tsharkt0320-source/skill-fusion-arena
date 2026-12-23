@@ -68,7 +68,10 @@ Object.assign(SKICON, {
   orb: CI(12, 6, 4.5) + PA('M2 21l5-7 5 7 5-7 5 7'), fwork: FI('M12 1l2.500 5.500L20 3l-1.500 6L23 12l-4.500 3L20 21l-5.500-3.500L12 23l-2.500-5.500L4 21l1.500-6L1 12l4.500-3L4 3l5.500 3.500zM12 8.500a3.500 3.500 0 1 0 0 7 3.500 3.500 0 0 0 0-7z'),
   frog: FI('M7 4a3.500 3.500 0 0 1 3.400 3h3.200A3.500 3.500 0 1 1 19.500 9.500C21 11 22 13 22 15c0 4-4 6-10 6S2 19 2 15c0-2 1-4 2.500-5.500A3.500 3.500 0 0 1 7 4zM7 14.500c2 3 8 3 10 0v2c-2 2.500-8 2.500-10 0z'), revw: PA('M3 8h15M13 3l5 5-5 5') + PA('M21 16H6M11 11.500L6 16l5 5'),
   heavy: CI(7, 17, 5) + PA('M11 13l2.500-2.500') + '<circle cx="17" cy="7" r="4.6" fill="none" stroke="currentColor" stroke-width="2.6"/>' + PA('M3 8v3M8 6v3'), icetag: PA('M12 2v13M6 5l12 7M18 5L6 12') + FI('M2 22l3-7 3 4 4-6 4 6 3-4 3 7z'),
-  backst: FI('M20 2l2 2-10 11-3-3zM8 12l4 4-2 2-1.500-1.500L5 20l-2-2 3.500-3.500L5 13z') + PA('M14 20h7M18 16l3 4'), giant: CI(12, 5, 4) + FI('M4 10h16v7h-3v5h-4v-4h-2v4H7v-5H4z')
+  backst: FI('M20 2l2 2-10 11-3-3zM8 12l4 4-2 2-1.500-1.500L5 20l-2-2 3.500-3.500L5 13z') + PA('M14 20h7M18 16l3 4'), giant: CI(12, 5, 4) + FI('M4 10h16v7h-3v5h-4v-4h-2v4H7v-5H4z'),
+  recoil: PA('M13 4a8 8 0 0 1 8 8 8 8 0 0 1-8 8zM13 12h8M16.500 5.500v13') + PA('M10 12H2M6 8l-4 4 4 4'), fstar: PA('M2 22L13 11M2 17v5h5') + FI('M16 1l1.900 4.600 5 .4-3.800 3.200 1.200 4.800L16 11.400l-4.300 2.600 1.200-4.800L9.100 6l5-.4z'),
+  iorb: '<circle cx="15" cy="9" r="6.500" fill="none" stroke="currentColor" stroke-width="2.3"/>' + CI(15, 9, 2.500) + PA('M2 22c2-5 5-7 8-8M2 16v6h6'), cloud: FI('M7 13a4.500 4.500 0 0 1-.5-9A6 6 0 0 1 18 5a4 4 0 0 1 0 8z') + PA('M7 16l-1.500 5M12.500 16L11 21M18 16l-1.500 5'),
+  ball: FI('M12 1a6.500 7.500 0 0 1 2 14.600l1 2.400H9l1-2.400A6.500 7.500 0 0 1 12 1z') + PA('M12 18c-3 2 3 3 0 5M2 6l2 1M2 12l2-.500M22 6l-2 1M22 12l-2-.500'), black: PA('M2 22L15 9M2 17v5h5') + FI('M16 1a6 6 0 0 1 4 10.500V14h-8v-2.500A6 6 0 0 1 16 1zM13.800 5.500a1.300 1.300 0 1 0 0 2.600 1.300 1.300 0 0 0 0-2.600zM18.200 5.500a1.300 1.300 0 1 0 0 2.600 1.300 1.300 0 0 0 0-2.600z')
 });
 }
 const icon = id => '<svg viewBox="0 0 24 24" aria-hidden="true">' + (SKICON[id] || SKICON.aThorn) + '</svg>';
@@ -79,7 +82,7 @@ const sym = n => '<svg aria-hidden="true"><use href="#i-' + n + '"/></svg>';
 const LB_MODES = [
   { id: 'lane', n: '라인전', img: 'lane', room: 'host', bot: 'bot' },
   { id: 'arena', n: '아레나', img: 'arena', room: 'hostA', bot: 'botA' },
-  { id: 'wave', n: '웨이브', img: 'wave', solo: 'wave' },
+  { id: 'wave', n: '웨이브', img: 'wave', room: 'hostW', bot: 'wave', alone: 1 },   // alone: 봇 연습 대신 혼자 하기
   { id: 'boss', n: '보스전', img: 'fire', room: 'hostB', bot: 'boss', off: !/[?&]boss\b/.test(location.search) },   // 만드는 중: 주소에 ?boss를 붙인 시험 화면에서만 들어간다
 ];
 // face: 동그란 얼굴 그림을 자르는 자리 [왼쪽 %, 위 %, 높이 %]
@@ -153,6 +156,7 @@ function drawLobby() {
   const room = $('lbRoom');
   room.innerHTML = M.off ? sym('lock') + '준비 중' : M.solo ? sym(M.id) + '시작' : sym('two') + '방 만들기';
   room.disabled = !!M.off || Lobby.noGame || (!M.solo && Lobby.noNet);
+  $('lbBot').lastChild.textContent = M.alone ? '혼자 하기' : '봇 연습';
   $('lbBot').disabled = !M.bot || Lobby.noGame; $('lbJoin').disabled = Lobby.noNet;
   $('lbSnd').firstElementChild.innerHTML = sym(sndOn ? 'snd' : 'mute'); $('lbSnd').setAttribute('aria-label', '소리 크기');
 }
@@ -194,8 +198,8 @@ addEventListener('keydown', e => {
 const Pick = { books: { '': { 2: [[], [], []], 6: [[], [], []], 8: [[], [], []] }, '-far': { 2: [[], [], []], 6: [[], [], []], 8: [[], [], []] } }, get all() { return this.books[bookOf()]; }, n: 6, cur: 0, sw: [], used: [], get loads() { return this.all[this.n] = this.all[this.n] || [[], [], []].map(() => Array(this.n).fill(null)); }, get sel() { return this.mode === 'swap' ? this.sw : this.loads[this.cur]; } };
 const NMODE = { 2: '', 6: 'wave', 8: 'arena' };   // 묶음 크기 → 그 묶음을 쓰는 모드 (6개는 웨이브·보스가 같이 쓰고, 보스에 안 되는 것은 시작할 때 걸러진다)
 const pickMode = () => Pick.n === 6 ? pickBoss() ? 'boss' : 'wave' : NMODE[Pick.n];
-// 고르는 영웅의 직업, 그 영웅이 쓰는 책. 근접 영웅과 먼 거리 영웅은 묶음을 따로 기억한다 (근접 스킬 때문에 서로 못 쓰므로)
-const pickCls = () => HERO_CLS[Pick.mode === 'joinB' && Game.coHero || Game.myHero], bookOf = () => isNear(pickCls()) ? '' : '-far';
+// 고르는 영웅의 직업, 그 영웅이 쓰는 책. 근접 영웅과 먼 거리 영웅은 묶음을 따로 기억한다 (잘 맞는 스킬이 달라서)
+const pickCls = () => HERO_CLS[/^join[BW]$/.test(Pick.mode) && Game.coHero || Game.myHero], bookOf = () => isNear(pickCls()) ? '' : '-far';
 const cleanLoads = (L, n, cls) => L.map(a => {
   const seen = new Set(), ok = (Array.isArray(a) ? a : []).map(id => SK2.includes(id) && okIn(id, NMODE[n], cls) && !seen.has(id) ? (seen.add(id), id) : null);
   return sortLoad(ok, n);
@@ -226,7 +230,7 @@ function savePick() {
 
 function openPick(mode) {
   if (/^(boss|hostB|joinB)$/.test(mode)) Lion.load();   // 사자왕 모델 미리 받기
-  Pick.mode = mode; Pick.n = loadN(/A$/.test(mode) ? 'arena' : /B$/.test(mode) ? 'boss' : mode === 'wave' || mode === 'boss' ? mode : ''); Pick.detail = null; Pick.more = false;
+  Pick.mode = mode; Pick.n = loadN(/A$/.test(mode) ? 'arena' : /B$/.test(mode) ? 'boss' : /W$/.test(mode) ? 'wave' : mode === 'wave' || mode === 'boss' ? mode : ''); Pick.detail = null; Pick.more = false;
   openSheet(''); $('lobbyMsg').textContent = '';
   $('lobby').hidden = true; $('pickRoom').hidden = false; drawPick();
 }
@@ -290,21 +294,21 @@ function bindPadDrag(b, k, id) {
 function drawPickDetail() {
   const box = $('pkDetail'), id = Pick.detail; box.innerHTML = '';
   box.classList.toggle('more', !!Pick.more && !!id); box.disabled = !id;
-  if (!id) { box.innerHTML = '<p>' + (pickBoss() && !loadOk(Pick.sel, 'boss') ? '보스전에는 "이동" 스킬이 하나 꼭 필요해요.' + (Pick.sel.includes(null) ? ' 보라색 공격은 이동 스킬로만 넘겨요.' : ' 동그란 버튼을 하나 눌러 빼고 넣어 주세요.') : Pick.mode === 'swap' ? '오른쪽 동그란 버튼을 눌러 빼고, 새 스킬을 눌러 넣어요. 쓴 스킬은 이번 경기에서 다시 못 써요.' : Pick.mode === 'joinB' && Game.coHero ? '친구가 ' + heroTitle(Game.myHero) + (Game.myHero === 'hunter' ? '을' : '를') + ' 골랐어요. 이번 판에는 ' + heroTitle(Game.coHero) + ' 모습으로 함께 싸워요.' : Pick.n < PRESS_N ? Pick.n + '개로 시작해요. 나머지 칸은 레벨이 오를 때 카드로 채워요.' : '스킬을 누르면 담아요. 동그란 버튼은 끌어서 자리를 바꿔요.') + '</p>'; return; }
+  if (!id) { box.innerHTML = '<p>' + (pickBoss() && !loadOk(Pick.sel, 'boss') ? '보스전에는 "이동" 스킬이 하나 꼭 필요해요.' + (Pick.sel.includes(null) ? ' 보라색 공격은 이동 스킬로만 넘겨요.' : ' 동그란 버튼을 하나 눌러 빼고 넣어 주세요.') : Pick.mode === 'swap' ? '오른쪽 동그란 버튼을 눌러 빼고, 새 스킬을 눌러 넣어요. 쓴 스킬은 이번 경기에서 다시 못 써요.' : /^join[BW]$/.test(Pick.mode) && Game.coHero ? '친구가 ' + heroTitle(Game.myHero) + (Game.myHero === 'hunter' ? '을' : '를') + ' 골랐어요. 이번 판에는 ' + heroTitle(Game.coHero) + ' 모습으로 함께 싸워요.' : '스킬을 누르면 담아요. 동그란 버튼은 끌어서 자리를 바꿔요.') + '</p>'; return; }
   const D = SK[id], base = id === 'dispel' || id === 'anti';
   const act = id === 'dispel' ? '앞으로 쏘아 상대의 안티·보호막·강화를 벗긴다' : id === 'anti' ? D.t + '초 동안 스킬과 상태 이상을 막는다' : SKILL_CARDS[id].act + (isGnd(id) ? ' (땅 스킬: 하늘 몬스터에게는 안 맞음)' : '');
   box.innerHTML = '<span class="bk-ic bk-' + (base ? 'fix' : tabOf(id)) + '">' + icon(id) + '</span><span class="bk-tx"><b></b>' +
-    (D.cat === 'aura' ? '<i class="bk-st">늘 켜짐</i>' : '<i class="bk-st">' + sym('drop') + D.mana + '</i><i class="bk-st cd">' + sym('clk') + D.cd + '초' + (SKILL_CARDS[id].melee ? ' · 근접 영웅만' : '') + '</i>') + '<span class="bk-act"></span></span>';
+    (D.cat === 'aura' ? '<i class="bk-st">늘 켜짐</i>' : '<i class="bk-st">' + sym('drop') + D.mana + '</i><i class="bk-st cd">' + sym('clk') + D.cd + '초' + (!CLS_ONLY ? '' : SKILL_CARDS[id].melee ? ' · 근접 영웅만' : SKILL_CARDS[id].far ? ' · 먼 거리 영웅만' : '') + '</i>') + '<span class="bk-act"></span></span>';
   box.querySelector('b').textContent = skName(id, HERO_CLS[Game.myHero], Game.myHero);
   box.querySelector('.bk-act').textContent = Pick.more ? act + '. ' + D.desc + (D.d ? ' · 피해 ' + D.d + (D.cnt > 1 ? '×' + D.cnt : '') : '') : act;
   box.setAttribute('aria-expanded', String(!!Pick.more));
 }
 $('pkDetail').onclick = () => { if (Pick.detail) { Pick.more = !Pick.more; drawPickDetail(); } };
 function drawPick() {
-  const sel = Pick.sel, swap = Pick.mode === 'swap', box = $('loads'), arena = Pick.n > PRESS_N, solo = Pick.mode === 'wave'; box.innerHTML = '';
+  const sel = Pick.sel, swap = Pick.mode === 'swap', box = $('loads'), arena = Pick.n > PRESS_N, solo = /^(wave|hostW|joinW)$/.test(Pick.mode); box.innerHTML = '';
   const M = LB_MODES.find(x => x.id === (arena ? 'arena' : solo ? 'wave' : pickBoss() ? 'boss' : 'lane'));
-  $('pickRoom').classList.toggle('swap', swap); $('bBack').hidden = swap;
-  $('pkMode').innerHTML = swap ? Game.s.rd + '라운드 스킬' : sym(M.id) + M.n; $('pkHero').src = heroImg(Pick.mode === 'joinB' && Game.coHero || Game.myHero);
+  $('pickRoom').classList.toggle('swap', swap); $('pickRoom').classList.toggle('few', Pick.n < PRESS_N); $('pkTip').hidden = Pick.n >= PRESS_N; $('bBack').hidden = swap;   // few = 라인전: 처음에는 2개만 고른다
+  $('pkMode').innerHTML = swap ? Game.s.rd + '라운드 스킬' : sym(M.id) + M.n; $('pkHero').src = heroImg(/^join[BW]$/.test(Pick.mode) && Game.coHero || Game.myHero);
   if (swap) box.innerHTML = '<span class="bk-clk" id="pkClk" role="timer"></span>';
   else Pick.loads.forEach((a, k) => {
     const b = document.createElement('button'); b.textContent = k + 1; b.setAttribute('aria-label', '묶음 ' + (k + 1) + ', ' + a.filter(Boolean).length + '개');
@@ -336,12 +340,13 @@ function drawPick() {
     const base = k >= Pick.n ? BASE_SLOTS.indexOf(k) : -1, id = base >= 0 ? BASE_SK[base] : sel[k], aura = k >= PRESS_N && base < 0;
     const later = !id && k >= Pick.n && k < PRESS_N;   // 라인전: 싸우면서 카드로 채울 칸
     const b = document.createElement('button'), key = aura ? '늘' : KEYS[k];
-    b.type = 'button'; b.className = 'sk ' + (later ? 'empty later' : id ? 'bk-' + (base >= 0 ? 'fix' : tabOf(id)) : 'empty'); b.disabled = !id;
+    b.type = 'button'; b.className = 'sk ' + (later ? 'empty later' : id ? 'bk-' + (base >= 0 ? 'fix' : tabOf(id)) : 'empty'); b.disabled = !id && !later;
     placePadSlot(b, k); if (aura) b.removeAttribute('aria-keyshortcuts');
-    b.innerHTML = (id ? icon(id) : '<span>' + (later ? '?' : '+') + '</span>') + '<em>' + key + '</em>';
-    b.setAttribute('aria-label', key + ' ' + (id ? SK[id].n : aura ? '오라 빈칸' : later ? '레벨업 카드로 채우는 칸' : '빈칸') + (base >= 0 ? ' 고정' : ''));
+    b.innerHTML = (id ? icon(id) : later ? '' : '<span>+</span>') + '<em>' + key + '</em>';
+    b.setAttribute('aria-label', key + ' ' + (id ? SK[id].n : aura ? '오라 빈칸' : later ? '지금은 못 골라요. 레벨업 카드로 채우는 칸' : '빈칸') + (base >= 0 ? ' 고정' : ''));
     if (base >= 0) b.onclick = () => { Pick.detail = id; drawPickDetail(); };
     else if (id) bindPadDrag(b, k, id);
+    else if (later) b.onclick = () => { const t = $('pkTip'); t.classList.remove('hey'); void t.offsetWidth; t.classList.add('hey'); };   // 자물쇠 칸(img/lock.svg, 시안 53 나)을 누르면 안내가 톡 튄다
     pd.append(b);
   });
   $('bRandom').disabled = !remaining; $('bReset').hidden = remaining === sel.length;
@@ -370,7 +375,7 @@ $('bGo').onclick = () => {
   if (pickBoss() && !loadOk(sel, 'boss')) { Pick.tab = 'uti'; Pick.detail = null; drawPick(); $('skgrid').scrollTop = 0; return; }
   if (Pick.mode === 'swap') { stDo(['load', sel]); stDo(['go']); return; }
   $('pickRoom').hidden = true; const l = sel.slice(), m = Pick.mode || 'wave', host = /^host/;
-  if (m === 'wave') startWave(l); else if (m === 'boss') startBoss(l); else if (m === 'bot' || m === 'botA') startBot(l, m === 'botA' ? 'arena' : ''); else if (host.test(m)) startHost(l, m === 'hostA' ? 'arena' : m === 'hostB' ? 'boss' : ''); else { $('lobby').hidden = false; joinLoad(l); }
+  if (m === 'wave') startWave(l); else if (m === 'boss') startBoss(l); else if (m === 'bot' || m === 'botA') startBot(l, m === 'botA' ? 'arena' : ''); else if (host.test(m)) startHost(l, m === 'hostA' ? 'arena' : m === 'hostB' ? 'boss' : m === 'hostW' ? 'wave' : ''); else { $('lobby').hidden = false; joinLoad(l); }
 };
 $('bBack').onclick = () => { if (/^join/.test(Pick.mode)) return showLobby(); $('pickRoom').hidden = true; $('lobby').hidden = false; drawLobby(); };
 $('lobbyMsg').textContent = '';   // '불러오는 중…' 지우기

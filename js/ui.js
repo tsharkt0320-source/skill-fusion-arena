@@ -75,9 +75,9 @@ function updateUI(v, s, dt) {
   let modeLabel = '라인전';
   if (s.mode === 'wave') {
     modeLabel = '';
-    const n = s.m.filter(m => m.hp > 0 && m.tm === 1).length;
+    const n = s.m.filter(m => m.hp > 0 && m.tm === s.mt).length, w = s.wp[Game.me];
     setText('clock', '웨이브 ' + s.wave + '/' + WAVE_N + (s.wel && s.wel.length ? ' ' + s.wel.map(e => ELI[e]).join('') : ''));
-    setText('wave', s.dead ? '다시 일어나기 ' + Math.ceil(s.rsp) + '초' : n ? '남은 적 ' + n : s.wave >= WAVE_N ? '' : s.due ? '곧 야영지' : '다음 웨이브 ' + Math.max(0, Math.ceil(s.next - s.time)) + '초');
+    setText('wave', w.dead ? (s.n > 1 ? w.rv > .05 ? '친구가 살리는 중 ' + Math.min(99, Math.floor(w.rv / CFG.wave.co.rev * 100)) + '%' : Math.ceil(w.rsp) + '초 뒤 일어나요' : '다시 일어나기 ' + Math.ceil(w.rsp) + '초') : n ? '남은 적 ' + n : s.wave >= WAVE_N ? '' : s.due ? '곧 야영지' : '다음 웨이브 ' + Math.max(0, Math.ceil(s.next - s.time)) + '초');
   } else if (s.mode === 'arena') {   // 아레나: 라운드 시간, 이긴 판 수, 땅이 줄어드는지
     const rt = Math.floor(s.rt || 0);
     setText('clock', Math.floor(rt / 60) + ':' + String(rt % 60).padStart(2, '0'));
@@ -94,7 +94,7 @@ function updateUI(v, s, dt) {
     setText('wave', (s.time || 0) < FIRST_WAVE ? '첫 웨이브 ' + Math.ceil(FIRST_WAVE - s.time) + '초' : '다음 웨이브 ' + Math.ceil(WAVE_T - ((s.time - FIRST_WAVE) % WAVE_T)) + '초');
   }
   if (battlePortrait) setText('portraitMode', modeLabel);
-  setText('lvT', (battlePortrait ? v.lv + '단계' : 'Lv ' + v.lv) + (s.mode === 'wave' && v.spt + s.gem ? ' · 점수 ' + (v.spt + s.gem) : '')); $('lvrow').hidden = s.mode === 'arena' || s.mode === 'boss';   // 아레나는 레벨 없음 (라운드 사이 스탯 점수)
+  setText('lvT', (battlePortrait ? v.lv + '단계' : 'Lv ' + v.lv) + (s.mode === 'wave' && v.spt + s.wp[Game.me].gem ? ' · 점수 ' + (v.spt + s.wp[Game.me].gem) : '')); $('lvrow').hidden = s.mode === 'arena' || s.mode === 'boss';   // 아레나는 레벨 없음 (라운드 사이 스탯 점수)
   const hk = Math.max(0, v.hp) / v.mhp; $('hpB').style.width = (hk * 100).toFixed(1) + '%'; $('hpB').style.background = hk > .5 ? '#4ee06a' : hk > .25 ? '#ffd166' : '#ff5a5a';
   setText('hpT', Math.max(0, Math.ceil(v.hp)) + ' / ' + Math.round(v.mhp));
   $('mpB').style.width = (v.mp / v.mmp * 100).toFixed(1) + '%'; setText('mpT', Math.floor(v.mp) + ' / ' + v.mmp);
@@ -191,23 +191,25 @@ function frame(now) {
   const dt = Math.min(0.05, (now - lastF) / 1000); lastF = now; idleT += dt;
   const s = Game.s; let focusX = Math.sin(idleT * 0.12) * 7, focusZ = 0, side = 1;
   if (s) {
-    const views = getViews(), me = Game.me; side = me === 1 ? -1 : 1;
-    for (let i = 0; i < (s.mode === 'wave' ? 1 : 2); i++) { if (feelFrozen(i)) continue; syncHero(i, views[i], dt); heroAnim(i, views[i], dt); feelHero(i, views[i], dt); }   // 히트 스톱 동안은 영웅 그림을 멈춘다
-    syncMinions(s, dt); syncTowers(s, views[me]); syncProj(s, now); syncZones(s, now, dt); syncSpecial(s, now, dt); syncField40(s, now, dt); syncBody40(s, now, dt); syncField44(s, now, dt); syncBody44(s, now, dt); syncField46(s, now, dt); syncBody46(s, now, dt);
-    focusX = X(HV[me].x); focusZ = Z(HV[me].y);
+    const views = getViews(), me = Game.me; side = me === 1 && !s.co ? -1 : 1;
+    for (let i = 0; i < heroN(s); i++) { if (feelFrozen(i)) continue; syncHero(i, views[i], dt); heroAnim(i, views[i], dt); feelHero(i, views[i], dt); }   // 히트 스톱 동안은 영웅 그림을 멈춘다
+    syncMinions(s, dt); syncTowers(s, views[me]); syncProj(s, now); syncZones(s, now, dt); syncSpecial(s, now, dt); syncField40(s, now, dt); syncBody40(s, now, dt); syncField44(s, now, dt); syncBody44(s, now, dt); syncField46(s, now, dt); syncBody46(s, now, dt); syncField52(s, now, dt); syncBody52(s, now, dt);
+    focusX = X(HV[me].x) + DragonFx.cx; focusZ = Z(HV[me].y) + DragonFx.cz;
     updateUI(views[me], s, dt);
     Game.offX *= 0.85; Game.offY *= 0.85;
-  } else { syncTowers(null, null); syncSpecial(null); syncField40(null, 0, 0); syncBody40(null, 0, 0); syncField44(null, 0, 0); syncBody44(null, 0, 0); syncField46(null, 0, 0); syncBody46(null, 0, 0); }
+  } else { syncTowers(null, null); syncSpecial(null); syncField40(null, 0, 0); syncBody40(null, 0, 0); syncField44(null, 0, 0); syncBody44(null, 0, 0); syncField46(null, 0, 0); syncBody46(null, 0, 0); syncField52(null, 0, 0); syncBody52(null, 0, 0); }
   arenaCd(s);
   // 넓은 싸움터: 좌우·위아래 모두 나를 따라간다
   const por = cameraPortrait, xm = W / U / 2, tx = por ? Math.max(-xm + 3, Math.min(xm - 3, focusX)) : Math.max(-xm + 12, Math.min(xm - 12, focusX)), zc = worldMode === 'wave' ? [12, 12] : [6.5, 5], tz = por ? Math.max(-zc[0], Math.min(zc[0], focusZ)) : Math.max(-zc[1], Math.min(zc[1], focusZ));
   camX += (tx - camX) * Math.min(1, dt * (s ? 5 : 1)); camZ += (tz - camZ) * Math.min(1, dt * (s ? 5 : 1));
   shake = Math.max(0, shake - dt); const sh = shake * .7;
   // 가로: 옆에서 본다 (길이 좌우). 세로: 내 타워 쪽 뒤에서 본다 (길이 아래→위)
-  if (por) { cam.position.set(camX - side * 12 + (rnd() - .5) * sh, 19 + (rnd() - .5) * sh, camZ + (rnd() - .5) * sh); cam.lookAt(camX + side * 4.5, 0, camZ); }
-  else { cam.position.set(camX + (rnd() - .5) * sh, 18 + (rnd() - .5) * sh, camZ + side * 15.5); cam.lookAt(camX, 0, camZ + side * 1.4); }
+  if (por) { cam.position.set(camX - side * 12 * DragonFx.zoom + (rnd() - .5) * sh, 19 * DragonFx.zoom + (rnd() - .5) * sh, camZ + (rnd() - .5) * sh); cam.lookAt(camX + side * 4.5, 0, camZ); }
+  else { cam.position.set(camX + (rnd() - .5) * sh, 18 * DragonFx.zoom + (rnd() - .5) * sh, camZ + side * 15.5 * DragonFx.zoom); cam.lookAt(camX, 0, camZ + side * 1.4); }
   BossFx.frame(s, dt, now);   // 보스 협동전: 사자왕·예고·카메라 (boss.js)
   roundFrame(s, dt, side);   // 아레나 라운드 사이: 쓰러뜨림 카메라(게임 카메라를 덮어씀)·금 간 땅·스탯 판 (round.js)
+  duoFrame(s, dt, now);   // 함께 하는 웨이브: 작은 지도·친구 칸·방향 표시·살리기 고리 (duo.js)
+  DragonFx.frame(s, dt, now);   // 웨이브 30 큰 용 (dragon.js)
   campFrame(s, dt);   // 웨이브 야영지 정비 (camp.js)
   sun.position.set(camX + 8, 22, camZ + 10); sun.target.position.set(camX, 0, camZ);
   const fdt = dt * feelFx(); stepFx(fdt); partStep(fdt); starStep(fdt); flashL.intensity *= Math.pow(0.02, dt);
@@ -276,6 +278,7 @@ $('bCancel').onclick = () => showLobby();
 $('fakeLag').onchange = e => { Net.lag = +e.target.value; };
 $('btnGiveUp').onclick = () => {
   if (!Game.s || Game.s.over) return;
+  if (Game.s.mode === 'wave' && Game.role !== 'bot') { Net.send({ t: Game.role === 'guest' ? 'give' : 'bye' }); Net.onClose = null; Game.role = ''; setTimeout(() => showLobby('웨이브에서 나왔어요. 친구는 혼자 이어서 해요'), 300); return; }
   if (Game.role === 'guest') Net.send({ t: 'give' }); else endGame(1, Game.role === 'bot' ? '항복' : '방장 항복');
 };
 // 시험용: 주소 끝에 ?debug 를 붙이면 콘솔에서 경험치를 줄 수 있다 (SFA.exp(0, 100)). SFA.ko(1) = 상대 쓰러뜨리기 (방장·봇)

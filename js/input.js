@@ -8,8 +8,8 @@ function localInput() {
     if (d > 8) { mx = dx / Math.max(d, max); my = dy / Math.max(d, max); }
   }
   const m = Math.hypot(mx, my); if (m > 1) { mx /= m; my /= m; }
-  const co = Game.s && Game.s.co;   // 보스 협동전은 카메라를 안 돌린다 (boss.js)
-  if (innerWidth < innerHeight && !co) { const t = mx; mx = -my; my = t; }   // 세로 화면: 화면 위쪽 = 길 앞쪽
+  const co = Game.s && Game.s.co;   // 협동(보스전·웨이브)은 손님도 같은 쪽에서 본다. 보스전은 세로 화면에서도 카메라를 안 돌린다 (boss.js)
+  if (innerWidth < innerHeight && !(co && Game.s.bo)) { const t = mx; mx = -my; my = t; }   // 세로 화면: 화면 위쪽 = 길 앞쪽
   if (Game.me === 1 && !co) { mx = -mx; my = -my; }       // 손님은 화면을 180도 돌려서 본다
   const inp = { mx: +mx.toFixed(3), my: +my.toFixed(3) };
   // 기술은 0.25초 동안 눌린 걸로 쳐 준다 (빈틈 중에 눌러도 끝나는 순간 나가게). 받아 준 뒤에는 쿨타임이라 다시 안 나간다
@@ -84,7 +84,7 @@ function tick() {
       if (!Game.waiting && performance.now() - Game.lastMsg > 3000) hostLost();
       if (Game.waiting) {
         Game.waitLeft -= DT; $('bannerText').textContent = mate() + ' 연결 끊김 · ' + Math.max(0, Math.ceil(Game.waitLeft)) + '초 기다리는 중';
-        if (Game.waitLeft <= 0) { Game.waiting = false; s.co ? endGame(1, '친구 연결이 끊겼어요') : endGame(0, '상대 연결 끊김'); }
+        if (Game.waitLeft <= 0) { Game.waiting = false; s.mode === 'wave' ? friendGone() : s.co ? endGame(1, '친구 연결이 끊겼어요') : endGame(0, '상대 연결 끊김'); }
         return;
       }
     }
@@ -105,7 +105,7 @@ function tick() {
     if (performance.now() - Game.lastMsg > 3000 && !Game.reconnTimer && Game.s && !Game.s.over) guestLost();
     if (Game.reconnTimer) return;
     if (s.over) { Net.sendFast({ t: 'i', l: [], a: Game.in.a }); return; }   // 받은 번호는 계속 알려 준다
-    if (s.mode === 'arena' && s.gp > 0) { localInput(); Net.sendFast({ t: 'i', l: [], a: Game.in.a }); return; }   // 라운드 사이: 누른 것은 버리고 받은 번호만 보낸다
+    if (s.camp || (s.mode === 'arena' && s.gp > 0)) { localInput(); Net.sendFast({ t: 'i', l: [], a: Game.in.a }); return; }   // 라운드 사이: 누른 것은 버리고 받은 번호만 보낸다
     const inp = localInput(); inp.seq = ++Game.seq;
     if (Game.pred) { tickTimers(Game.pred, DT); stepMove(Game.pred, inp, DT); }
     Game.hist.push(inp); if (Game.hist.length > 120) Game.hist.shift();
@@ -120,12 +120,12 @@ function endGame(w, why) { const s = Game.s; if (!s || s.over) return; s.over = 
 function restart() {
   if (Game.role === 'guest') return;
   const gs = Game.s ? Game.s.p[1].seq : 0;
-  const mode = Game.s && Game.s.mode || '', wave = mode === 'wave';
+  const mode = Game.s && Game.s.mode || '', duo = mode === 'wave' && Game.role === 'host', wave = mode === 'wave' && !duo;
   if (Game.role === 'bot') {
     loadBotCfg();
     if (!wave) Game.load1 = randLoad(mode);
   }
-  Game.s = newState(mode, Game.load, wave ? null : Game.role === 'bot' ? Game.load1 : Game.guestLoad, Game.heroes); Game.s.p[1].seq = gs; Game.guestQ = []; hideBanner(); resetScene();
+  Game.s = newState(mode, Game.load, wave ? null : Game.role === 'bot' ? Game.load1 : Game.guestLoad, Game.heroes, duo); Game.s.p[1].seq = gs; Game.guestQ = []; hideBanner(); resetScene();
 }
 // 보스전은 쓰러지는 모습을 1.5초 보고 나서 결과를 띄운다 (손님은 끝난 상태를 계속 받으니 한 번만 예약)
 function overSoon(s) {
@@ -135,7 +135,7 @@ function overSoon(s) {
 function showOver() {
   const s = Game.s; if (!$('banner').hidden && $('bannerText').dataset.k === 'over') return;
   const me = Game.me, txt = s.winner === -1 ? '무승부' : s.winner === me ? '승리!' : '패배';
-  if (s.mode === 'wave') { banner((s.winner === 0 ? '승리! · ' : '패배 · ') + s.why, [['다시 하기', restart], ['로비로', () => showLobby()]], 'over', '웨이브 ' + s.wave + '/' + WAVE_N + ' · Lv' + s.p[0].lv + ' · 쓰러짐 ' + (s.deaths || 0) + '번'); return; }
+  if (s.mode === 'wave') { banner((s.winner === 0 ? s.n > 1 ? '함께 이겼다! · ' : '승리! · ' : '패배 · ') + s.why, Game.role === 'guest' ? [['로비로', () => showLobby()]] : [['다시 하기', restart], ['로비로', () => showLobby()]], 'over', '웨이브 ' + s.wave + '/' + WAVE_N + ' · Lv' + s.p[me].lv + ' · 쓰러짐 ' + (s.deaths || 0) + '번' + (s.n > 1 ? ' · 서로 살림 ' + (s.saves || 0) + '번' : '') + (Game.role === 'guest' ? ' · 방장이 다시 시작하면 이어져요' : '')); return; }
   if (s.co) {
     const b = bossOf(s), t = Math.floor(s.time);
     banner(s.winner === 0 ? '함께 이겼다!' : '다시 도전해요', Game.role === 'guest' ? [['로비로', () => showLobby()]] : [['다시 하기', restart], ['로비로', () => showLobby()]], 'over', (/친구|항복/.test(s.why) ? s.why + ' · ' : '') + '걸린 시간 ' + Math.floor(t / 60) + '분 ' + t % 60 + '초 · 안티로 막은 횟수 ' + s.bo.n.block + ' · 친구를 살린 횟수 ' + s.bo.n.rev + (b ? ' · 사자왕 체력 ' + Math.ceil(b.hp / b.mhp * 100) + '% 남음' : '') + (Game.role === 'guest' ? ' · 방장이 다시 시작하면 이어져요' : '')); return;
