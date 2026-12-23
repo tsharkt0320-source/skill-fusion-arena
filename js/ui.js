@@ -193,7 +193,7 @@ function frame(now) {
   if (s) {
     const views = getViews(), me = Game.me; side = me === 1 && !s.co ? -1 : 1;
     for (let i = 0; i < heroN(s); i++) { if (feelFrozen(i)) continue; syncHero(i, views[i], dt); heroAnim(i, views[i], dt); feelHero(i, views[i], dt); }   // 히트 스톱 동안은 영웅 그림을 멈춘다
-    syncMinions(s, dt); syncTowers(s, views[me]); syncProj(s, now); syncZones(s, now, dt); syncSpecial(s, now, dt); syncField40(s, now, dt); syncBody40(s, now, dt); syncField44(s, now, dt); syncBody44(s, now, dt); syncField46(s, now, dt); syncBody46(s, now, dt); syncField52(s, now, dt); syncBody52(s, now, dt);
+    syncMinions(s, dt); syncTowers(s, views[me]); syncProj(s, now); syncZones(s, now, dt); syncSpecial(s, now, dt); syncField40(s, now, dt); syncBody40(s, now, dt); syncField44(s, now, dt); syncBody44(s, now, dt); syncField46(s, now, dt); syncBody46(s, now, dt); syncField52(s, now, dt); syncBody52(s, now, dt); syncMsk56(s, now, dt);
     focusX = X(HV[me].x) + DragonFx.cx; focusZ = Z(HV[me].y) + DragonFx.cz;
     updateUI(views[me], s, dt);
     Game.offX *= 0.85; Game.offY *= 0.85;

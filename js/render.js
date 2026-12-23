@@ -655,7 +655,7 @@ function resetScene() {
   for (const f of fx) killFx(f); fx.length = 0;
   events28.length = 0; paths28.clear();
   for (const m of Object.values(batches28 || {})) m.count = 0;
-  reset34(); reset44(); reset46(); reset52();
+  reset34(); reset44(); reset46(); reset52(); reset56();
   for (const f of floats) f.d.remove(); floats.length = 0;
   for (const p of PP) { p.life = 0; p.m.visible = false; } for (const p of SPR) { p.life = 0; p.s.visible = false; }
   TV.forEach((t, i) => { t.lab.className = 'tlab' + (Game.s && !Game.s.co && i !== Game.me ? ' foe' : ''); t.last = ''; });
@@ -1720,7 +1720,7 @@ const isDrZ = z => /^d[A-Z]/.test(z.k);   // 큰 용의 예고
 function syncZones(s, now, dt) {
   const seen = new Set();
   for (const z of s.zn) {
-    if (z.o === 2 || isDrZ(z)) continue;   // 보스의 예고는 boss.js, 큰 용은 dragon.js
+    if (z.o === 2 || isDrZ(z) || /^m[A-Z]/.test(z.k)) continue;   // 보스의 예고는 boss.js, 큰 용은 dragon.js
     const mint = z.k === 'slam' || (z.k === 'arc' && Math.abs(z.t0 - SK.smash.wind) < .001);
     const left = z.at ? z.t - (now - z.at) / 1000 : z.t, k = Math.max(0, Math.min(1, 1 - left / z.t0)), c = mint ? MINT27 : ELC[z.el] || 0xff3b30;
     let v = ZV.get(z.id);
@@ -1829,7 +1829,7 @@ function onEvFx(e) {
 function sxFx(e) {
   if (eventFx28(e)) return;
   if (skillHit27(e)) return;
-  if (sxFx40(e) || sxFx44(e) || sxFx46(e) || sxFx52(e)) return;
+  if (sxFx40(e) || sxFx44(e) || sxFx46(e) || sxFx52(e) || sxFx56(e)) return;
   if (e.w === 'rw') { streak(X(e.x), Z(e.y), X(e.tx), Z(e.ty), 0x8affd0, .3, .4); burst(X(e.tx), 1, Z(e.ty), 0x8affd0, 2.2, .3); ringFx(X(e.x), Z(e.y), 1.6, 0x8affd0, .4); }
   else if (e.w === 'swap') { streak(X(e.x), Z(e.y), X(e.tx), Z(e.ty), 0xff8ad8, .3, .35); burst(X(e.x), 1, Z(e.y), 0xff8ad8, 2, .25); burst(X(e.tx), 1, Z(e.ty), 0xff8ad8, 2, .25); }
   else if (e.w === 'sil') { const h = heroAt(e.b); float(h.x, h.y, '봉인!', 'res', '', 3.4); }

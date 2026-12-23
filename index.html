@@ -462,6 +462,7 @@ body.kcOn #pad,body.kcOn #hud,body.kcOn #topc,body.kcOn #cdown,body.kcOn .tr,bod
   .dragonOn.duoOn #duoMap{grid-area:3/2/7/3}.dragonOn.duoOn #duoMate{grid-area:4/1}.dragonOn.duoOn #wave{grid-area:5/1;justify-self:start}.dragonOn.duoOn #auras{grid-area:6/1;justify-self:start}.dragonOn.duoOn #net{grid-area:7/2}   /* 큰 용 체력 막대만큼 한 줄씩 아래로 */
 }
 @media (orientation:landscape){.dragonOn #bsay{bottom:calc(max(8px,var(--safe-bottom)) + 28px)}}   /* 레벨 막대를 안 가리게 */
+.t56{position:absolute;left:0;top:0;text-align:center;font-size:13px;font-weight:800;color:#fff;text-shadow:0 1px 3px #000;white-space:nowrap}.t56 i{display:block;width:84px;height:9px;margin:2px auto 0;border-radius:5px;background:#1b1230;border:2px solid #fff;overflow:hidden}.t56 s{display:block;height:100%;background:#b56bff}
 </style>
 </head>
 <body>
@@ -579,7 +580,7 @@ try {
   const [a, b, c] = await Promise.all(['EffectComposer', 'RenderPass', 'UnrealBloomPass'].map(n => import('three/addons/postprocessing/' + n + '.js')));
   window.PP = { EffectComposer: a.EffectComposer, RenderPass: b.RenderPass, UnrealBloomPass: c.UnrealBloomPass };
 } catch (e) { window.PP = null; }
-const V = 51, FILES = ['config', 'skills', 'rules', 'net', 'game', 'input', 'render', 'fx40', 'fx44', 'fx46', 'fx52', 'monsters', 'hero', 'feel', 'sound', 'lion', 'boss', 'round', 'camp', 'duo', 'dragon', 'lobby', 'ui'];
+const V = 52, FILES = ['config', 'skills', 'rules', 'net', 'game', 'input', 'render', 'fx40', 'fx44', 'fx46', 'fx52', 'fx56', 'monsters', 'hero', 'feel', 'sound', 'lion', 'boss', 'round', 'camp', 'duo', 'dragon', 'lobby', 'ui'];
 // 3D 모델 영웅 도구 (hero.js), 효과음 플링크FX (feel.js). 못 불러오면 상자 영웅·소리 없이 그냥 돈다
 try { const [a, b, c] = await Promise.all([import('three/addons/loaders/GLTFLoader.js'), import('three/addons/utils/SkeletonUtils.js'), import('three/addons/utils/BufferGeometryUtils.js')]); window.GLTF = { GLTFLoader: a.GLTFLoader, SkU: b, merge: c.mergeGeometries }; } catch (e) { window.GLTF = null; }
 try { window.SFX = await import('./js/vendor/plinkfx/index.js?v=' + V); } catch (e) { window.SFX = null; }

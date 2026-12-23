@@ -222,7 +222,8 @@ const SX_SND = { rw: ['tele', .8], swap: ['tele', .8], sil: ['dark', .8], frz: [
   splash: ['ice', .7, 80], tblk: ['blk', .5, 120], shd: ['shield', .5, 80], dispelHit: ['dispel', .7, 80], antiAbsorb: ['blk', .8, 90],
   tri: ['zap', .9, 60], fwork: ['blast', .9, 60], fin46: ['slash', 1, 60], cut: ['slash', .8, 60], stab: ['slash', .9, 60], flip: ['slash', .9, 60], gate: ['thit', .9, 60], stomp: ['hit2', .8, 60], drum: ['earth', .8, 60],   // 시안 46
   rope: ['knock', .6, 100], ropeOff: ['knock', .5, 100], wardHit: ['blk', .5, 120], ice: ['ice', 1, 60], hex: ['dark', .8, 60], pass: ['tele', .7, 60], pal: ['tele', .8, 60], heal46: ['shield', .5, 80], orbHit: ['shield', .5, 80],
-  netHit: ['knock', .7, 80], starHit: ['hit2', 1, 60], orbHit52: ['dark', .7, 60], blink52: ['tele', 1, 60], pop52: ['blast', .8, 40], raise: ['dark', .9, 80] };   // 시안 52
+  netHit: ['knock', .7, 80], starHit: ['hit2', 1, 60], orbHit52: ['dark', .7, 60], blink52: ['tele', 1, 60], pop52: ['blast', .8, 40], raise: ['dark', .9, 80],
+  mBite: ['blk', .8, 80], mRain: ['knock', .6, 60], mBack: ['move', .9, 80], mLatch: ['hit0', .8, 80], mFear: ['dark', .9, 80], mShake: ['hit0', .7, 80], mFlip: ['earth', .6, 80], mHowl: ['wv', .9, 200], mCut: ['hit2', .9, 80], mArm: ['earth', .8, 80], mClang: ['blk', .4, 150], mStrip: ['blast', .7, 80], mHop: ['ice', .6, 80], mTong: ['move', .8, 80], mSlam: ['earth', 1, 80] };   // 시안 52
 function feelEv(e, sh0, nf) {
   const s = Game.s;
   switch (e.k) {

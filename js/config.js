@@ -152,6 +152,18 @@ const CFG = {
     waveK: 0.05, timeK: 0.8                // 세지는 정도: 웨이브 모드는 웨이브마다 +5%, 대전은 경기 끝까지 +80%
   },
   // 소환수 (걷는 것): 주인 둘레 aggro 안 적과 싸움, 주인이 그 적에게서 keep 넘게 멀어지면 돌아옴, 한 번에 max개까지
+  // 몬스터 기술 (시안 56). first 처음까지 · cd 다음까지(초) · rng 쓰는 거리 · t 예고(초) · d 피해(몬스터 공격력의 배수)
+  msk: { every: 1,   // every = 쉬는 시간 배수 (크면 가끔 쓴다)
+    z: { first: 2.5, cd: 6, rng: 100, t: .8, r: 40, d: .8, root: .7, rest: .8, max: 2 },                      // 돌게 집게 물기
+    a: { first: 3, cd: 6.5, rng: 300, t: 1, dt: .1, n: 3, gap: 85, r: 42, d: 1.1 },                        // 가시 궁수 앞길 가시비
+    c: { on: 1, first: 0, cd: 0, rng: 0, t: .75, w: 42, d: 1.2, rest: 1.1 },                                  // 돌격병 되돌아 돌진 (첫 돌진 뒤에 저절로)
+    v: { first: 3, cd: 7, rng: 130, t: .6, r: 26, d: .5, on: 2.6, tick: .65, slow: .25, dizzy: 1.2, rest: .8, max: 1,
+      fear: .1, fT: 1, gap: 8, fv: .8 },   // 꼬마박쥐 달라붙기 · 공포: 공격마다 확률, 초, 다시 걸리기까지, 달아나는 빠르기
+    q: { first: 2.5, cd: 9, rng: 320, t: 1.1, v: 330, a: .55, w: 54, d: 1.6, belly: 2.6, k: 1.5 },           // 방패거북 튕겨 구르기
+    e: { first: 4, cd: 16, rng: 400, t: 2.2, r: 200, brk: .1, call: 2, whp: .12, wd: .4, hst: 5, fast: 1.35, dizzy: 1.5 },   // 뿔늑대 대장 울부짖기
+    B: { first: 8, cd: 28, rng: 600, t: 1.2, on: 10, k: .25 },                           // 성채 골렘 돌 갑옷
+    j: { first: 2, cd: 6.5, rng: 200, t: 1, air: .42, r: 50, d: 1.3, goo: 3.5, slow: .4, rest: .5, max: 1 },  // 젤리 철퍽 뛰기
+    K: { first: 3, cd: 9, rng: 260, t: 1.05, len: 270, w: 36, d: .6, near: 62, t2: 1.25, r: 92, d2: 1.7, rest: 1.2 } },   // 두꺼비 왕 혀 낚아채기
   summon: { aggro: 300, keep: 400, max: 5,
     // 해골 진형 (2026-12-21): 해골 병사+해골 궁수 카드를 둘 다 들면. 가 atk 궁수 공격 빠르기·def 병사 피해 감소, 나 markT 표시 시간·markDmg 표시된 적에게 화살 배수, 다 life 더 남는 초·burstK 터질 때 피해(소환수 피해의 배수)·burstR 범위
     syn: { atk: 1.3, def: 0.2, markT: 3, markDmg: 1.5, life: 4, burstK: 2, burstR: 70 } },
