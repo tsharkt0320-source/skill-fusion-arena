@@ -83,7 +83,7 @@ const LB_MODES = [
   { id: 'lane', n: '라인전', img: 'lane', room: 'host', bot: 'bot' },
   { id: 'arena', n: '아레나', img: 'arena', room: 'hostA', bot: 'botA' },
   { id: 'wave', n: '웨이브', img: 'wave', room: 'hostW', bot: 'wave', alone: 1 },   // alone: 봇 연습 대신 혼자 하기
-  { id: 'boss', n: '보스전', img: 'fire', room: 'hostB', bot: 'boss', off: !/[?&]boss\b/.test(location.search) },   // 만드는 중: 주소에 ?boss를 붙인 시험 화면에서만 들어간다
+  { id: 'boss', n: '보스전', img: 'fire', room: 'hostB', bot: 'boss' },   // off: 1을 넣으면 '준비 중'으로 잠긴다
 ];
 // face: 동그란 얼굴 그림을 자르는 자리 [왼쪽 %, 위 %, 높이 %]
 const LB_HERO = {

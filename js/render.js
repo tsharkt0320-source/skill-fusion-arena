@@ -105,7 +105,7 @@ function loadMaps() {
     MAPG[k] = v;
     if (mapKey(worldMode) === k) buildWorld(worldMode);
   };
-  for (const k of keys) loader.load('models/map/' + k + '.glb?v=47', g => {
+  for (const k of keys) loader.load('models/map/' + k + '.glb?v=53', g => {
     try { done(k, readMap(k, g.scene)); } catch (e) { console.warn('맵 모델이 이상해요', k, e); done(k, null); }
   }, undefined, e => { console.warn('맵 모델을 못 불러왔어요', k, e); done(k, null); });
 }
@@ -151,6 +151,22 @@ function readMap(k, root) {
   }
   return M;
 }
+// 웨이브 문 앞 바닥에 번지는 붉은 빛 (시안 57 나): 문은 똑바로 서 있고 소용돌이가 안으로 깊다
+let gateTex = null;
+function gateGlow() {
+  gateTex = gateTex || canvasTex(128, 128, (c, w, h) => {
+    const im = c.createImageData(w, h);
+    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+      const v = y / h, e = Math.max(0, 1 - Math.abs(x / w - .5) * 2 / (.55 + .45 * v)), q = (y * w + x) * 4;
+      im.data[q] = 255; im.data[q + 1] = 60 + 90 * (1 - v); im.data[q + 2] = 40; im.data[q + 3] = 235 * Math.pow(1 - v, 1.6) * e * e * (3 - 2 * e);
+    }
+    c.putImageData(im, 0, 0);
+  }, 1, 1);
+  const g = new T3.PlaneGeometry(5.2, 3.8), mt = new T3.MeshBasicMaterial({ map: gateTex, transparent: true, depthWrite: false, blending: T3.AdditiveBlending });
+  for (const [x, z, a] of [[16.2, 0, -PI / 2], [-16.2, 0, PI / 2], [0, -16.2, 0], [0, 16.2, PI]]) {
+    const m = new T3.Mesh(g, mt); m.rotation.set(-PI / 2, a, 0, 'YXZ'); m.position.set(x, .04, z); world.add(m);
+  }
+}
 function buildMapGlb(M, mode, bw) {
   for (const m of M.parts) world.add(m);
   if (mode === 'arena') {
@@ -160,7 +176,7 @@ function buildMapGlb(M, mode, bw) {
   }
   // 걸을 수 있는 땅의 위아래 끝: 라인전은 낮은 경계석, 웨이브는 바닥의 금선
   const zs = [Z(LANE_T), Z(LANE_B)];
-  if (mode === 'wave') { for (const z of zs) flatM(new T3.PlaneGeometry(bw - 2, .14), new T3.MeshBasicMaterial({ color: 0xd9a84a }), .02).position.z = z; return; }
+  if (mode === 'wave') { gateGlow(); for (const z of zs) flatM(new T3.PlaneGeometry(bw - 2, .14), new T3.MeshBasicMaterial({ color: 0xd9a84a }), .02).position.z = z; return; }
   const n = 36, im = new T3.InstancedMesh(G.dod, mat(0x9c8b70), n * 2), d = new T3.Object3D();
   for (let i = 0; i < n * 2; i++) {
     const s = .55 + srnd() * .4;

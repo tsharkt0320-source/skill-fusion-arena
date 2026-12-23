@@ -195,7 +195,7 @@ function newState(mode, load, load1, hr, duo) {   // duo: 웨이브를 둘이 �
   }
   if (mode !== 'arena') s.p.forEach(p => { p.bs = BASE_SK.map(id => ({ id, cd: 0 })); });   // 라인전·웨이브는 안티·디스펠 2칸. 아레나엔 없음
   if (mode === 'arena') { s.mode = 'arena'; s.next = 1e9; s.rw = [0, 0]; s.rd = 1; s.p.forEach(p => { p.mhp *= ARENA_HPK; }); arenaReset(s); }
-  if (mode === 'boss') {   // 보스 협동전 (만드는 중, 로비에서는 준비 중): 두 영웅이 한 편. 타워·미니언·숲 캠프 없음
+  if (mode === 'boss') {   // 보스 협동전 (v53부터 로비에서 열림): 두 영웅이 한 편. 타워·미니언·숲 캠프 없음
     s.mode = 'boss'; s.co = 1; s.next = 1e9; bossInit(s);
   }
   s.cp = (mode === 'arena' || mode === 'boss' ? [] : CAMPS[mode === 'wave' ? 'wave' : 'pvp']).map(c => ({ c, t: CAMP_FIRST, ids: [] }));
