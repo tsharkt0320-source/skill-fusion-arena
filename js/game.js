@@ -4,7 +4,11 @@ const $ = id => document.getElementById(id);
 const HEROS = ['star', 'lion', 'hunter'], heroOk = h => HEROS.includes(h) ? h : 'star', otherHero = h => pickOf(HEROS.filter(x => x !== h));
 const modeOk = m => m === 'arena' || m === 'boss' || m === 'wave' ? m : '', coMode = m => m === 'boss' || m === 'wave';   // 방으로 하는 모드 ('' = 라인전)
 const mate = () => coMode(Game.s ? Game.s.mode : Game.mode) ? '친구' : '상대';   // 보스전·웨이브에서는 상대가 아니라 친구
+// 이름: 여덟 글자까지, 안 보이는 글자는 뺀다. 화면에는 늘 textContent로만 넣는다 (친구가 보낸 글자이므로)
+const nameOk = t => [...String(t || '').replace(/[\u0000-\u001f\u007f\u200b-\u200f\u2028-\u202e\u2060-\u206f\ufeff]/g, '').replace(/\s+/g, ' ').trim()].slice(0, 8).join('').trim();
+const nameOf = i => i === Game.me ? Game.myName || '나' : Game.role === 'bot' ? '봇' : nameOk(Game.names[i]) || mate();
 const Game = {
+  myName: (() => { try { return nameOk(localStorage.getItem('sfa-name')); } catch (er) { return ''; } })(), names: ['', ''],
   role: '', mode: '', me: 0, s: null, waiting: false, waitLeft: 0, drops: 0, code: '',
   guestQ: [], keys: {}, joy: { id: null, ox: 0, oy: 0, x: 0, y: 0 }, skPress: -1, pkPress: 0, rrPress: false,
   skBuf: -1, skAt: 0,
@@ -41,10 +45,11 @@ function startHost(load, mode) {
   Game.role = 'host'; Game.me = 0; Game.guestId = ''; Game.askId = '';
   const code = String(1000 + Math.floor(Math.random() * 9000)); Game.code = code;
   $('lobby').hidden = true; $('waitRoom').hidden = false; $('codeOut').textContent = '····'; $('waitMsg').textContent = '연결 서버에 접속 중…';
-  Net.onError = e => { if (e.type === 'unavailable-id') { Net.stop(); startHost(); } else if (Game.role === 'host' && !Game.s) showLobby('연결 실패: ' + e.type); };
+  let up = false; $('invBox').hidden = true; $('invMsg').textContent = '';
+  Net.onError = e => { if (e.type === 'unavailable-id' && !up) { Net.stop(); startHost(); } else if (Game.role === 'host' && !Game.s) { if (up) $('waitMsg').textContent = '연결을 다시 잇는 중…'; else showLobby('연결 실패: ' + e.type); } };
   Net.host(code, err => {
     if (err) return;
-    $('codeOut').textContent = code; $('waitMsg').textContent = mate() + '를 기다리는 중…';
+    up = true; if (Game.s || Game.askId) return; drawInvite(code); $('waitMsg').textContent = mate() + '를 기다리는 중…';
   });
   Net.onOpen = () => { Game.lastMsg = performance.now(); };
   Net.onData = d => { Game.lastMsg = performance.now(); Game.recv++; hostRecv(d); };
@@ -75,7 +80,8 @@ function hostAccept(d) {
   if (!Game.s || !Game.s.co) { const h = heroOk(d.hero); Game.heroes = [Game.myHero, coMode(Game.mode) && h === Game.myHero ? otherHero(h) : h]; }   // 보스전·웨이브는 같은 영웅이 겹치지 않게 (방장이 먼저)
   if (!Game.s) { Game.guestLoad = cleanLoad(d.load, Game.mode); supPick(Game.mode); Game.s = newState(Game.mode, Game.load, Game.guestLoad, Game.heroes, Game.mode === 'wave'); Game.guestQ = []; enterGame(); supGo(Game.s); }
   if (Game.waiting) { Game.waiting = false; hideBanner(); }
-  Net.send({ t: 'start', you: 1, code: Game.code, hr: Game.heroes, mode: Game.s.mode || '' });   // 손님은 방장이 고른 모드(라인전·아레나)로 들어간다
+  Game.names = [Game.myName, nameOk(d.nm)];
+  Net.send({ t: 'start', you: 1, code: Game.code, nm: Game.names, hr: Game.heroes, mode: Game.s.mode || '' });   // 손님은 방장이 고른 모드(라인전·아레나)로 들어간다
 }
 function hostRecv(d) {
   if (d.t === 'i') {
@@ -110,17 +116,21 @@ function takeOver() {
 }
 function aloneNow(s) { roomName(); $('net').hidden = true; if (s.over) return; flashText('친구가 나갔어요', '#ffd166', '혼자 이어서 해요' + (s.wave < WAVE_N ? ' · 다음 웨이브부터 몬스터도 1인분' : '')); }
 // 방 들어가기: 연결 → 방 종류 묻기(ask) → 스킬 고르기 → joinLoad로 들어가기(hello)
-function sendHello() { Net.send({ t: 'hello', gid: Game.gid, load: Game.load, hero: Game.coHero || Game.myHero }); }
+function sendHello() { Net.send({ t: 'hello', gid: Game.gid, load: Game.load, hero: Game.coHero || Game.myHero, nm: Game.myName }); }
 function joinLoad(load) {
   Game.load = load; $('lobbyMsg').textContent = '연결 중…';
   if (Net.conn && Net.conn.open) sendHello(); else Net.join(Game.code);   // 고르는 사이 끊겼으면 다시 연결
 }
-function startJoin(code) {
+function startJoin(code, link) {   // link: 친구가 보낸 링크로 들어옴. 방장이 카톡에 가 있으면 잠깐 끊겨 있을 수 있어 30초쯤 기다린다
   if (!/^\d{4}$/.test(code)) { $('lobbyMsg').textContent = '방 번호 4자리를 눌러 주세요'; return; }
   Game.role = 'guest'; Game.me = 1; Game.code = code; Game.load = null; Game.coHero = '';
   $('lobbyMsg').textContent = '연결 중…';
   Net.onError = e => {
-    if (e.type === 'peer-unavailable') { if (Game.s) return; showLobby('방 ' + code + '을(를) 찾을 수 없어요'); }
+    if (e.type === 'peer-unavailable') {
+      if (Game.s) return;
+      if (link && link++ < 11) { $('lobbyMsg').textContent = '방장을 기다리는 중… 친구가 게임 화면을 열어 두어야 해요'; setTimeout(() => { if (Game.role === 'guest' && Game.code === code && !Game.s && !Game.load) Net.join(code); }, 3000); return; }
+      if (link) { showLobby('방을 찾을 수 없어요. 친구에게 링크를 다시 받아 주세요'); return; }
+      showLobby('방 ' + code + '을(를) 찾을 수 없어요'); }
     else if (!Game.s) showLobby('연결 실패: ' + e.type);
   };
   Net.onOpen = () => { Game.lastMsg = performance.now(); if (Game.load || Game.s) sendHello(); else Net.send({ t: 'ask', gid: Game.gid }); };
@@ -132,7 +142,7 @@ function guestRecv(d) {
   if (d.t === 'start') {
     Game.in.reset();
     clearInterval(Game.reconnTimer); Game.reconnTimer = null; hideBanner();
-    Game.heroes = Array.isArray(d.hr) ? d.hr.map(heroOk) : ['lion', Game.myHero];
+    Game.heroes = Array.isArray(d.hr) ? d.hr.map(heroOk) : ['lion', Game.myHero]; Game.names = Array.isArray(d.nm) ? d.nm.map(nameOk) : ['', ''];
     if (!Game.s) { Game.s = newState(modeOk(d.mode), null, null, Game.heroes, d.mode === 'wave'); Game.pred = null; Game.hist = []; Game.snaps = []; enterGame(); }
   } else if (d.t === 'mode') {
     if (Game.s || Game.load) return;
@@ -151,8 +161,9 @@ function guestSnap(raw) {
   s.p[0] = other; s.p[1] = mine;
   s.pr = d.pr.map(a => ({ id: a[0], o: a[1], x: a[2], y: a[3], vx: a[4], vy: a[5], el: ELS[a[6]], sk: SKI[a[7]], shard: a[8] || 0, autoKind: a[9] || 0, at: now }));
   s.zn = d.z.map(a => ({ id: a[0], k: ZK[a[1]], x: a[2], y: a[3], dx: a[4], dy: a[5], t: a[6], t0: a[7], r: a[8], w: a[9], el: ELS[a[10]], o: a[11], src: a[12] || 0, at: now }));
-  const u = d.su || [0]; s.hot = u[0] === 1 ? { i: u[1], t: u[2] } : null; s.gift = u[0] === 2 ? { id: u[1], x: u[2], y: u[3], t: u[4] } : null;
+  const u = d.su || [0]; s.hot = u[0] === 1 ? { i: u[1], t: u[2] } : null; s.gift = u[0] === 2 ? { id: u[1], x: u[2], y: u[3], t: u[4] } : null; s.sw = u[0] === 3 ? { t: u[1], on: u[2] } : null;
   if (d.a) { s.rw = [d.a[0], d.a[1]]; s.rd = d.a[2]; s.safe = d.a[3]; s.hold = d.a[4]; s.rt = d.a[5]; s.gp = d.a[6] || 0; s.gt = d.a[7] || 0; s.gw = d.a[8]; }   // gp: 라운드 사이 (1 카메라 · 2 스탯 판), gt: 남은 시간, gw: 이긴 쪽
+  if (d.rs) s.st = d.rs.map(a => ({ d: a[0], c: a[1], v: a[2], b: 0 }));   // 결과 화면 기록
   s.over = d.over; s.winner = d.w; s.why = d.why; s.time = d.tm; s.t = mkTowers(s.mode).map((t, k) => Object.assign(t, { hp: d.t2[k] }));
   s.m = d.m.map(a => ({ id: a[0], tm: a[1], ty: a[2], x: a[3], y: a[4], hp: a[5], mhp: a[6], f: a[7] & 7, psn: a[7] & 8 ? 1 : 0, crs: a[7] & 16 ? 1 : 0, ak: a[7] & 32 ? 1 : 0, dph: a[7] >> 6 & 3, tired: a[7] & 256 ? 1 : 0, summon: a[8] >= 0 ? 1 : 0, life: a[8], life0: 100, ...unpackMsk(s, a[9]) }));
   if (d.wv && s.wp) unpackWv(s, d.wv);
@@ -175,7 +186,7 @@ function guestSnap(raw) {
 }
 function guestLost() {
   if (!Game.s || Game.reconnTimer) return;
-  if (Game.s.over) { banner('방장과 연결이 끊겼어요', [['로비로', () => showLobby()]]); return; }
+  if (Game.s.over) { if (resNote('방장이 나갔어요')) return; banner('방장과 연결이 끊겼어요', [['로비로', () => showLobby()]]); return; }
   let left = 30; const wave = Game.s.mode === 'wave';
   banner('연결 끊김 · 다시 연결 중 (30초)', wave ? [['혼자 이어 하기', takeOver]] : []);
   Game.reconnTimer = setInterval(() => {

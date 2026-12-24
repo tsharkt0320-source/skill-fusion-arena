@@ -201,7 +201,7 @@ function frame(now) {
   if (s) {
     const views = getViews(), me = Game.me; side = me === 1 && !s.co ? -1 : 1;
     for (let i = 0; i < heroN(s); i++) { if (feelFrozen(i)) continue; syncHero(i, views[i], dt); heroAnim(i, views[i], dt); feelHero(i, views[i], dt); }   // 히트 스톱 동안은 영웅 그림을 멈춘다
-    syncMinions(s, dt); syncTowers(s, views[me]); syncProj(s, now); syncZones(s, now, dt); syncSpecial(s, now, dt); syncField40(s, now, dt); syncBody40(s, now, dt); syncField44(s, now, dt); syncBody44(s, now, dt); syncField46(s, now, dt); syncBody46(s, now, dt); syncField52(s, now, dt); syncField64(s, now, dt); syncBody52(s, now, dt); syncBody65(s, now, dt); syncBody68(s, now, dt); syncBody69(s, now, dt); syncMsk56(s, now, dt);
+    syncMinions(s, dt); syncTowers(s, views[me]); syncProj(s, now); syncZones(s, now, dt); syncSpecial(s, now, dt); syncField40(s, now, dt); syncBody40(s, now, dt); syncField44(s, now, dt); syncBody44(s, now, dt); syncField46(s, now, dt); syncBody46(s, now, dt); syncField52(s, now, dt); syncField64(s, now, dt); syncBody52(s, now, dt); syncBody65(s, now, dt); syncBody68(s, now, dt); syncBody69(s, now, dt); syncMsk56(s, now, dt); syncMsk76(s, now, dt);
     focusX = X(HV[me].x) + DragonFx.cx; focusZ = Z(HV[me].y) + DragonFx.cz;
     updateUI(views[me], s, dt);
     Game.offX *= 0.85; Game.offY *= 0.85;
@@ -298,4 +298,5 @@ else {
   try { init3D(); requestAnimationFrame(frame); }
   catch (er) { rd = null; lobbyOff('all'); $('lobbyMsg').textContent = '이 기기에서 3D 화면을 켜지 못했어요 (WebGL).'; }
   if (typeof Peer === 'undefined') { lobbyOff('net'); if (!$('lobbyMsg').textContent) $('lobbyMsg').textContent = '연결 도구를 불러오지 못했어요. 봇 연습과 웨이브만 할 수 있어요.'; }
+  else if (rd) joinByLink();   // 친구가 보낸 링크로 열었을 때 (friend.js)
 }

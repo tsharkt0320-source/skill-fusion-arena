@@ -49,7 +49,10 @@ let HS = 0;   // 남은 멈칫 (그림만)
 const feelFrozen = i => HS > 0 && !!HV[i];                                   // 멈칫 동안 영웅 그림을 멈춘다
 const feelFx = () => (HS > 0 ? FEEL.stopFx : 1) * (Game.role === 'bot' ? Clock.ts : 1);   // 이펙트 흐르는 빠르기
 const WHITE = new T3.MeshBasicMaterial({ color: 0xffffff });
-function flashHero(h) { h.fl = FEEL.flash; h.g.traverse(o => { if (o.isMesh && o.material && !o.material.transparent && !o.userData.m0) { o.userData.m0 = o.material; o.material = WHITE; } }); }
+const SOFT74 = new T3.MeshBasicMaterial({ color: 0xc98a7a });
+function flashHero(h) {
+  const bo = Game.s && Game.s.bo; if (bo) { const n = performance.now(); if (n - (h.flAt || -9e9) < 900) return; h.flAt = n; }   // 보스전: 자주 맞아도 0.9초에 한 번만, 하얀색 대신 옅은 붉은빛 (시안 74)
+  h.fl = FEEL.flash; h.g.traverse(o => { if (o.isMesh && o.material && !o.material.transparent && !o.userData.m0) { o.userData.m0 = o.material; o.material = bo ? SOFT74 : WHITE; } }); }
 function unflash(h) { h.g.traverse(o => { if (o.userData.m0) { o.material = o.userData.m0; delete o.userData.m0; } }); }
 
 // ---------- 영웅 자세 (상자 영웅: 팔·몸통을 돌린다. 3D 모델은 hero.js의 동작을 쓴다) ----------
@@ -215,7 +218,8 @@ function hitFx(e, nf) {
     for (let k = 0; k < 3; k++) stars(X(h.x) + ux / l * 0.35 * k, 1.1, Z(h.y) + uz / l * 0.35 * k, Math.ceil(n / 3), [0xffffff, 0xffe14a, 0xff9a3c], 4 + k * 2, 2, 0.45);
   }
   if (tier === 2) wave(h.x, h.y, FEEL.wave[1]);
-  if (b === Game.me) { CA = Math.max(CA, FEEL.ca[tier]); buzz(FEEL.hap[tier]); }
+  if (b === Game.me) { CA = Math.max(CA, FEEL.ca[tier] * (Game.s.bo ? .25 : 1));   // 보스전은 자주 맞아서 색 번짐을 줄인다 (시안 74)
+    buzz(FEEL.hap[tier]); }
 }
 
 // ---------- 사건 (render.js onEv 뒤) ----------
@@ -226,7 +230,8 @@ const SX_SND = { rw: ['tele', .8], swap: ['tele', .8], sil: ['dark', .8], frz: [
   rope: ['knock', .6, 100], ropeOff: ['knock', .5, 100], wardHit: ['blk', .5, 120], ice: ['ice', 1, 60], hex: ['dark', .8, 60], pass: ['tele', .7, 60], pal: ['tele', .8, 60], heal46: ['shield', .5, 80], orbHit: ['shield', .5, 80],
   ringOn: ['shield', 1, 80], ringOff: ['ice', .5, 100], ringZap: ['zap', .5, 120],   // 시안 64 결계
   netHit: ['knock', .7, 80], starHit: ['hit2', 1, 60], orbHit52: ['dark', .7, 60], blink52: ['tele', 1, 60], pop52: ['blast', .8, 40], raise: ['dark', .9, 80],
-  mBite: ['blk', .8, 80], mRain: ['knock', .6, 60], mBack: ['move', .9, 80], mLatch: ['hit0', .8, 80], mFear: ['dark', .9, 80], mShake: ['hit0', .7, 80], mFlip: ['earth', .6, 80], mHowl: ['wv', .9, 200], mCut: ['hit2', .9, 80], mArm: ['earth', .8, 80], mClang: ['blk', .4, 150], mStrip: ['blast', .7, 80], mHop: ['ice', .6, 80], mTong: ['move', .8, 80], mSlam: ['earth', 1, 80] };   // 시안 52
+  mBite: ['blk', .8, 80], mRain: ['knock', .6, 60], mBack: ['move', .9, 80], mLatch: ['hit0', .8, 80], mFear: ['dark', .9, 80], mShake: ['hit0', .7, 80], mFlip: ['earth', .6, 80], mHowl: ['wv', .9, 200], mCut: ['hit2', .9, 80], mArm: ['earth', .8, 80], mClang: ['blk', .4, 150], mStrip: ['blast', .7, 80], mHop: ['ice', .6, 80], mTong: ['move', .8, 80], mSlam: ['earth', 1, 80],
+  dBeat: ['earth', .55, 300], jPop: ['blast', .6, 100], fHeal: ['shield', .3, 500], hShow: ['tele', .5, 100], mLick: ['slash', .7, 80], mRock: ['earth', 1, 80] };   // 시안 76   // 시안 52
 function feelEv(e, sh0, nf) {
   const s = Game.s;
   switch (e.k) {

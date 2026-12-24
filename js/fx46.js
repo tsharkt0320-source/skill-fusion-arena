@@ -168,7 +168,7 @@ function scythe(e) {   // 마무리 베기: 어깨 뒤로 젖힌 큰 낫이 앞�
 const SKU = [];   // 마무리 베기를 바로 쓸 수 있을 때, 체력 30% 아래인 적 머리 위의 해골 (내 화면에만)
 function skulls(s, now) {
   const p = s && s.p[Game.me], x = p && p.hp > 0 && slotOf(p, 'finish'), on = [];
-  if (x && x.cd <= 0) { const K = SK.finish.exe; for (const m of s.m) if (on.length < 6 && m.hp > 0 && m.hp <= m.mhp * K && m.ty !== 'F' && foes(s, m.tm, Game.me) && seen(m) && dist(p, m) < 330) { const q = who(m.id); if (q && q.g.visible) on.push([q.x, q.top + .75, q.z]); } const o = s.p[1 - Game.me], h = HV[1 - Game.me]; if (!s.co && s.mode !== 'wave' && o.hp > 0 && o.hp <= o.mhp * K && h && h.g.visible && !(o.hide > 0)) on.push([X(h.x), (h.labY || 2.5) + 1.05, Z(h.y)]); }
+  if (x && x.cd <= 0) { const K = SK.finish.exe; for (const m of s.m) if (on.length < 6 && m.hp > 0 && m.hp <= m.mhp * K && m.ty !== 'F' && foes(s, m.tm, Game.me) && spot(m) && dist(p, m) < 330) { const q = who(m.id); if (q && q.g.visible) on.push([q.x, q.top + .75, q.z]); } const o = s.p[1 - Game.me], h = HV[1 - Game.me]; if (!s.co && s.mode !== 'wave' && o.hp > 0 && o.hp <= o.mhp * K && h && h.g.visible && !(o.hide > 0)) on.push([X(h.x), (h.labY || 2.5) + 1.05, Z(h.y)]); }
   while (SKU.length < on.length) { const g = mSkull(); scene.add(g); SKU.push(g); }
   SKU.forEach((g, i) => { g.visible = i < on.length; if (g.visible) { g.position.set(...on[i]); g.quaternion.copy(cam.quaternion); g.scale.setScalar(.85 + .1 * Math.sin(now / 130)); } });
 }

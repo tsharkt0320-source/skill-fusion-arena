@@ -1,6 +1,6 @@
 // 보스 협동전 경기장과 마그마 벽 (Blender에서 만들어 빛을 구운 모델, 시안 62). boss.js가 부른다. 못 불러오면 boss.js의 예전 경기장·불줄기가 나온다
 const BossMap = (() => {
-  const T = window.THREE, F = 'models/boss/', time = { value: 0 }; let st = 0, D = null, host = null, wt = null, tt = null; const L = {};
+  const T = window.THREE, F = 'models/boss/', time = { value: 0 }, hole = { value: new Float32Array(20) }; let st = 0, D = null, host = null, wt = null, tt = null; const L = {};
   function load() {
     if (st || !window.GLTF || /[?&]nomodel/.test(location.search)) return; st = 1;
     const q = '?v=55', th = CFG.boss.map, gl = n => new GLTF.GLTFLoader().loadAsync(F + n + '.glb' + q), tx = n => new T.TextureLoader().loadAsync(F + n + '.webp' + q).then(t => { t.anisotropy = 4; return t; });
@@ -42,6 +42,7 @@ const BossMap = (() => {
     const g = new T.Group(), ex = D.a.parser ? D.a.parser.json.scenes[0].extras : {}, RA = 11.06, vc = new T.MeshBasicMaterial({ vertexColors: true, side: T.DoubleSide, color: CFG.boss.map === 'sun' ? 0xd2ccc8 : 0xffffff });
     for (const n of ['wall', 'glow', 'sky']) { const m = D.a.scene.getObjectByName(n); m.material = n === 'sky' ? new T.MeshBasicMaterial({ vertexColors: true, fog: false, side: T.DoubleSide }) : vc; m.frustumCulled = false; g.add(m); }
     const f = new T.Mesh(new T.CircleGeometry(RA, 96), new T.MeshLambertMaterial({ map: D.floor, color: CFG.boss.map === 'sun' ? 0xc4bcb4 : 0xe6dce4 })); f.rotation.x = -Math.PI / 2; f.receiveShadow = true; g.add(f);
+    f.material.onBeforeCompile = s => { s.uniforms.hole = hole; s.vertexShader = 'varying vec2 vW;\n' + s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvW = (modelMatrix * vec4(position, 1.)).xz;'); s.fragmentShader = 'varying vec2 vW; uniform float hole[20];\n' + s.fragmentShader.replace('#include <map_fragment>', `float rh = length(vW); int ih = int(mod(floor(atan(vW.y, vW.x) / .62831853 + 10.), 10.)) + (rh > ${(CFG.boss.crum.rm / U).toFixed(3)} ? 10 : 0); if (rh > 1.5 && hole[ih] > .5) discard;\n#include <map_fragment>`); };   // 무너진 칸은 안 그린다 (boss71.js가 돌판을 대신 그린다)
     const mo = new T.Mesh(new T.RingGeometry(11.4, 13.1, 96), lavaMat(.13, .03, .98)); mo.rotation.x = -Math.PI / 2; mo.position.y = -.32; g.add(mo);
     const se = new T.Mesh(new T.RingGeometry(14, 46, 64), lavaMat(.055, .01, .5)); se.rotation.x = -Math.PI / 2; se.position.y = -1.5; g.add(se);
     // 괴수 입에서 해자로 떨어지는 용암
@@ -53,5 +54,5 @@ const BossMap = (() => {
     fs.forEach(([x, z, h, r], i) => { for (const k of [0, 1]) { M.position.set(x, h - .05, z); M.rotation.y = k * .8; M.scale.set(r * (k ? 1 : 1.7), (k ? .55 : .85) * (r / .42 * .5 + .5), r * (k ? 1 : 1.7)); M.updateMatrix(); fl.setMatrixAt(i * 2 + k, M.matrix); } }); fl.frustumCulled = false; g.add(fl);
     return g;
   }
-  return { load, arena, wall, tide, wallMat, ready(f) { host = f; load(); if (st === 2) f(); }, step(dt) { time.value = (time.value + dt) % 600; }, get on() { return st === 2; }, swap(th) { if (st !== 2 || CFG.boss.map === th) return; cfgSet({ boss: { map: th } }); st = 0; load(); } };
+  return { hole, lavaMat, get floorTex() { return D && D.floor; }, load, arena, wall, tide, wallMat, ready(f) { host = f; load(); if (st === 2) f(); }, step(dt) { time.value = (time.value + dt) % 600; }, get on() { return st === 2; }, swap(th) { if (st !== 2 || CFG.boss.map === th) return; cfgSet({ boss: { map: th } }); st = 0; load(); } };
 })();

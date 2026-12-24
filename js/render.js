@@ -300,8 +300,9 @@ function mkTower(T) {
 }
 
 // ---- 캐릭터와 미니언 모양 ----
-const MSC = { b: 1.45, c: 1.15, e: 1.75, B: 2.6, W: .8, G: 1.8, H: .6 }, MLY = { j: 1.3, K: 2.9, b: 2.0, c: 1.6, e: 2.3, B: 3.4, T: 2.3, A: 2.9, M: 3.6, S: 1.45, P: 1.45, W: 1.2, G: 2.8, H: 1.2 };   // 몬스터 크기, 이름표 높이
+const MSC = { b: 1.45, c: 1.15, e: 1.75, B: 2.6, W: .8, G: 1.8, H: .6 }, MLY = { j: 1.3, K: 2.9, b: 2.0, c: 1.6, e: 2.3, B: 3.4, T: 2.3, A: 2.9, M: 3.6, S: 1.45, P: 1.45, W: 1.2, G: 2.8, H: 1.2, O: 3.2, E: 3.5, N: 2.6 };   // 몬스터 크기, 이름표 높이
 function mkMinion(m) {
+  if (m.ty === 'O' || m.ty === 'E' || m.ty === 'N') return Boss71.pup(m);   // 보스전 수정 기둥·알·새끼 괴수 (boss71.js)
   if (m.ty === 'M' || m.ty === 'A') return mkMach44(m);   // 미니타워·공성 전차 (fx44.js)
   if (window.mkToonMon) { const t = mkToonMon(m); if (t) return t; }   // 툰 몬스터 (monsters.js)
   const g = new T3.Group(), c = m.ty === 'B' ? 0x6a2f8a : m.ty === 'e' ? 0xc0602a : m.ty === 'S' ? 0xe8e2cf : m.ty === 'P' ? 0xe8e2cf : m.ty === 'W' ? 0x8d96a0 : m.ty === 'G' ? 0x9a7448 : m.ty === 'H' ? 0x9fffd0 : teamCol(m.tm), dark = m.ty === 'B' ? 0x3a1450 : m.ty === 'S' ? 0x9a937f : m.ty === 'P' ? 0x9a937f : m.ty === 'W' ? 0x4a5058 : m.ty === 'G' ? 0x5a4028 : m.ty === 'H' ? 0x3aa080 : m.tm ? 0xa3303d : 0x2c5aa8;
@@ -671,7 +672,7 @@ function resetScene() {
   for (const f of fx) killFx(f); fx.length = 0;
   events28.length = 0; paths28.clear();
   for (const m of Object.values(batches28 || {})) m.count = 0;
-  reset34(); reset44(); reset46(); reset52(); reset56(); reset64(); reset65(); reset68(); reset69(); aimClear();
+  reset34(); reset44(); reset46(); reset52(); reset56(); reset64(); reset65(); reset68(); reset69(); reset76(); aimClear();
   for (const f of floats) f.d.remove(); floats.length = 0;
   for (const p of PP) { p.life = 0; p.m.visible = false; } for (const p of SPR) { p.life = 0; p.s.visible = false; }
   TV.forEach((t, i) => { t.lab.className = 'tlab' + (Game.s && !Game.s.co && i !== Game.me ? ' foe' : ''); t.last = ''; });
@@ -786,8 +787,8 @@ function syncHero(i, v, dt) {
   h.lockLeft = lk;
   if (v.slow > 0 && rnd() < dt * 8) emit(wx + (rnd() - .5) * .8, .2, wz + (rnd() - .5) * .8, 'ice', 1, .4, 1);
   if (v.burn > 0 && rnd() < dt * 14) emit(wx + (rnd() - .5) * .6, .9, wz + (rnd() - .5) * .6, 'fire', 1, .5, 1.5);
-  // 이름표
-  const nm = (i === me ? '나' : pal ? '친구' : '상대') + ' Lv' + v.lv + ' · ' + Math.max(0, Math.ceil(v.hp));
+  // 레벨과 체력·마나 막대
+  const nm = s.mode === 'arena' ? '' : String(v.lv);   // 막대 앞에 레벨만 작게 (아레나는 레벨이 없다)
   if (nm !== h.lastNm) { h.nm.textContent = nm; h.lastNm = nm; }
   const hk = Math.max(0, v.hp) / (v.mhp || BASE_HP);
   h.mb.style.width = ((v.mp || 0) / (v.mmp || 100) * 100).toFixed(1) + '%';
@@ -845,7 +846,7 @@ function syncMinions(s, dt) {
     const wx = X(v.x), wz = Z(v.y);
     if (v.g.monModel) {
       v.g.position.set(wx, 0, wz);
-      mon.update(v.g, mv / (Math.max(.001, dt) * U), stunned, ak !== v.ak, m.hp < v.hp, m.dig ? 'dig' : m.gnd > 0 && m.ty === 'D' ? 'tired' : '');
+      mon.update(v.g, mv / (Math.max(.001, dt) * U), stunned, ak !== v.ak, m.hp < v.hp, m.dig ? 'dig' : m.gnd > 0 && m.ty === 'D' ? 'tired' : ex76(m));
     } else {
       v.bob += dt * (mv > .3 ? 12 : 3);
       v.g.position.set(wx, Math.abs(Math.sin(v.bob)) * .06, wz);
@@ -1785,7 +1786,7 @@ function onEvFx(e) {
 function sxFx(e) {
   if (eventFx28(e)) return;
   if (skillHit27(e)) return;
-  if (aimSx(e) || sxFx40(e) || sxFx44(e) || sxFx46(e) || sxFx52(e) || sxFx56(e) || sxFx64(e) || sxFx69(e)) return;
+  if (aimSx(e) || sxFx40(e) || sxFx44(e) || sxFx46(e) || sxFx52(e) || sxFx56(e) || sxFx64(e) || sxFx69(e) || sxFx76(e)) return;
   if (e.w === 'rw') { streak(X(e.x), Z(e.y), X(e.tx), Z(e.ty), 0x8affd0, .3, .4); burst(X(e.tx), 1, Z(e.ty), 0x8affd0, 2.2, .3); ringFx(X(e.x), Z(e.y), 1.6, 0x8affd0, .4); }
   else if (e.w === 'swap') { streak(X(e.x), Z(e.y), X(e.tx), Z(e.ty), 0xff8ad8, .3, .35); burst(X(e.x), 1, Z(e.y), 0xff8ad8, 2, .25); burst(X(e.tx), 1, Z(e.ty), 0xff8ad8, 2, .25); }
   else if (e.w === 'sil') { const h = heroAt(e.b); float(h.x, h.y, '봉인!', 'res', '', 3.4); }

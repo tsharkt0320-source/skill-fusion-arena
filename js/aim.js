@@ -14,7 +14,7 @@ const aimMe = () => { const s = Game.s, v = s && s.p[Game.me], h = HV[Game.me]; 
 function aimFoe(s, p, D) {   // 가운데를 잴 상대: 보이는 상대 영웅 먼저, 없으면 가까운 몬스터·미니언·타워
   const max = aimMax(D) * 2, me = Game.me;
   if (!s.co && s.mode !== 'wave') { const o = s.p[1 - me]; if (o && o.hp > 0 && !(o.hide > 0) && dist(p, o) <= max) { const h = HV[1 - me]; return h ? { x: h.x, y: h.y } : o; } }
-  let b = null, bd = max; for (const m of s.m) if (foes(s, m.tm, me) && m.hp > 0 && seen(m) && m.ty !== 'F' && dist(p, m) < bd) { bd = dist(p, m); b = m; }
+  let b = null, bd = max; for (const m of s.m) if (foes(s, m.tm, me) && m.hp > 0 && spot(m) && m.ty !== 'F' && dist(p, m) < bd) { bd = dist(p, m); b = m; }
   const T = !s.co && s.mode !== 'wave' && foeTower(s, me); if (T && T.hp > 0 && dist(p, T) < bd) b = T;
   return b;
 }

@@ -20,7 +20,7 @@ button{font-family:inherit}
 canvas{position:fixed;inset:0;width:100%;height:100%;display:block}
 #labs{position:fixed;inset:0;pointer-events:none;overflow:hidden}
 .lab,.mlab,.tlab{position:absolute;left:0;top:0;display:flex;flex-direction:column;align-items:center;gap:2px;will-change:transform}
-.lab .nm{font-size:12px;line-height:1.5;padding:0 7px;border-radius:9px;background:rgba(0,0,0,.5);white-space:nowrap}
+.lab .nm{position:absolute;right:calc(100% + 3px);top:50%;translate:0 -50%;min-width:9px;font-size:10px;font-weight:800;line-height:14px;text-align:center;padding:0 3px;border-radius:5px;background:rgba(0,0,0,.62);white-space:nowrap}.lab .nm:empty{display:none}
 .lab.me .nm{background:rgba(120,80,0,.78);color:var(--gold)}
 .anti-badge,.anti-badge::before,.anti-badge::after{clip-path:polygon(50% 0,96% 17%,90% 63%,74% 83%,50% 100%,26% 83%,10% 63%,4% 17%)}
 .anti-badge{position:absolute;bottom:calc(100% + 2px);left:50%;translate:-50% 0;width:20px;height:21px;background:#492a0b}
@@ -450,9 +450,9 @@ body.kcOn #pad,body.kcOn #hud,body.kcOn #topc,body.kcOn #cdown,body.kcOn .tr,bod
 #bsay span{display:inline-block;background:#170d14e0;border:3px solid;border-radius:12px;padding:4px 16px;color:#fff}
 #boss .bosshp u{position:absolute;top:0;bottom:0;width:3px;margin-left:-1px;background:#fff8;box-shadow:0 0 0 1px #0008}#boss.arm .bosshp i{background:#3fbfae}
 #bmate em{display:inline-block;margin-left:6px;font-style:normal;font-size:20px;line-height:14px;color:#a9ff9a}#bmate.down span{color:#ffd0c4}
-.base-skill.strip{animation:bstrip .5s infinite alternate}@keyframes bstrip{to{box-shadow:0 0 0 5px #3fe8d0,0 0 22px 6px #3fe8d0}}
-.base-skill.need{animation:bneed .5s infinite alternate}@keyframes bneed{to{box-shadow:0 0 0 5px #ffc62e,0 0 22px 6px #ffc62e}}
-.sk.bmove{animation:bmove .3s infinite alternate}@keyframes bmove{to{box-shadow:0 0 0 5px #b768ff,0 0 22px 6px #b768ff}}
+.base-skill.strip{animation:bstrip 1.2s ease-in-out infinite alternate}@keyframes bstrip{to{box-shadow:0 0 0 5px #3fe8d0,0 0 22px 6px #3fe8d0}}
+.base-skill.need{animation:bneed 1.2s ease-in-out infinite alternate}@keyframes bneed{to{box-shadow:0 0 0 5px #ffc62e,0 0 22px 6px #ffc62e}}
+.sk.bmove{animation:bmove .9s ease-in-out infinite alternate}@keyframes bmove{to{box-shadow:0 0 0 5px #b768ff,0 0 22px 6px #b768ff}}
 #bfrz{position:fixed;inset:0;z-index:5;pointer-events:none;opacity:0;transition:opacity .15s;box-shadow:inset 0 0 90px 30px #dff2ff,inset 0 0 0 6px #fff}#bfrz.on{opacity:1}
 @media (orientation:landscape){
   #boss{position:fixed;z-index:22;top:max(6px,var(--safe-top));left:28%;width:44%}
@@ -477,6 +477,10 @@ body.kcOn #pad,body.kcOn #hud,body.kcOn #topc,body.kcOn #cdown,body.kcOn .tr,bod
 #supCard{position:fixed;left:50%;top:24%;width:176px;height:196px;margin-left:-88px;z-index:14;perspective:700px;pointer-events:none;animation:supOut .3s 2.7s both}
 #supCard[hidden]{display:none}
 #supNum{position:fixed;left:0;top:0;z-index:6;pointer-events:none;font-size:20px;font-weight:900;text-shadow:0 0 4px #000,0 2px 3px #000}#supNum[hidden]{display:none}
+#supTick{position:fixed;left:50%;top:max(38px,calc(env(safe-area-inset-top) + 34px));transform:translateX(-50%);z-index:7;pointer-events:none;display:flex;align-items:center;gap:7px;padding:5px 13px 5px 9px;border-radius:12px;background:var(--panel);border:2px solid var(--c);color:var(--c);font-size:15px;font-weight:800;white-space:nowrap}#supTick[hidden]{display:none}#supTick svg{width:24px;height:24px}#supTick.on{font-size:21px;background:var(--c);color:#1b1420}#supTick.on svg{width:34px;height:34px}
+@media (orientation:portrait){#supTick{top:24%}}
+#supEdge{position:fixed;inset:0;z-index:3;pointer-events:none;box-shadow:inset 0 0 46px 10px #ff8fb8aa}#supEdge[hidden]{display:none}
+.supGot{animation:supGot 1.6s ease-out}@keyframes supGot{0%,40%{box-shadow:0 0 0 5px #c8a0ff}100%{box-shadow:0 0 0 0 #c8a0ff00}}
 .supIn{position:absolute;inset:0;transform-style:preserve-3d;animation:supFlip .55s .35s cubic-bezier(.3,1.3,.5,1) both}
 .supBk,.supFr{position:absolute;inset:0;border-radius:18px;background:#1b2740f2;box-shadow:inset 0 0 0 3px var(--c);backface-visibility:hidden;-webkit-backface-visibility:hidden;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:7px;padding:12px;text-align:center;color:#fff;word-break:keep-all}
 .supBk{font-size:72px;font-weight:900;box-shadow:inset 0 0 0 3px #8fa3c8;color:#8fa3c8}.supFr{transform:rotateY(180deg)}
@@ -517,6 +521,17 @@ body.tuOn .sk.tuHot{animation:tuHot 1s ease-in-out infinite}@keyframes tuHot{50%
 #tu{left:max(10px,env(safe-area-inset-left));translate:0 0;width:min(330px,42vw)}#tuC p{font-size:15px}#tuC .r b{font-size:18px}
 #tuPick>div{width:min(760px,100%);padding:12px 16px}#tuPick .l{display:grid;grid-template-columns:repeat(3,1fr);gap:9px}#tuPick .o{margin:0;font-size:17px}}
 @media (prefers-reduced-motion:reduce){body.tuOn .sk.tuHot{animation:none;box-shadow:0 0 0 6px #ffd24a}}
+/* 시안 72: 이름 · 초대 · 결과 화면 (friend.js) */
+.lb-who #lbName{font-size:17px;line-height:1.2}#lobby #lbNick{display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:0 16px;margin:2px 0;border-radius:22px;background:#0a1730d9;box-shadow:inset 0 0 0 2px #ffd75a;font-size:21px;white-space:nowrap}#lobby #lbNick svg{width:17px;height:17px;fill:#ffd75a}
+.lb-dim .lb-sheet.nm{display:block;width:min(380px,100%);text-align:center}.nm-in{display:flex;gap:10px;margin:14px 0 8px}#nmIn{flex:1;min-width:0;height:52px;border:0;border-radius:15px;background:#0a1833;box-shadow:inset 0 0 0 2px #ffd75a;color:#fff;font:400 23px Jua,sans-serif;text-align:center;user-select:text;-webkit-user-select:text;touch-action:auto}#lobby #nmDice{width:66px;border-radius:15px;background:linear-gradient(#5fb4ff,#2673d8);font-size:18px}#lobby #nmOk{width:100%;height:52px;margin-top:12px;font-size:22px}.lb-sheet.nm p{font-size:15px}
+#waitRoom .lb-sheet{text-align:center;width:min(360px,100%)}#waitRoom h3{justify-content:center}.inv{display:flex;flex-direction:column;align-items:center;gap:6px;margin-top:10px}#invBox{display:flex;flex-direction:column;align-items:center;gap:12px;width:100%}#invQr svg{width:176px;height:176px;border-radius:12px}#waitRoom #invGo{width:100%;height:54px;font-size:23px;color:#5a2c00}#waitRoom .codebig{margin:4px 0}#waitRoom .msg{margin:0}#invMsg{word-break:break-all;user-select:text;-webkit-user-select:text}#invMsg:empty{display:none}
+#banner.res{inset:0;top:0;left:0;transform:none;max-width:none;border-radius:0;z-index:55;overflow:auto;background:#081428d9;padding:max(10px,var(--safe-top)) max(12px,var(--safe-right)) max(12px,var(--safe-bottom)) max(12px,var(--safe-left));display:flex;font-family:Jua,"Malgun Gothic",sans-serif;color:#fff}#banner.res>:not(#resBox){display:none}#resBox{margin:auto;width:min(760px,100%)}
+#resBox h2{margin:0;font:400 46px/1.1 "Black Han Sans",Jua,sans-serif;color:#ffd75a;-webkit-text-stroke:7px #3a2000;paint-order:stroke fill}#resBox h2.lose{color:#cfdcf0;-webkit-text-stroke-color:#14233f}.rs-s{margin:3px 0 0;font-size:16px;line-height:1.35;color:#dbe7fb;word-break:keep-all}
+.rs-vs{display:flex;align-items:flex-end;justify-content:center;gap:12px;margin:6px 0 10px}.rs-h{flex:0 1 190px;min-width:0}.rs-h img{height:clamp(120px,42vh,190px);max-width:100%;object-fit:contain;filter:drop-shadow(0 7px 6px #0009)}.rs-h.out img{filter:grayscale(.8) brightness(.62)}.rs-h b{display:block;font-weight:400;font-size:19px;white-space:nowrap}
+.rs-m{flex:0 1 310px;border-radius:20px;padding:8px 14px 10px;background:linear-gradient(#24487f,#142a52);box-shadow:0 0 0 3px #ffffff40}.rs-m strong{font:400 28px/1.2 "Black Han Sans",Jua,sans-serif;color:#ffe08a}.rs-m table{width:100%;border-collapse:collapse;font-size:19px;table-layout:fixed}.rs-m td,.rs-m th{padding:4px 2px;border-top:1px solid #ffffff24;font-weight:400}.rs-m .a{color:#ffe08a}.rs-m .n{color:#b9cdec;font-size:16px}
+.rs-b{display:flex;gap:12px;justify-content:center;max-width:420px;margin:8px auto 0}.rs-b button{flex:1;height:52px;border:0;font-family:inherit;cursor:pointer}.rs-b .lb-gold{color:#5a2c00;font-size:23px}.rs-g{border-radius:18px;background:linear-gradient(#a9b4c4,#707d91);box-shadow:0 5px 0 #465063;color:#fff;font-size:20px}
+@media (orientation:portrait){.rs-vs{flex-wrap:wrap}.rs-m{order:3;flex:1 1 100%}.rs-h{flex:1 1 40%}}
+@media (orientation:landscape){.rs-h img{height:clamp(100px,36vh,190px)}#resBox h2{font-size:clamp(34px,11vh,46px)}.rs-vs{margin:4px 0 6px}.rs-m{padding:5px 14px 6px}.rs-m table{font-size:18px}.rs-b{margin-top:6px}.rs-b button{height:48px}.lb-who #lbName{font-size:15px}#lobby #lbNick{font-size:18px}#waitRoom .lb-sheet{width:min(600px,100%)}.inv,#invBox{flex-direction:row;justify-content:center;gap:16px}.inv{margin-top:6px}#invBox{width:auto;flex:none}#invQr svg{width:clamp(120px,40vh,170px);height:clamp(120px,40vh,170px)}#waitRoom #invGo{width:170px;font-size:21px}#waitRoom .lb-cancel{margin-top:8px;height:46px}}
 </style>
 </head>
 <body>
@@ -545,7 +560,7 @@ body.tuOn .sk.tuHot{animation:tuHot 1s ease-in-out infinite}@keyframes tuHot{50%
     <div><span class="sl">마나</span><span class="mpb"><i id="mpB"></i></span><b id="mpT"></b></div>
   </div>
   <div class="auras" id="auras"></div>
-  <div id="supCard" role="status" hidden></div>
+  <div id="supCard" role="status" hidden></div><div id="supTick" role="status" hidden></div><div id="supEdge" hidden></div>
   <div class="portrait-battle-only" id="portraitMove" aria-hidden="true"><span>이동</span></div>
 </div>
 </div>
@@ -565,7 +580,7 @@ body.tuOn .sk.tuHot{animation:tuHot 1s ease-in-out infinite}@keyframes tuHot{50%
 <div id="kc"><i class="lbx t"></i><i class="lbx b"></i><div id="kcKO">KO!</div><div id="kcSc"></div><div id="kcCap"><b id="kcW"></b><small id="kcSub"></small></div></div>
 <div class="overlay" id="stp" hidden><div id="stpIn"></div></div>
 
-<div class="center" id="banner" hidden><div id="bannerText"></div><small id="bannerSub"></small><div class="row" id="bannerBtns"></div></div>
+<div class="center" id="banner" hidden><div id="bannerText"></div><small id="bannerSub"></small><div class="row" id="bannerBtns"></div><div id="resBox"></div></div>
 
 <svg style="display:none">
 <symbol id="i-book" viewBox="0 0 24 24"><path d="M2 4.6C5 3.4 8.6 3.5 11.2 5v15C8.6 18.5 5 18.3 2 19.5zM22 4.6C19 3.4 15.4 3.5 12.8 5v15c2.6-1.5 6.2-1.7 9.2-.5z"/></symbol>
@@ -597,7 +612,7 @@ body.tuOn .sk.tuHot{animation:tuHot 1s ease-in-out infinite}@keyframes tuHot{50%
   <div class="lb-top"><button id="lbTu"><i><svg viewBox="0 0 24 24" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="2.6" fill="currentColor"/><path d="M12 1.5v4M12 18.5v4M1.5 12h4M18.5 12h4"/></svg></i>스킬 연습</button><button id="lbStory"><i><svg aria-hidden="true"><use href="#i-book"/></svg></i>이야기</button><button id="lbSnd"><i></i>설정</button></div>
   <div class="lb-main">
     <div class="lb-stage" id="lbStage"><img id="lbHero" alt="" draggable="false"><button class="lb-ar l" id="lbHeroL" aria-label="앞 영웅"><svg aria-hidden="true"><use href="#i-lt"/></svg></button><button class="lb-ar r" id="lbHeroR" aria-label="다음 영웅"><svg aria-hidden="true"><use href="#i-rt"/></svg></button></div>
-    <div class="lb-who"><b id="lbName"></b><div id="lbFaces"></div></div>
+    <div class="lb-who"><b id="lbName"></b><button id="lbNick" aria-label="이름 바꾸기"><span></span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 17.2V21h3.8L18 9.8 14.2 6zM20.700 7a1 1 0 0 0 0-1.400l-2.300-2.300a1 1 0 0 0-1.400 0L15.200 5 19 8.800z"/></svg></button><div id="lbFaces"></div></div>
   </div>
   <div class="lb-side">
     <div class="lb-car" id="lbCar"><div id="lbMaps"></div><button class="lb-ar l" id="lbMapL" aria-label="앞 맵"><svg aria-hidden="true"><use href="#i-lt"/></svg></button><button class="lb-ar r" id="lbMapR" aria-label="다음 맵"><svg aria-hidden="true"><use href="#i-rt"/></svg></button></div>
@@ -620,10 +635,10 @@ body.tuOn .sk.tuHot{animation:tuHot 1s ease-in-out infinite}@keyframes tuHot{50%
 </div>
 
 <div class="overlay" id="waitRoom" hidden>
-  <div class="lb-sheet" style="text-align:center">
-    <h3 style="justify-content:center"><svg aria-hidden="true"><use href="#i-two"/></svg>친구에게 알려 줄 번호</h3>
-    <div class="codebig" id="codeOut">----</div>
-    <p class="msg" id="waitMsg">상대를 기다리는 중…</p>
+  <div class="lb-sheet">
+    <h3><svg aria-hidden="true"><use href="#i-two"/></svg>친구 부르기</h3>
+    <div class="inv"><div id="invBox" hidden><div id="invQr"></div><button class="lb-gold" id="invGo">링크 보내기</button></div><div class="codebig" id="codeOut">----</div></div>
+    <p class="msg" id="waitMsg" role="status">상대를 기다리는 중…</p><p class="msg" id="invMsg" role="status"></p>
     <button class="lb-cancel" id="bCancel">취소</button>
   </div>
 </div>
@@ -641,7 +656,7 @@ try {
   const [a, b, c] = await Promise.all(['EffectComposer', 'RenderPass', 'UnrealBloomPass'].map(n => import('three/addons/postprocessing/' + n + '.js')));
   window.PP = { EffectComposer: a.EffectComposer, RenderPass: b.RenderPass, UnrealBloomPass: c.UnrealBloomPass };
 } catch (e) { window.PP = null; }
-const V = 56, FILES = ['config', 'skills', 'rules', 'net', 'game', 'input', 'render', 'fx40', 'fx44', 'fx46', 'fx52', 'fx56', 'fx64', 'fx65', 'fx67', 'fx68', 'fx69', 'monsters', 'hero', 'feel', 'sound', 'aim', 'lion', 'bossmap', 'boss', 'round', 'camp', 'sup', 'duo', 'dragon', 'lobby', 'tutor', 'ui'];
+const V = 63, FILES = ['config', 'skills', 'rules', 'net', 'game', 'input', 'render', 'fx40', 'fx44', 'fx46', 'fx52', 'fx56', 'fx64', 'fx65', 'fx67', 'fx68', 'fx69', 'fx76', 'monsters', 'hero', 'feel', 'sound', 'aim', 'lion', 'bossmap', 'boss71', 'boss', 'round', 'camp', 'sup', 'duo', 'dragon', 'lobby', 'friend', 'tutor', 'ui'];
 // 3D 모델 영웅 도구 (hero.js), 효과음 플링크FX (feel.js). 못 불러오면 상자 영웅·소리 없이 그냥 돈다
 try { const [a, b, c] = await Promise.all([import('three/addons/loaders/GLTFLoader.js'), import('three/addons/utils/SkeletonUtils.js'), import('three/addons/utils/BufferGeometryUtils.js')]); window.GLTF = { GLTFLoader: a.GLTFLoader, SkU: b, merge: c.mergeGeometries }; } catch (e) { window.GLTF = null; }
 try { window.SFX = await import('./js/vendor/plinkfx/index.js?v=' + V); } catch (e) { window.SFX = null; }

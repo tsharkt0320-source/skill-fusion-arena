@@ -2,7 +2,7 @@
 // 규칙(rules.js s.fo)의 회오리·화살비·얼음 결계·덫을 그리고, 몸에 붙는 상태(버티기·반격·분신·묶임)를 그린다
 const FV40 = new Map(), AIR40 = new Map(), HX40 = [null, null];
 const MINT40 = 0x9ff5dc, ICE40 = 0x8fdcff;
-const SKYH = { v: 1.15, y: 1.25, o: 1.35, D: 1.9, F: 2.3 };   // 떠 있는 높이 (보이기만, 판정은 땅과 같다)
+const SKYH = { f: .75, v: 1.15, y: 1.25, o: 1.35, D: 1.9, F: 2.3 };   // 떠 있는 높이 (보이기만, 판정은 땅과 같다)
 const geo40 = {};
 // 무기 모양 (WPN_LOOK.shot): 앞(+z)을 보는 칼날·별·화살. 한 번 만들어 같이 쓴다
 function wpnGeo(shot) {

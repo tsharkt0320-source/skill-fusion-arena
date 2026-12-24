@@ -108,6 +108,6 @@ function sx(e) {
   return false;
 }
 function clear() { for (const v of ZV.values()) free(v); ZV.clear(); for (const b of BV.values()) { if (b.p) release27(b.p); if (b.d) b.d.remove(); } BV.clear(); FV.forEach((v, i) => { if (v) { scene.remove(v.g); release27(v.g); FV[i] = null; } }); }
-return { sync(s, now, dt) { syncZ(s, now, dt); syncB(s, now, dt); syncF(s, now, dt); }, sx, clear };
+return { sync(s, now, dt) { syncZ(s, now, dt); syncB(s, now, dt); syncF(s, now, dt); }, sx, clear, kit: { lane, flow, circle, fill } };
 })();
 const syncMsk56 = Fx56.sync || (() => {}), sxFx56 = Fx56.sx || (() => false), reset56 = Fx56.clear || (() => {});

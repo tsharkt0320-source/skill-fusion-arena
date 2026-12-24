@@ -113,6 +113,7 @@
     m: tm_ => [M.skel(TEAM[tm_]), 1.27], r: tm_ => [M.owl(TEAM[tm_], BELLY[tm_]), 1.13], b: tm_ => [M.orc(0x7ab040, TEAM[tm_]), 1.67],   // 미니언 40 (시안 13, 예전 30)
     z: () => [M.crab(), .85], a: () => [M.puffer(), .85], c: () => [M.wolf(0x4a4c58, 0x8a8c98, 0xffffff), 1.0],
     e: () => [M.wolf(0x3a3a44, 0x5a5a66, 0xffe14a, 1), 1.45], B: () => [M.golem(), 2.1],
+    J: () => [M.jelly(0xb551e6, 0x7a2fb0), 1.1], i: () => [M.jelly(0xb551e6, 0x7a2fb0), .62], f: () => [M.jelly(0x8fd8ff, 0x3df08a), 1.0], d: () => [M.crab(), 1.1], s: () => [M.crab(), 1.0], t: () => [M.frog(0x7a8a4a), 1.1], h: () => [M.frog(0x4fae6a), .9],   // 모델을 못 받았을 때
     j: () => [M.jelly(0x6fdc6a, 0x3aa83a), 1.0], K: () => [M.frog(0x8a5ad8), 1.7]
   };
   // 이름표 높이
@@ -142,21 +143,32 @@
     u: ['u', 1.34, .66, .46, .09],
     q: ['q', 1.87, 1.02, .43, .10],
     X: ['X', 2.05, 1.2, 0, .09],
-    F: ['F', 1.3, .88, 1.02, .09]
+    F: ['F', 1.3, .88, 1.02, .09],
+    // 시안 75: 웨이브에 들어갈 때만 받는다 (LATE)
+    d: ['drum', 1.55, .7, .46, .12],
+    J: ['jelly', 1.3, .7, .55, .14],
+    i: ['jelly', .72, .7, .55, .14],
+    f: ['jfish', 1.85, 1.5, .5, .2],
+    s: ['snail', 1.75, 1.6, .28, .14],
+    t: ['toad', 1.75, .9, .55, .22],
+    h: ['cham', 1.45, .9, .6, .14]
   };
+  const LATE = 'dJifsth', SLIM = 'vyoDuqXF' + LATE;
   const assets = Object.create(null);
   const bodyMat = new T.MeshLambertMaterial({ color: 0xd0d0d0, vertexColors: true, side: T.DoubleSide, shadowSide: T.FrontSide });
   const glowMat = new T.MeshBasicMaterial({ vertexColors: true });
+  const clearMat = new T.MeshLambertMaterial({ color: 0xe4e4e4, vertexColors: true, transparent: true });   // 비치는 겉 (투명도는 정점 색)
   const shadowGeo = new T.CircleGeometry(1, 20).rotateX(-PI / 2);
   const teamGeo = new T.RingGeometry(.94, 1, 28).rotateX(-PI / 2);
   const teamMat = TEAM.map(color => basic(color));
   const gltf = window.GLTF;
+  let late = null;   // 웨이브에서만 나오는 몬스터를 받는 함수 (한 번만)
   if (gltf && !/[?&]nomodel/.test(location.search)) {
     const loader = new gltf.GLTFLoader();
-    for (const ty in MODELS) {
+    const get = ty => {
       const [file, height, walk, stride, contact] = MODELS[ty];
       const warn = error => console.warn('몬스터 모델을 못 불러왔어요', file, error);
-      loader.load('models/mon/' + file + '.glb?v=49', result => {
+      loader.load('models/mon/' + file + '.glb?v=' + (LATE.includes(ty) ? 60 : 49), result => {
         const clips = Object.fromEntries(result.animations.map(clip => [clip.name, clip]));
         const body = result.scene.getObjectByName('body');
         if (!body?.isSkinnedMesh || !clips.idle || !clips.walk || !clips.attack || !clips.hit || !clips.death) {
@@ -168,13 +180,15 @@
         const bounds = body.geometry.boundingBox;
         result.scene.traverse(o => {
           if (!o.isMesh) return;
-          o.material = o === body ? bodyMat : glowMat;
+          o.material = o === body ? bodyMat : o.name === 'clear' ? clearMat : glowMat;
           o.castShadow = o === body && 'eBKGDq'.includes(ty);
           o.frustumCulled = false;   // 움직이는 뼈를 포함한 범위는 모델 전체로 검사한다
         });
         assets[ty] = { scene: result.scene, clips, height, walk, stride, contact, width: bounds.max.x - bounds.min.x };
       }, undefined, warn);
-    }
+    };
+    for (const ty in MODELS) if (!LATE.includes(ty)) get(ty);
+    late = () => { late = null; for (const ty of LATE) get(ty); };
   }
 
   const frustum = new T.Frustum(), viewMatrix = new T.Matrix4(), sphere = new T.Sphere();
@@ -184,7 +198,7 @@
   function makeModel(m, asset) {
     const g = new T.Group(), ground = new T.Group(), model = gltf.SkU.clone(asset.scene);
     const radius = CFG.mon[m.ty].r / 40;
-    const height = 'vyoDuqXF'.includes(m.ty) ? asset.height : Math.min(asset.height, radius * 4.8 / asset.width);   // 날개·팔이 긴 것은 폭으로 줄이지 않는다
+    const height = SLIM.includes(m.ty) ? asset.height : Math.min(asset.height, radius * 4.8 / asset.width);   // 날개·팔이 긴 것은 폭으로 줄이지 않는다
     model.scale.setScalar(height);  // GLB의 바닥부터 꼭대기까지 1. H의 떠 있는 여백도 포함
     g.add(ground, model);
     const shadow = new T.Mesh(shadowGeo, blobM);
@@ -201,7 +215,7 @@
     g.monModel = {
       ground, model, mixer, idle, walk: mixer.clipAction(clips.walk),
       attack: mixer.clipAction(clips.attack), hit: mixer.clipAction(clips.hit), death: mixer.clipAction(clips.death),
-      contact: asset.contact, walkRate: asset.stride ? asset.walk / (asset.stride * height) : 0,
+      pop: m.ty === 'J', contact: asset.contact, walkRate: asset.stride ? asset.walk / (asset.stride * height) : 0,
       cullRadius: height * 1.5 + .5, at: now, base: idle, baseTime: 0, current: null,
       once: null, onceAt: 0, lastHit: -Infinity, deathAt: 0, y0: 0, ex: '', exAt: 0,
       more: Object.fromEntries(['tired', 'dig', 'up'].filter(k => clips[k]).map(k => [k, mixer.clipAction(clips[k])]))
@@ -229,6 +243,9 @@
     // 따로 있는 동작: tired(지침, 되풀이) · dig(땅으로, 끝자세 유지) · up(튀어나오기)
     if (d.ex === 'dig' && !ex && d.more.up) { d.once = d.more.up; d.onceAt = now; attack = false; }
     if (ex !== d.ex) { d.ex = ex; d.exAt = now; }
+    if (ex === 'charge') {   // 힘을 모으는 자세: 때리는 동작을 때리기 직전까지만
+      d.once = null; d.at = now; drawPose(g, d.attack, d.contact * .9 * Math.min(1, (now - d.exAt) / .4)); return;
+    }
     if (ex && d.more[ex]) {
       const a = d.more[ex], len = a.getClip().duration, t = now - d.exAt;
       d.once = null; d.at = now; drawPose(g, a, ex === 'tired' ? t % len : Math.min(t, len - .001)); return;
@@ -265,13 +282,14 @@
   }
 
   function startFrame(cam, ms) {
-    now = ms / 1000;
+    now = ms / 1000; if (late && Game.s && Game.s.mode === 'wave') late();
     // syncMinions는 카메라가 움직이기 전에 호출되므로 여유 있는 구로 검사한다.
     viewMatrix.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse);
     frustum.setFromProjectionMatrix(viewMatrix, cam.coordinateSystem);
     while (corpses.length && now - corpses[0].monModel.deathAt >= .8) dispose(corpses.shift());
     for (let i = 0; i < corpses.length; i++) {
       const g = corpses[i], d = g.monModel, age = now - d.deathAt;
+      if (d.pop) { const k = age / .2; if (k >= 1) g.scale.setScalar(.001); else g.scale.set(1 + .34 * k + .05 * Math.sin(age * 50) * k, 1 + .22 * k, 1 + .34 * k); drawPose(g, d.idle, 0); continue; }   // 갈라지는 젤리: 부풀다가 터진다 (fx76.js)
       g.scale.setScalar(Math.min(1, (.8 - age) / .2)); g.position.y = d.y0 * Math.max(0, 1 - (age / .4) ** 2);   // 하늘 몬스터는 떨어지면서 쓰러진다
       drawPose(g, d.death, Math.min(age, d.death.getClip().duration));
     }

@@ -155,20 +155,12 @@ function overSoon(s) {
   if (!s.co) return showOver();
   if (!s.overT) s.overT = setTimeout(() => { s.overT = 0; if (Game.s === s && s.over) showOver(); }, 1500);
 }
-function showOver() {
+function showOver() {   // 그리기는 friend.js (시안 72 가)
   const s = Game.s; if (!$('banner').hidden && $('bannerText').dataset.k === 'over') return;
-  const me = Game.me, txt = s.winner === -1 ? '무승부' : s.winner === me ? '승리!' : '패배';
-  if (s.mode === 'wave') { banner((s.winner === 0 ? s.n > 1 ? '함께 이겼다! · ' : '승리! · ' : '패배 · ') + s.why, Game.role === 'guest' ? [['로비로', () => showLobby()]] : [['다시 하기', restart], ['로비로', () => showLobby()]], 'over', '웨이브 ' + s.wave + '/' + WAVE_N + ' · Lv' + s.p[me].lv + ' · 쓰러짐 ' + (s.deaths || 0) + '번' + (s.n > 1 ? ' · 서로 살림 ' + (s.saves || 0) + '번' : '') + (Game.role === 'guest' ? ' · 방장이 다시 시작하면 이어져요' : '')); return; }
-  if (s.co) {
-    const b = bossOf(s), t = Math.floor(s.time);
-    banner(s.winner === 0 ? '함께 이겼다!' : '다시 도전해요', Game.role === 'guest' ? [['로비로', () => showLobby()]] : [['다시 하기', restart], ['로비로', () => showLobby()]], 'over', (/친구|항복/.test(s.why) ? s.why + ' · ' : '') + '걸린 시간 ' + Math.floor(t / 60) + '분 ' + t % 60 + '초 · 안티로 막은 횟수 ' + s.bo.n.block + ' · 친구를 살린 횟수 ' + s.bo.n.rev + (b ? ' · 용암괴수 체력 ' + Math.ceil(b.hp / b.mhp * 100) + '% 남음' : '') + (Game.role === 'guest' ? ' · 방장이 다시 시작하면 이어져요' : '')); return;
-  }
-  const o = s.p[1 - me], btns = Game.role === 'guest' ? [['로비로', () => showLobby()]] : [['다시 하기', restart], ['로비로', () => showLobby()]];
-  const sub = '상대 Lv' + o.lv + ' · ' + (o.so.length ? '속성 ' + [...new Set(o.so)].map(e => ELN[e] + soN(o, e)).join('·') : '속성 없음') + ' · ' + o.sk.map(x => SK[x.id].n).join(', ') + (Game.role === 'guest' ? ' · 방장이 다시 시작하면 이어져요' : '');
-  banner(txt + ' · ' + s.why, btns, 'over', sub);
+  showResult(s);
 }
 function banner(t, btns, k, sub) {
-  $('banner').hidden = false; $('bannerText').textContent = t; $('bannerText').dataset.k = k || ''; $('bannerSub').textContent = sub || '';
+  $('banner').classList.remove('res'); $('resBox').innerHTML = ''; $('banner').hidden = false; $('bannerText').textContent = t; $('bannerText').dataset.k = k || ''; $('bannerSub').textContent = sub || '';
   const b = $('bannerBtns'); b.innerHTML = '';
   for (const [label, fn] of btns) { const e = document.createElement('button'); e.className = 'big'; e.textContent = label; e.onclick = fn; b.appendChild(e); }
 }

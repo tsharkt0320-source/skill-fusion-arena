@@ -184,6 +184,7 @@ function openSheet(kind) {
   if (kind === 'story') {
     const h = LB_HERO[Game.myHero]; head('book', h.who + ' 이야기');
     p.insertAdjacentHTML('beforeend', '<div class="lb-pic"><img src="' + heroImg(Game.myHero) + '" alt=""></div><p>' + h.story + '</p>');
+  } else if (kind === 'name') { head('two', '이름 바꾸기'); nameSheet(p);
   } else {
     head('door', '친구 방 번호');
     p.insertAdjacentHTML('beforeend', '<div class="lb-code" aria-live="polite">' + '<b></b>'.repeat(4) + '</div><div class="lb-keys"></div>');
@@ -244,7 +245,7 @@ function savePick() {
 }
 
 function openPick(mode) {
-  if (/^(boss|hostB|joinB)$/.test(mode)) { Lion.load(); BossMap.load(); }   // 용암괴수 모델 미리 받기
+  if (/^(boss|hostB|joinB)$/.test(mode)) { Lion.load(); BossMap.load(); Boss71.load(); }   // 용암괴수 모델 미리 받기
   Pick.mode = mode; Pick.n = loadN(/A$/.test(mode) ? 'arena' : /B$/.test(mode) ? 'boss' : /W$/.test(mode) ? 'wave' : mode === 'wave' || mode === 'boss' ? mode : ''); Pick.detail = null; Pick.more = false;
   openSheet(''); $('lobbyMsg').textContent = '';
   $('lobby').hidden = true; $('pickRoom').hidden = false; drawPick();
