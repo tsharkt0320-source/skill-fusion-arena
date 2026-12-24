@@ -60,6 +60,8 @@ function updateBaseButtons(v) {
 const ELI = { fire: '🔥', ice: '❄️', earth: '🪨', thunder: '⚡', wind: '💨', poison: '☠️', light: '✨', dark: '🌑' };   // 속성 아이콘
 const CATC = { atk: '#ff8a5c', aura: '#ffd166', sum: '#b98cff', move: '#7fd8ff' };
 const PSC = { pThird: '#ffb52e', pRun: '#ffe23a', pMana: '#58b8ff', pHeart: '#4fdc72', pLegacy: '#7fe9ff', pPair: '#ffd166' };   // 패시브 카드 색
+// 패시브의 지금 상태: 몇 번째 · 다 찼음 · 잡은 수 · 방패 수
+const psvNow = (v, id) => id === 'pThird' ? v.t3n ? ' ' + v.t3n + '/3' : '' : id === 'pRun' ? v.rn >= 1 ? ' · 준비됨' : '' : id === 'pHeart' ? ' ' + (v.hN || 0) + '/' + SK.pHeart.max : id === 'pLegacy' ? v.lg.length ? ' · 방패 ' + v.lg.length : '' : '';
 const PSUB = { pThird: '같은 적을 세 번째 때리면 피해 +' + SK.pThird.val, pRun: '12칸 걸으면 다음 공격이 셋에게 +' + SK.pRun.val, pMana: '마나가 많을수록 스킬 피해, 최대 +20%', pHeart: '큰 몬스터를 잡으면 최대 체력 +' + SK.pHeart.val, pLegacy: '소환수가 지면 피해 ' + SK.pLegacy.val + ' 막는 방패', pPair: '옆 칸을 이어 쓰면 쿨타임 -20%' };   // 카드에 두 줄로 들어가는 짧은 설명
 const pct = v => Math.round(v * 100);   // 비율 → % 숫자 (카드 글자는 config.js 설정 표에서 읽는다)
 function cardInfo(p, c) {
@@ -101,13 +103,15 @@ function updateUI(v, s, dt) {
   const hk = Math.max(0, v.hp) / v.mhp; $('hpB').style.width = (hk * 100).toFixed(1) + '%'; $('hpB').style.background = hk > .5 ? '#4ee06a' : hk > .25 ? '#ffd166' : '#ff5a5a';
   setText('hpT', Math.max(0, Math.ceil(v.hp)) + ' / ' + Math.round(v.mhp));
   $('mpB').style.width = (v.mp / v.mmp * 100).toFixed(1) + '%'; setText('mpT', Math.floor(v.mp) + ' / ' + v.mmp);
-  // 왼쪽 위: 오라 이름·레벨은 세로로, 그 옆에 속성 아이콘 (넣은 개수만큼)
-  const al = aurasOf(v).map(x => SK[x.id].n + (x.u === undefined ? '' : (x.lv > 1 ? ' ' + x.lv + '단계' : '') + (x.u ? ' ' + Math.max(0, Math.ceil(x.u - s.time)) + '초' : ' 끝까지'))).concat((v.sh || []).map(x => '친구 ' + SK[x.id].n), (v.pv || []).concat(v.sk.map(x => x.id).filter(isPsv)).map(id => SK[id].n + (id === 'pHeart' ? ' ' + (v.hN || 0) + '/' + SK.pHeart.max : ''))), so = v.so;
+  // 왼쪽 위: 오라와 패시브를 아이콘 + 이름 + 단계로 세로로 적고, 그 옆에 속성 아이콘 (넣은 개수만큼). al = [번호, 색, 글]
+  const nm = id => SK[id].n.replace(' 오라', ''), hex = id => '#' + (AURAC[id] || 0xffffff).toString(16).padStart(6, '0'), so = v.so;
+  const al = aurasOf(v).map(x => [x.id, hex(x.id), nm(x.id) + ' ' + (x.pt ? 1 + ptOf(x, 3) : x.lv || 1) + (x.u ? ' · ' + Math.max(0, Math.ceil(x.u - s.time)) + '초' : '')])
+    .concat((v.sh || []).map(x => [x.id, hex(x.id), nm(x.id) + ' · 친구']), psvOf(v).map(id => [id, PSC[id], SK[id].n + psvNow(v, id)]));
   const icons = [...new Set(so)].map(e => ELI[e].repeat(soN(v, e))).join(''), at = al.join('|') + '#' + icons + '#' + SUP;
   if (Game.auraSig !== at) {
     Game.auraSig = at; const box = $('auras'); box.innerHTML = '';
     const col = document.createElement('div'); col.className = 'col';
-    for (const t of al) { const e = document.createElement('span'); e.textContent = t; col.append(e); }
+    for (const [id, c, t] of al) { const e = document.createElement('span'); e.className = 'auc'; e.style.setProperty('--c', c); e.innerHTML = icon(id) + '<b></b>'; e.lastChild.textContent = t; col.append(e); }
     if (SUP) { const e = document.createElement('span'); e.className = 'supc'; e.style.setProperty('--c', SUPS[SUP].c); e.innerHTML = supSvg(SUP) + SUPS[SUP].n; col.prepend(e); }   // 깜짝 규칙
     box.append(col);
     if (icons) { const e = document.createElement('span'); e.className = 'soi'; e.textContent = icons; e.title = [...new Set(so)].map(x => ELN[x] + ' ' + soN(v, x)).join(', '); box.append(e); }
@@ -137,7 +141,7 @@ function updateUI(v, s, dt) {
     b.classList.toggle('nomp', (v.mp || 0) < castMana(v, sl));
     drawCooldown(b, sl.cd, spinning ? 0.3 : skCd(v, sl));
   }
-  updateBaseButtons(v); pairUI(v, dt);
+  updateBaseButtons(v);
   // 카드: 고른 뒤 방장 답이 오기 전에는 숨긴다 (1초 지나도 그대로면 다시 보여 준다)
   const cnt = pkCount(v), of = v.pk.of || [], sig = JSON.stringify(of) + cnt + '|' + v.pk.rr;
   if (Game.pickSig && (Game.pickSig !== sig || performance.now() - Game.pickAt > 1000)) Game.pickSig = '';

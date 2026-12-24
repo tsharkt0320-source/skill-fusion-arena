@@ -1,5 +1,5 @@
-// ---------- 시안 65: 밀어치기·보호막·질주·연속 도약과 공속·가시·저항 오라의 화면 효과 ----------
-// 규칙은 안 건드리고, 두 폰에 똑같이 오는 상태(p.bar·p.sprint·오라·체력·둔화)와 스킬 쓴 알림(castFx)만 보고 그린다. fx64.js 다음에 불러온다
+// ---------- 시안 65: 밀어치기·보호막·질주·연속 도약의 화면 효과 ----------
+// 규칙은 안 건드리고, 두 폰에 똑같이 오는 상태(p.bar·p.sprint)와 스킬 쓴 알림(castFx)만 보고 그린다. fx64.js 다음에 불러온다
 // 밖에서 부르는 것: syncBody65 · cast65 · reset65
 const Fx65 = (() => {
 if (!T3) return {};
@@ -16,26 +16,15 @@ function mFist() {   // 바람 주먹 (앞 = +z)
 }
 const wingG = () => keep('65wing', () => { const s = new T3.Shape(); s.moveTo(0, 0); s.quadraticCurveTo(.12, .55, .72, .72); s.quadraticCurveTo(.62, .52, .5, .47); s.quadraticCurveTo(.62, .42, .6, .32); s.quadraticCurveTo(.46, .3, .38, .24); s.quadraticCurveTo(.44, .16, .4, .08); s.quadraticCurveTo(.2, .1, 0, 0); return new T3.ExtrudeGeometry(s, { depth: .05, bevelEnabled: false }); });
 function mWing(sd) { const h = new T3.Group(), w = tn(wingG(), 0xffffff, 0, 0, 0, .05, 0x3a4a48); h.add(w); h.scale.set(sd * 1.05, 1.05, 1.05); return h; }
-function chev() { return keep('65chev', () => { const s = new T3.Shape(); s.moveTo(-.2, -.24); s.lineTo(.12, 0); s.lineTo(-.2, .24); s.lineTo(-.02, .24); s.lineTo(.32, 0); s.lineTo(-.02, -.24); s.closePath(); return new T3.ShapeGeometry(s); }); }
 const petal = () => keep('65pet', () => { const s = new T3.Shape(); s.moveTo(0, 0); s.quadraticCurveTo(.34, .32, 0, .92); s.quadraticCurveTo(-.34, .32, 0, 0); return new T3.ShapeGeometry(s, 10); });
-const vineG = () => keep('65vine', () => { const P = []; for (let i = 0; i < 48; i++) { const a = i / 48 * TAU; P.push(new V3(Math.cos(a) * (1.02 + .09 * Math.sin(a * 6)), .1 + .06 * Math.sin(a * 9), Math.sin(a) * (1.02 + .09 * Math.sin(a * 6)))); } return new T3.TubeGeometry(new T3.CatmullRomCurve3(P, true), 90, .055, 6, true); });
 function mBar() { const g = new T3.Group(); g.add(glass(SP(1), 0x59c6ff, .34), glass(TR(1, .035, 8, 48), 0xeafaff, .95), glass(SP(.2), 0xffffff, .9), glass(SP(.1), 0xffffff, .9)); for (let k = 0; k < 5; k++) g.add(glass(SP(.1), 0xc9f0ff, .85)); return g; }
 function mSprint() { const g = new T3.Group(); g.userData.w = [-1, 1].map(q => { const w = mWing(q); w.position.set(q * .34, .22, -.12); g.add(w); return w; }); return g; }
-function mAtk() { const g = new T3.Group(); for (let k = 0; k < 6; k++) g.add(lay(glass(chev(), k % 2 ? 0xffe27a : 0xffb400, .95))); return g; }
-function mThorn() {
-  const g = new T3.Group(); g.userData.c = []; g.add(tn(vineG(), 0x4f9a3c, 0, 0, 0, 0, 0x0c2408));
-  for (let k = 0; k < 12; k++) { const a = k / 12 * TAU, q = new T3.Group(); q.add(tn(CO(.1, .4, 5), 0xe0457a, 0, .2, 0, .05, 0x3a0a1c)); q.position.set(Math.cos(a) * 1.03, .1, Math.sin(a) * 1.03); q.userData.a = a; q.rotation.order = 'YXZ'; q.rotation.set(.55, -a + PI / 2, 0); g.add(q); g.userData.c.push(q); }
-  for (let k = 0; k < 4; k++) { const a = k / 4 * TAU + .5; g.add(tn(SP(.13), 0xff7aa8, Math.cos(a) * 1.05, .2, Math.sin(a) * 1.05, .05, 0x3a1020)); } return g;
-}
-function mRes() { const g = new T3.Group(); for (let k = 0; k < 8; k++) { const q = new T3.Group(), a = k / 8 * TAU; q.rotation.order = 'YXZ'; q.rotation.y = -a + PI / 2; q.position.set(Math.cos(a) * .62, .06, Math.sin(a) * .62); q.add(glass(petal(), k % 2 ? 0x2cc4b8 : 0x8ff5ea, .8)); g.add(q); } return g; }
-const B = [{}, {}], KEYS = ['fist', 'bar', 'spr', 'aAtk', 'aThorn', 'aRes'];
+const B = [{}, {}], KEYS = ['fist', 'bar', 'spr'];
 function sync(s, now, dt) {
   for (let i = 0; i < 2; i++) {
     const p = s && s.p[i], h = HV[i], v = B[i], live = !!(p && h && p.hp > 0 && h.g.visible), x = h ? X(h.x) : 0, z = h ? Z(h.y) : 0;
     const need = (k, on, mk) => { if (!on) { if (v[k]) { release27(v[k]); v[k] = null; } return null; } if (!v[k]) { scene.add(v[k] = flat(mk())); v[k].userData.age = 0; } v[k].userData.age += dt; return v[k]; };
     const big = live ? (h.g.userData.s46 ? h.g.scale.x / h.g.userData.s46 : 1) * (SUP === 'giant' ? 1.5 : 1) : 1;   // 거인이면 같이 커진다
-    const lost = live && v.hp !== undefined && p.hp < v.hp - .5, bad = live ? (p.slow > 0 ? 1 : 0) + (p.stun > 0 ? 2 : 0) : 0;
-    v.hit = lost ? 1 : Math.max(0, (v.hit || 0) - dt * 3); v.res = bad > (v.bad || 0) ? 1 : Math.max(0, (v.res || 0) - dt * 1.6); v.bad = bad; v.hp = live ? p.hp : undefined;
     // 밀어치기: 모으는 동안 등 뒤에서 주먹이 커지고, 다 모으면 날아간다. 도중에 기절하면 사라진다
     if (v.wt >= 0) v.wt = !live || p.stun > 0 ? -1 : (now - v.at0) / 1000;   // 느린 폰에서도 맞는 순간과 어긋나지 않게 시계로 잰다
     const th = need('fist', v.wt >= 0, mFist);
@@ -64,14 +53,6 @@ function sync(s, now, dt) {
       if (mv > .01 && v.st > .11) { v.st = 0; const f = flat(tn(petal(), 0xffffff, x + (rnd() - .5) * .5, .35, z + (rnd() - .5) * .5, 0, 0x606a68)), a0 = rnd() * 6; f.scale.setScalar(.42); af(f, .7, (o, q) => { o.position.y = .35 + .5 * Math.sin(q * PI); o.rotation.set(q * 3, a0 + q * 4, .6); o.scale.setScalar(.42 * (1 - q * q) + .001); }); }
     }
     v.ox = live ? x : undefined; v.oz = z;
-    // 오라 3개: 발밑 둘레 (켠 오라가 하나일 때만. 여럿이면 fx68.js의 작은 아이콘)
-    const au = live ? AU68(p) : [], put = m => { m.position.set(x, 0, z); m.scale.setScalar(big); };
-    const aa = need('aAtk', au.includes('aAtk'), mAtk);
-    if (aa) { put(aa); v.aq = h.swing > 0 ? 1 : Math.max(0, (v.aq || 0) - dt * 2.4); v.aa = (v.aa || 0) + dt * (.8 + 1.5 * v.aq); aa.children.forEach((m, k) => { const a = v.aa + k / 6 * TAU; m.position.set(Math.cos(a) * 1.12, .08, -Math.sin(a) * 1.12); m.rotation.z = a + PI / 2; m.scale.setScalar(1.05 + .35 * v.aq); m.material.opacity = .55 + .45 * v.aq; }); }
-    const at = need('aThorn', au.includes('aThorn'), mThorn);
-    if (at) { put(at); const j = v.hit * v.hit, r = 1.03 + .15 * j; at.userData.c.forEach(q => { q.position.x = Math.cos(q.userData.a) * r; q.position.z = Math.sin(q.userData.a) * r; q.scale.setScalar(1 + 1.7 * j); }); if (lost) { ringFx(x, z, 2.1, 0xe0457a, .28); stars(x, .7, z, 6, [0xe0457a, 0xffc0d6], 4, 2, .35); } }
-    const ar = need('aRes', au.includes('aRes'), mRes);
-    if (ar) { put(ar); const u = v.res; ar.children.forEach((q, k) => { q.rotation.x = 1.12 + .06 * Math.sin(now / 420 + k) - u; q.scale.setScalar(.95 + .85 * u); q.children[0].material.opacity = .72 + .25 * u; }); if (u === 1) { ringFx(x, z, 1.7, 0x35d6c8, .35); stars(x, 1, z, 8, [0x35d6c8, 0xffffff], 3, 3, .45); } }
   }
 }
 const camSide = () => Game.me === 1 && !(Game.s && Game.s.co) ? -1 : 1;   // 손님은 반대쪽에서 본다
