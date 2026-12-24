@@ -53,7 +53,7 @@ let WAVE_HP2;   // 웨이브 몬스터 체력 배수
 let WAVE_N, WAVE_GAP, WAVE_MAX, WAVE_FIRST, WAVE_CNT0, WAVE_CNTK, WAVE_CNTM, WAVE_HPK, WAVE_DMGK, WAVE_EXPK, RSP0, RSPK, LANE_K;
 let EXP_A, EXP_B; const EXP_NEED = lv => EXP_A + EXP_B * lv;   // lv → lv+1에 필요한 경험치
 const lvScale = lv => 1 + (lv - 1) * HP_PER_LV / BASE_HP;
-const PREFIX = 'sfa34-';                            // 버전이 다른 화면끼리는 서로 못 찾게 한다
+const PREFIX = 'sfa35-';                            // 버전이 다른 화면끼리는 서로 못 찾게 한다
 
 // 속성 8개. 상성: 불 → 얼음 → 대지 → 번개 → 바람 → 불 순환, 빛과 어둠은 서로에게 강하다
 const ELS = ['fire', 'ice', 'earth', 'thunder', 'wind', 'poison', 'light', 'dark'];
@@ -288,7 +288,7 @@ function psvHit(s, i, g, ev) {
 }
 // 체력증진: 숲 몬스터와 웨이브의 정예·보스·꼬마용·두꺼비왕. 함께 하는 웨이브는 누가 잡아도 둘 다 (경험치와 같다)
 function psvKill(s, m, by, ev) {
-  if (m.summon || bossPup(m) || !(m.tm === 2 || 'eBDK'.includes(m.ty))) return;
+  if (m.summon || bossPup(m) || !(m.tm === 2 || 'eBDKQkw'.includes(m.ty))) return;
   for (const i of s.co && s.wp ? shareOf(s, 0) : by >= 0 && by < 2 ? [by] : []) {
     const p = s.p[i], D = SK.pHeart; if (p.hp <= 0 || p.hN >= D.max || !psvV(p, 'pHeart')) continue;
     p.hN++; p.mhp += D.val; p.hp += D.val; ev.push({ k: 'sx', w: 'phe', a: i, x: Math.round(m.x), y: Math.round(m.y), d: D.val });
@@ -410,14 +410,17 @@ function addPick(s, i, kind, ev) {
   P.q.push(kind); ensureOffer(p);
 }
 function ensureOffer(p) { if (p.pk.q.length && !p.pk.of.length) p.pk.of = genOffer(p, p.pk.q[0]); }
-const genOffer = (p, kind) => kind === 'so' ? offerSo(p) : kind === 'ps' ? offerPs(p) : kind === 'au' || kind === 'aB' || kind === 'aE' ? offerAu(p, kind) : p.sk.length && p.sk.length < PRESS_N ? offerNew(p) : offer2(p);
+const genOffer = (p, kind) => kind === 'so' ? offerSo(p) : kind === 'ps' ? offerPs(p) : kind === 'au' || kind === 'aB' || kind[0] === 'w' ? offerAu(p, kind) : p.sk.length && p.sk.length < PRESS_N ? offerNew(p) : offer2(p);
 // 새 스킬 카드 3장 (라인전, 시안 40 가): 빈칸이 있는 동안 레벨이 오르면 나온다. 이미 가진 것은 안 나오고, 두 종류 이상 섞인다
 function offerNew(p) { return twoCats(shuffle(poolOf('', p.cls).filter(id => !isAura(id) && !p.sk.some(x => x.id === id))), CARD_N).map(id => ['n', id]); }
-// 오라 카드 3장 (서로 다른 오라). 이미 켜진 오라를 또 고르면 시간이 새로 차고 한 단계 오른다. aB 두꺼비왕 · aE 웨이브 보스(끝까지)
+// 오라 카드 3장 (서로 다른 오라). 이미 켜진 오라를 또 고르면 시간이 새로 차고 한 단계 오른다. aB 두꺼비왕 · wB·wQ·wk·ww 웨이브 우두머리(끝까지). 25 거미 여왕은 끝까지 가는 오라 중 아직 없는 것부터 보여 준다
 function offerAu(p, kind) {
-  return shuffle(SK2.filter(id => isAura(id) && !isPsv(id))).slice(0, 3).map(id => ['a', id, auraLv(p, id, kind), kind === 'aE' ? 0 : CF.aura.t]);
+  const L = shuffle(SK2.filter(id => isAura(id) && !isPsv(id))), has = id => p.au.some(x => x.id === id && !x.u) ? 1 : 0; if (kind === 'ww') L.sort((a, b) => has(a) - has(b));
+  return L.slice(0, 3).map(id => ['a', id, auraLv(p, id, kind), kind[0] === 'w' ? 0 : CF.aura.t]);
 }
-function auraLv(p, id, kind) { const g = p.au.find(x => x.id === id), lv = kind === 'au' ? 1 : CF.aura.big; return g ? Math.min(CF.aura.max, Math.max(lv, g.lv + 1)) : lv; }
+function auraLv(p, id, kind) { const g = p.au.find(x => x.id === id), lv = kind[0] === 'w' ? CF.aura.wv[kind[1]] : kind === 'au' ? 1 : CF.aura.big; return g ? Math.min(CF.aura.max, Math.max(lv, g.lv + 1)) : lv; }
+// 웨이브 우두머리의 오라 (혼자든 둘이든 같다): 단계는 CF.aura.wv, 모두 끝까지 간다
+function waveAura(s, i, m, ev) { if (CF.aura.wv[m.ty] && s.wave < WAVE_N) giveAura(s, i, 'w' + m.ty, ev); }
 function giveAura(s, i, kind, ev) { if (s.p[i].hp <= 0 && s.mode !== 'wave') return; ev.push({ k: 'au', b: i, big: kind === 'au' ? 0 : 1 }); addPick(s, i, kind, ev); }
 // 강화 카드: 8칸 중 하나 강화. p = 위력 +15% (오라는 효과 +20%), f = 마나 -10%·쿨타임 -8%. 서로 다른 칸 3장
 function offer2(p) {
@@ -575,14 +578,14 @@ function hurtMinion(s, m, d, by, ev, raw) {
     }
     if (s.co && m.tm === s.mt) {   // 함께 하는 웨이브: 누가 잡아도 둘이 똑같이 받는다
       const L = shareOf(s, 0), e = m.exp || MT[m.ty].exp, h = by >= 0 && by < 2, got = h ? e : L.some(j => dist(s.p[j], m) <= EXP_SHARE) ? Math.round(e / 2) : 0;
-      for (const j of L) { if (got) gainExp(s, j, got, ev); if ((m.ty === 'B' || m.ty === 'D') && s.wave < WAVE_N) giveAura(s, j, m.ty === 'B' ? 'aE' : 'aB', ev); }
+      for (const j of L) { if (got) gainExp(s, j, got, ev); waveAura(s, j, m, ev); }
       ev.push({ k: 'mk', x: Math.round(m.x), y: Math.round(m.y), b: h ? by : -1, e: got, lh: h ? 1 : 0, tm: m.tm }); return;
     }
     const foe = 1 - m.tm, p = s.p[foe], e = m.exp || MT[m.ty].exp;
     const got = by === foe ? e : dist(p, m) <= EXP_SHARE ? Math.round(e / 2) : 0;
     if (got) gainExp(s, foe, got, ev);
     ev.push({ k: 'mk', x: Math.round(m.x), y: Math.round(m.y), b: foe, e: got, lh: by === foe ? 1 : 0, tm: m.tm });
-    if (s.mode === 'wave' && 'BDQkw'.includes(m.ty) && s.wave < WAVE_N) giveAura(s, 0, m.ty === 'B' || m.ty === 'k' ? 'aE' : 'aB', ev);   // 10·20웨이브 보스: 끝까지 가는 오라, 15웨이브 꼬마용: 잠깐 센 오라
+    if (s.mode === 'wave') waveAura(s, 0, m, ev);
   }
 }
 // 경험치·오라를 함께 받는 영웅 번호: 함께 하는 웨이브는 둘 다(나간 사람 빼고), 그 밖에는 잡은 영웅만
@@ -3362,7 +3365,7 @@ function inTri(F, t, r) {   // F: 세모 (x,y)(dx,dy)(r,hp)
   const a = cross46(F.x, F.y, F.dx, F.dy, t.x, t.y), b = cross46(F.dx, F.dy, F.r, F.hp, t.x, t.y), c = cross46(F.r, F.hp, F.x, F.y, t.x, t.y);
   return (a >= 0 && b >= 0 && c >= 0) || (a <= 0 && b <= 0 && c <= 0) || Math.min(segD(t, F.x, F.y, F.dx, F.dy), segD(t, F.dx, F.dy, F.r, F.hp), segD(t, F.r, F.hp, F.x, F.y)) <= r;
 }
-const isBig = m => 'BKL'.includes(m.ty);   // 보스: 웨이브 보스·두꺼비왕·용암괴수
+const isBig = m => 'BKLQkw'.includes(m.ty);   // 보스: 웨이브 보스·두꺼비왕·용암괴수
 const rad46 = t => t.ty ? MT[t.ty].r : R + big46(t);
 const allFoes = (s, i) => foesIn(s, i, W / 2, H / 2, 9999);
 function stepField46(s, F, ev) {
