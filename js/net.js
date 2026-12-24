@@ -105,7 +105,7 @@ function snapOf(s) {
     m: s.m.map(m => [m.id, m.tm, m.ty, Math.round(m.x), Math.round(m.y), Math.round(m.hp), Math.round(m.mhp), (m.slow > 0 ? 1 : 0) | (m.stun > 0 ? 2 : 0) | (m.burn > 0 ? 4 : 0) | (m.psn > 0 ? 8 : 0) | (m.crs > 0 ? 16 : 0) | (m.ak ? 32 : 0) | (m.ty === 'Y' ? (m.dph || 1) << 6 | (m.tired > 0 ? 256 : 0) : 0), m.summon ? Math.round(Math.max(0, m.life) / (m.life0 || 1) * 100) : -1, packMsk(s, m)]),
     p: [pack(s.p[0]), pack(s.p[1])],
     pr: s.pr.concat(s.cpr || []).map(q => {
-      const shot = [q.id, q.o, Math.round(q.x), Math.round(q.y), Math.round(q.vx), Math.round(q.vy), ELS.indexOf(q.el), SKI.indexOf(q.sk), q.shard ? 1 : 0];
+      const shot = [q.id, q.o, Math.round(q.x), Math.round(q.y), Math.round(q.vx), Math.round(q.vy), ELS.indexOf(q.el), SKI.indexOf(q.sk), q.shard > 70 ? q.shard : q.shard ? 1 : 0];
       if (q.autoKind) shot.push(q.autoKind);
       return shot;
     }),

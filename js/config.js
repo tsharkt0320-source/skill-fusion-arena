@@ -75,6 +75,12 @@ const CFG = {
     Y: { hp: 17000, dmg: 11, rng: 300, cd: 1.8, spd: 110, r: 56, exp: 0, fly: 1 },                 // 큰 용: 웨이브 30 마지막 보스 (시안 54 붉은 불용). hp는 웨이브 배수를 곱하지 않은 값, 공격은 아래 wave.dragon
     u: { hp: 42, dmg: 7, rng: 46, cd: 1, spd: 100, r: 14, exp: 10, up: 2.4, aggro: 520 },          // 두더지: 땅속으로 와서 튀어나옴, up초 뒤 다시 땅속
     q: { hp: 85, dmg: 8, rng: 42, cd: 1.4, spd: 62, r: 18, exp: 13, front: 0.2, turn: 1.6 },       // 방패거북: 앞에서 맞으면 피해 ×front, turn = 도는 빠르기(초당 라디안)
+    // 시안 78 우두머리 셋과 딸린 것 (웨이브 15·20·25). 공격 수치는 wave.lord
+    Q: { hp: 880, dmg: 12, rng: 330, cd: 2, spd: 120, r: 30, exp: 150, fly: 1, aggro: 700 },     // 여왕벌
+    k: { hp: 1500, dmg: 14, rng: 46, cd: 1.5, spd: 78, r: 32, exp: 200, aggro: 420 },             // 땅굴 왕
+    w: { hp: 1500, dmg: 14, rng: 300, cd: 2, spd: 82, r: 34, exp: 200, aggro: 520 },              // 거미 여왕
+    g: { hp: 1, dmg: 0, rng: 0, cd: 1, spd: 0, r: 24, exp: 0 }, n: { hp: 1, dmg: 0, rng: 0, cd: 1, spd: 0, r: 18, exp: 0 },   // 땅굴 구멍 · 거미 알 (체력은 우두머리 체력의 비율)
+    x: { hp: 20, dmg: 5, rng: 34, cd: 1, spd: 118, r: 11, exp: 0, aggro: 600 },                   // 새끼 거미
     // 시안 75·76 새 몬스터 (웨이브). 하는 일의 수치는 wave.six
     d: { hp: 55, dmg: 5, rng: 40, cd: 1.4, spd: 85, r: 16, exp: 11 },                        // 북치는 게: 뒤에서 북을 쳐 몬스터를 빠르게. 혼자 남으면 타워를 때린다
     J: { hp: 52, dmg: 6, rng: 40, cd: 1.2, spd: 88, r: 17, exp: 8 },                         // 갈라지는 젤리: 쓰러지면 작은 젤리 둘
@@ -194,6 +200,20 @@ const CFG = {
       gate: { t: 1.6, from: 170, r: 280, w: 300, on: 6, d: 0.1, tick: 0.5, every: 14 },   // 불바다 (빨강, 3단계): 타워에서 from만큼 떨어진 곳부터 문 쪽으로 길이 r, 폭 w. 1초에 d
       call: { t: 1.4, n: 2, hp: 0.4, every: 40 }                     // 꼬마용 부르기 (3단계): n마리, 체력 배수 hp
     },
+    // 우두머리 셋 (시안 78). half 이 체력부터 거세짐(간격 × fast, 한 번 더·하나 더) · tiredK 기회 동안 받는 피해 · d 피해(공격력의 배수) · t 예고 초
+    lord: { half: .5, fast: .75, tiredK: 1.5,
+      Q: { gap: 2.2, orbit: 150, tired: 3.2,
+        dive: { t: 2.2, lock: .7, r: 72, d: 2.4 },                                   // 급강하: 그림자가 따라오다 lock초 전에 멈춘다. 빗나가면 땅에 박힌다
+        fan: { t: .8, n: 7, a: 1.7, v: 240, r: 300, d: 1.1, wave: .5 },              // 독침 부채: n발을 a라디안으로 r까지만, wave초마다 엇갈려 또
+        call: { n: 3, t: .9, dt: .45, hp: .8, every: 15, max: 4 } },                  // 벌 편대: 나란히 서서 dt초마다 하나씩 돌진
+      k: { gap: 2.2, tired: 4,
+        dig: { v: 200, max: 2.6, t: .75, r: 80, d: 2.2, n: 6, rv: 210, rd: .8 },      // 튀어나오기: 흙더미로 쫓아와 솟는다. 돌 n개가 사방으로
+        hole: { n: 2, hp: .05, first: 1.5, every: 6, max: 3, mk: .7, r: 170, again: 20 },   // 땅굴 구멍: every초마다 두더지
+        tow: { brk: .05, on: 5, tick: .5, d: .4, again: 24 } },                       // 타워 밑 파기: 체력 brk만큼 때리면 뽑혀 나온다
+      w: { gap: 2.2, tired: 4, keep: 130,
+        web: { n: 3, t: .95, dt: .18, gap: 88, r: 46, root: 1.1, d: .6, pad: 7, pr: 34 },   // 거미줄: 맞으면 묶이고, 바닥에 pad초 남는다
+        egg: { n: 3, t: .8, hp: .035, hatch: 7, kids: 2, r: 95, again: 18 },          // 알: hatch초 안에 모두 깨면 주저앉는다
+        thr: { t: 2.6, rng: 320, cut: 110, pull: 50, slow: .3, near: 55, root: .6, d: 2.2, again: 11 } } },   // 실 걸기: cut만큼 더 멀어지거나 이동 스킬이면 끊긴다
     // 야영지 정비 (시안 49 다): every웨이브마다 다 잡으면 멈춘다. wait = 그 웨이브의 최대 시간(넘으면 다음 웨이브가 겹쳐 온다), go = 시작을 누르고 다음 웨이브까지
     // 점수 1의 값: fix 타워 고치기, wall 타워 최대 체력, gun 타워가 빨리 쏘는 정도(한 번마다)
     camp: { every: 5, wait: 75, go: 3, fix: 200, wall: 80, gun: 0.06 }

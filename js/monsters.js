@@ -114,6 +114,7 @@
     z: () => [M.crab(), .85], a: () => [M.puffer(), .85], c: () => [M.wolf(0x4a4c58, 0x8a8c98, 0xffffff), 1.0],
     e: () => [M.wolf(0x3a3a44, 0x5a5a66, 0xffe14a, 1), 1.45], B: () => [M.golem(), 2.1],
     J: () => [M.jelly(0xb551e6, 0x7a2fb0), 1.1], i: () => [M.jelly(0xb551e6, 0x7a2fb0), .62], f: () => [M.jelly(0x8fd8ff, 0x3df08a), 1.0], d: () => [M.crab(), 1.1], s: () => [M.crab(), 1.0], t: () => [M.frog(0x7a8a4a), 1.1], h: () => [M.frog(0x4fae6a), .9],   // 모델을 못 받았을 때
+    Q: () => [M.wolf(0xf2b632, 0x3a2a1a, 0xffffff), 1.7], k: () => [M.golem(), 1.9], w: () => [M.crab(), 2.4], x: () => [M.crab(), .6], n: () => [M.jelly(0xe8dcff, 0xb9a4e8), .8], g: () => [Fx78.hole(), 1],   // 모델을 못 받았을 때 (구멍은 늘 이 모양)
     j: () => [M.jelly(0x6fdc6a, 0x3aa83a), 1.0], K: () => [M.frog(0x8a5ad8), 1.7]
   };
   // 이름표 높이
@@ -151,9 +152,11 @@
     f: ['jfish', 1.85, 1.5, .5, .2],
     s: ['snail', 1.75, 1.6, .28, .14],
     t: ['toad', 1.75, .9, .55, .22],
-    h: ['cham', 1.45, .9, .6, .14]
+    h: ['cham', 1.45, .9, .6, .14],
+    // 시안 78: 우두머리 셋과 알·새끼 거미
+    Q: ['queen', 2.75, .4, .8, .16], k: ['mole', 2.9, 1.1, .4, .18], w: ['spider', 2.7, .8, .75, .16], x: ['spider', .85, .8, .75, .16], n: ['egg', 1.15, 1.2, 0, .08]
   };
-  const LATE = 'dJifsth', SLIM = 'vyoDuqXF' + LATE;
+  const LATE = 'dJifsthQkwxn', SLIM = 'vyoDuqXF' + LATE;
   const assets = Object.create(null);
   const bodyMat = new T.MeshLambertMaterial({ color: 0xd0d0d0, vertexColors: true, side: T.DoubleSide, shadowSide: T.FrontSide });
   const glowMat = new T.MeshBasicMaterial({ vertexColors: true });
@@ -170,7 +173,7 @@
       const warn = error => console.warn('몬스터 모델을 못 불러왔어요', file, error);
       loader.load('models/mon/' + file + '.glb?v=' + (LATE.includes(ty) ? 60 : 49), result => {
         const clips = Object.fromEntries(result.animations.map(clip => [clip.name, clip]));
-        const body = result.scene.getObjectByName('body');
+        const body = result.scene.getObjectByName('body'); if (ty === 'n') for (const k of ['walk', 'attack', 'hit', 'death']) clips[k] ||= clips.idle;   // 알은 가만히 있는 동작뿐
         if (!body?.isSkinnedMesh || !clips.idle || !clips.walk || !clips.attack || !clips.hit || !clips.death) {
           warn('body 또는 동작 누락');
           return;
@@ -181,7 +184,7 @@
         result.scene.traverse(o => {
           if (!o.isMesh) return;
           o.material = o === body ? bodyMat : o.name === 'clear' ? clearMat : glowMat;
-          o.castShadow = o === body && 'eBKGDq'.includes(ty);
+          o.castShadow = o === body && 'eBKGDqQkw'.includes(ty);
           o.frustumCulled = false;   // 움직이는 뼈를 포함한 범위는 모델 전체로 검사한다
         });
         assets[ty] = { scene: result.scene, clips, height, walk, stride, contact, width: bounds.max.x - bounds.min.x };

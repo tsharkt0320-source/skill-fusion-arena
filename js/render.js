@@ -672,7 +672,7 @@ function resetScene() {
   for (const f of fx) killFx(f); fx.length = 0;
   events28.length = 0; paths28.clear();
   for (const m of Object.values(batches28 || {})) m.count = 0;
-  reset34(); reset44(); reset46(); reset52(); reset56(); reset64(); reset65(); reset68(); reset69(); reset76(); aimClear();
+  reset34(); reset44(); reset46(); reset52(); reset56(); reset64(); reset65(); reset68(); reset69(); reset76(); reset78(); aimClear();
   for (const f of floats) f.d.remove(); floats.length = 0;
   for (const p of PP) { p.life = 0; p.m.visible = false; } for (const p of SPR) { p.life = 0; p.s.visible = false; }
   TV.forEach((t, i) => { t.lab.className = 'tlab' + (Game.s && !Game.s.co && i !== Game.me ? ' foe' : ''); t.last = ''; });
@@ -846,7 +846,7 @@ function syncMinions(s, dt) {
     const wx = X(v.x), wz = Z(v.y);
     if (v.g.monModel) {
       v.g.position.set(wx, 0, wz);
-      mon.update(v.g, mv / (Math.max(.001, dt) * U), stunned, ak !== v.ak, m.hp < v.hp, m.dig ? 'dig' : m.gnd > 0 && m.ty === 'D' ? 'tired' : ex76(m));
+      mon.update(v.g, mv / (Math.max(.001, dt) * U), stunned, ak !== v.ak, m.hp < v.hp, m.dig ? 'dig' : m.gnd > 0 && m.ty === 'D' ? 'tired' : ex76(m) || ex78(m));
     } else {
       v.bob += dt * (mv > .3 ? 12 : 3);
       v.g.position.set(wx, Math.abs(Math.sin(v.bob)) * .06, wz);
@@ -966,6 +966,7 @@ function syncProj(s, now) {
   for (const q of s.cpr && s.cpr.length ? s.pr.concat(s.cpr) : s.pr) {
     if (isSkill28(q.sk)) continue;
     let v = PV.get(q.id);
+    if (!v && q.shard > 70) { v = { g: Fx78.shot(q.shard) }; scene.add(v.g); PV.set(q.id, v); }   // 우두머리의 독침·돌·독
     if (!v && q.autoKind) {
       v = { g: basicShotMesh(q.autoKind) };
       scene.add(v.g); PV.set(q.id, v);
@@ -1676,7 +1677,7 @@ const isDrZ = z => /^d[A-Z]/.test(z.k);   // 큰 용의 예고
 function syncZones(s, now, dt) {
   const seen = new Set();
   for (const z of s.zn) {
-    if (z.o === 2 || isDrZ(z) || /^m[A-Z]/.test(z.k)) continue;   // 보스의 예고는 boss.js, 큰 용은 dragon.js
+    if (z.o === 2 || isDrZ(z) || /^[mlw][A-Z]/.test(z.k)) continue;   // 보스의 예고는 boss.js, 큰 용은 dragon.js
     const mint = z.k === 'slam' || (z.k === 'arc' && Math.abs(z.t0 - SK.smash.wind) < .001);
     const left = z.at ? z.t - (now - z.at) / 1000 : z.t, k = Math.max(0, Math.min(1, 1 - left / z.t0)), c = mint ? MINT27 : z.k === 'echo' ? 0x8fd0ff : ELC[z.el] || 0xff3b30;
     let v = ZV.get(z.id);
@@ -1786,7 +1787,7 @@ function onEvFx(e) {
 function sxFx(e) {
   if (eventFx28(e)) return;
   if (skillHit27(e)) return;
-  if (aimSx(e) || sxFx40(e) || sxFx44(e) || sxFx46(e) || sxFx52(e) || sxFx56(e) || sxFx64(e) || sxFx69(e) || sxFx76(e)) return;
+  if (aimSx(e) || sxFx40(e) || sxFx44(e) || sxFx46(e) || sxFx52(e) || sxFx56(e) || sxFx64(e) || sxFx69(e) || sxFx76(e) || sxFx78(e)) return;
   if (e.w === 'rw') { streak(X(e.x), Z(e.y), X(e.tx), Z(e.ty), 0x8affd0, .3, .4); burst(X(e.tx), 1, Z(e.ty), 0x8affd0, 2.2, .3); ringFx(X(e.x), Z(e.y), 1.6, 0x8affd0, .4); }
   else if (e.w === 'swap') { streak(X(e.x), Z(e.y), X(e.tx), Z(e.ty), 0xff8ad8, .3, .35); burst(X(e.x), 1, Z(e.y), 0xff8ad8, 2, .25); burst(X(e.tx), 1, Z(e.ty), 0xff8ad8, 2, .25); }
   else if (e.w === 'sil') { const h = heroAt(e.b); float(h.x, h.y, '봉인!', 'res', '', 3.4); }
