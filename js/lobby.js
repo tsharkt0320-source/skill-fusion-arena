@@ -20,6 +20,7 @@ aDef:f(SH),aMana:f('M12 1l8 11-8 11-8-11z'),aCd:f('M5 2h14v3l-5 7 5 7v3H5v-3l5-7
 wolf:f('M2 1l7 6h6l7-6-1 12-4 4-2 6H9l-2-6-4-4zM7 11l4 2-2.500 1.500zM17 11l-4 2 2.500 1.500z'),guard:p(SH)+f('M12 2l8 3v6c0 5.500-3.500 9-8 11z'),
 hook:o(16,4,2)+p('M16 6v8a6 6 0 0 1-12 0M4 14l-2 3M4 14l3.500 2'),tremor:p('M2 7c3-5 5 4 8 0s5 4 8 0l3-1M2 13c3-5 5 4 8 0s5 4 8 0l3-1M2 19c3-5 5 4 8 0s5 4 8 0l3-1'),
 drop:c(8,16,6)+p('M12 9l8-7M16 14l6-6M6 8l5-5'),snipe:o(12,12,7)+p('M12 1v6M12 17v6M1 12h6M17 12h6')+c(12,12,1.800),aAtk:p('M4 3l14 15M20 3L6 18M3 14l7 7M21 14l-7 7'),
+pThird:p('M5.9 5.4A9 9 0 0 1 18.1 5.4M20.8 10.0A9 9 0 0 1 14.6 20.6M9.4 20.6A9 9 0 0 1 3.2 10.0')+c(12,12,3.600),pRun:f('M14 1L4 14h6l-2 9 11-14h-7z'),pMana:f(DR)+p('M19 3v5M16.500 5.500h5'),pHeart:f('M9 3h6v6h6v6h-6v6H9v-6H3V9h6z'),pLegacy:f(SH+'M12 6.500l1.600 3.600 3.900.4-2.900 2.600.8 3.900-3.400-2-3.400 2 .8-3.900-2.900-2.600 3.900-.4z'),pPair:f('M7 8h4v3H7a1.500 1.500 0 0 0 0 3h4v3H7a4.500 4.500 0 0 1 0-9zM17 8h-4v3h4a1.500 1.500 0 0 1 0 3h-4v3h4a4.500 4.500 0 0 0 0-9zM9 11h6v3H9z'),
 aThorn:f('M12 1l2.500 6.500L21 4l-3.500 6.500L23 12l-5.500 1.500L21 20l-6.500-3.500L12 23l-2.500-6.500L3 20l3.500-6.500L1 12l5.500-1.500L3 4l6.500 3.500z'),aRes:f(SH+'M10.500 7v3.500H7v3h3.500V17h3v-3.500H17v-3h-3.500V7z'),
 golem:f('M8 1h8v6H8zM3 8h18v9h-4v-4h-1v10h-3v-6h-2v6H8V13H7v4H3z'),ward:c(12,7,3.600)+f('M8 10L1 5c0 7 3 10 8 10zM16 10l7-5c0 7-3 10-8 10zM12 12l3.500 10h-7z'),
 stealth:p('M2 12c5-8 15-8 20 0-5 8-15 8-20 0zM4 21L20 3')+c(12,12,3),mirror:f('M16 2h4v20h-4z')+p('M3 5l10 7-10 7M3 14v5h5'),roll:p('M20 12a8 8 0 1 1-3-6.200M18 1v6h-6')+c(12,12,3),
@@ -312,7 +313,7 @@ function drawPickDetail() {
   const D = SK[id], base = id === 'dispel' || id === 'anti';
   const act = id === 'dispel' ? '앞으로 쏘아 상대의 안티·보호막·강화를 벗긴다' : id === 'anti' ? D.t + '초 동안 스킬과 상태 이상을 막는다' : SKILL_CARDS[id].act + (isGnd(id) ? ' (땅 스킬: 하늘 몬스터에게는 안 맞음)' : '');
   box.innerHTML = '<span class="bk-ic bk-' + (base ? 'fix' : tabOf(id)) + '">' + icon(id) + '</span><span class="bk-tx"><b></b>' +
-    (D.cat === 'aura' ? '<i class="bk-st">늘 켜짐</i>' : '<i class="bk-st">' + sym('drop') + D.mana + '</i><i class="bk-st cd">' + sym('clk') + D.cd + '초' + (!CLS_ONLY ? '' : SKILL_CARDS[id].melee ? ' · 근접 영웅만' : SKILL_CARDS[id].far ? ' · 먼 거리 영웅만' : '') + '</i>') + '<span class="bk-act"></span></span>';
+    (D.cat === 'aura' ? '<i class="bk-st">' + (D.psv ? '패시브' : '오라') + '</i>' : '<i class="bk-st">' + sym('drop') + D.mana + '</i><i class="bk-st cd">' + sym('clk') + D.cd + '초' + (!CLS_ONLY ? '' : SKILL_CARDS[id].melee ? ' · 근접 영웅만' : SKILL_CARDS[id].far ? ' · 먼 거리 영웅만' : '') + '</i>') + '<span class="bk-act"></span></span>';
   box.querySelector('b').textContent = skName(id, HERO_CLS[Game.myHero], Game.myHero);
   box.querySelector('.bk-act').textContent = Pick.more ? act + '. ' + D.desc + (D.d ? ' · 피해 ' + D.d + (D.cnt > 1 ? '×' + D.cnt : '') : '') : act;
   box.setAttribute('aria-expanded', String(!!Pick.more));
@@ -343,7 +344,7 @@ function drawPick() {
     if (tabOf(id) !== cur) continue;
     const D = SK[id], on = sel.includes(id), us = isUsed(id), b = document.createElement('button');
     b.disabled = us; b.className = 'bk-ln' + (us ? ' used' : on ? ' on' : full[+isAura(id)] ? ' full' : ''); b.setAttribute('aria-pressed', String(on));
-    b.innerHTML = '<span class="bk-ic bk-' + cur + '">' + icon(id) + '</span><span><b></b>' + (us ? '<small>사용함</small>' : D.cat === 'aura' ? '' : '<small>' + (pickBoss() && isMove(id) ? '이동 · ' : '마나 ') + D.mana + '</small>') + '</span>' + (on ? '<em>' + (D.cat === 'aura' ? '✓' : KEYS[sel.indexOf(id)]) + '</em>' : '');
+    b.innerHTML = '<span class="bk-ic bk-' + cur + '">' + icon(id) + '</span><span><b></b>' + (us ? '<small>사용함</small>' : D.cat === 'aura' ? D.psv ? '<small>패시브</small>' : '' : '<small>' + (pickBoss() && isMove(id) ? '이동 · ' : '마나 ') + D.mana + '</small>') + '</span>' + (on ? '<em>' + (D.cat === 'aura' ? '✓' : KEYS[sel.indexOf(id)]) + '</em>' : '');
     b.querySelector('b').textContent = skName(id, HERO_CLS[Game.myHero], Game.myHero);
     b.onclick = () => pickSel(id); g.append(b);
   }

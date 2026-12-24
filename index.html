@@ -89,9 +89,12 @@ canvas{position:fixed;inset:0;width:100%;height:100%;display:block}
 .pad .sk.aiming{box-shadow:0 0 0 4px #6fc0ff,0 0 18px 6px #0a7dffaa;filter:brightness(1.25)}
 #mpB.back{animation:mpBack .5s}@keyframes mpBack{0%{filter:brightness(2.4);box-shadow:0 0 12px 4px #9adcff}100%{filter:none;box-shadow:none}}
 #sndBox .aim-set{grid-template-columns:5.6em minmax(0,1fr) 2em}
+#sndBox .aim-q{display:none}@media (any-hover:hover) and (any-pointer:fine){#sndBox .aim-q{display:grid;grid-template-columns:minmax(0,1fr) auto;cursor:pointer}}#sndBox .aim-q small{display:block;font-size:14px;line-height:1.3;opacity:.8}#sndBox .aim-q input{width:28px;height:28px}
 .pad.held .sk{filter:brightness(.5) saturate(.6)}
 .pad .sk.dashed{border-style:dashed}
 .pad .sk.aura{border-color:transparent!important;padding:2px;background:radial-gradient(#5a4a1c,#1b2417 72%);cursor:default}.pad .sk.aura:after{content:'';position:absolute;inset:-3px;border-radius:50%;border:3px dashed #fff;filter:drop-shadow(0 0 3px #ffd166);animation:auSpin 9s linear infinite;pointer-events:none}@keyframes auSpin{to{transform:rotate(1turn)}}
+/* 회전베기: 도는 동안 점선 테두리가 빙글 돈다. 다시 누르면 실선 */
+.pad .sk.turning{border-color:transparent!important;box-shadow:0 0 12px 2px #ffc34399}.pad .sk.turning:after{content:'';position:absolute;inset:-3px;border-radius:50%;border:3px dashed #ffc343;animation:auSpin 2.4s linear infinite;pointer-events:none}
 #pkPad .sk{touch-action:none}
 #pkPad .sk.drag{z-index:5;scale:1.12;box-shadow:0 6px 16px #000a;opacity:.92}
 #pkPad .sk.drop{box-shadow:0 0 0 3px #fff,0 0 16px 5px #ffd166;opacity:1}
@@ -203,7 +206,7 @@ canvas{position:fixed;inset:0;width:100%;height:100%;display:block}
 #pkPad .sk.drop{box-shadow:0 0 0 4px #fff,0 0 16px 6px #ffd166}
 @media (orientation:landscape){
   #lobby{flex-direction:row;padding:max(14px,var(--safe-top)) max(16px,var(--safe-right)) max(14px,var(--safe-bottom)) var(--safe-left);--lbSh:linear-gradient(90deg,#0a1f42d9,#0a1f4200 34%,#0a1f4200 48%,#0a1730e8 76%)}#lbBg i{background-size:cover;background-position:50% 60%}
-  .lb-top{left:max(18px,var(--safe-left));right:auto;top:auto;bottom:max(14px,var(--safe-bottom))}.lb-top i{width:50px;height:50px;margin-bottom:5px}
+  .lb-top{left:max(18px,var(--safe-left));right:auto;top:auto;bottom:max(14px,var(--safe-bottom));gap:5px}.lb-top button{font-size:12px;width:46px;padding:0;white-space:nowrap}.lb-top i{width:44px;height:44px;margin:0 auto 5px;font-size:23px}
   .lb-main{padding:0 0 0 clamp(90px,17vw,240px);justify-content:center}.lb-stage{flex:0 1 460px;container-type:size}.lb-stage img{height:100%}.lb-who b{font-size:24px;line-height:1.25}
   .lb-stage .lb-ar{width:46px;height:46px;border-radius:50%;background:#0b1c38c0;box-shadow:0 0 0 2px #ffffff70;font-size:28px;filter:none}.lb-stage .lb-ar.l{left:max(0px,calc(50% - 41cqh - 46px))}.lb-stage .lb-ar.r{right:max(0px,calc(50% - 41cqh - 46px))}   /* 화살표는 영웅 바로 옆 (영웅마다 너비가 달라도 자리는 그대로) */
   #lbFaces{gap:min(1.6vw,14px);padding:4px 10px}#lbFaces button{width:min(8vw,clamp(64px,17vh,96px));height:auto;aspect-ratio:1}
@@ -482,6 +485,37 @@ body.kcOn #pad,body.kcOn #hud,body.kcOn #topc,body.kcOn #cdown,body.kcOn .tr,bod
 @keyframes supFlip{from{transform:rotateY(0)}to{transform:rotateY(180deg)}}@keyframes supOut{to{opacity:0}}
 @media (orientation:landscape) and (max-height:480px){#supCard{top:8%}}
 @media (prefers-reduced-motion:reduce){.supIn{animation:none;transform:rotateY(180deg)}}
+/* 스킬 연습 (tutor.js, 시안 66) */
+@media (orientation:landscape) and (max-width:720px){.lb-top{flex-direction:column}}   /* 작은 폰: 단추가 영웅 얼굴과 겹치지 않게 */
+#lbTu i{background:linear-gradient(#ffe682,#ffb822);color:#5a2c00;box-shadow:0 4px 0 #a85a00,0 6px 12px #0006}
+body.tuOn #topc,body.tuOn #hud,body.tuOn .tr,body.tuOn #s2,body.tuOn #s3,body.tuOn #s4,body.tuOn #s5{display:none!important}
+#tu,#tuPick,#tuHand{font-family:Jua,"Noto Sans KR",system-ui,sans-serif;color:#fff}
+#tu button,#tuPick button{font-family:inherit;color:inherit;border:0;cursor:pointer}
+#tu{position:fixed;z-index:20;left:50%;translate:-50% 0;top:calc(max(8px,env(safe-area-inset-top)) + 2px);width:min(440px,calc(100vw - 16px));pointer-events:none}
+#tuC{border-radius:18px;padding:10px 14px 11px;background:#0d1c38e8;box-shadow:0 0 0 2px #ffffff40,0 8px 20px #0007;pointer-events:auto}
+#tuC .r{display:flex;align-items:center;gap:8px}
+#tuC .r b{flex:1;font-weight:400;font-size:20px;line-height:1.25;color:#ffe08a}
+#tuC .r button{min-height:36px;padding:0 11px;border-radius:12px;background:#ffffff24;font-size:15px;white-space:nowrap}
+#tuC p{margin:5px 0 0;font-size:17px;line-height:1.38;word-break:keep-all}
+#tuC .g{display:flex;align-items:center;gap:7px;margin-top:7px;font-size:15px;color:#cfe0fb;min-height:20px}
+#tuC .g i{width:17px;height:17px;border-radius:50%;box-shadow:inset 0 0 0 2px #ffffff80}#tuC .g i.on{background:#6fe08a;box-shadow:none}
+#tuC .g span{margin-left:auto}
+#tuS{margin:7px auto 0;width:max-content;max-width:100%;padding:7px 14px;border-radius:14px;font-size:17px;line-height:1.3;word-break:keep-all;text-align:center;opacity:0;transition:opacity .15s}
+#tuS,#tuS.good,#tuS.bad,#tuS.tip{color:#fff!important}#tuS.on{opacity:1}#tuS.good{background:#1f8a47}#tuS.bad{background:#b2432f}#tuS.tip{background:#23508f}
+#tuF{display:flex;flex-wrap:wrap;gap:5px;margin-top:8px}#tu #tuF button{min-height:40px;padding:0 9px;border-radius:12px;background:#ffffff1f;font-size:15px}#tu #tuF button[aria-pressed=true]{background:#ffc93a;color:#4a2600}
+body.tuOn .sk.tuOff{opacity:.22!important;pointer-events:none!important;filter:grayscale(1)}
+body.tuOn .sk.tuHot{animation:tuHot 1s ease-in-out infinite}@keyframes tuHot{50%{box-shadow:0 0 0 7px #ffd24aaa,0 0 24px #ffd24a}}
+#tuHand{position:fixed;z-index:19;width:54px;height:54px;margin:-6px 0 0 -18px;pointer-events:none;filter:drop-shadow(0 2px 3px #000a)}
+#tuPick{position:fixed;inset:0;z-index:70;background:#061022c9;display:grid;place-items:center;padding:12px;overflow:auto}
+#tuPick[hidden],#tu[hidden],#tuHand[hidden]{display:none}
+#tuPick>div{width:min(480px,100%);border-radius:24px;padding:18px;background:linear-gradient(#24487f,#142a52);box-shadow:0 0 0 3px #ffffff40}
+#tuPick h2{margin:0 0 4px;font-weight:400;font-size:23px}#tuPick p{margin:0 0 12px;font-size:16px;line-height:1.4;color:#d5e4fb;word-break:keep-all}
+#tuPick .o{display:block;width:100%;text-align:left;margin-top:9px;padding:11px 14px;border-radius:16px;background:#ffffff1c;font-size:19px;line-height:1.3}#tuPick .o small{display:block;font-size:15px;color:#d5e4fb;line-height:1.35;word-break:keep-all}
+#tuPick .o.k{background:linear-gradient(#ffe07a,#ffb52a);color:#4a2600}#tuPick .o.k small{color:#6b3c00}
+@media (orientation:landscape) and (max-height:520px){
+#tu{left:max(10px,env(safe-area-inset-left));translate:0 0;width:min(330px,42vw)}#tuC p{font-size:15px}#tuC .r b{font-size:18px}
+#tuPick>div{width:min(760px,100%);padding:12px 16px}#tuPick .l{display:grid;grid-template-columns:repeat(3,1fr);gap:9px}#tuPick .o{margin:0;font-size:17px}}
+@media (prefers-reduced-motion:reduce){body.tuOn .sk.tuHot{animation:none;box-shadow:0 0 0 6px #ffd24a}}
 </style>
 </head>
 <body>
@@ -552,10 +586,14 @@ body.kcOn #pad,body.kcOn #hud,body.kcOn #topc,body.kcOn #cdown,body.kcOn .tr,bod
 <symbol id="i-mute" viewBox="0 0 24 24"><path d="M2 8.5h4.5L12 4v16l-5.5-4.5H2z"/><path d="M15.5 9l6 6M21.5 9l-6 6" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></symbol>
 <symbol id="i-trash" viewBox="0 0 24 24"><path d="M9 2h6l1 2h5v3H3V4h5zM5 9h14l-1.2 13H6.2zm4 2.5v7.5h1.8v-7.5zm4.2 0v7.5H15v-7.5z" fill-rule="evenodd"/></symbol>
 </svg>
+<!-- 스킬 연습 (tutor.js, 시안 66) -->
+<div id="tu" hidden><div id="tuC"></div><div id="tuS" role="status"></div></div>
+<svg id="tuHand" hidden viewBox="0 0 48 48" aria-hidden="true"><path d="M16 5c2.600 0 4 1.900 4 4.300V21l1-.1c.5-2 2-2.900 3.700-2.900 1.900 0 3.200 1.200 3.500 3 .6-.9 1.700-1.400 2.900-1.400 2 0 3.300 1.300 3.500 3.100.6-.5 1.400-.7 2.200-.7 2.200 0 3.700 1.600 3.700 4V33c0 7-4.500 12-11.500 12h-3.500c-4.500 0-7.500-2-9.800-5.500L7.500 29c-1.200-2-.8-4 .8-5 1.500-1 3.300-.5 4.500 1V9.300C12.800 6.900 13.600 5 16 5z" fill="#fff" stroke="#14233f" stroke-width="2.500" stroke-linejoin="round"/></svg>
+<div id="tuPick" hidden></div>
 <div class="overlay" id="lobby">
   <div id="lbBg" aria-hidden="true"></div>
   <h1 class="lb-logo"><i>스킬 퓨전</i>아레나</h1>
-  <div class="lb-top"><button id="lbStory"><i><svg aria-hidden="true"><use href="#i-book"/></svg></i>이야기</button><button id="lbSnd"><i></i>설정</button></div>
+  <div class="lb-top"><button id="lbTu"><i><svg viewBox="0 0 24 24" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="2.6" fill="currentColor"/><path d="M12 1.5v4M12 18.5v4M1.5 12h4M18.5 12h4"/></svg></i>스킬 연습</button><button id="lbStory"><i><svg aria-hidden="true"><use href="#i-book"/></svg></i>이야기</button><button id="lbSnd"><i></i>설정</button></div>
   <div class="lb-main">
     <div class="lb-stage" id="lbStage"><img id="lbHero" alt="" draggable="false"><button class="lb-ar l" id="lbHeroL" aria-label="앞 영웅"><svg aria-hidden="true"><use href="#i-lt"/></svg></button><button class="lb-ar r" id="lbHeroR" aria-label="다음 영웅"><svg aria-hidden="true"><use href="#i-rt"/></svg></button></div>
     <div class="lb-who"><b id="lbName"></b><div id="lbFaces"></div></div>
@@ -602,7 +640,7 @@ try {
   const [a, b, c] = await Promise.all(['EffectComposer', 'RenderPass', 'UnrealBloomPass'].map(n => import('three/addons/postprocessing/' + n + '.js')));
   window.PP = { EffectComposer: a.EffectComposer, RenderPass: b.RenderPass, UnrealBloomPass: c.UnrealBloomPass };
 } catch (e) { window.PP = null; }
-const V = 54, FILES = ['config', 'skills', 'rules', 'net', 'game', 'input', 'render', 'fx40', 'fx44', 'fx46', 'fx52', 'fx56', 'fx64', 'monsters', 'hero', 'feel', 'sound', 'aim', 'lion', 'bossmap', 'boss', 'round', 'camp', 'sup', 'duo', 'dragon', 'lobby', 'ui'];
+const V = 55, FILES = ['config', 'skills', 'rules', 'net', 'game', 'input', 'render', 'fx40', 'fx44', 'fx46', 'fx52', 'fx56', 'fx64', 'fx65', 'fx67', 'fx68', 'fx69', 'monsters', 'hero', 'feel', 'sound', 'aim', 'lion', 'bossmap', 'boss', 'round', 'camp', 'sup', 'duo', 'dragon', 'lobby', 'tutor', 'ui'];
 // 3D 모델 영웅 도구 (hero.js), 효과음 플링크FX (feel.js). 못 불러오면 상자 영웅·소리 없이 그냥 돈다
 try { const [a, b, c] = await Promise.all([import('three/addons/loaders/GLTFLoader.js'), import('three/addons/utils/SkeletonUtils.js'), import('three/addons/utils/BufferGeometryUtils.js')]); window.GLTF = { GLTFLoader: a.GLTFLoader, SkU: b, merge: c.mergeGeometries }; } catch (e) { window.GLTF = null; }
 try { window.SFX = await import('./js/vendor/plinkfx/index.js?v=' + V); } catch (e) { window.SFX = null; }

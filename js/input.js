@@ -114,12 +114,13 @@ function tick() {
     const gap = !!s.camp || (s.mode === 'arena' && s.gp > 0);   // 웨이브 야영지 정비, 아레나 라운드 사이 (쓰러뜨림 카메라·스탯 판): 아무도 안 움직인다
     const mine = localInput(), me = s.p[0];
     if (!gap) { moveMine(me, mine); useSkill(s, 0, mine, ev); }
-    if (Game.role === 'bot' && s.mode !== 'wave') { if (gap) botStat(s); else { const bi = botInput(); stepMove(s.p[1], bi, DT); useSkill(s, 1, bi, ev); } }
+    if (Game.role === 'bot' && s.mode !== 'wave') { if (gap) botStat(s); else { const bi = Tutor.on ? Tutor.bot() : botInput(); stepMove(s.p[1], bi, DT); useSkill(s, 1, bi, ev); } }
     else if (Game.role === 'host') {
       const g = s.p[1]; let n = 0;
       while (Game.guestQ.length && n < 4) { const i = Game.guestQ.shift(); if (!gap) { stepMove(g, i, DT); useSkill(s, 1, i, ev); } g.seq = i.seq; n++; }
     }
-    stepWorld(s, ev); for (const e of ev) onEv(e);
+    if (Tutor.on) Tutor.world(s, ev); else stepWorld(s, ev);   // 스킬 연습 (tutor.js)
+    for (const e of ev) onEv(e);
     sendSnap(ev);
     if (s.over) overSoon(s);
   } else if (Game.role === 'guest') {

@@ -30,7 +30,7 @@ const Lion = (() => {
     spread: [{ c: [.1, 0, 0], L: [-1.5, 0, -.35], R: [-1.5, 0, -.35], l: -.9, r: -.9, h: [.1, 0, 0], j: .3 }, { c: [-.2, 0, 0], L: [-1.0, 0, 1.4], R: [-1.0, 0, 1.4], l: 0, r: 0, h: [-.35, 0, 0], j: .9, m: 1.15 }],
     spin: [{ c: [-.15, 0, 0], L: [-.3, 0, 1.5], R: [-.3, 0, 1.5], l: -.15, r: -.15, h: [-.3, 0, 0], j: 1, m: 1.2 }],
     freeze: [{ c: [.28, 0, 0], L: [-1.0, 0, .35], R: [-1.0, 0, .35], l: -1.3, r: -1.3, h: [-.05, 0, 0], j: .05, y: -.15 }]
-  }; P.armor = [P.ring[0], P.ring[1]]; P.out = P.quake; P.rain = P.safe; P.chase = P.line; P.rage = P.roar; P.ash = P.roar; P.chain = P.quake; P.pull = [P.line[0], { c: [-.2, 0, 0], L: [-1.5, 0, 1.1], R: [-1.5, 0, 1.1], l: -1.2, r: -1.2, h: [-.3, 0, 0], j: 1.1, m: 1.25 }];
+  }; P.armor = [P.ring[0], P.ring[1]]; P.out = P.quake; P.rain = P.safe; P.chase = P.line; P.rage = P.roar; P.tide = P.sweep; P.seed = P.line; P.cover = P.roar; P.memo = P.judge; P.ash = P.roar; P.chain = P.quake; P.pull = [P.line[0], { c: [-.2, 0, 0], L: [-1.5, 0, 1.1], R: [-1.5, 0, 1.1], l: -1.2, r: -1.2, h: [-.3, 0, 0], j: 1.1, m: 1.25 }]; P.cord = P.pull;
   const IDLE = { c: [.04, 0, 0], L: [-.12, 0, .1], R: [-.12, 0, .1], l: -.35, r: -.35, h: [-.12, 0, 0], j: .06, y: 0, z: 0, m: 1 }, LOW = { c: [.62, 0, .06], L: [-.72, 0, .16], R: [-.62, 0, .1], l: -.25, r: -.3, h: [.28, .12, 0], j: .3, y: -.42, z: 0, m: .93 };
   function update(a, dt) {   // a: { s, act, wind, imp, low, sleep, wake, eye }
     host.b.visible = !M && !(st === 1 && a.sleep); if (!M) return;   // 받는 중이면 깨어나기 전까지는 예전 모양도 숨긴다

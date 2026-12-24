@@ -4,7 +4,7 @@
 const FV46 = new Map(), HX46 = [{}, {}], FLY46 = new Map(), ICE46 = [0, 0];
 const Fx46 = (() => {
 if (!T3) return {};
-const V3 = T3.Vector3, { tn, toon, BX, CY, SP, TR, GR, heroPos, eo, bk, cl, keep, flameG } = Fx44.kit, D3 = new T3.Object3D();
+const V3 = T3.Vector3, { tn, toon, BX, CY, SP, TR, GR, heroPos, camS, eo, bk, cl, keep, flameG } = Fx44.kit, D3 = new T3.Object3D();
 const CO = (r, h, n = 10) => keep('46co' + [r, h, n], () => new T3.ConeGeometry(r, h, n));
 const own = g => GR(...g);
 const rope3 = (k, pts, r0, r1, n = 14) => keep('46tp' + k, () => {   // 끝으로 갈수록 가늘어지는 줄기
@@ -126,6 +126,9 @@ function syncBody(s, now, dt) {
       if (rnd() < dt * 8) { const a = rnd() * 6.3, r = .5 + rnd() * .6; emit(x + Math.cos(a) * r, .2, z + Math.sin(a) * r, 'light', 1, .25, 2.2, rnd() < .5 ? 0xffc8e4 : 0xb8ff8a); }
       if ((U0.hp0 = (U0.hp0 || 0) + dt) > .55) { U0.hp0 = 0; const q = mPlus(0x7dea8a, 0x1c5a28), a = rnd() * 6.3; addFx(q, .9, (f, k2) => { q.position.set(x + Math.cos(a) * .75, .9 + k2 * 1.5, z + Math.sin(a) * .75); q.quaternion.copy(cam.quaternion); q.scale.setScalar(1.15 * Math.sin(PI * cl(k2 * 1.1)) + .01); }); }
       v.rtx = [x, z]; } else if (v.rtx) { if (live) { ringFx(v.rtx[0], v.rtx[1], 1.5, 0x9dff8a, .4); stars(v.rtx[0], .8, v.rtx[1], 14, [0xffd9ec, 0x9dea6a, 0xffffff], 3.6, 3.6, .45); } v.rtx = null; }
+    // 생명 흡수: 진홍 띠 두 줄이 몸을 감고 돈다. 끝나기 전 깜빡인다
+    const lc = need('lc', live && p.lc > 0, () => { const g = new T3.Group(); for (let k = 0; k < 2; k++) { const m = new T3.Mesh(new T3.TorusGeometry(.78, .055, 6, 30, 4.6), new T3.MeshBasicMaterial({ color: k ? 0xff7a90 : 0xe01f48, transparent: true, depthWrite: false })); m.material.userData.own = 1; m.rotation.order = 'YXZ'; g.add(m); } return g; });
+    if (lc) { lc.position.set(x, 1, z); lc.scale.setScalar(Math.max(.01, bk(lc.userData.b / .3))); lc.children.forEach((m, k) => { m.rotation.x = PI / 2 + (k ? -.38 : .38); m.rotation.y = now / (k ? -260 : 220); m.material.opacity = p.lc < .8 ? .45 + .4 * Math.sin(now / 45) : .9; }); if (rnd() < dt * 7) { const a = rnd() * 6.3; emit(x + Math.cos(a) * .7, .3, z + Math.sin(a) * .7, 'plain', 1, .3, 1.8, 0xff4a66); } }
     // 북
     const dr = need('dr', live && p.dr > 0, mDrum); if (dr) { const sd = camS(), beat = (now / 300) % 1, k = bk(dr.userData.b / .3) * cl(p.dr * 3); dr.position.set(x + Math.cos(face) * .95, .62 + Math.abs(Math.sin(now / 300 * PI)) * .1, z - Math.sin(face) * .95); dr.rotation.y = face; dr.scale.set(k * (1 + .12 * (1 - beat) ** 3), k, k * (1 + .12 * (1 - beat) ** 3)); dr.userData.s.forEach((q, n) => { const b = ((now / 600) + n * .5) % 1; q.rotation.set(-1.1 + Math.abs(b - .5) * 2.4, 0, (n ? 1 : -1) * .5); }); if (beat < (dr.userData.pb || 0)) { shock(x, z, 2.1, 0xffb04a, .42); stars(dr.position.x, 1.3, dr.position.z, 3, [0xffd27a, 0xff7a4a], 2.4, 2.6, .34); } dr.userData.pb = beat; }
     // 개구리: 영웅 대신 개구리가 폴짝거린다

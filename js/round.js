@@ -142,7 +142,7 @@ const PN = { open: false, base: null, sig: '', tm: null, bar: null, sec: '', fil
 function auraTxt(id, n) {   // 레벨이 없으니 기본값 기준
   const v = SK[id].val * (1 + ARENA_ST.AURA * n), P = x => Math.round(x * 100);
   return ({ aPow: '피해 +' + P(v) + '%', aHp: '초당 +' + v.toFixed(1), aSpd: '이동 +' + P(v) + '%', aLeech: '흡혈 ' + P(v) + '%', aDef: '받는 피해 -' + P(v) + '%', aMana: '마나 +' + P(v) + '%',
-    aCd: '쿨 -' + P(v) + '%', aAtk: '공속 +' + P(v) + '%', aThorn: '되돌림 ' + P(v) + '%', aRes: '저항 ' + P(v) + '%' })[id] || '+' + P(ARENA_ST.AURA * n) + '%';
+    aCd: '쿨 -' + P(v) + '%', aAtk: '공속 +' + P(v) + '%', aThorn: '되돌림 ' + P(v) + '%', aRes: '저항 ' + P(v) + '%', pThird: '피해 +' + Math.round(v), pRun: '피해 +' + Math.round(v), pMana: '최대 +' + P(v) + '%', pLegacy: '방패 ' + v.toFixed(1), pPair: '쿨 -' + P(v) + '%' })[id] || '+' + P(ARENA_ST.AURA * n) + '%';
 }
 function cellTxt(id, j, n) {
   const S = ARENA_ST; if (!n) return '';

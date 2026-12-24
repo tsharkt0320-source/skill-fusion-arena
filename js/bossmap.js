@@ -1,12 +1,12 @@
 // 보스 협동전 경기장과 마그마 벽 (Blender에서 만들어 빛을 구운 모델, 시안 62). boss.js가 부른다. 못 불러오면 boss.js의 예전 경기장·불줄기가 나온다
 const BossMap = (() => {
-  const T = window.THREE, F = 'models/boss/', time = { value: 0 }; let st = 0, D = null, host = null, wt = null; const L = {};
+  const T = window.THREE, F = 'models/boss/', time = { value: 0 }; let st = 0, D = null, host = null, wt = null, tt = null; const L = {};
   function load() {
     if (st || !window.GLTF || /[?&]nomodel/.test(location.search)) return; st = 1;
     const q = '?v=55', th = CFG.boss.map, gl = n => new GLTF.GLTFLoader().loadAsync(F + n + '.glb' + q), tx = n => new T.TextureLoader().loadAsync(F + n + '.webp' + q).then(t => { t.anisotropy = 4; return t; });
-    Promise.all([gl('arena-' + th), gl('wall'), tx('floor-' + th), tx('lava'), tx('wall-color'), tx('wall-glow')]).then(([a, w, floor, lava, wc, wg]) => {
-      lava.wrapS = lava.wrapT = T.RepeatWrapping; wc.flipY = wg.flipY = false; wc.needsUpdate = wg.needsUpdate = true; D = { a, floor, lava, wc, wg, geo: null }; wt = null;
-      w.scene.updateMatrixWorld(true); const m = w.scene.getObjectByName('wall'), g = m.geometry.clone(), p = g.attributes.position, v = new T.Vector3(), P = new Float32Array(p.count * 3); for (let i = 0; i < p.count; i++) { v.fromBufferAttribute(p, i).applyMatrix4(m.matrixWorld).toArray(P, i * 3); } g.setAttribute('position', new T.BufferAttribute(P, 3)); D.geo = g;
+    Promise.all([gl('arena-' + th), gl('wall'), tx('floor-' + th), tx('lava'), tx('wall-color'), tx('wall-glow'), gl('tide'), tx('tide-color'), tx('tide-glow')]).then(([a, w, floor, lava, wc, wg, td, tc, tg]) => {
+      lava.wrapS = lava.wrapT = T.RepeatWrapping; for (const x of [wc, wg, tc, tg]) { x.flipY = false; x.needsUpdate = true; } D = { a, floor, lava, wc, wg, tc, tg, geo: null, tgeo: null }; wt = tt = null;
+      const flatG = (sc, nm) => { sc.updateMatrixWorld(true); const m = sc.getObjectByName(nm), g = m.geometry.clone(), p = g.attributes.position, v = new T.Vector3(), P = new Float32Array(p.count * 3); for (let i = 0; i < p.count; i++) { v.fromBufferAttribute(p, i).applyMatrix4(m.matrixWorld).toArray(P, i * 3); } g.setAttribute('position', new T.BufferAttribute(P, 3)); return g; }; D.geo = flatG(w.scene, 'wall'); D.tgeo = flatG(td.scene, 'tide');
       st = 2; if (host) host();
     }).catch(e => { st = 3; console.warn('경기장 모델을 못 불러왔어요', e); });
   }
@@ -27,6 +27,17 @@ const BossMap = (() => {
     m.customProgramCacheKey = () => 'mwall'; return m;
   }
   function wall(bend) { const m = new T.Mesh(D.geo, bend ? wallMat(bend) : (wt = wt || wallMat())); m.userData.keep = 1; m.frustumCulled = false; if (!bend) m.castShadow = true; return m; }
+  // 용암 해일 재질: 구운 색 + 말린 앞면으로 용암이 흘러내리고 물마루가 출렁인다. 싸움터 끝(반지름 10.4~11.5)에서는 스르르 가라앉는다
+  function tideMat() {
+    const m = new T.MeshBasicMaterial({ map: D.tc, side: T.DoubleSide });
+    m.onBeforeCompile = s => {
+      Object.assign(s.uniforms, { tm: time, wg: { value: D.tg }, lv: { value: D.lava } });
+      s.vertexShader = 'varying vec3 vO; varying float vR; uniform float tm;\n' + s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvO = position; float cr = smoothstep(.5, 2.1, position.y); transformed.y += cr * (.13 * sin(position.x * 1.3 + tm * 5.) + .07 * sin(position.x * 3.1 - tm * 7.)); transformed.z += cr * .12 * sin(position.x * 1.9 + tm * 4.); vR = length((modelMatrix * vec4(transformed, 1.)).xz); transformed.y *= 1. - smoothstep(10.4, 11.5, vR);');
+      s.fragmentShader = 'varying vec3 vO; varying float vR; uniform float tm; uniform sampler2D wg; uniform sampler2D lv;\n' + s.fragmentShader.replace('#include <map_fragment>', 'if (vR > 11.5) discard;\n#include <map_fragment>\nvec3 gl = texture2D(wg, vMapUv).rgb; float fw = vMapUv.y; float fl = texture2D(lv, vec2(vO.x * .62, fw * .55 + tm * .16)).g, f2 = texture2D(lv, vec2(vO.x * 1.35 + .4, fw * .9 + tm * .3)).g, hot = smoothstep(.12, .75, gl.r); diffuseColor.rgb = pow(diffuseColor.rgb, vec3(1.12, 1.35, 1.6)); diffuseColor.rgb *= mix(1., .62 + .62 * fl + .42 * f2, hot); diffuseColor.rgb += hot * vec3(.55, .26, .05) * pow(fl, 2.5) + vec3(.35, .12, .02) * smoothstep(1.7, 2.3, vO.y) * hot;');
+    };
+    m.customProgramCacheKey = () => 'mtide'; return m;
+  }
+  function tide() { const m = new T.Mesh(D.tgeo, tt = tt || tideMat()); m.userData.keep = 1; m.frustumCulled = false; return m; }
   function arena() {
     const g = new T.Group(), ex = D.a.parser ? D.a.parser.json.scenes[0].extras : {}, RA = 11.06, vc = new T.MeshBasicMaterial({ vertexColors: true, side: T.DoubleSide, color: CFG.boss.map === 'sun' ? 0xd2ccc8 : 0xffffff });
     for (const n of ['wall', 'glow', 'sky']) { const m = D.a.scene.getObjectByName(n); m.material = n === 'sky' ? new T.MeshBasicMaterial({ vertexColors: true, fog: false, side: T.DoubleSide }) : vc; m.frustumCulled = false; g.add(m); }
@@ -42,5 +53,5 @@ const BossMap = (() => {
     fs.forEach(([x, z, h, r], i) => { for (const k of [0, 1]) { M.position.set(x, h - .05, z); M.rotation.y = k * .8; M.scale.set(r * (k ? 1 : 1.7), (k ? .55 : .85) * (r / .42 * .5 + .5), r * (k ? 1 : 1.7)); M.updateMatrix(); fl.setMatrixAt(i * 2 + k, M.matrix); } }); fl.frustumCulled = false; g.add(fl);
     return g;
   }
-  return { load, arena, wall, wallMat, ready(f) { host = f; load(); if (st === 2) f(); }, step(dt) { time.value = (time.value + dt) % 600; }, get on() { return st === 2; }, swap(th) { if (st !== 2 || CFG.boss.map === th) return; cfgSet({ boss: { map: th } }); st = 0; load(); } };
+  return { load, arena, wall, tide, wallMat, ready(f) { host = f; load(); if (st === 2) f(); }, step(dt) { time.value = (time.value + dt) % 600; }, get on() { return st === 2; }, swap(th) { if (st !== 2 || CFG.boss.map === th) return; cfgSet({ boss: { map: th } }); st = 0; load(); } };
 })();

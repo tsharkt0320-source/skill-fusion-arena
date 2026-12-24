@@ -1,9 +1,10 @@
 // 경로선·경로원 조준 화면 (시안 60·61, 사용자 결정 2026-12-24). 판정은 rules.js의 "경로선·경로원 조준"
 // 버튼을 누르고 있으면 나만 보이는 경로선과 경로원이 나와 상대와 나 사이에서 시작하고, 끌거나 걸으면 원이 따라 움직인다. 손을 떼면 나간다
-// 컴퓨터(마우스): 오른쪽 클릭 = 그 자리로 걷기, 스킬 글쇠(또는 버튼 클릭) = 경로선·경로원이 마우스를 따라다님, 왼쪽 클릭 = 발사, Esc나 같은 글쇠 = 취소
+// 컴퓨터(마우스): 오른쪽 클릭 = 그 자리로 걷기, 스킬 글쇠(또는 버튼 클릭) = 경로선·경로원이 마우스를 따라다님, 왼쪽 클릭이나 같은 글쇠 한 번 더 = 발사, Esc = 취소
+// 설정 "누르면 바로 쓰기"(AIMSET.quick)를 켜면 스킬 글쇠를 누르는 순간 마우스 자리로 바로 나간다
 // 쏜 순간부터는 둘 다 본다 ('cs' 알림의 tx·ty). 카드에 am이 없는 스킬은 예전처럼 누르면 바로 나간다
-const AIMSET = { sens: 100, zoom: 125 };   // 끌기 민감도 %, 화면 확대 %
-try { const o = JSON.parse(localStorage.getItem('sfa-aim') || '{}'); if (o.sens >= 50 && o.sens <= 200) AIMSET.sens = o.sens; if (o.zoom >= 100 && o.zoom <= 150) AIMSET.zoom = o.zoom; } catch (e) {}
+const AIMSET = { sens: 100, zoom: 125, quick: 0 };   // 끌기 민감도 %, 화면 확대 %, 컴퓨터 글쇠를 누르면 바로 쓰기
+try { const o = JSON.parse(localStorage.getItem('sfa-aim') || '{}'); if (o.sens >= 50 && o.sens <= 200) AIMSET.sens = o.sens; if (o.zoom >= 100 && o.zoom <= 150) AIMSET.zoom = o.zoom; AIMSET.quick = o.quick ? 1 : 0; } catch (e) {}
 const AIMC = { me: 0x0a7dff, ally: 0x1fae54, foe: 0xf0142d, off: 0x7b8494 }, AIM_DEAD = 9, AIM_PULL = 3.1;
 let aimD = null, aimMouse = null, aimMine = null; const aimMarks = [];
 const xb = document.createElement('div'); xb.id = 'xb'; xb.hidden = true; xb.textContent = '취소'; document.body.append(xb);
@@ -49,9 +50,11 @@ function aimBegin(o) {
   aimD = Object.assign(o, { id: sl.id, b: $(SLOTS[o.k]) }); aimD.b.classList.add('aiming'); if (o.key) cv.style.cursor = 'crosshair'; else xb.hidden = false; buzz(8);
 }
 function aimStop(go) {
-  if (!aimD) return; const k = aimD.k, L = go && !aimOverX() ? aimNow() : null, p = L && aimMe();
+  if (!aimD) return; const over = aimOverX() || (!go && !!aimD.key), still = go && !aimD.key && !aimD.moved;
+  const k = aimD.k, L = go && !aimOverX() ? aimNow() : null, p = L && aimMe();
   aimD.b.classList.remove('aiming'); aimD = null; cv.style.cursor = ''; xb.hidden = true; xb.classList.remove('on');
   if (L) { Game.aimAt = [Math.round(L.x - p.x), Math.round(L.y - p.y)]; Game.skPress = k; tryPress(k); }
+  if (Tutor.on) Tutor.aim(over, still);
 }
 $('pad').addEventListener('pointerdown', e => {
   const b = e.target.closest('.sk'), k = b ? SLOTS.indexOf(b.id) : -1; if (k < 0 || !aimCan(k)) return;
@@ -95,13 +98,14 @@ addEventListener('pointermove', e => {
 }, true);
 addEventListener('pointerup', e => { if (e.pointerType === 'mouse') pcRun = false; }, true);
 addEventListener('contextmenu', e => { if (Game.s && e.target.tagName !== 'INPUT') e.preventDefault(); });
-// 스킬 글쇠: 누르면 경로원이 마우스를 따라다니고 왼쪽 클릭에 나간다. 같은 글쇠를 또 누르거나 Esc면 취소, 다른 스킬이면 그 스킬로 바꾼다
+// 스킬 글쇠: 누르면 경로원이 마우스를 따라다니고 왼쪽 클릭이나 같은 글쇠에 나간다. Esc면 취소, 다른 스킬이면 그 스킬로 바꾼다. 바로 쓰기를 켰으면 누르는 순간 나간다
 addEventListener('keydown', e => {
   if (e.target.tagName === 'INPUT' || !Game.s) return;
   if (e.code === 'Escape' && aimD) { aimStop(false); e.stopImmediatePropagation(); return; }
   const k = typeof KEYMAP === 'undefined' ? undefined : KEYMAP[e.code]; if (k === undefined || (baseButtons.length && BASE_SLOTS.includes(k))) return;
   if (!aimCan(k)) { if (!e.repeat) aimStop(false); return; }
-  e.stopImmediatePropagation(); if (e.repeat) return; const same = aimD && aimD.k === k; aimStop(false); if (!same) aimBegin({ k, key: e.code });
+  e.stopImmediatePropagation(); if (e.repeat) return; if (aimD && aimD.k === k) { aimStop(true); return; }
+  aimStop(false); aimBegin({ k, key: e.code }); if (AIMSET.quick) aimStop(true);
 }, true);
 
 // ---- 바닥 그림: 경로선(띠) + 경로원(고리). 내 것은 파랑, 친구는 초록, 상대는 빨강 ----
@@ -120,6 +124,9 @@ function aimLay(q, x, y, L, id, r, fill) {
   const fan = am === 'E' && D.fan ? Math.max(2, Math.min(5, D.cnt || 3)) : 1;
   q.g.position.set(X(x), .09, Z(y)); q.g.rotation.y = Math.atan2(L.dx, L.dy);
   q.strips.forEach((m, k) => { m.visible = am !== 'B' && k < fan; m.scale.set(fan > 1 ? .5 : wide, 1, long); m.rotation.y = fan > 1 ? (k / (fan - 1) - .5) * D.fan * 2 : 0; });
+  if (D.kind === 'wall') q.strips.forEach((m, k) => {   // 얼음 결계: 나를 중심으로 한 원의 접선 방향으로 놓인 벽 (띠 하나 + 앞뒤 테두리)
+    const w = D.half * 2 / U, th = D.th / U; m.visible = k < 3; m.rotation.y = 0; m.scale.set(w, 1, k ? .09 : th * 2); m.position.z = n + (k === 1 ? -th - .09 : k === 2 ? th : -th);
+  }); else for (const m of q.strips) m.position.z = 0;
   q.dots.forEach((m, k) => { m.visible = am === 'B'; m.position.z = (k + 1) * long / 10; });
   for (const m of [q.ring, q.disc, q.edge, q.fill]) { m.visible = ru > 0; m.position.z = n; m.scale.set(ru, 1, ru); }
   q.fill.visible = ru > 0 && fill > 0; q.fill.scale.set(ru * fill || .01, 1, ru * fill || .01);
@@ -164,7 +171,9 @@ function aimMana(e) { if (e.b !== Game.me) return; const b = $('mpB'); if (!b) r
 // ---- 설정 창에 두 줄 더하기 (sound.js의 창) ----
 {
   const mk = (k, n, a, b) => { const l = document.createElement('label'); l.className = 'aim-set'; l.innerHTML = n + '<input type="range" min="' + a + '" max="' + b + '" step="5" data-a="' + k + '"><b></b>'; return l; };
-  const at = $('sndMute'); at.after(mk('sens', '끌기 민감도', 50, 200), mk('zoom', '화면 확대', 100, 150));
+  const save = () => { try { localStorage.setItem('sfa-aim', JSON.stringify(AIMSET)); } catch (er) {} };
+  const q = document.createElement('label'); q.className = 'aim-q'; q.innerHTML = '<span>누르면 바로 쓰기<small>스킬 키를 누르는 순간 마우스 쪽으로 나가요</small></span><input type="checkbox" id="aimQ">';   // 컴퓨터에서만 보인다 (index.html)
+  const at = $('sndMute'); at.after(mk('sens', '끌기 민감도', 50, 200), mk('zoom', '화면 확대', 100, 150), q); $('aimQ').checked = !!AIMSET.quick; $('aimQ').onchange = e => { AIMSET.quick = e.target.checked ? 1 : 0; e.target.blur(); save(); };
   const show = () => sndBox.querySelectorAll('input[data-a]').forEach(i => { i.value = AIMSET[i.dataset.a]; i.nextElementSibling.textContent = AIMSET[i.dataset.a]; }); show();
-  sndBox.addEventListener('input', e => { const k = e.target.dataset.a; if (!k) return; AIMSET[k] = +e.target.value; show(); try { localStorage.setItem('sfa-aim', JSON.stringify(AIMSET)); } catch (er) {} });
+  sndBox.addEventListener('input', e => { const k = e.target.dataset.a; if (!k) return; AIMSET[k] = +e.target.value; show(); save(); });
 }

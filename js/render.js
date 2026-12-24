@@ -602,7 +602,7 @@ function syncHero27(h, p, now, dt) {
       h.whirlFx.children.forEach((o, i) => { o.rotation.y = -(h.spinAngle || 0) + i * 1.6; });
     }
   }
-  const guard = visible && (p.shield > 0 || p.bar > 0 || p.barT > 0);
+  const guard = visible && (p.shield > 0 || p.bar > 0);
   if (guard && !h.guardHex) {
     const hex = G.guardHex || (G.guardHex = new T3.TorusGeometry(.21, .017, 4, 6));
     h.guardHex = new T3.InstancedMesh(hex, surface27(0x7dd7ff, .78), 12); h.guardHex.frustumCulled = false; scene.add(h.guardHex);
@@ -650,7 +650,7 @@ function resetScene() {
   if (!rd) return;
   for (const h of HV) if (h) {
     phaseHero(h, false, 0);
-    scene.remove(h.g, h.bubble, h.stars, h.lockR, h.tpR, h.auraG, h.soG);
+    scene.remove(h.g, h.bubble, h.stars, h.lockR, h.tpR, h.soG);
     for (const m of [h.guardHex, h.chainClock, h.whirlFx, ...(h.phaseTrail || [])]) if (m) release27(m);
     h.lab.remove();
   }
@@ -671,7 +671,7 @@ function resetScene() {
   for (const f of fx) killFx(f); fx.length = 0;
   events28.length = 0; paths28.clear();
   for (const m of Object.values(batches28 || {})) m.count = 0;
-  reset34(); reset44(); reset46(); reset52(); reset56(); reset64(); aimClear();
+  reset34(); reset44(); reset46(); reset52(); reset56(); reset64(); reset65(); reset68(); reset69(); aimClear();
   for (const f of floats) f.d.remove(); floats.length = 0;
   for (const p of PP) { p.life = 0; p.m.visible = false; } for (const p of SPR) { p.life = 0; p.s.visible = false; }
   TV.forEach((t, i) => { t.lab.className = 'tlab' + (Game.s && !Game.s.co && i !== Game.me ? ' foe' : ''); t.last = ''; });
@@ -742,7 +742,7 @@ function syncHero(i, v, dt) {
       const mbar = document.createElement('span'); mbar.className = 'bar mp'; const mb = document.createElement('b'); mbar.append(mb); lab.append(nm, bar, mbar); labs.append(lab);
       h.antiBadge = document.createElement('span'); h.antiBadge.className = 'anti-badge';
       h.antiBadge.hidden = true; lab.append(h.antiBadge);
-      h.auraG = new T3.Group(); h.auraSig = ''; scene.add(h.auraG);
+      
       h.soG = new T3.Group(); h.soSig = ''; scene.add(h.soG);
       Object.assign(h, { lab, nm, bar: b, mbar, mb, lastNm: '' });
     }
@@ -772,7 +772,7 @@ function syncHero(i, v, dt) {
   h.tpR.visible = (v.teleT || 0) > 0;
   if (h.tpR.visible) { const tx = X(v.x + (v.tdx || 0) * SK.tele.dist), tz = Z(v.y + (v.tdy || 0) * SK.tele.dist); h.tpR.position.set(tx, .08, tz); h.tpR.scale.setScalar(.6 + .3 * Math.sin(performance.now() / 60)); }
   if ((v.tp || 0) !== h.tp) { h.tp = v.tp || 0; emit(wx, .8, wz, 'dark', 12, 2, 1); ringFx(wx, wz, 1.2, 0xb98cff, .3); }
-  h.bubble.visible = v.hp > 0 && (v.shield > 0 || v.bar > 0 || v.barT > 0 || v.refl > 0);
+  h.bubble.visible = v.hp > 0 && (v.shield > 0 || v.refl > 0);   // 보호막은 물방울 막으로 따로 (fx65.js)
   if (h.bubble.visible) { h.bubble.material.color.setHex(v.refl > 0 ? 0xffd166 : 0x7dd7ff); h.bubble.position.set(wx, 1.1, wz); h.bubble.rotation.y += dt; }
   h.stars.visible = v.stun > 0 && v.hp > 0; if (h.stars.visible) { h.stars.position.set(wx, (h.top || 2.45) + .16, wz); h.stars.rotation.y += dt * 7; }
   // 묶임(기술 준비·빈틈): 발밑 회색 고리가 남은 시간만큼 시계처럼 줄어든다
@@ -791,19 +791,6 @@ function syncHero(i, v, dt) {
   if (nm !== h.lastNm) { h.nm.textContent = nm; h.lastNm = nm; }
   const hk = Math.max(0, v.hp) / (v.mhp || BASE_HP);
   h.mb.style.width = ((v.mp || 0) / (v.mmp || 100) * 100).toFixed(1) + '%';
-  // 오라(패시브): 오라마다 색 고리가 발밑에서 돌고, 효과에 맞는 작은 입자가 올라온다
-  const auras = aurasOf(v).map(x => x.id), asig = auras.join();
-  if (asig !== h.auraSig) {
-    h.auraSig = asig; for (const c of h.auraG.children.slice()) { h.auraG.remove(c); c.material.dispose(); }
-    auras.forEach((id, n) => { const r = new T3.Mesh(G.thin, fmat(AURAC[id] || 0xffffff, .55)); r.rotation.x = -PI / 2; r.position.y = .05 + n * .01; r.scale.setScalar(1.05 + n * .22); r.userData.n = n; h.auraG.add(r); });
-  }
-  h.auraG.visible = auras.length > 0 && v.hp > 0;
-  if (h.auraG.visible) {
-    h.auraG.position.set(wx, 0, wz); const tt = performance.now() / 1000;
-    h.auraG.children.forEach(r => { r.material.opacity = .35 + .25 * Math.sin(tt * 3 + r.userData.n * 1.7); });
-    for (const id of auras) if (rnd() < dt * 3) { const a = rnd() * PI * 2, rr = .9 + rnd() * .4, px = wx + Math.cos(a) * rr, pz = wz + Math.sin(a) * rr;
-      if (id === 'aSpd') emit(px, .2, pz, 'wind', 1, .5, .8); else if (id === 'aPow') emit(px, .2, pz, 'fire', 1, .3, 1.5); else emit(px, .2, pz, 'light', 1, .3, 1.5, AURAC[id]); }
-  }
   // 속성 소켓: 넣은 속성마다 빛나는 구슬이 몸 둘레를 돈다
   const so = v.so, ssig = so.join();
   if (ssig !== h.soSig) {
@@ -820,13 +807,13 @@ function syncHero(i, v, dt) {
   h.labY = h.top || 2.55;
   // 은신: 상대 화면에서는 사라지고, 내 화면에서는 흐리게
   const hid = (v.hide || 0) > 0 && v.hp > 0, foeHid = hid && i !== me && !pal && !s.over;
-  h.g.visible = !foeHid; if (foeHid) { h.auraG.visible = false; h.soG.visible = false; h.bubble.visible = false; }
+  h.g.visible = !foeHid; if (foeHid) { h.soG.visible = false; h.bubble.visible = false; }
   h.lab.style.opacity = foeHid ? 0 : hid ? .55 : '';
   if (hid && !foeHid && rnd() < dt * 12) emit(wx, 1, wz, 'dark', 1, .6, .8);
   // 구르기: 무적 동안 하늘빛, 완벽 회피 뒤 다음 스킬 +30% 동안 금빛
   if (v.hp > 0 && !foeHid) { if ((v.inv || 0) > 0 && rnd() < dt * 40) emit(wx, .9, wz, 'plain', 1, .7, .5, 0x9fd8ff); if ((v.pf > 0 || v.emp > 0) && rnd() < dt * 10) emit(wx, 1.2, wz, 'light', 1, .6, .7, 0xffb347); }
 }
-const AURAC = { aPow: 0xff8a3d, aHp: 0x6fdc7c, aSpd: 0x8ff0b0, aLeech: 0xff4d6a, aDef: 0xb8c4d0, aMana: 0x4fa8ff, aCd: 0xd08cff };   // 오라 색
+const AURAC = { aPow: 0xff8a3d, aHp: 0x6fdc7c, aSpd: 0x8ff0b0, aLeech: 0xff4d6a, aDef: 0xb8c4d0, aMana: 0x4fa8ff, aCd: 0xd08cff, aAtk: 0xffc21a, aThorn: 0xe0457a, aRes: 0x35d6c8 };   // 오라 색
 let affAt = 0;   // 상성 글자를 너무 자주 띄우지 않게
 let minionStunStars;
 function syncMinions(s, dt) {
@@ -914,7 +901,7 @@ function syncTowers(s, mv) {
   });
 }
 // 새 특수 탄 모양 (시안 16): 색 구슬 + 하얀 속. 얼음·봉인은 뿔, 마그마는 크게
-const PCOL = { magma: 0xff6a1a, swap: 0xff8ad8, leap: 0xc9d1d9, gravity: 0x9b6bff, homing: 0x7dfcff, split: 0xffe066, bounce: 0x7dff8a, chain: 0xd8d8d8, drain: 0xff3355, silence: 0xb48cff, freeze: 0x9fe6ff };
+const PCOL = { magma: 0xff6a1a, swap: 0xff8ad8, leap: 0xc9d1d9, gravity: 0x9b6bff, homing: 0x7dfcff, split: 0xffe066, bounce: 0x7dff8a, chain: 0xd8d8d8, silence: 0xb48cff, freeze: 0x9fe6ff };
 function tetherTip(id) {
   if (id === 'chain') {
     const m = mesh(linkGeo27(), mat(STEEL27), false);
@@ -1197,7 +1184,7 @@ function sync28(s, now) {
 }
 // 안티·디스펠 전용 인스턴스. 시안 28의 이펙트 한도와 별개로 그린다.
 const INK34 = 0x102b41, BRONZE34 = 0x57320d, GOLD34 = 0xffcc54, MINT34 = 0x7ff5e5;
-const DISPEL_TRAIL34 = .45, WIND_LENGTH34 = 3.4;
+const DISPEL_TRAIL34 = .45;
 const TOP_PAD34 = .14, TALL34 = 2, RADIUS34 = .92, CONTACT_Y34 = .4, DENT34 = .036, RECOVER34 = .20, REBOUND34 = .35, RAYS34 = 6;
 const casts34 = Array.from({ length: 2 }, () => ({ at: -Infinity, ended: -Infinity, qid: null }));
 const hits34 = Array.from({ length: 4 }, () => ({ at: -Infinity }));
@@ -1231,27 +1218,8 @@ function geo34(draw) {
   }
   return g;
 }
-function stripGeo34() {
-  return geo34((tri, quad) => {
-    const slab = (x1, z1, x2, z2, y, c, a) => quad([x1, y, z1], [x2, y, z1], [x2, y, z2], [x1, y, z2], c, a);
-    slab(0, -1, 1, 1, 0, 0x108d8c, .19);
-    for (const side of [-1, 1]) {
-      slab(0, side * .95, 1, side, .002, INK34, .53);
-      slab(.009, side * .91, .991, side * .95, .003, MINT34, .38);
-    }
-    slab(0, -.95, .010, .95, .002, INK34, .53);
-    slab(.990, -.95, 1, .95, .002, INK34, .53);
-    for (let i = 0; i < 5; i++) {
-      const x = .10 + i * .18;
-      const arrow = (a, b, tip, span, y, c, opacity) => {
-        const points = [[x+a,y,-span],[x+b,y,-span],[x+tip,y,0],[x+b,y,span],[x+a,y,span],[x+tip-b+a,y,0]];
-        quad(points[0], points[1], points[2], points[5], c, opacity);
-        quad(points[5], points[2], points[3], points[4], c, opacity);
-      };
-      arrow(0, .030, .083, .44, .004, INK34, .53);
-      arrow(.008, .023, .069, .34, .005, 0xb4fff2, .64);
-    }
-  });
+function stripGeo34() {   // 디스펠이 지나는 길: 무늬 없는 옅은 띠. 맞는 너비를 알려 준다 (시안 67)
+  return geo34((tri, quad) => quad([0, 0, -1], [1, 0, -1], [1, 0, 1], [0, 0, 1], 0x1c7f86, .15));
 }
 function waveGeo34() {
   return geo34((tri, quad) => {
@@ -1265,27 +1233,6 @@ function waveGeo34() {
       const a = i / 9 - 1, b = (i + 1) / 9 - 1;
       for (let row = 0; row < colors.length; row++) {
         quad(profile(a, row), profile(b, row), profile(b, row + 1), profile(a, row + 1), colors[row]);
-      }
-    }
-  });
-}
-function windGeo34() {
-  return geo34((tri, quad) => {
-    for (let strand = 0; strand < 6; strand++) {
-      const lane = (strand - 2.5) * .285, length = .70 + .09 * (strand % 4);
-      const point = (t, edge) => {
-        const taper = Math.sin(PI * t) ** .62;
-        return [-.11 - t * length, .18 + (1 - Math.abs(lane)) * .68 * (1 - t) + .13 * (strand % 2)
-          + .11 * taper * Math.sin(t * 8 + strand * 1.8), lane * (.84 + t * .25)
-          + .10 * taper * Math.sin(t * 7 + strand * 1.4) + edge * taper];
-      };
-      const widths = [-.044, -.022, .027, .044];
-      const colors = [0x135663, strand % 2 ? 0xe6fffc : 0x87eee0, 0x268f95];
-      for (let i = 0; i < 12; i++) {
-        const a = i / 12, b = (i + 1) / 12;
-        for (let k = 0; k < colors.length; k++) {
-          quad(point(a, widths[k]), point(b, widths[k]), point(b, widths[k + 1]), point(a, widths[k + 1]), colors[k], .84);
-        }
       }
     }
   });
@@ -1369,27 +1316,19 @@ function shardGeo34() {
     }
   });
 }
-function flatMat34(wind = false) {
+function flatMat34() {
   const material = surface27(0xffffff, 1);
   material.vertexColors = true; material.fog = false;
-  if (wind) material.defines = { FX34_WIND: 1 };
   material.onBeforeCompile = shader => {
     shader.vertexShader = shader.vertexShader
       .replace('#include <common>', '#include <common>\nattribute vec2 fxStyle, fxInstance;\nvarying vec4 vFx34;')
       .replace('#include <begin_vertex>', `#include <begin_vertex>
-        vFx34 = vec4(fxStyle, fxInstance);
-        #ifdef FX34_WIND
-          float bend = sin(position.x * 8. - fxInstance.y * 28. + position.z * 5.);
-          transformed.z += bend * (-position.x) * .055;
-          transformed.y += bend * (-position.x) * .10;
-        #endif`);
+        vFx34 = vec4(fxStyle, fxInstance);`);
     shader.fragmentShader = shader.fragmentShader
       .replace('#include <common>', '#include <common>\nvarying vec4 vFx34;')
       .replace('#include <color_fragment>', `#include <color_fragment>
-        #ifndef FX34_WIND
-          if (vFx34.y > vFx34.w) discard;
-          if (vFx34.w < .999 && vFx34.y > vFx34.w - .005) diffuseColor.rgb *= .35;
-        #endif
+        if (vFx34.y > vFx34.w) discard;
+        if (vFx34.w < .999 && vFx34.y > vFx34.w - .005) diffuseColor.rgb *= .35;
         diffuseColor.a *= vFx34.x * vFx34.z;`);
   };
   return material;
@@ -1479,7 +1418,7 @@ function init34() {
   const specs = [
     ['strip', stripGeo34(), material, 2], ['ring', ringGeo34(), material, 6],
     ['rear', shell, guardMat34(T3.BackSide), 4], ['guard', shell, guardMat34(T3.FrontSide), 4],
-    ['wind', windGeo34(), flatMat34(true), 2], ['wave', waveGeo34(), material, 2],
+    ['wave', waveGeo34(), material, 2],
     ['shard', shardGeo34(), material, 26],   // 2 × (10 stripped + 3 fade)
     ['rebound', reboundGeo34(), material, 2 * RAYS34]
   ];
@@ -1535,6 +1474,7 @@ function reset34() {
   for (const cast of casts34) { cast.at = -Infinity; cast.ended = -Infinity; cast.qid = null; }
   for (const hit of hits34) hit.at = -Infinity;
   if (batches34) for (const key in batches34) batches34[key].count = 0;
+  FX67.begin(0);
 }
 function startDispel34(e) {
   const cast = casts34[e.a], len = Math.hypot(e.dx, e.dy);
@@ -1629,14 +1569,13 @@ function anti34(p, h, hit, now) {
   dome34(x, z, radius, height, blink, age, pulse, -1, hit);
   if (pulse >= 0) rebound34(hit, x, z, radius, height, pulse);
 }
-function wave34(x, z, dx, dy, distance, guessed) {
-  const yaw = Math.atan2(-dy, dx), width = SK.dispel.w / (2 * U);
-  const trail = guessed ? WIND_LENGTH34 : Math.min(WIND_LENGTH34, .18 + distance);
-  piece34('wind', 0xffffff, .92, x, .10, z, trail, 1, width, 0, yaw, 0, distance * U / SK.dispel.v);
-  piece34('wave', 0xffffff, 1, x, .10, z, guessed ? 1 : Math.min(1, .26 + distance), 1, width, 0, yaw);
+function wave34(i, x, z, dx, dy, distance, guessed) {   // 칼날 (fx67.js의 모델, 못 받았으면 예전 모양)
+  if (FX67.on) return FX67.draw(i, x, z, dx, dy, distance);
+  piece34('wave', 0xffffff, 1, x, .10, z, guessed ? 1 : Math.min(1, .26 + distance), 1, SK.dispel.w / (2 * U), 0, Math.atan2(-dy, dx));
 }
 function syncDispel34(s, now) {
   const D = SK.dispel, duration = D.rng / D.v;
+  FX67.begin(now);
   for (const cast of casts34) cast.live = false;
   for (const q of s.pr) {
     if (q.sk !== 'dispel') continue;
@@ -1672,7 +1611,7 @@ function syncDispel34(s, now) {
     piece34('strip', 0xffffff, (1 - tail / DISPEL_TRAIL34) ** 1.1, x, .111, z, D.rng / U, 1, D.w / (2 * U), 0, yaw);
     if (cast.ended === -Infinity && (cast.live || (cast.qid === null && age < duration))) {
       const d = (cast.qid === null ? Math.min(D.rng, age * D.v) : cast.progress) / U;
-      wave34(x + cast.dx * d, z + cast.dy * d, cast.dx, cast.dy, d, cast.guessed);
+      wave34(casts34.indexOf(cast), x + cast.dx * d, z + cast.dy * d, cast.dx, cast.dy, d, cast.guessed);
     } else if (cast.ended !== -Infinity && !cast.hit && tail < .22) {
       const f = 1 - tail / .22;
       for (let i = -1; i <= 1; i++) {
@@ -1846,12 +1785,12 @@ function onEvFx(e) {
 function sxFx(e) {
   if (eventFx28(e)) return;
   if (skillHit27(e)) return;
-  if (aimSx(e) || sxFx40(e) || sxFx44(e) || sxFx46(e) || sxFx52(e) || sxFx56(e) || sxFx64(e)) return;
+  if (aimSx(e) || sxFx40(e) || sxFx44(e) || sxFx46(e) || sxFx52(e) || sxFx56(e) || sxFx64(e) || sxFx69(e)) return;
   if (e.w === 'rw') { streak(X(e.x), Z(e.y), X(e.tx), Z(e.ty), 0x8affd0, .3, .4); burst(X(e.tx), 1, Z(e.ty), 0x8affd0, 2.2, .3); ringFx(X(e.x), Z(e.y), 1.6, 0x8affd0, .4); }
   else if (e.w === 'swap') { streak(X(e.x), Z(e.y), X(e.tx), Z(e.ty), 0xff8ad8, .3, .35); burst(X(e.x), 1, Z(e.y), 0xff8ad8, 2, .25); burst(X(e.tx), 1, Z(e.ty), 0xff8ad8, 2, .25); }
   else if (e.w === 'sil') { const h = heroAt(e.b); float(h.x, h.y, '봉인!', 'res', '', 3.4); }
   else if (e.w === 'frz') { const h = heroAt(e.b); float(h.x, h.y, '얼음!', 'res', '', 3.4); emit(X(h.x), 1, Z(h.y), 'ice', 12, 2, 2); }
-  else if (e.w === 'drn') { const a = heroAt(e.a); streak(X(e.x), Z(e.y), X(a.x), Z(a.y), 0xff3355, .12, .25); }
+  else if (e.w === 'drn') { const a = heroAt(e.a); streak(X(e.x), Z(e.y), X(a.x), Z(a.y), 0xff3355, .2, .3); emit(X(a.x), 1.1, Z(a.y), 'plain', 7, 1.6, 1.8, 0xff4a66); }
   else if (e.w === 'bn') burst(X(e.x), 1, Z(e.y), 0x7dff8a, 1.2, .15);
   else if (e.w === 'spl') burst(X(e.x), 1, Z(e.y), 0xffe066, 1.6, .2);
 }
@@ -1950,12 +1889,6 @@ function syncSpecial(s, now, dt) {
   const links = new Set();
   for (const T of s.tt || []) {
     const a = posOf(s.p[T.o]);
-    if (T.k === 'drain') {
-      const b = posOf(T.t), wob = .05 * Math.sin(now / 40 + n);
-      beamAt(n++, a[0], a[1], b[0], b[1], 0xff3355, .09 + wob);
-      if (rnd() < .5) emit(b[0], 1, b[1], 'plain', 1, .4, .6, 0xff3355);
-      continue;
-    }
     const heat = T.k === 'heat', key = heat ? 'h' + T.id : 'c' + T.o;
     let link = tetherMeshes.get(key);
     if (!link) {
@@ -2077,6 +2010,7 @@ const FX_PIECES = {
   summon: (e, c, [o, col]) => { const [sx, sz] = fxAt(e, c, o); pillar(sx, sz, col, .9, .45); shock(sx, sz, 1.8, 0xffffff, .35); stars(sx, .6, sz, 12, [col, 0xffffff], 4, 4, .5); },   // 소환 빛기둥
   buff: (e, c, [col, r]) => { shock(c.x, c.z, typeof r === 'string' ? c.S[r] / U : r, col, .38); burst(c.x, 1, c.z, col, 2.4, .25); stars(c.x, 1, c.z, 8, [col, 0xffffff], 3, 3, .45); },   // 내 몸 둘레 번쩍
   ghosts: (e, c, [n, life, gap]) => { for (let i = 0; i < n; i++) later(() => ghost(e.a, life), i * gap); },   // 잔상 여러 개
+  fx65: (e, c) => cast65(e, SKI[e.id]),   // 밀어치기의 바람 주먹, 연속 도약의 푸른 잔상 (fx65.js)
   scythe: e => scythe46(e),   // 마무리 베기의 큰 낫 (fx46.js)
   leave: (e, c, [col, size, life, n, col2]) => { const ox = X(e.ox) || c.x, oz = Z(e.oy) || c.z; burst(ox, 1, oz, col, size, life); stars(ox, 1, oz, n, [col2, 0xffffff], 4, 3, .5); },   // 떠난 자리 번쩍 (순간이동)
   trail: (e, c, [col, w, life]) => { streak(X(e.ox), Z(e.oy), X(e.ox) + e.dx * c.S.v * c.S.t / U, Z(e.oy) + e.dy * c.S.v * c.S.t / U, col, w, life); },   // 돌진 길 (SK v·t)

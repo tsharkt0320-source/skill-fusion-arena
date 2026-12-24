@@ -59,6 +59,8 @@ function updateBaseButtons(v) {
 }
 const ELI = { fire: '🔥', ice: '❄️', earth: '🪨', thunder: '⚡', wind: '💨', poison: '☠️', light: '✨', dark: '🌑' };   // 속성 아이콘
 const CATC = { atk: '#ff8a5c', aura: '#ffd166', sum: '#b98cff', move: '#7fd8ff' };
+const PSC = { pThird: '#ffb52e', pRun: '#ffe23a', pMana: '#58b8ff', pHeart: '#4fdc72', pLegacy: '#7fe9ff', pPair: '#ffd166' };   // 패시브 카드 색
+const PSUB = { pThird: '같은 적을 세 번째 때리면 피해 +' + SK.pThird.val, pRun: '12칸 걸으면 다음 공격이 셋에게 +' + SK.pRun.val, pMana: '마나가 많을수록 스킬 피해, 최대 +20%', pHeart: '큰 몬스터를 잡으면 최대 체력 +' + SK.pHeart.val, pLegacy: '소환수가 지면 피해 ' + SK.pLegacy.val + ' 막는 방패', pPair: '옆 칸을 이어 쓰면 쿨타임 -20%' };   // 카드에 두 줄로 들어가는 짧은 설명
 const pct = v => Math.round(v * 100);   // 비율 → % 숫자 (카드 글자는 config.js 설정 표에서 읽는다)
 function cardInfo(p, c) {
   if (c[0] === 'e') { const n = soN(p, c[1]); return { ty: '속성 소켓 · ' + (n ? n + 1 + '개째' : '새 속성'), n: ELN[c[1]], sub: SOD[c[1]][Math.min(2, n)], col: hex(ELC[c[1]]) }; }
@@ -67,6 +69,7 @@ function cardInfo(p, c) {
     const sl = p.sk[c[1]]; if (!sl) return { ty: '강화', n: '?', sub: '', col: '#888' }; const D = SK[sl.id], aura = D.cat === 'aura';
     return { ty: c[0] === 'p' ? '강화 · 위력' : '강화 · 효율', n: D.n, sub: 'Lv' + sl.lv + ' → ' + (sl.lv + 1) + ' · ' + (c[0] === 'f' ? '마나 -' + pct(1 - CFG.level.efMana) + '% · 쿨 -' + pct(1 - CFG.level.efCd) + '%' : aura ? '효과 +' + pct(CFG.level.aura) + '%' : (lvT(sl.id) ? PWN[pwType(sl.id)] || '효과 +' : '피해·효과 +') + pct(CFG.level.pw) + '%'), col: c[0] === 'p' ? '#ffb347' : '#7fd8ff' };
   }
+  if (c[0] === 'v') return { ty: '패시브', n: SK[c[1]].n, sub: PSUB[c[1]] || SK[c[1]].desc, col: PSC[c[1]] || '#ffd166', ic: c[1] };
   if (c[0] === 'a') return { ty: '오라 · ' + (c[3] ? c[3] + '초' : '끝까지'), n: SK[c[1]].n + (c[2] > 1 ? ' ' + c[2] + '단계' : ''), sub: SK[c[1]].desc + (c[2] > 1 ? ' (효과 +' + pct(CFG.level.aura * (c[2] - 1)) + '%)' : ''), col: '#ffd34d' };
   return { ty: '체력', n: '최대 체력 +' + CFG.level.hpCard, sub: '모든 스킬이 최고 단계', col: '#6fdc7c' };
 }
@@ -99,7 +102,7 @@ function updateUI(v, s, dt) {
   setText('hpT', Math.max(0, Math.ceil(v.hp)) + ' / ' + Math.round(v.mhp));
   $('mpB').style.width = (v.mp / v.mmp * 100).toFixed(1) + '%'; setText('mpT', Math.floor(v.mp) + ' / ' + v.mmp);
   // 왼쪽 위: 오라 이름·레벨은 세로로, 그 옆에 속성 아이콘 (넣은 개수만큼)
-  const al = aurasOf(v).map(x => SK[x.id].n + (x.u === undefined ? '' : (x.lv > 1 ? ' ' + x.lv + '단계' : '') + (x.u ? ' ' + Math.max(0, Math.ceil(x.u - s.time)) + '초' : ' 끝까지'))), so = v.so;
+  const al = aurasOf(v).map(x => SK[x.id].n + (x.u === undefined ? '' : (x.lv > 1 ? ' ' + x.lv + '단계' : '') + (x.u ? ' ' + Math.max(0, Math.ceil(x.u - s.time)) + '초' : ' 끝까지'))).concat((v.sh || []).map(x => '친구 ' + SK[x.id].n), (v.pv || []).concat(v.sk.map(x => x.id).filter(isPsv)).map(id => SK[id].n + (id === 'pHeart' ? ' ' + (v.hN || 0) + '/' + SK.pHeart.max : ''))), so = v.so;
   const icons = [...new Set(so)].map(e => ELI[e].repeat(soN(v, e))).join(''), at = al.join('|') + '#' + icons + '#' + SUP;
   if (Game.auraSig !== at) {
     Game.auraSig = at; const box = $('auras'); box.innerHTML = '';
@@ -125,7 +128,7 @@ function updateUI(v, s, dt) {
       b.hidden = !visible && !later;
       if (later) { b.className = 'sk later'; b.style.borderColor = ''; b.innerHTML = '<span class="sk-name">?</span><em>' + KEYS[k] + '</em>'; }
       if (visible) {
-        b.className = aura ? 'sk aura' : 'sk'; b.style.borderColor = spinning ? '#ffc343' : CATC[D.cat];
+        b.className = aura ? 'sk aura' : spinning && sl.id === 'whirl' ? 'sk turning' : 'sk'; b.style.borderColor = spinning ? '#ffc343' : CATC[D.cat];
         b.innerHTML = '<span class="sk-name">' + skName(sl.id, v.cls, Game.myHero) + '</span>' + (aura ? '' : '<span class="lv base-mana">' + mana + '</span>') + (aura ? '' : '<em>' + KEYS[k] + '</em>') + '<span class="cdv" hidden></span>';
       }
       if (visible && sl.id === 'whirl') b.setAttribute('aria-pressed', String(!!spinning)); else b.removeAttribute('aria-pressed');
@@ -134,7 +137,7 @@ function updateUI(v, s, dt) {
     b.classList.toggle('nomp', (v.mp || 0) < castMana(v, sl));
     drawCooldown(b, sl.cd, spinning ? 0.3 : skCd(v, sl));
   }
-  updateBaseButtons(v);
+  updateBaseButtons(v); pairUI(v, dt);
   // 카드: 고른 뒤 방장 답이 오기 전에는 숨긴다 (1초 지나도 그대로면 다시 보여 준다)
   const cnt = pkCount(v), of = v.pk.of || [], sig = JSON.stringify(of) + cnt + '|' + v.pk.rr;
   if (Game.pickSig && (Game.pickSig !== sig || performance.now() - Game.pickAt > 1000)) Game.pickSig = '';
@@ -194,12 +197,12 @@ function frame(now) {
   if (s) {
     const views = getViews(), me = Game.me; side = me === 1 && !s.co ? -1 : 1;
     for (let i = 0; i < heroN(s); i++) { if (feelFrozen(i)) continue; syncHero(i, views[i], dt); heroAnim(i, views[i], dt); feelHero(i, views[i], dt); }   // 히트 스톱 동안은 영웅 그림을 멈춘다
-    syncMinions(s, dt); syncTowers(s, views[me]); syncProj(s, now); syncZones(s, now, dt); syncSpecial(s, now, dt); syncField40(s, now, dt); syncBody40(s, now, dt); syncField44(s, now, dt); syncBody44(s, now, dt); syncField46(s, now, dt); syncBody46(s, now, dt); syncField52(s, now, dt); syncField64(s, now, dt); syncBody52(s, now, dt); syncMsk56(s, now, dt);
+    syncMinions(s, dt); syncTowers(s, views[me]); syncProj(s, now); syncZones(s, now, dt); syncSpecial(s, now, dt); syncField40(s, now, dt); syncBody40(s, now, dt); syncField44(s, now, dt); syncBody44(s, now, dt); syncField46(s, now, dt); syncBody46(s, now, dt); syncField52(s, now, dt); syncField64(s, now, dt); syncBody52(s, now, dt); syncBody65(s, now, dt); syncBody68(s, now, dt); syncBody69(s, now, dt); syncMsk56(s, now, dt);
     focusX = X(HV[me].x) + DragonFx.cx; focusZ = Z(HV[me].y) + DragonFx.cz;
     updateUI(views[me], s, dt);
     Game.offX *= 0.85; Game.offY *= 0.85;
-  } else { syncTowers(null, null); syncSpecial(null); syncField40(null, 0, 0); syncBody40(null, 0, 0); syncField44(null, 0, 0); syncBody44(null, 0, 0); syncField46(null, 0, 0); syncBody46(null, 0, 0); syncField52(null, 0, 0); syncField64(null, 0, 0); syncBody52(null, 0, 0); }
-  arenaCd(s); aimFrame(s, dt);   // 경로선·경로원, 화면 확대 (aim.js)
+  } else { syncTowers(null, null); syncSpecial(null); syncField40(null, 0, 0); syncBody40(null, 0, 0); syncField44(null, 0, 0); syncBody44(null, 0, 0); syncField46(null, 0, 0); syncBody46(null, 0, 0); syncField52(null, 0, 0); syncField64(null, 0, 0); syncBody52(null, 0, 0); syncBody65(null, 0, 0); syncBody68(null, 0, 0); syncBody69(null, 0, 0); }
+  arenaCd(s); aimFrame(s, dt); Tutor.frame(now);   // 경로선·경로원, 화면 확대 (aim.js)
   // 넓은 싸움터: 좌우·위아래 모두 나를 따라간다
   const por = cameraPortrait, xm = W / U / 2, tx = por ? Math.max(-xm + 3, Math.min(xm - 3, focusX)) : Math.max(-xm + 12, Math.min(xm - 12, focusX)), zc = worldMode === 'wave' ? [12, 12] : [6.5, 5], tz = por ? Math.max(-zc[0], Math.min(zc[0], focusZ)) : Math.max(-zc[1], Math.min(zc[1], focusZ));
   camX += (tx - camX) * Math.min(1, dt * (s ? 5 : 1)); camZ += (tz - camZ) * Math.min(1, dt * (s ? 5 : 1));

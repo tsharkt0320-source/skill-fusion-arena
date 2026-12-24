@@ -3,7 +3,7 @@
 const BossFx = (() => {
   const T = window.THREE, TAU = Math.PI * 2, RED = 0xff2a1c, YEL = 0xffc62e, TEAL = 0x3fe8d0, VIO = 0xb768ff, BLU = 0x5cb0ff, WHT = 0xe8f6ff, ROCK = 0x4a3c48, ROCK2 = 0x382c38, GOLD = 0xd9912f, HOT = 0xff6a1c;
   let grad = null, erT = null, lavaT = null, late = null, lateR = -1, B = null, cur = null, ra = PI / 2, cx = 0, cz = 0, fresh = true, hitT = 0, hitA = '', sayT = 0, introN = -1, restN = 0;
-  const RV = [], TC = {}, ZG = new Map(), clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+  const numT = [], RV = [], TC = {}, ZG = new Map(), clamp = (v, a, b) => Math.max(a, Math.min(b, v));
   // ---- 모양 도우미 (시안 39에서 옮김) ----
   const toon = c => TC[c] || (TC[c] = new T.MeshToonMaterial({ color: c, gradientMap: grad })), OUT = new T.MeshBasicMaterial({ color: 0x1a0f14, side: T.BackSide });
   function pt(par, geo, col, pos, rot, sc, kind) {   // kind: glow 빛나는 색 그대로 · no 외곽선 없음
@@ -187,6 +187,29 @@ const BossFx = (() => {
     } else if (z.k === 'bChain') {   // 용암 사슬: 발밑 고리가 조여 온다
       flat(v, new T.CircleGeometry(L0, 48), BLU, .1, .055); v.pc = alive.map(i => ({ i, g: grp(v.g) }));
       for (const q of v.pc) { flat(q, new T.CircleGeometry(1.2, 32), BLU, .35, .07); q.ring = flat(q, new T.RingGeometry(.9, 1.12, 40), BLU, 1, .1); flat(q, new T.RingGeometry(1.2, 1.32, 40), 0xffffff, 1, .09); q.st = [0, 1, 2, 3].map(k => { const a = k * PI / 2 + PI / 4, m = glow(q.g, new T.ConeGeometry(.2, .9, 5), 0xffb060); m.position.set(Math.cos(a) * 1.5, 0, Math.sin(a) * 1.5); return m; }); }
+    } else if (z.k === 'bTide') {   // 용암 해일: 빈틈 길을 먼저 보여 주고, 벽 두 토막이 끝에서 끝까지 밀려온다
+      v.td = grp(v.g); v.td.rotation.y = -a0; const h = { g: v.td }, w = z.w / U; flat(v, new T.CircleGeometry(L0, 48), RED, .26, .055);
+      const len = 2 * Math.sqrt(Math.max(1, L0 * L0 - w * w)); flat(h, new T.PlaneGeometry(len, r * 2), 0x2b1c22, .72, .06).position.z = w; for (const e of [-1, 1]) flat(h, new T.PlaneGeometry(len, .2), YEL, 1, .08).position.z = w + e * r;
+      v.ta = []; for (let i = 0; i < 9; i++) { const sh = new T.Shape(); sh.moveTo(.6, 0); sh.lineTo(-.35, .6); sh.lineTo(-.05, 0); sh.lineTo(-.35, -.6); const m = flat(h, new T.ShapeGeometry(sh), 0xffd9a0, .9, .085); m.position.z = [-6, 0, 6][i % 3]; v.ta.push({ m, k: (i / 3 | 0) / 3 }); }
+      v.tw = [-1, 1].map(e => { const q = grp(v.td); q.rotation.y = -e * PI / 2; let m; if (BossMap.on) m = BossMap.tide(); else { m = glow(q, bx(10, 1.4, .8), HOT); m.position.set(5, .7, 0); } const s = grp(q); s.add(m); return { e, q, s }; });
+    } else if (z.k === 'bSeed') {   // 불씨: 노란 원 안의 작은 불덩이. 밟으면 꺼진다
+      flat(v, new T.CircleGeometry(r, 32), YEL, .3, .06); flat(v, new T.RingGeometry(r - .2, r + .06, 40), YEL, 1, .08); flat(v, new T.RingGeometry(r + .06, r + .16, 40), 0x3a2408, .9, .075); v.sr = flat(v, new T.RingGeometry(.94, 1, 40), 0xffffff, .95, .085);
+      const b = glow(v.g, new T.CylinderGeometry(r * .8, r * .8, 3.2, 28, 1, true), YEL, .15); b.position.y = 1.6; v.sb = glow(v.g, new T.IcosahedronGeometry(.42, 0), 0xff5a14); v.sc = glow(v.g, new T.IcosahedronGeometry(.27, 0), 0xffe07a); v.sb.position.y = v.sc.position.y = .7;
+    } else if (z.k === 'bCover') {   // 바위 뒤에 숨기: 바위 두 개가 떨어지고, 그 뒤 그늘만 안전하다
+      const D = CFG.boss.cover, w = D.w / U, cs = [[z.x, z.y], [z.dx, z.dy]].filter((c, i, l) => !i || c[0] !== l[0][0] || c[1] !== l[0][1]).map(c => [X(c[0]), Z(c[1])]), sh = new T.Shape(); sh.absarc(0, 0, L0 + .1, 0, TAU);
+      for (const [cx0, cz0] of cs) { const n = Math.hypot(cx0, cz0) + D.rr / U * .6, ux = Math.cos(Math.atan2(cz0, cx0)), uz = Math.sin(Math.atan2(cz0, cx0)), far = Math.sqrt(L0 * L0 - w * w) - .05, P = (d, e) => [ux * d - uz * e * w, -(uz * d + ux * e * w)], h = new T.Path(), q = [P(n, -1), P(n, 1), P(far, 1), P(far, -1)]; h.moveTo(...q[0]); for (const c of q.slice(1)) h.lineTo(...c); h.closePath(); sh.holes.push(h);
+        const g = grp(v.g); g.rotation.y = -Math.atan2(cz0, cx0); const o = { g }, L1 = far - n; flat(o, new T.PlaneGeometry(L1, w * 2), 0x1d2440, .5, .06).position.x = n + L1 / 2; for (const e of [-1, 1]) flat(o, new T.PlaneGeometry(L1, .16), YEL, 1, .085).position.set(n + L1 / 2, .085, e * w);
+      }
+      flat(v, new T.ShapeGeometry(sh, 40), RED, .38, .055); v.sea = flat(v, new T.ShapeGeometry(sh, 40), 0xff3a08, 0, .07); v.bm = [];
+    } else if (z.k === 'bRock') {   // 떨어지는 바위: 빨간 원으로 자리를 알리고, 떨어지면 길을 막는 바위로 남는다
+      v.wn = [flat(v, new T.CircleGeometry(r, 36), RED, .34, .06), flat(v, new T.RingGeometry(r - .14, r + .05, 40), RED, 1, .08), flat(v, new T.CircleGeometry(z.w / U, 32), 0x14090c, .3, .07)]; v.sr = flat(v, new T.RingGeometry(.94, 1, 40), 0xffffff, .95, .085); v.sr.userData.k = 1;
+      const k = v.rk = grp(v.g), q = z.w / U / 1.45; k.scale.setScalar(q); k.rotation.y = z.id * 1.7; for (const [a, b, c, s] of [[0, 1, 0, 1.3], [.78, .5, .42, .8], [-.78, .55, -.35, .85], [.1, 2.05, .1, .75], [-.35, .45, .8, .7], [.4, .5, -.8, .72]]) pt(k, new T.DodecahedronGeometry(s, 0), c ? 0x5b4b55 : 0x6f5d68, [a, b, c], [a * 2, c * 5, b]); for (const [a, b, c, s] of [[.5, 1.1, 1.12, .5], [-.35, .9, 1.25, -.6], [.1, 1.9, .8, .2]]) glow(k, bx(.09, .85, .12), HOT).position.set(a, b, c), k.children[k.children.length - 1].rotation.z = s;
+    } else if (z.k === 'bMemo') {   // 순서 외우기: 세 조각이 차례로 번쩍인다. 숫자는 번쩍일 때만 보인다
+      const no = n => numT[n] = numT[n] || tex(128, (x, s) => { x.clearRect(0, 0, s, s); x.font = '900 104px sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.lineWidth = 14; x.strokeStyle = '#3a0d08'; x.strokeText(n + 1, s / 2, s / 2 + 6); x.fillStyle = '#fff'; x.fillText(n + 1, s / 2, s / 2 + 6); }), Q = TAU / 8; for (let n = 0; n < CFG.boss.memo.n; n++) no(n);
+      v.mm = [...Array(8).keys()].map(i => { const a = -a0 - (i + 1) * Q, m = a + Q / 2, f = flat(v, new T.CircleGeometry(L0, 12, a, Q), RED, .1, .06), t = flat(v, new T.PlaneGeometry(2.3, 2.3), 0xffffff, 1, .1); t.material.map = numT[0]; t.position.set(Math.cos(m) * 6, .1, -Math.sin(m) * 6); t.material.depthTest = false; t.renderOrder = 22; flat(v, new T.PlaneGeometry(L0, .13).translate(L0 / 2, 0, 0), 0xffffff, .9, .08).rotation.z = a; return { f, t, i }; });
+    } else if (z.k === 'bCord') {   // 불 사슬: 보스와 묶인 사람을 잇는 불타는 줄. 친구가 지나가면 끊긴다
+      v.cd = grp(v.g); const h = { g: v.cd }; v.cb = flat(h, new T.PlaneGeometry(1, 1.5).translate(.5, 0, 0), YEL, .5, .07); v.ce = [-1, 1].map(e => { const m = flat(h, new T.PlaneGeometry(1, .12).translate(.5, 0, 0), 0xffffff, .95, .08); m.position.z = e * .75; return m; });
+      const lk = new T.TorusGeometry(.3, .1, 5, 10); v.cl2 = []; for (let i = 0; i < 16; i++) v.cl2.push(glow(v.cd, lk, i % 2 ? 0xff8a2a : 0xffd45a)); v.pc = [{ i: z.w, g: grp(v.g) }]; flat(v.pc[0], new T.RingGeometry(1.05, 1.25, 40), YEL, 1, .09);
     } else {   // 흩어지기 · 심판의 불: 영웅을 따라다닌다
       v.pc = alive.map(i => ({ i, g: grp(v.g) }));
       for (const q of v.pc) if (z.k === 'bSpread') {
@@ -203,6 +226,16 @@ const BossFx = (() => {
   function drawZone2(z, v, left, fk, now) {
     const L0B = CFG.boss.r / U;
     const on = left <= 0, t = now / 1000;
+    if (v.td) {
+      const sp = clamp((fk - .55) / .45, 0, 1), s = tideS({ t: left }) / U, w = z.w / U, hg = z.r / U, half = Math.sqrt(Math.max(0, L0B * L0B - s * s)); for (const q of v.ta) { const u = (t * .55 + q.k) % 1; q.m.position.x = (u * 2 - 1) * 8.5; q.m.material.opacity = (on ? .35 : .95) * Math.sin(u * PI); q.m.visible = Math.hypot(q.m.position.x, q.m.position.z) < L0B - .6; }
+      for (const q of v.tw) { const a = w + q.e * hg, n = half - q.e * a; q.q.visible = n > .3 && s < L0B && (on || sp > .02); q.q.position.set(Math.max(s, -L0B + .35), 0, a); q.s.scale.set(BossMap.on ? 1 : Math.max(.03, n / 10), on ? 1.02 + .06 * Math.sin(t * 5 + q.e) : Math.max(.03, sp * .62), -q.e); if (BossMap.on) q.s.position.z = q.e * 1.1; }
+      if (on && s < L0B) { const c = Math.cos(-v.td.rotation.y), n = Math.sin(-v.td.rotation.y); for (let i = 0; i < 2; i++) { const e = rnd() * 2 - 1, d = s + (i ? .5 : -.4); if (Math.abs(e * half - w) > hg) emit(d * c - e * half * n, i ? .25 : 1.9, d * n + e * half * c, 'fire', 2, i ? 2.4 : 1.4, i ? 1.6 : 4, rnd() < .5 ? HOT : 0xffc04a); } shake = Math.max(shake, .12); }
+    }
+    if (v.sb) { v.sr.scale.setScalar(Math.max(.01, z.r / U * (1 - fk))); const k = 1 + fk * .7 + .12 * Math.sin(t * (7 + fk * 20)); v.sb.scale.setScalar(k); v.sc.scale.setScalar(k * 1.05); v.sb.rotation.y = t * 2; v.sc.position.y = .95 + .08 * Math.sin(t * 11); if (rnd() < .12) emit(X(z.x), .8, Z(z.y), 'fire', 1, 1, 3, 0xffb02e); }
+    if (v.rk) { const u = clamp(1 - left / .45, 0, 1); v.rk.position.y = 13 * (1 - u * u); v.rk.visible = left < .45; for (const m of v.wn) m.visible = left > 0; v.wn[2].scale.setScalar(.35 + .65 * fk); v.sr.visible = left > 0; v.sr.scale.setScalar(Math.max(.01, z.r / U * (1 - fk))); if (left < -.1 && rnd() < .05) emit(X(z.x), 1.6, Z(z.y), 'fire', 1, .8, 2, 0xffb02e); }
+    if (v.mm) { const M = CFG.boss.memo, e = z.t0 - left, gp = M.gap * CFG.boss.tempo, sn = on ? -1 : Math.floor(e / M.show), u = e / M.show - sn, sh = sn >= 0 && sn < M.n && u < .86 ? sn : -1, bn = on ? Math.min(M.n - 1, Math.floor(-left / gp)) : -1, bt = on ? -left - bn * gp : 9;
+      for (const q of v.mm) { const fl = sh >= 0 && memoM(z, sh) >> q.i & 1, hot = bn >= 0 && memoM(z, bn) >> q.i & 1 && bt < .5; q.t.visible = !!fl; if (fl) { q.t.material.map = numT[sh]; q.t.scale.setScalar(1 + .2 * Math.sin(u * PI)); } q.f.material.color.setHex(hot && bt < .2 ? 0xffc04a : 0xff2a1c); q.f.material.opacity = fl ? .72 : hot ? Math.max(.06, .85 - bt * 1.6) : .06; } }
+    if (v.cd) { const h = HV[z.w]; if (h) { const px = X(h.x), pz = Z(h.y), n = Math.hypot(px, pz); v.cd.rotation.y = -Math.atan2(pz, px); v.cb.scale.x = n; v.cb.material.opacity = on ? .35 + .2 * Math.sin(t * 9) : .18; for (const m of v.ce) m.scale.x = n; const m = on ? 1 : fk; v.cl2.forEach((c, i) => { const u = (i + .5) / 16; c.visible = u <= m; c.position.set(1.4 + (n - 1.4) * u, 1.7 - u * .5 + .16 * Math.sin(t * 6 + i), 0); c.rotation.set(i % 2 ? PI / 2 : 0, 0, 0); c.scale.setScalar(clamp(n / 6, .7, 1.4)); }); if (on && rnd() < .5) { const u = rnd(); emit(px * u, 1.5, pz * u, 'fire', 1, 1, 2, 0xffb02e); } } }
     if (v.sea) { v.sea.material.opacity = fk * fk * .55; for (const b of v.bm) b.material.opacity = .14 + .08 * Math.sin(t * 9); }
     if (v.eb) v.eb.forEach((m, i) => { const u = (t * 2.2 + i * .37) % 1; m.position.y = .1 + u * .8 * fk; m.scale.setScalar(Math.sin(u * PI) * (.5 + fk) + .01); });
     if (v.pl) { const q = v.pl, r1 = CFG.boss.pull.r / U, sp = on ? 1.1 : .45, e = on ? clamp((CFG.boss.pull.on + left) * 3, 0, 1) : fk; q.fill.material.opacity = on ? .5 + .12 * Math.sin(t * 11) : .1 + .3 * fk; q.base.material.opacity = on ? .7 : .42;
@@ -255,7 +288,7 @@ const BossFx = (() => {
     for (const z of s ? s.zn : []) {
       if (z.o !== 2) continue; seen.add(z.id);
       const v = ZG.get(z.id) || addZone(z), h = z.k === 'bMark' && HV[z.w];
-      if (z.k !== 'bSafe') v.g.position.set(X(h ? h.x : z.x), 0, Z(h ? h.y : z.y));
+      if (z.k !== 'bSafe' && z.k !== 'bCover') v.g.position.set(X(h ? h.x : z.x), 0, Z(h ? h.y : z.y));
       const left = z.at ? z.t - (now - z.at) / 1000 : z.t, fk = clamp(1 - left / z.t0, .001, 1); drawZone2(z, v, left, fk, now);
       if (v.fill) v.fill.scale.setScalar(fk); if (v.fl) for (const f of v.fl) f.scale.x = fk;
       if (v.w) { const r = ringR({ t: left }) / U, on = left <= 0; if (r * U > CFG.boss.r + 10) { v.g.visible = false; continue; }
@@ -298,7 +331,7 @@ const BossFx = (() => {
     if (act === 'share') { l = r = wind ? -2.4 : -.3; hx = -.65; jaw = .7; }
     B.armS += ((o && o.arm ? 1 : 0) - B.armS) * Math.min(1, dt * 9); B.armor.visible = B.armS > .03; B.armor.scale.setScalar(o && o.arm ? B.armS : 1.5 - B.armS * .5); B.armor.rotation.y += dt * 1.2;
     if (act === 'mark') { hx = -.3; jaw = wind ? .25 : .8; r = wind ? -1.5 : -.9; } if (act === 'bite') { r = -.9; jaw = .5; }
-    const eyc = act === 'mark' || act === 'share' || act === 'judge' || act === 'safe' ? YEL : act === 'quake' ? VIO : act === 'freeze' ? 0xffffff : act === 'ash' || act === 'chain' ? BLU : o && o.arm ? TEAL : 0xffd24a;
+    const eyc = act === 'mark' || act === 'share' || act === 'judge' || act === 'safe' || act === 'seed' || act === 'cord' ? YEL : act === 'quake' ? VIO : act === 'freeze' ? 0xffffff : act === 'ash' || act === 'chain' ? BLU : o && o.arm ? TEAL : 0xffd24a;
     Lion.update({ s, act, wind, imp, low, sleep, wake: !!(o && o.t > 0 && o.t <= 1), ph: o ? o.ph : 1, arm: !!(o && o.arm), eye: eyc }, dt); if (Lion.on) return;
     const q = imp ? Math.min(1, dt * 28) : k, to = (ob, key, v) => { ob[key] += (v - ob[key]) * q; };
     to(B.R.rotation, 'x', r); to(B.L.rotation, 'x', l); to(B.L.rotation, 'z', lz); to(B.head.rotation, 'x', hx); to(B.head.position, 'y', B.hy + hy); to(B.f.jaw.rotation, 'x', jaw); B.f.mouth.scale.y = 1 + B.f.jaw.rotation.x * 5;
@@ -345,7 +378,7 @@ const BossFx = (() => {
     if (!o) return; sx(hpI, o.hp); put(phT, o.ph); el.classList.toggle('tired', o.tired); if (baseButtons[0]) baseButtons[0].classList.toggle('need', !!o.need);
   }
   const told = new Map(), CN = { out: ['안팎 치기! 번갈아 피하기', 1.6], rain: ['용암 비! 원 사이로', 1.6], chase: ['쫓아온다! 멈추지 말고 걷기', 1.8], rage: ['마지막 연타!', 1.8] };   // told: 이번 판에 알려 준 횟수 (빨강은 한 번, 나머지는 두 번까지만 글로 알려 준다)
-  const NEWS = { bRoar: ['빨강! 용암괴수 뒤로', '#ff5a4a', 2.4], bSafe: ['노란 원 안으로!', '#ffc62e', 2.8], bQuake: ['보라! 닿을 때 이동 스킬', '#b768ff', 1.8], bSpread: ['빨강! 친구와 떨어지기', '#ff5a4a', 2.6], bJudge: ['노랑! 모두 안티', '#ffc62e', 2.2], bSpin: ['빨강! 안쪽에서 같이 돌기', '#ff5a4a', 2], bFreeze: ['흰색! 눈을 뜨면 멈추기', '#e8f6ff', 1.7], bPull: ['끌려가요! 바깥으로 달리기', '#ff5a4a', 2.6], bAsh: ['파랑! 곧 모두 느려져요', '#5cb0ff', 1.6], bChain: ['파랑! 곧 모두 묶여요', '#5cb0ff', 1.6] };
+  const NEWS = { bTide: ['빨강! 해일의 빈틈으로', '#ff5a4a', 2], bSeed: ['노랑! 불씨를 밟아 끄기', '#ffc62e', 2.6], bCover: ['바위 뒤로 숨기!', '#ffc62e', 2.8], bMemo: ['터지는 순서를 외워요 (4번)', '#ff5a4a', 2.8], bRock: ['바위가 떨어져요! 피하기', '#ff5a4a', 1.5], bRoar: ['빨강! 용암괴수 뒤로', '#ff5a4a', 2.4], bSafe: ['노란 원 안으로!', '#ffc62e', 2.8], bQuake: ['보라! 닿을 때 이동 스킬', '#b768ff', 1.8], bSpread: ['빨강! 친구와 떨어지기', '#ff5a4a', 2.6], bJudge: ['노랑! 모두 안티', '#ffc62e', 2.2], bSpin: ['빨강! 안쪽에서 같이 돌기', '#ff5a4a', 2], bFreeze: ['흰색! 눈을 뜨면 멈추기', '#e8f6ff', 1.7], bPull: ['끌려가요! 바깥으로 달리기', '#ff5a4a', 2.6], bAsh: ['파랑! 곧 모두 느려져요', '#5cb0ff', 1.6], bChain: ['파랑! 곧 모두 묶여요', '#5cb0ff', 1.6] };
   // ---- 판정 결과 → 화면·소리 (render.js onEv 끝에서) ----
   function ev(e) {
     if (e.k !== 'bo' || !B) return;
@@ -353,12 +386,13 @@ const BossFx = (() => {
     if (e.w === 'go') { say('시작!', '#ffcf6b', 1); shake = Math.max(shake, .6); shock(0, 0, 7, HOT, .6); sfx('explosion', .8); }
     else if (e.w === 'cast') {
       sfx('charge-up', e.n ? .5 : .8);
-      const nm = BACT[e.c] || k, red = /^(slam|sweep|line|ring|roar|out|rain|chase|spin|spread)$/.test(nm), seen = told.get(nm) || 0; if (e.n) return; told.set(nm, seen + 1);
+      const nm = BACT[e.c] || k, red = /^(slam|sweep|line|ring|roar|out|rain|chase|spin|spread|tide)$/.test(nm), seen = told.get(nm) || 0; if (e.n) return; told.set(nm, seen + 1);
       if (nm === 'rage') { say(CN.rage[0], '#ff5a4a', CN.rage[1]); shake = Math.max(shake, .5); return; } if (k !== 'bDisp' && seen >= (red ? 1 : 2)) return;
       if (CN[nm]) { say(CN[nm][0], '#ff5a4a', CN[nm][1]); return; }
       if (k === 'bDisp') { if (e.b === me) say('청록! 옆으로 크게 비키기', '#3fe8d0', 1.1); } else if (performance.now() < keepT) {} else if (k === 'bSlam') say('빨강! 원 밖으로', '#ff5a4a', 1.2); else if (k === 'bSweep') say('빨강! 보스 뒤로', '#ff5a4a', 1.2);
       else if (k === 'bLine') say('빨강! 줄 사이로', '#ff5a4a', 1.1); else if (k === 'bRing') say('빨강! 불길 틈으로', '#ff5a4a', 1.4); else if (k === 'bShare') say('노랑! 둘이 원에 모이기', '#ffc62e', 2.6);
       else if (k === 'bPull') say('끌려가요! 작은 원도 피하기', '#ff5a4a', 1.6);
+      else if (k === 'bCord') say(e.b === me ? '불 사슬에 묶였다! 친구가 끊어 줘요' : '친구의 불 사슬을 지나가 끊기!', '#ffc62e', 2.6);
       else if (NEWS[k]) say(NEWS[k][0], NEWS[k][1], NEWS[k][2]);
       else say(e.b === me ? '노랑! 안티로 막기' : '노랑! 친구가 막을 차례', '#ffc62e', 1.8);
     } else if (e.w === 'hit') {
@@ -370,6 +404,12 @@ const BossFx = (() => {
       else if (k === 'bDisp') { hitT = .2; hitA = 'bite'; shake = Math.max(0, shake - .35); const a = Math.atan2(e.dy, e.dx); const hw = CFG.boss.disp.w / U / 2; for (let q = 2; q < CFG.boss.r / U; q += 1.5) for (let y = -hw + .4; y <= hw; y += 1.2) emit(Math.cos(a) * q - Math.sin(a) * y, .8, Math.sin(a) * q + Math.cos(a) * y, 'plain', 1, 1.5, 2, (q + y) % 2 > 1 ? TEAL : 0xffffff); }
       else if (k === 'bOut') { hitA = 'quake'; for (let i = 0; i < 40; i++) { const a = rnd() * TAU, q = e.r / U + .4 + rnd() * (CFG.boss.r / U - e.r / U - .4); emit(Math.cos(a) * q, .3, Math.sin(a) * q, 'fire', 2, 1.4, 6, i % 2 ? HOT : 0xffb02e); } shock(0, 0, CFG.boss.r / U, HOT, .4); }
       else if (k === 'bErupt') { hitT = 0; shake = Math.max(0, shake - .38); shock(x, z, e.r / U, HOT, .3); pillar(x, z, HOT, .8, .35); emit(x, .4, z, 'fire', 7, 3, 6, 0xffb02e); }
+      else if (k === 'bTide') { hitT = 0; sfx('explosion', .5); }
+      else if (k === 'bSeed') { hitT = 0; pillar(x, z, HOT, 1.1, .5); shock(x, z, 5, HOT, .45); emit(x, .5, z, 'fire', 16, 5, 6, 0xffb02e); sfx('explosion', .7); }
+      else if (k === 'bCover') { hitA = 'roar'; for (let i = 0; i < 60; i++) { const a = rnd() * TAU, q = 70 + rnd() * 350, px = W / 2 + Math.cos(a) * q, py = H / 2 + Math.sin(a) * q; if (!inCover({ x: e.x, y: e.y, dx: e.dx, dy: e.dy }, W / 2, H / 2, px, py, 12)) emit(X(px), .6, Z(py), 'fire', 2, 3, 3, i % 2 ? HOT : 0xffb02e); } shock(0, 0, CFG.boss.r / U, HOT, .5); sfx('explosion', .9); }
+      else if (k === 'bRock') { hitT = 0; shock(x, z, 2.6, 0xffd9a0, .35); emit(x, .3, z, 'plain', 12, 4, 4, 0x8a7078); emit(x, .3, z, 'fire', 6, 3, 4, HOT); shake = Math.max(shake, .35); sfx('explosion', .6); }
+      else if (k === 'bMemo') { hitA = 'judge'; const a = Math.atan2(e.dy, e.dx); for (let i = 0; i < 40; i++) { const w = Math.floor(rnd() * 8); if (!(e.a >> w & 1)) continue; const t = a + (w + rnd()) * TAU / 8, q = 2.2 + rnd() * 8.4; emit(Math.cos(t) * q, .3, Math.sin(t) * q, 'fire', 2, 1.4, 6, i % 2 ? HOT : 0xffb02e); } sfx('explosion', .7); }
+      else if (k === 'bCord') { hitT = .2; hitA = 'pull'; shake = Math.max(0, shake - .3); }
       else if (k === 'bPull') { hitT = 0; shock(0, 0, CFG.boss.pull.r / U, HOT, .5); sfx('explosion', .6); }
       else if (k === 'bAsh') { hitA = 'roar'; shock(0, 0, CFG.boss.r / U, 0xaab6c8, .55); shock(0, 0, CFG.boss.r / U * .7, BLU, .45); for (let i = 0; i < 40; i++) { const a = rnd() * TAU, q = 2.5 + rnd() * 8; emit(Math.cos(a) * q, .8, Math.sin(a) * q, 'plain', 2, 2.5, 2.5, i % 3 ? 0x7d8798 : 0xb9c6da); } sfx('explosion', .6); }
       else if (k === 'bChain') { hitA = 'quake'; for (let i = 0; i < 2; i++) if (Game.s.p[i].hp > 0 && HV[i]) { const px = X(HV[i].x), pz = Z(HV[i].y); shock(px, pz, 2, BLU, .35); emit(px, .4, pz, 'fire', 10, 3, 3, 0xffb060); } }
@@ -385,6 +425,7 @@ const BossFx = (() => {
     else if (e.w === 'armor') { say('청록! 디스펠로 벗기기', '#3fe8d0', 2.2); sfx('charge-up', 1); shock(0, 0, 3.4, TEAL, .5); }
     else if (e.w === 'strip') { say(e.b === me ? '갑옷을 벗겼다!' : '친구가 갑옷을 벗겼다!', '#8ffff0', 1.4); sfx('confirm', 1); shock(0, 0, 4.4, TEAL, .5); stars(0, 2.6, 0, 18, [TEAL, 0xffffff], 5, 3, .6); }
     else if (e.w === 'share') { hitT = .35; hitA = 'share'; sfx(e.ok ? 'sword-hit' : 'explosion', 1); shake = Math.max(shake, e.ok ? .35 : .6); pillar(x, z, e.ok ? 0xffd166 : HOT, 1.6, .5); shock(x, z, CFG.boss.share.r / U, e.ok ? 0xffd166 : HOT, .4); if (e.ok) float(e.x, e.y, '함께 막았다!', 'gold', '', 3); }
+    else if (e.w === 'cut') { say(e.b === me ? '친구가 사슬을 끊어 줬어요!' : '사슬을 끊었다!', '#ffe3a0', 1.6); sfx('confirm', 1); shock(x, z, 2.6, YEL, .4); stars(x, 1.2, z, 18, [YEL, 0xffffff], 5, 3, .6); float(e.x, e.y, '끊었다!', 'gold', '', 3.4); }
     else if (e.w === 'rest') { say('용암괴수가 숨을 고른다 · 카드를 골라요', '#ffe3a0', 2.6); sfx('confirm', 1); shock(0, 0, 6, 0xffe3a0, .6); }
     else if (e.w === 'phase') { say(e.y + '단계 · ' + (e.y === 2 ? '보라색은 이동 스킬로' : '눈을 뜨면 멈추기'), '#ffcf6b', 2.4); shake = Math.max(shake, .6); shock(0, 0, 8, HOT, .7); emit(0, 3.4, 0, 'fire', 26, 6, 5, 0xffb02e); sfx('explosion', .8); }
     else if (e.w === 'rev') { say(e.b === me ? '친구가 살려 줬어요!' : e.a === me ? '친구를 살렸다!' : '일어났다!', '#a9ff9a', 1.6); sfx('confirm', 1); pillar(x, z, 0x9dff8a, .9, .6); stars(x, 1, z, 14, [0x9dff8a, 0xffffff], 4, 3, .6); }
