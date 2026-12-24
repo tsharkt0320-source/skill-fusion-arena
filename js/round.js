@@ -137,7 +137,7 @@ function scClear() { while (CRK.length) scDrop(CRK.pop()); }
 // ===================== 스탯 판 (시안 55 다: 스킬 카드 여덟 장) =====================
 // 칸 [0 밀치기, 1 스턴, 2 범위, 3 세기, 4 쿨] (rules.js stCells). [−]는 이번 판에 찍은 것만. 방장·봇은 바로 statAct, 손님은 방장에게 보낸다
 const STC = [['밀치기', '#d9541e', '맞은 상대가 더 멀리 날아가요'], ['스턴', '#8a4fd0', '맞은 상대가 더 오래 못 움직여요'], ['범위', '#17876a', '스킬이 닿는 곳이 넓어져요'], ['세기', '#b06c00', '스킬 효과가 커져요'], ['쿨', '#2b74c9', '스킬을 더 자주 써요']];
-const PWN = { dist: '거리 +', amt: '흡수 +', life: '시간 +', t: '시간 +', heal: '회복 +', push: '밀치기 +', inv: '무적 +', d: '피해 +' };
+const PWN = { dist: '거리 +', amt: '흡수 +', life: '시간 +', t: '시간 +', heal: '회복 +', push: '밀치기 +', inv: '무적 +', mp: '태우는 마나 +', d: '피해 +' };
 const PN = { open: false, base: null, sig: '', tm: null, bar: null, sec: '', fill: '', tip: '' };
 function auraTxt(id, n) {   // 레벨이 없으니 기본값 기준
   const v = SK[id].val * (1 + ARENA_ST.AURA * n), P = x => Math.round(x * 100);

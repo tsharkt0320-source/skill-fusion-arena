@@ -1,4 +1,4 @@
-// 재의 사자왕 모델 (Blender에서 만든 바위 사자왕, 시안 45). boss.js가 부른다. 못 불러오면 boss.js의 예전 모양이 그대로 나온다.
+// 용암괴수 모델 (Blender에서 만든 바위 용암괴수, 시안 45). boss.js가 부른다. 못 불러오면 boss.js의 예전 모양이 그대로 나온다.
 const Lion = (() => {
   const T = window.THREE, JN = ['root', 'chest', 'head', 'jaw', 'mane', 'tail', 'cape', 'skirt', 'armL', 'foreL', 'handL', 'legL', 'armR', 'foreR', 'handR', 'legR'], eye = [];
   let st = 0, M = null, host = null, glow = .2, emT = 0;   // st: 0 아직 · 1 받는 중 · 2 다 받음 · 3 못 받음
@@ -11,7 +11,7 @@ const Lion = (() => {
       mat.onBeforeCompile = s => { s.uniforms.rim = { value: rim }; s.uniforms.amb = amb; s.fragmentShader = 'uniform vec3 rim; uniform float amb;\n' + s.fragmentShader.replace('#include <opaque_fragment>', 'outgoingLight += diffuseColor.rgb * amb + rim * pow(1. - abs(dot(normalize(vViewPosition), normalize(normal))), 3.);\n#include <opaque_fragment>'); };
       m.material = mat; m.castShadow = true; m.frustumCulled = false; for (const n of JN) { b[n] = g.scene.getObjectByName(n); b[n].userData.p = b[n].position.clone(); }
       eyes(); b.head.add(...eye); M = { g: g.scene, b, mat, rim, amb }; st = 2; if (host) host.g.add(M.g);
-    }).catch(e => { st = 3; console.warn('사자왕 모델을 못 불러왔어요', e); });
+    }).catch(e => { st = 3; console.warn('용암괴수 모델을 못 불러왔어요', e); });
   }
   function eyes() {   // 눈빛: 공격 종류에 따라 색이 바뀐다
     const c = document.createElement('canvas'); c.width = c.height = 64; const x = c.getContext('2d'), g = x.createRadialGradient(32, 32, 0, 32, 32, 32); g.addColorStop(0, '#fff'); g.addColorStop(.25, 'rgba(255,255,255,.75)'); g.addColorStop(1, 'rgba(255,255,255,0)'); x.fillStyle = g; x.fillRect(0, 0, 64, 64); const spr = new T.CanvasTexture(c);
@@ -30,7 +30,7 @@ const Lion = (() => {
     spread: [{ c: [.1, 0, 0], L: [-1.5, 0, -.35], R: [-1.5, 0, -.35], l: -.9, r: -.9, h: [.1, 0, 0], j: .3 }, { c: [-.2, 0, 0], L: [-1.0, 0, 1.4], R: [-1.0, 0, 1.4], l: 0, r: 0, h: [-.35, 0, 0], j: .9, m: 1.15 }],
     spin: [{ c: [-.15, 0, 0], L: [-.3, 0, 1.5], R: [-.3, 0, 1.5], l: -.15, r: -.15, h: [-.3, 0, 0], j: 1, m: 1.2 }],
     freeze: [{ c: [.28, 0, 0], L: [-1.0, 0, .35], R: [-1.0, 0, .35], l: -1.3, r: -1.3, h: [-.05, 0, 0], j: .05, y: -.15 }]
-  }; P.armor = [P.ring[0], P.ring[1]]; P.ash = P.roar; P.chain = P.quake; P.pull = [P.line[0], { c: [-.2, 0, 0], L: [-1.5, 0, 1.1], R: [-1.5, 0, 1.1], l: -1.2, r: -1.2, h: [-.3, 0, 0], j: 1.1, m: 1.25 }];
+  }; P.armor = [P.ring[0], P.ring[1]]; P.out = P.quake; P.rain = P.safe; P.chase = P.line; P.rage = P.roar; P.ash = P.roar; P.chain = P.quake; P.pull = [P.line[0], { c: [-.2, 0, 0], L: [-1.5, 0, 1.1], R: [-1.5, 0, 1.1], l: -1.2, r: -1.2, h: [-.3, 0, 0], j: 1.1, m: 1.25 }];
   const IDLE = { c: [.04, 0, 0], L: [-.12, 0, .1], R: [-.12, 0, .1], l: -.35, r: -.35, h: [-.12, 0, 0], j: .06, y: 0, z: 0, m: 1 }, LOW = { c: [.62, 0, .06], L: [-.72, 0, .16], R: [-.62, 0, .1], l: -.25, r: -.3, h: [.28, .12, 0], j: .3, y: -.42, z: 0, m: .93 };
   function update(a, dt) {   // a: { s, act, wind, imp, low, sleep, wake, eye }
     host.b.visible = !M && !(st === 1 && a.sleep); if (!M) return;   // 받는 중이면 깨어나기 전까지는 예전 모양도 숨긴다

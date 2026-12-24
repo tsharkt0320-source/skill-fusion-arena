@@ -207,7 +207,7 @@
   }
   const ATK = { arc: '1H_Melee_Attack_Slice_Diagonal', stab: '1H_Melee_Attack_Stab', slam: '2H_Melee_Attack_Chop', spin: '2H_Melee_Attack_Spin', strike: 'Spellcast_Raise', drop: 'Spellcast_Long', tremor: '2H_Melee_Attack_Chop', shout: 'Cheer', line: '1H_Melee_Attack_Chop',
     dash: 'Dodge_Forward', tele: 'Spellcast_Raise', blink: 'Dodge_Forward', shield: 'Block', barrier: 'Spellcast_Raise', mirror: 'Block', summon: 'Spellcast_Raise', turret: 'Use_Item', sprint: 'Cheer', ghost: 'Cheer', stealth: 'Interact', rewind: 'Spellcast_Raise',
-    tgt: 'Spellcast_Long', anti: 'Spellcast_Raise', dispel: 'Spellcast_Long' };
+    pillar: '2H_Melee_Attack_Chop', duel: 'Spellcast_Raise', ring: 'Spellcast_Long', veil: 'Spellcast_Raise', tgt: 'Spellcast_Long', anti: 'Spellcast_Raise', dispel: 'Spellcast_Long' };
   const IMPACT = { arc: .45, stab: .4, slam: .5, spin: .35, line: .45, shot: .5, proj: .5, tgt: .5 };   // 동작의 몇 % 지점에서 맞는지 (대략)
   function castAnim(e) {
     const h = HV[e.a]; if (!h || !h.kn) return;

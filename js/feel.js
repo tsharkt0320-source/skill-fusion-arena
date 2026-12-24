@@ -35,7 +35,7 @@ function sfx(name, vol, gap) {   // 소리 이름을 바로 부르는 예전 방
   const n = performance.now(); if (gap && n - (sndAt[name] || 0) < gap) return; sndAt[name] = n;
   try { SFX.play(name, { volume: vol || 1, rate: 1 + (Math.random() - 0.5) * FEEL.pitch }); } catch (e) {}
 }
-function drawSnd() { const b = $('btnSnd'); if (b) b.textContent = sndOn ? '🔊 소리' : '🔇 소리'; }
+function drawSnd() { const b = $('btnSnd'); if (b) b.textContent = '⚙ 설정'; }
 function setSnd(on) { sndOn = on; try { localStorage.setItem('sfa-sound', on ? '1' : '0'); } catch (e) {} if (window.SFX) SFX.muted(!on); drawSnd(); if (window.Lobby || typeof Lobby !== 'undefined') drawLobby(); }
 if (window.SFX) { SFX.muted(!sndOn); SFX.unlockAudio(); }   // 첫 터치·키를 누르면 소리가 열린다 (폰 브라우저 규칙)
 $('btnSnd').onclick = () => openSnd(true);
@@ -77,7 +77,8 @@ function poseHero(h, dt) {
 // syncHero 다음에 (ui.js frame): 밀림 먼지·소리, 기본 공격 내밀기, 시전 자세, 맞으면 움찔·찌그러짐
 function feelHero(i, v, dt) {
   const h = HV[i]; if (!h) return;
-  if (h.gRef !== h.g) { h.gRef = h.g; h.s0 = h.g.scale.x; }
+  if (h.gRef !== h.g) { h.gRef = h.g; h.sB = h.s0 = h.g.scale.x; h.tB = h.top || 2.55; h.big = 1; }
+  const big = SUP === 'giant' ? 1.5 : 1; if (h.big !== big) { h.big = big; h.s0 = h.sB * big; h.top = h.tB * big; h.g.userData.s46 = h.s0; }   // 거인의 날
   const kt = v.kt || 0;
   if (kt > (h.kt0 || 0) + 0.05 && v.hp > 0) { snd('knock', { gap: 90, x: h.x, y: h.y }); emit(X(h.x), 0.3, Z(h.y), 'plain', 10, 2.5, 1.5, 0xd8cdb4); shake = Math.max(shake, FEEL.knockShake); }
   h.kt0 = kt;
@@ -100,6 +101,7 @@ function feelHero(i, v, dt) {
   h.g.position.x += ox; h.g.position.z += oz;
   if (h.sq > 0) { h.sq -= dt; const k = Math.max(0, h.sq) / FEEL.squash[0]; h.g.scale.set(h.s0 * (1 + FEEL.squash[1] * k), h.s0 * (1 - FEEL.squash[2] * k), h.s0 * (1 + FEEL.squash[1] * k)); }
   else h.g.scale.setScalar(h.s0);
+  if (SUP === 'diet') { const k = 1 - .4 * (1 - Math.max(0, Math.min(1, v.hp / v.mhp))); h.g.scale.x *= k; h.g.scale.z *= k; }   // 다이어트: 체력이 줄수록 홀쭉
 }
 
 // ---------- 시전 바 (발밑) ----------
@@ -130,7 +132,7 @@ function castStart(e) {
   if (h && (id === 'hammer' || (!h.kn && id !== 'whirl' && D.kind !== 'dash' && D.kind !== 'tele' && D.kind !== 'blink' && !D.inv))) h.pose = { id, kind: D.kind, t: 0, w: dur };
   if (id !== 'whirl' && dur >= FEEL.barMin && !D.inv && (D.cat !== 'move' || D.kind === 'proj' || D.kind === 'tgt')) { startBar(e.a, dur, D.n, id); bar = true; }
   if (bar && dur >= 0.3) snd('ready', { x: e.x, y: e.y }); else skSnd(id, { x: e.x, y: e.y });   // 오래 준비하는 스킬은 모으는 소리 → 나갈 때(drawBars) 스킬 소리
-  if (FEEL.tele && (D.kind === 'shot' || D.kind === 'proj') && !D.inv) teleShot(e, D, SIAN27.has(id));
+  if (!aimMark(e) && FEEL.tele && (D.kind === 'shot' || D.kind === 'proj') && !D.inv) teleShot(e, D, SIAN27.has(id));
 }
 function tryPress(k) {
   const s = Game.s; if (!s || s.over) return;
@@ -222,6 +224,7 @@ const SX_SND = { rw: ['tele', .8], swap: ['tele', .8], sil: ['dark', .8], frz: [
   splash: ['ice', .7, 80], tblk: ['blk', .5, 120], shd: ['shield', .5, 80], dispelHit: ['dispel', .7, 80], antiAbsorb: ['blk', .8, 90],
   tri: ['zap', .9, 60], fwork: ['blast', .9, 60], fin46: ['slash', 1, 60], cut: ['slash', .8, 60], stab: ['slash', .9, 60], flip: ['slash', .9, 60], gate: ['thit', .9, 60], stomp: ['hit2', .8, 60], drum: ['earth', .8, 60],   // 시안 46
   rope: ['knock', .6, 100], ropeOff: ['knock', .5, 100], wardHit: ['blk', .5, 120], ice: ['ice', 1, 60], hex: ['dark', .8, 60], pass: ['tele', .7, 60], pal: ['tele', .8, 60], heal46: ['shield', .5, 80], orbHit: ['shield', .5, 80],
+  ringOn: ['shield', 1, 80], ringOff: ['ice', .5, 100], ringZap: ['zap', .5, 120],   // 시안 64 결계
   netHit: ['knock', .7, 80], starHit: ['hit2', 1, 60], orbHit52: ['dark', .7, 60], blink52: ['tele', 1, 60], pop52: ['blast', .8, 40], raise: ['dark', .9, 80],
   mBite: ['blk', .8, 80], mRain: ['knock', .6, 60], mBack: ['move', .9, 80], mLatch: ['hit0', .8, 80], mFear: ['dark', .9, 80], mShake: ['hit0', .7, 80], mFlip: ['earth', .6, 80], mHowl: ['wv', .9, 200], mCut: ['hit2', .9, 80], mArm: ['earth', .8, 80], mClang: ['blk', .4, 150], mStrip: ['blast', .7, 80], mHop: ['ice', .6, 80], mTong: ['move', .8, 80], mSlam: ['earth', 1, 80] };   // 시안 52
 function feelEv(e, sh0, nf) {

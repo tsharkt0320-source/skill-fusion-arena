@@ -48,15 +48,15 @@ for (const [k, l] of Object.entries({
   bolt: 'mbolt split bounce homing tBolt gravity stars orb ball',
   arrow: 'arrows buck spear snipe rain hook chain leap tStun rope wire recoil fstar',
   fire: 'magma drop spread tnt siege ember fwork',
-  ice: 'freeze wall tide icetag cloud',
+  ice: 'freeze wall tide icetag cloud mire',
   zap: 'strike bolt tZap jam',
-  dark: 'tCurse drain silence tBurn stealth shadow frog revw black',
+  dark: 'tCurse drain silence tBurn stealth shadow frog revw black veil cage',
   summon: 'skel sprite wolf golem ward turret hawk dummy trap',
-  shield: 'barrier guard mirror hold rebuild rooted ward gates',
+  shield: 'barrier guard mirror hold rebuild rooted ward gates bare duel',
   tele: 'tele blink2 swap rewind pass pal iorb',
   dispel: 'anti dispel',
   maul: 'hammer maul heavy drum',
-  earth: 'fissure tremor giant',
+  earth: 'fissure tremor giant pillar',
   move: 'sprint roll ghost twist shout'
 })) for (const id of l.split(' ')) SK_SND[id] = k;
 const skRate = id => { let h = 0; for (const c of id) h = (h * 31 + c.charCodeAt(0)) % 97; return .9 + h / 97 * .2; };   // 같은 종류라도 스킬마다 음 높이가 조금 다르다
@@ -148,10 +148,10 @@ function tense(s) {
 
 // ---------- 소리 창 (로비의 소리 단추, 싸움 중 소리 단추) ----------
 const sndBox = document.createElement('div'); sndBox.id = 'sndBox'; sndBox.className = 'lb-dim'; sndBox.hidden = true;
-sndBox.innerHTML = '<div class="lb-sheet" role="dialog" aria-label="소리 크기"><h3>소리</h3><button class="lb-x" aria-label="닫기">✕</button>' +
+sndBox.innerHTML = '<div class="lb-sheet" role="dialog" aria-label="설정"><h3>설정</h3><button class="lb-x" aria-label="닫기">✕</button>' +
   [['m', '배경음'], ['s', '효과음']].map(([k, n]) => '<label>' + n + '<input type="range" min="0" max="100" step="5" data-v="' + k + '"><b></b></label>').join('') + '<button class="lb-cancel" id="sndMute"></button></div>';
 document.body.append(sndBox);
-function drawSndBox() { sndBox.querySelectorAll('input').forEach(i => { i.value = Vol[i.dataset.v]; i.nextElementSibling.textContent = Vol[i.dataset.v]; }); $('sndMute').textContent = sndOn ? '모두 끄기' : '다시 켜기'; sndBox.classList.toggle('off', !sndOn); }
+function drawSndBox() { sndBox.querySelectorAll('input[data-v]').forEach(i => { i.value = Vol[i.dataset.v]; i.nextElementSibling.textContent = Vol[i.dataset.v]; }); $('sndMute').textContent = sndOn ? '소리 끄기' : '소리 켜기'; sndBox.classList.toggle('off', !sndOn); }
 function openSnd(on) { sndBox.hidden = !on; if (on) drawSndBox(); }
 sndBox.addEventListener('input', e => { const k = e.target.dataset.v; if (!k) return; if (!sndOn) setSnd(true); setVol(k, +e.target.value); drawSndBox(); });
 sndBox.addEventListener('change', e => { if (e.target.dataset.v === 's') snd('hit2'); });   // 손을 떼면 그 크기로 한 번 들려준다

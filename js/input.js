@@ -1,5 +1,24 @@
 // 입력과 시계: 키보드·조이스틱 입력 모으기, 1/30초 타이머, 연결 상태 표시.
 // ---------- 입력 ----------
+// 컴퓨터: 오른쪽 클릭한 자리(Game.goTo, 맵 좌표)까지 걷는다. 화살표나 조이스틱을 쓰면 그만둔다
+function goWalk() {
+  const s = Game.s, g = Game.goTo, p = s && (Game.role === 'guest' && Game.pred || s.p[Game.me]); if (!g || !p) return null;
+  if (p.hp <= 0 || s.over || s.camp || s.gp > 0) { Game.goTo = null; return null; }
+  const dx = g.x - p.x, dy = g.y - p.y, d = Math.hypot(dx, dy), step = Math.max(1, spd(p) * DT);
+  if (d < 3) { Game.goTo = null; return null; }
+  if (d < g.best - 1 || p.stun > 0 || p.root > 0 || p.lock > 0) { g.best = Math.min(g.best, d); g.t = 0; } else if ((g.t += DT) > 1) { Game.goTo = null; return null; }   // 벽에 막혀 1초 동안 못 다가가면 멈춘다
+  const k = Math.min(1, d / step) / d; return [dx * k, dy * k];
+}
+// 컴퓨터: 글쇠로 누른 이동 스킬(구르기·돌진 베기·순간이동·연속 도약)은 마우스 쪽으로 나간다 (나가는 그 순간의 걷는 방향만 바꾼다)
+function rollMouse() {
+  if (Game.skPress >= 0) Game.skKeyed = Game.skKey; const k = Game.skPress >= 0 ? Game.skPress : Game.skBuf, s = Game.s; if (k < 0 || !Game.skKeyed || (Game.skPress < 0 && performance.now() - Game.skAt >= 250)) return null;
+  const p = s && (Game.role === 'guest' && Game.pred || s.p[Game.me]), sl = p && p.sk[k]; const D = sl && SK[sl.id]; if (!D || !['dash', 'tele', 'blink'].includes(D.kind) || (D.kind === 'blink' ? !(sl.ch > 0) : sl.cd > 0) || p.lock > 0 || p.stun > 0 || p.mp < castMana(p, sl)) return null;
+  const m = aimAtMouse(); if (!m) return null; const dx = m.x - p.x, dy = m.y - p.y, d = Math.hypot(dx, dy); if (d < 5) return null;
+  const g = Game.goTo; if (g && ((g.x - p.x) * dx + (g.y - p.y) * dy <= 0 || dist(g, p) < (D.dist || D.v * D.t) + 30)) Game.goTo = null;   // 가던 곳과 다른 쪽으로 가면 되돌아가지 않는다
+  return [dx / d, dy / d];
+}
+// 내 걸음. 연속 도약은 한 번 누르면 한 번만 (누름을 0.25초 쳐 주는 동안 모아 둔 두 번이 다 나가던 것)
+function moveMine(p, inp) { p.used = undefined; stepMove(p, inp, DT); const sl = p.sk[inp.sk]; if (sl && p.used === inp.sk && SK[sl.id].kind === 'blink') Game.skBuf = -1; }
 function localInput() {
   const k = Game.keys; let mx = 0, my = 0;
   if (k.ArrowLeft) mx -= 1; if (k.ArrowRight) mx += 1; if (k.ArrowUp) my -= 1; if (k.ArrowDown) my += 1;
@@ -11,11 +30,13 @@ function localInput() {
   const co = Game.s && Game.s.co;   // 협동(보스전·웨이브)은 손님도 같은 쪽에서 본다. 보스전은 세로 화면에서도 카메라를 안 돌린다 (boss.js)
   if (innerWidth < innerHeight && !(co && Game.s.bo)) { const t = mx; mx = -my; my = t; }   // 세로 화면: 화면 위쪽 = 길 앞쪽
   if (Game.me === 1 && !co) { mx = -mx; my = -my; }       // 손님은 화면을 180도 돌려서 본다
+  if (mx || my) Game.goTo = null; else { const g = goWalk(); if (g) [mx, my] = g; }
+  { const r = rollMouse(); if (r) [mx, my] = r; }
   const inp = { mx: +mx.toFixed(3), my: +my.toFixed(3) };
   // 기술은 0.25초 동안 눌린 걸로 쳐 준다 (빈틈 중에 눌러도 끝나는 순간 나가게). 받아 준 뒤에는 쿨타임이라 다시 안 나간다
   const now = performance.now();
-  if (Game.skPress >= 0) { Game.skBuf = Game.skPress; Game.skAt = now; }
-  if (Game.skBuf >= 0 && now - Game.skAt < 250) inp.sk = Game.skBuf; else Game.skBuf = -1;
+  if (Game.skPress >= 0) { Game.skBuf = Game.skPress; Game.skAt = now; Game.aimBuf = Game.aimAt; Game.aimAt = null; }
+  if (Game.skBuf >= 0 && now - Game.skAt < 250) { inp.sk = Game.skBuf; if (Game.aimBuf) { inp.ax = Game.aimBuf[0]; inp.ay = Game.aimBuf[1]; } } else Game.skBuf = -1;
   if (Game.basePress >= 0) { Game.baseBuf = Game.basePress; Game.baseAt = now; Game.basePress = -1; }
   if (Game.baseBuf >= 0 && now - Game.baseAt < 250) inp.bs = Game.baseBuf; else Game.baseBuf = -1;
   if (Game.pkPress) inp.pk = Game.pkPress;
@@ -92,7 +113,7 @@ function tick() {
     const ev = [];
     const gap = !!s.camp || (s.mode === 'arena' && s.gp > 0);   // 웨이브 야영지 정비, 아레나 라운드 사이 (쓰러뜨림 카메라·스탯 판): 아무도 안 움직인다
     const mine = localInput(), me = s.p[0];
-    if (!gap) { stepMove(me, mine, DT); useSkill(s, 0, mine, ev); }
+    if (!gap) { moveMine(me, mine); useSkill(s, 0, mine, ev); }
     if (Game.role === 'bot' && s.mode !== 'wave') { if (gap) botStat(s); else { const bi = botInput(); stepMove(s.p[1], bi, DT); useSkill(s, 1, bi, ev); } }
     else if (Game.role === 'host') {
       const g = s.p[1]; let n = 0;
@@ -107,7 +128,7 @@ function tick() {
     if (s.over) { Net.sendFast({ t: 'i', l: [], a: Game.in.a }); return; }   // 받은 번호는 계속 알려 준다
     if (s.camp || (s.mode === 'arena' && s.gp > 0)) { localInput(); Net.sendFast({ t: 'i', l: [], a: Game.in.a }); return; }   // 라운드 사이: 누른 것은 버리고 받은 번호만 보낸다
     const inp = localInput(); inp.seq = ++Game.seq;
-    if (Game.pred) { tickTimers(Game.pred, DT); stepMove(Game.pred, inp, DT); }
+    if (Game.pred) { tickTimers(Game.pred, DT); moveMine(Game.pred, inp); }
     Game.hist.push(inp); if (Game.hist.length > 120) Game.hist.shift();
     Net.sendFast({ t: 'i', l: Game.hist.slice(-4), a: Game.in.a });
   }
@@ -125,7 +146,8 @@ function restart() {
     loadBotCfg();
     if (!wave) Game.load1 = randLoad(mode);
   }
-  Game.s = newState(mode, Game.load, wave ? null : Game.role === 'bot' ? Game.load1 : Game.guestLoad, Game.heroes, duo); Game.s.p[1].seq = gs; Game.guestQ = []; hideBanner(); resetScene();
+  supPick(mode);
+  Game.s = newState(mode, Game.load, wave ? null : Game.role === 'bot' ? Game.load1 : Game.guestLoad, Game.heroes, duo); Game.s.p[1].seq = gs; Game.guestQ = []; hideBanner(); resetScene(); supGo(Game.s);
 }
 // 보스전은 쓰러지는 모습을 1.5초 보고 나서 결과를 띄운다 (손님은 끝난 상태를 계속 받으니 한 번만 예약)
 function overSoon(s) {
@@ -138,7 +160,7 @@ function showOver() {
   if (s.mode === 'wave') { banner((s.winner === 0 ? s.n > 1 ? '함께 이겼다! · ' : '승리! · ' : '패배 · ') + s.why, Game.role === 'guest' ? [['로비로', () => showLobby()]] : [['다시 하기', restart], ['로비로', () => showLobby()]], 'over', '웨이브 ' + s.wave + '/' + WAVE_N + ' · Lv' + s.p[me].lv + ' · 쓰러짐 ' + (s.deaths || 0) + '번' + (s.n > 1 ? ' · 서로 살림 ' + (s.saves || 0) + '번' : '') + (Game.role === 'guest' ? ' · 방장이 다시 시작하면 이어져요' : '')); return; }
   if (s.co) {
     const b = bossOf(s), t = Math.floor(s.time);
-    banner(s.winner === 0 ? '함께 이겼다!' : '다시 도전해요', Game.role === 'guest' ? [['로비로', () => showLobby()]] : [['다시 하기', restart], ['로비로', () => showLobby()]], 'over', (/친구|항복/.test(s.why) ? s.why + ' · ' : '') + '걸린 시간 ' + Math.floor(t / 60) + '분 ' + t % 60 + '초 · 안티로 막은 횟수 ' + s.bo.n.block + ' · 친구를 살린 횟수 ' + s.bo.n.rev + (b ? ' · 사자왕 체력 ' + Math.ceil(b.hp / b.mhp * 100) + '% 남음' : '') + (Game.role === 'guest' ? ' · 방장이 다시 시작하면 이어져요' : '')); return;
+    banner(s.winner === 0 ? '함께 이겼다!' : '다시 도전해요', Game.role === 'guest' ? [['로비로', () => showLobby()]] : [['다시 하기', restart], ['로비로', () => showLobby()]], 'over', (/친구|항복/.test(s.why) ? s.why + ' · ' : '') + '걸린 시간 ' + Math.floor(t / 60) + '분 ' + t % 60 + '초 · 안티로 막은 횟수 ' + s.bo.n.block + ' · 친구를 살린 횟수 ' + s.bo.n.rev + (b ? ' · 용암괴수 체력 ' + Math.ceil(b.hp / b.mhp * 100) + '% 남음' : '') + (Game.role === 'guest' ? ' · 방장이 다시 시작하면 이어져요' : '')); return;
   }
   const o = s.p[1 - me], btns = Game.role === 'guest' ? [['로비로', () => showLobby()]] : [['다시 하기', restart], ['로비로', () => showLobby()]];
   const sub = '상대 Lv' + o.lv + ' · ' + (o.so.length ? '속성 ' + [...new Set(o.so)].map(e => ELN[e] + soN(o, e)).join('·') : '속성 없음') + ' · ' + o.sk.map(x => SK[x.id].n).join(', ') + (Game.role === 'guest' ? ' · 방장이 다시 시작하면 이어져요' : '');

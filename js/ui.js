@@ -2,7 +2,7 @@
 // ---- 위 가운데: 시간, 레벨, 카드 / 오른쪽 아래: 스킬 버튼 ----
 
 const SLOTS = ['s0', 's1', 's2', 's3', 's4', 's5', 's6', 's7'], KEYS = ['Q', 'W', 'E', 'A', 'S', 'D', 'R', 'F'];
-const PAD = [[185, 95], [123, 95], [61, 95], [154, 33], [92, 33], [30, 33], [92, 157], [30, 157]];
+const PAD = [[247, 157], [185, 157], [123, 157], [216, 95], [154, 95], [92, 95], [92, 33], [30, 33]];
 const BASE_SLOTS = [7, 6], BASE_KEYS = BASE_SLOTS.map(k => KEYS[k]), BASE_COLORS = ['#ffdd78', '#53f5dc'], baseButtons = [];
 const BASE_HINT = { anti: '나에게', dispel: '앞으로 발사' };
 let battlePortrait = innerWidth <= innerHeight, cameraPortrait = innerWidth < innerHeight;
@@ -65,7 +65,7 @@ function cardInfo(p, c) {
   if (c[0] === 'n') { const D = SK[c[1]], t = PKTABS.find(x => x[0] === tabOf(c[1])); return { ty: '새 ' + (t ? t[1] : '스킬') + (isGnd(c[1]) ? ' · 땅' : ''), n: skName(c[1], p.cls, Game.myHero), sub: SKILL_CARDS[c[1]].act, col: CATC[D.cat], ic: c[1] }; }
   if (c[0] === 'p' || c[0] === 'f') {
     const sl = p.sk[c[1]]; if (!sl) return { ty: '강화', n: '?', sub: '', col: '#888' }; const D = SK[sl.id], aura = D.cat === 'aura';
-    return { ty: c[0] === 'p' ? '강화 · 위력' : '강화 · 효율', n: D.n, sub: 'Lv' + sl.lv + ' → ' + (sl.lv + 1) + ' · ' + (c[0] === 'f' ? '마나 -' + pct(1 - CFG.level.efMana) + '% · 쿨 -' + pct(1 - CFG.level.efCd) + '%' : aura ? '효과 +' + pct(CFG.level.aura) + '%' : '피해·효과 +' + pct(CFG.level.pw) + '%'), col: c[0] === 'p' ? '#ffb347' : '#7fd8ff' };
+    return { ty: c[0] === 'p' ? '강화 · 위력' : '강화 · 효율', n: D.n, sub: 'Lv' + sl.lv + ' → ' + (sl.lv + 1) + ' · ' + (c[0] === 'f' ? '마나 -' + pct(1 - CFG.level.efMana) + '% · 쿨 -' + pct(1 - CFG.level.efCd) + '%' : aura ? '효과 +' + pct(CFG.level.aura) + '%' : (lvT(sl.id) ? PWN[pwType(sl.id)] || '효과 +' : '피해·효과 +') + pct(CFG.level.pw) + '%'), col: c[0] === 'p' ? '#ffb347' : '#7fd8ff' };
   }
   if (c[0] === 'a') return { ty: '오라 · ' + (c[3] ? c[3] + '초' : '끝까지'), n: SK[c[1]].n + (c[2] > 1 ? ' ' + c[2] + '단계' : ''), sub: SK[c[1]].desc + (c[2] > 1 ? ' (효과 +' + pct(CFG.level.aura * (c[2] - 1)) + '%)' : ''), col: '#ffd34d' };
   return { ty: '체력', n: '최대 체력 +' + CFG.level.hpCard, sub: '모든 스킬이 최고 단계', col: '#6fdc7c' };
@@ -100,11 +100,12 @@ function updateUI(v, s, dt) {
   $('mpB').style.width = (v.mp / v.mmp * 100).toFixed(1) + '%'; setText('mpT', Math.floor(v.mp) + ' / ' + v.mmp);
   // 왼쪽 위: 오라 이름·레벨은 세로로, 그 옆에 속성 아이콘 (넣은 개수만큼)
   const al = aurasOf(v).map(x => SK[x.id].n + (x.u === undefined ? '' : (x.lv > 1 ? ' ' + x.lv + '단계' : '') + (x.u ? ' ' + Math.max(0, Math.ceil(x.u - s.time)) + '초' : ' 끝까지'))), so = v.so;
-  const icons = [...new Set(so)].map(e => ELI[e].repeat(soN(v, e))).join(''), at = al.join('|') + '#' + icons;
+  const icons = [...new Set(so)].map(e => ELI[e].repeat(soN(v, e))).join(''), at = al.join('|') + '#' + icons + '#' + SUP;
   if (Game.auraSig !== at) {
     Game.auraSig = at; const box = $('auras'); box.innerHTML = '';
     const col = document.createElement('div'); col.className = 'col';
     for (const t of al) { const e = document.createElement('span'); e.textContent = t; col.append(e); }
+    if (SUP) { const e = document.createElement('span'); e.className = 'supc'; e.style.setProperty('--c', SUPS[SUP].c); e.innerHTML = supSvg(SUP) + SUPS[SUP].n; col.prepend(e); }   // 깜짝 규칙
     box.append(col);
     if (icons) { const e = document.createElement('span'); e.className = 'soi'; e.textContent = icons; e.title = [...new Set(so)].map(x => ELN[x] + ' ' + soN(v, x)).join(', '); box.append(e); }
   }
@@ -193,12 +194,12 @@ function frame(now) {
   if (s) {
     const views = getViews(), me = Game.me; side = me === 1 && !s.co ? -1 : 1;
     for (let i = 0; i < heroN(s); i++) { if (feelFrozen(i)) continue; syncHero(i, views[i], dt); heroAnim(i, views[i], dt); feelHero(i, views[i], dt); }   // 히트 스톱 동안은 영웅 그림을 멈춘다
-    syncMinions(s, dt); syncTowers(s, views[me]); syncProj(s, now); syncZones(s, now, dt); syncSpecial(s, now, dt); syncField40(s, now, dt); syncBody40(s, now, dt); syncField44(s, now, dt); syncBody44(s, now, dt); syncField46(s, now, dt); syncBody46(s, now, dt); syncField52(s, now, dt); syncBody52(s, now, dt); syncMsk56(s, now, dt);
+    syncMinions(s, dt); syncTowers(s, views[me]); syncProj(s, now); syncZones(s, now, dt); syncSpecial(s, now, dt); syncField40(s, now, dt); syncBody40(s, now, dt); syncField44(s, now, dt); syncBody44(s, now, dt); syncField46(s, now, dt); syncBody46(s, now, dt); syncField52(s, now, dt); syncField64(s, now, dt); syncBody52(s, now, dt); syncMsk56(s, now, dt);
     focusX = X(HV[me].x) + DragonFx.cx; focusZ = Z(HV[me].y) + DragonFx.cz;
     updateUI(views[me], s, dt);
     Game.offX *= 0.85; Game.offY *= 0.85;
-  } else { syncTowers(null, null); syncSpecial(null); syncField40(null, 0, 0); syncBody40(null, 0, 0); syncField44(null, 0, 0); syncBody44(null, 0, 0); syncField46(null, 0, 0); syncBody46(null, 0, 0); syncField52(null, 0, 0); syncBody52(null, 0, 0); }
-  arenaCd(s);
+  } else { syncTowers(null, null); syncSpecial(null); syncField40(null, 0, 0); syncBody40(null, 0, 0); syncField44(null, 0, 0); syncBody44(null, 0, 0); syncField46(null, 0, 0); syncBody46(null, 0, 0); syncField52(null, 0, 0); syncField64(null, 0, 0); syncBody52(null, 0, 0); }
+  arenaCd(s); aimFrame(s, dt);   // 경로선·경로원, 화면 확대 (aim.js)
   // 넓은 싸움터: 좌우·위아래 모두 나를 따라간다
   const por = cameraPortrait, xm = W / U / 2, tx = por ? Math.max(-xm + 3, Math.min(xm - 3, focusX)) : Math.max(-xm + 12, Math.min(xm - 12, focusX)), zc = worldMode === 'wave' ? [12, 12] : [6.5, 5], tz = por ? Math.max(-zc[0], Math.min(zc[0], focusZ)) : Math.max(-zc[1], Math.min(zc[1], focusZ));
   camX += (tx - camX) * Math.min(1, dt * (s ? 5 : 1)); camZ += (tz - camZ) * Math.min(1, dt * (s ? 5 : 1));
@@ -206,10 +207,11 @@ function frame(now) {
   // 가로: 옆에서 본다 (길이 좌우). 세로: 내 타워 쪽 뒤에서 본다 (길이 아래→위)
   if (por) { cam.position.set(camX - side * 12 * DragonFx.zoom + (rnd() - .5) * sh, 19 * DragonFx.zoom + (rnd() - .5) * sh, camZ + (rnd() - .5) * sh); cam.lookAt(camX + side * 4.5, 0, camZ); }
   else { cam.position.set(camX + (rnd() - .5) * sh, 18 * DragonFx.zoom + (rnd() - .5) * sh, camZ + side * 15.5 * DragonFx.zoom); cam.lookAt(camX, 0, camZ + side * 1.4); }
-  BossFx.frame(s, dt, now);   // 보스 협동전: 사자왕·예고·카메라 (boss.js)
+  BossFx.frame(s, dt, now);   // 보스 협동전: 용암괴수·예고·카메라 (boss.js)
   roundFrame(s, dt, side);   // 아레나 라운드 사이: 쓰러뜨림 카메라(게임 카메라를 덮어씀)·금 간 땅·스탯 판 (round.js)
   duoFrame(s, dt, now);   // 함께 하는 웨이브: 작은 지도·친구 칸·방향 표시·살리기 고리 (duo.js)
   DragonFx.frame(s, dt, now);   // 웨이브 30 큰 용 (dragon.js)
+  supFrame(s, dt);   // 깜짝 규칙: 뜨거운 감자·선물 상자 (sup.js)
   campFrame(s, dt);   // 웨이브 야영지 정비 (camp.js)
   sun.position.set(camX + 8, 22, camZ + 10); sun.target.position.set(camX, 0, camZ);
   const fdt = dt * feelFx(); stepFx(fdt); partStep(fdt); starStep(fdt); flashL.intensity *= Math.pow(0.02, dt);
@@ -254,13 +256,14 @@ addEventListener('keydown', e => {
   if (e.repeat || !Game.s) return;
   const base = baseButtons.length ? BASE_KEYS.findIndex(k => e.code === 'Key' + k) : -1;   // 기본기(안티 F · 디스펠 R)가 있는 모드
   if (base >= 0) pressBase(base);
-  else if (KEYMAP[e.code] !== undefined) Game.skPress = KEYMAP[e.code];
+  else if (KEYMAP[e.code] !== undefined) { Game.skPress = KEYMAP[e.code]; Game.skKey = true; }
   else if (e.code === 'Digit1' || e.code === 'Digit2' || e.code === 'Digit3') choosePick(+e.code.slice(5));
   else if (e.code === 'Digit4') chooseReroll();
 });
 addEventListener('keyup', e => { if (e.key.startsWith('Arrow')) Game.keys[e.key] = false; });
 addEventListener('blur', () => { Game.keys = {}; });
 cv.addEventListener('pointerdown', e => {
+  if (e.pointerType === 'mouse') return;   // 마우스는 오른쪽 클릭으로 걷는다 (aim.js)
   if (!Game.s || (innerWidth > innerHeight && e.clientX > innerWidth * 0.55) || Game.joy.id !== null) return;   // 세로 화면은 어디서든 조이스틱
   Game.joy = { id: e.pointerId, ox: e.clientX, oy: e.clientY, x: e.clientX, y: e.clientY };
   const j = $('joy'); j.hidden = false; j.style.left = e.clientX + 'px'; j.style.top = e.clientY + 'px'; $('knob').style.transform = '';
@@ -273,7 +276,7 @@ cv.addEventListener('pointermove', e => {
 });
 const joyEnd = e => { if (e.pointerId === Game.joy.id) { Game.joy.id = null; $('joy').hidden = true; } };
 cv.addEventListener('pointerup', joyEnd); cv.addEventListener('pointercancel', joyEnd);
-SLOTS.forEach((id, k) => $(id).addEventListener('pointerdown', e => { e.preventDefault(); Game.skPress = k; }));
+SLOTS.forEach((id, k) => $(id).addEventListener('pointerdown', e => { e.preventDefault(); Game.skPress = k; Game.skKey = false; }));
 $('bCancel').onclick = () => showLobby();
 $('fakeLag').onchange = e => { Net.lag = +e.target.value; };
 $('btnGiveUp').onclick = () => {

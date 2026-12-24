@@ -17,7 +17,7 @@ const Game = {
 };
 
 function showLobby(msg) {
-  if (botCfgActive) { cfgSet(); botCfgActive = false; }
+  supSet(''); supHide(); if (botCfgActive) { cfgSet(); botCfgActive = false; }
   Net.stop(); Game.role = ''; Game.s = null; resetScene();
   $('lobby').hidden = false; $('waitRoom').hidden = true; $('pickRoom').hidden = true; for (const id of ['net', 'tr', 'topc', 'pad', 'hud']) $(id).hidden = true; $('banner').hidden = true;
   $('lobbyMsg').textContent = msg || ''; drawLobby();
@@ -73,7 +73,7 @@ function hostAccept(d) {
   Game.out.reset();
   Game.guestId = d.gid;
   if (!Game.s || !Game.s.co) { const h = heroOk(d.hero); Game.heroes = [Game.myHero, coMode(Game.mode) && h === Game.myHero ? otherHero(h) : h]; }   // 보스전·웨이브는 같은 영웅이 겹치지 않게 (방장이 먼저)
-  if (!Game.s) { Game.guestLoad = cleanLoad(d.load, Game.mode); Game.s = newState(Game.mode, Game.load, Game.guestLoad, Game.heroes, Game.mode === 'wave'); Game.guestQ = []; enterGame(); }
+  if (!Game.s) { Game.guestLoad = cleanLoad(d.load, Game.mode); supPick(Game.mode); Game.s = newState(Game.mode, Game.load, Game.guestLoad, Game.heroes, Game.mode === 'wave'); Game.guestQ = []; enterGame(); supGo(Game.s); }
   if (Game.waiting) { Game.waiting = false; hideBanner(); }
   Net.send({ t: 'start', you: 1, code: Game.code, hr: Game.heroes, mode: Game.s.mode || '' });   // 손님은 방장이 고른 모드(라인전·아레나)로 들어간다
 }
@@ -145,11 +145,13 @@ function guestRecv(d) {
 function guestSnap(raw) {
   const s = Game.s; if (!s) return;
   const got = Game.in.take(raw); if (!got) return; const d = got.st;
+  supGot(s, d.u || 0);   // 방장이 뽑은 깜짝 규칙 (예측이 어긋나지 않게 상태를 읽기 전에)
   const now = performance.now();
   const mine = unpack(d.p[1]), other = unpack(d.p[0]);
   s.p[0] = other; s.p[1] = mine;
   s.pr = d.pr.map(a => ({ id: a[0], o: a[1], x: a[2], y: a[3], vx: a[4], vy: a[5], el: ELS[a[6]], sk: SKI[a[7]], shard: a[8] || 0, autoKind: a[9] || 0, at: now }));
   s.zn = d.z.map(a => ({ id: a[0], k: ZK[a[1]], x: a[2], y: a[3], dx: a[4], dy: a[5], t: a[6], t0: a[7], r: a[8], w: a[9], el: ELS[a[10]], o: a[11], src: a[12] || 0, at: now }));
+  const u = d.su || [0]; s.hot = u[0] === 1 ? { i: u[1], t: u[2] } : null; s.gift = u[0] === 2 ? { id: u[1], x: u[2], y: u[3], t: u[4] } : null;
   if (d.a) { s.rw = [d.a[0], d.a[1]]; s.rd = d.a[2]; s.safe = d.a[3]; s.hold = d.a[4]; s.rt = d.a[5]; s.gp = d.a[6] || 0; s.gt = d.a[7] || 0; s.gw = d.a[8]; }   // gp: 라운드 사이 (1 카메라 · 2 스탯 판), gt: 남은 시간, gw: 이긴 쪽
   s.over = d.over; s.winner = d.w; s.why = d.why; s.time = d.tm; s.t = mkTowers(s.mode).map((t, k) => Object.assign(t, { hp: d.t2[k] }));
   s.m = d.m.map(a => ({ id: a[0], tm: a[1], ty: a[2], x: a[3], y: a[4], hp: a[5], mhp: a[6], f: a[7] & 7, psn: a[7] & 8 ? 1 : 0, crs: a[7] & 16 ? 1 : 0, ak: a[7] & 32 ? 1 : 0, dph: a[7] >> 6 & 3, tired: a[7] & 256 ? 1 : 0, summon: a[8] >= 0 ? 1 : 0, life: a[8], life0: 100, ...unpackMsk(s, a[9]) }));
@@ -186,6 +188,7 @@ function guestLost() {
 }
 let botCfgActive = false;
 function loadBotCfg() {
+  supSet('');   // 깜짝 규칙이 바꾼 값을 되돌린 뒤 설정을 읽는다
   let patch = {};
   try { patch = cfgClean(JSON.parse(localStorage.getItem(CFG_BOT_KEY) || '{}')); } catch (e) {}
   if (Object.keys(patch).length) {
@@ -199,7 +202,7 @@ function loadBotCfg() {
 function startWave(load) {
   loadBotCfg();
   Game.heroes = [Game.myHero, otherHero(Game.myHero)];
-  Game.load = load || null; Game.role = 'bot'; Game.me = 0; Game.code = ''; Game.s = newState('wave', Game.load, null, Game.heroes); Game.botT = 0; enterGame();
+  Game.load = load || null; Game.role = 'bot'; Game.me = 0; Game.code = ''; supPick('wave'); Game.s = newState('wave', Game.load, null, Game.heroes); Game.botT = 0; enterGame(); supGo(Game.s);
 }
 function startBoss(load) {   // 보스 협동전 (만드는 중): 봇 친구와 함께
   loadBotCfg();
@@ -211,5 +214,5 @@ function startBot(load, mode) {
   loadBotCfg();
   if (load) Game.load = load; Game.load1 = randLoad(mode);
   Game.heroes = [Game.myHero, otherHero(Game.myHero)];
-  Game.role = 'bot'; Game.me = 0; Game.code = ''; Game.s = newState(mode === 'arena' ? 'arena' : '', Game.load, Game.load1, Game.heroes); Game.botT = 0; enterGame();
+  Game.role = 'bot'; Game.me = 0; Game.code = ''; supPick(mode); Game.s = newState(mode === 'arena' ? 'arena' : '', Game.load, Game.load1, Game.heroes); Game.botT = 0; enterGame(); supGo(Game.s);
 }

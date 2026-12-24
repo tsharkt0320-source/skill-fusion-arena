@@ -111,7 +111,8 @@ function snapOf(s) {
     sx: packSx(s),   // 사슬·흡수 줄, 중력 구슬 자리
     z: s.zn.map(z => [z.id, ZK.indexOf(z.k), Math.round(z.x), Math.round(z.y), r2(z.dx), r2(z.dy), r2(z.t), r2(z.t0), z.r, z.w || 0, ELS.indexOf(z.el), z.o, z.ms ? z.src : 0]),   // 끝 칸: 기술을 쓰는 몬스터 (시안 56)
     a: s.mode === 'arena' ? [s.rw[0], s.rw[1], s.rd, Math.round(s.safe), r2(s.hold), r2(s.rt), s.gp || 0, r2(s.gt || 0), s.gw === undefined ? -1 : s.gw] : 0,   // 아레나: 이긴 판 수, 라운드, 안전한 땅 반지름, 준비 시간, 라운드 시간, 라운드 사이(카메라·스탯 판)
-    over: s.over, w: s.winner, why: s.why
+    over: s.over, w: s.winner, why: s.why, u: s.u || 0,   // u: 깜짝 규칙과 판 번호 (sup.js)
+    su: s.hot ? [1, s.hot.i, Math.max(0, Math.ceil(s.hot.t))] : s.gift ? [2, s.gift.id, s.gift.x, s.gift.y, Math.max(0, Math.round(s.gift.t * 10) / 10)] : 0   // 뜨거운 감자 · 선물 상자
   };
   if (s.bo) st.bo = packBo(s.bo);   // 보스 협동전만
   if (s.co && s.wp) st.wv = packWv(s);   // 함께 하는 웨이브만

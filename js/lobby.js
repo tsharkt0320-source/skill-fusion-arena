@@ -70,6 +70,10 @@ Object.assign(SKICON, {
   heavy: CI(7, 17, 5) + PA('M11 13l2.500-2.500') + '<circle cx="17" cy="7" r="4.6" fill="none" stroke="currentColor" stroke-width="2.6"/>' + PA('M3 8v3M8 6v3'), icetag: PA('M12 2v13M6 5l12 7M18 5L6 12') + FI('M2 22l3-7 3 4 4-6 4 6 3-4 3 7z'),
   backst: FI('M20 2l2 2-10 11-3-3zM8 12l4 4-2 2-1.500-1.500L5 20l-2-2 3.500-3.500L5 13z') + PA('M14 20h7M18 16l3 4'), giant: CI(12, 5, 4) + FI('M4 10h16v7h-3v5h-4v-4h-2v4H7v-5H4z'),
   recoil: PA('M13 4a8 8 0 0 1 8 8 8 8 0 0 1-8 8zM13 12h8M16.500 5.500v13') + PA('M10 12H2M6 8l-4 4 4 4'), fstar: PA('M2 22L13 11M2 17v5h5') + FI('M16 1l1.900 4.600 5 .4-3.800 3.200 1.200 4.800L16 11.400l-4.300 2.600 1.200-4.800L9.100 6l5-.4z'),
+  pillar: FI('M2 22v-5h5v5zM8.500 22V11h6v11zM16 22V4h6v18z') + PA('M2 13l3-3M8 7l3.500-3.500M11.500 7V3.500H8') + PA('M1 22h22'),
+  duel: '<circle cx="12" cy="12" r="10.300" fill="none" stroke="currentColor" stroke-width="2"/>' + PA('M7 17L17 7M7 7l10 10M6 13.500l4.500 4.500M18 13.500L13.500 18'), cage: '<circle cx="12" cy="12" r="10.300" fill="none" stroke="currentColor" stroke-width="2"/>' + CI(12, 12, 2.500) + PA('M12 3v4M9.800 5.500L12 7.500l2.200-2M12 21v-4M9.800 18.500l2.200-2 2.200 2M3 12h4M5.500 9.800l2 2.200-2 2.200M21 12h-4M18.500 9.800l-2 2.200 2 2.200'),
+  mire: '<circle cx="12" cy="12" r="10.300" fill="none" stroke="currentColor" stroke-width="2" stroke-dasharray="4 2.500"/>' + PA('M8 6h8M8 18h8M8.500 6c0 4 7 8 7 12M15.500 6c0 4-7 8-7 12'), bare: '<circle cx="12" cy="12" r="10.300" fill="none" stroke="currentColor" stroke-width="2"/>' + FI('M7 11V9a1.500 1.500 0 0 1 3 0 1.500 1.500 0 0 1 3 0 1.500 1.500 0 0 1 3 0 1.300 1.300 0 0 1 2 1v4c0 3-2 4.500-5 4.500S7 16.500 7 14z'),
+  veil: FI('M2 20a10 11 0 0 1 20 0zM8.500 13.500a1.500 1.500 0 1 0 0 3 1.500 1.500 0 0 0 0-3zM15.500 13.500a1.500 1.500 0 1 0 0 3 1.500 1.500 0 0 0 0-3z') + PA('M12 2v4M4 5l2.500 3M20 5l-2.500 3'),
   iorb: '<circle cx="15" cy="9" r="6.500" fill="none" stroke="currentColor" stroke-width="2.3"/>' + CI(15, 9, 2.500) + PA('M2 22c2-5 5-7 8-8M2 16v6h6'), cloud: FI('M7 13a4.500 4.500 0 0 1-.5-9A6 6 0 0 1 18 5a4 4 0 0 1 0 8z') + PA('M7 16l-1.500 5M12.500 16L11 21M18 16l-1.500 5'),
   ball: FI('M12 1a6.500 7.500 0 0 1 2 14.600l1 2.400H9l1-2.400A6.500 7.500 0 0 1 12 1z') + PA('M12 18c-3 2 3 3 0 5M2 6l2 1M2 12l2-.500M22 6l-2 1M22 12l-2-.500'), black: PA('M2 22L15 9M2 17v5h5') + FI('M16 1a6 6 0 0 1 4 10.500V14h-8v-2.500A6 6 0 0 1 16 1zM13.800 5.500a1.300 1.300 0 1 0 0 2.600 1.300 1.300 0 0 0 0-2.600zM18.200 5.500a1.300 1.300 0 1 0 0 2.600 1.300 1.300 0 0 0 0-2.600z')
 });
@@ -80,10 +84,10 @@ const sym = n => '<svg aria-hidden="true"><use href="#i-' + n + '"/></svg>';
 // ---- 로비 ----
 // room·bot: openPick에 넘기는 시작 종류. off = 아직 못 하는 맵
 const LB_MODES = [
-  { id: 'lane', n: '라인전', img: 'lane', room: 'host', bot: 'bot' },
-  { id: 'arena', n: '아레나', img: 'arena', room: 'hostA', bot: 'botA' },
-  { id: 'wave', n: '웨이브', img: 'wave', room: 'hostW', bot: 'wave', alone: 1 },   // alone: 봇 연습 대신 혼자 하기
-  { id: 'boss', n: '보스전', img: 'fire', room: 'hostB', bot: 'boss' },   // off: 1을 넣으면 '준비 중'으로 잠긴다
+  { id: 'lane', n: '라인전', img: 'lane', bg: 'bg-lane', room: 'host', bot: 'bot' },
+  { id: 'arena', n: '아레나', img: 'arena', bg: 'bg', room: 'hostA', bot: 'botA' },
+  { id: 'wave', n: '웨이브', img: 'wave', bg: 'bg-wave', room: 'hostW', bot: 'wave', alone: 1 },   // alone: 봇 연습 대신 혼자 하기
+  { id: 'boss', n: '보스전', img: 'fire', bg: 'bg-fire', room: 'hostB', bot: 'boss' },   // off: 1을 넣으면 '준비 중'으로 잠긴다
 ];
 // face: 동그란 얼굴 그림을 자르는 자리 [왼쪽 %, 위 %, 높이 %]
 const LB_HERO = {
@@ -121,6 +125,7 @@ function bindSwipe(el, go) {
 }
 (() => {
   LB_MODES.forEach((M, k) => {
+    $('lbBg').append(document.createElement('i'));
     const b = document.createElement('button');
     b.className = 'lb-map'; b.style.backgroundImage = 'url(img/' + M.img + '.jpg)';
     b.innerHTML = (M.off ? '<i class="lb-lock">' + sym('lock') + '준비 중</i>' : '') + '<span>' + sym(M.id) + M.n + '</span>';
@@ -142,8 +147,17 @@ function bindSwipe(el, go) {
   $('lbBot').onclick = () => { const M = LB_MODES[Lobby.m]; if (M.bot) openPick(M.bot); };
   $('lbSheet').onclick = e => { if (e.target === $('lbSheet')) openSheet(''); };
 })();
+// 고른 맵의 그림을 뒷배경으로. 다 받은 뒤에 바꿔서 빈 화면이 안 보인다
+const bgSrc = M => 'img/' + M.bg + '.jpg';
+function drawBg(M) {
+  const im = new Image();
+  im.onload = () => { if (LB_MODES[Lobby.m] === M) [...$('lbBg').children].forEach((e, k) => { const on = k === Lobby.m; if (on) e.style.backgroundImage = 'url(' + bgSrc(M) + ')'; e.classList.toggle('on', on); }); };
+  im.src = bgSrc(M);
+}
+setTimeout(() => LB_MODES.forEach(M => { new Image().src = bgSrc(M); }), 2500);   // 나머지 배경은 미리 받아 둔다
 function drawLobby() {
   const M = LB_MODES[Lobby.m], n = LB_MODES.length, hero = Game.myHero;
+  if (Lobby.bg !== M.bg) { Lobby.bg = M.bg; drawBg(M); }
   if (!$('lbHero').src.endsWith(heroImg(hero))) $('lbHero').src = heroImg(hero);
   $('lbHero').alt = $('lbName').textContent = heroTitle(hero);
   [...$('lbFaces').children].forEach((b, k) => { const on = HEROS[k] === hero; b.setAttribute('aria-pressed', String(on)); if (on) $('lbFaces').scrollLeft = b.offsetLeft - $('lbFaces').clientWidth / 2 + 25; });
@@ -158,7 +172,7 @@ function drawLobby() {
   room.disabled = !!M.off || Lobby.noGame || (!M.solo && Lobby.noNet);
   $('lbBot').lastChild.textContent = M.alone ? '혼자 하기' : '봇 연습';
   $('lbBot').disabled = !M.bot || Lobby.noGame; $('lbJoin').disabled = Lobby.noNet;
-  $('lbSnd').firstElementChild.innerHTML = sym(sndOn ? 'snd' : 'mute'); $('lbSnd').setAttribute('aria-label', '소리 크기');
+  $('lbSnd').firstElementChild.innerHTML = sym('gear'); $('lbSnd').setAttribute('aria-label', '설정');
 }
 // 펼침 창: 이야기 · 방 번호 넣기
 function openSheet(kind) {
@@ -229,7 +243,7 @@ function savePick() {
 }
 
 function openPick(mode) {
-  if (/^(boss|hostB|joinB)$/.test(mode)) Lion.load();   // 사자왕 모델 미리 받기
+  if (/^(boss|hostB|joinB)$/.test(mode)) { Lion.load(); BossMap.load(); }   // 용암괴수 모델 미리 받기
   Pick.mode = mode; Pick.n = loadN(/A$/.test(mode) ? 'arena' : /B$/.test(mode) ? 'boss' : /W$/.test(mode) ? 'wave' : mode === 'wave' || mode === 'boss' ? mode : ''); Pick.detail = null; Pick.more = false;
   openSheet(''); $('lobbyMsg').textContent = '';
   $('lobby').hidden = true; $('pickRoom').hidden = false; drawPick();

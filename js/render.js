@@ -671,7 +671,7 @@ function resetScene() {
   for (const f of fx) killFx(f); fx.length = 0;
   events28.length = 0; paths28.clear();
   for (const m of Object.values(batches28 || {})) m.count = 0;
-  reset34(); reset44(); reset46(); reset52(); reset56();
+  reset34(); reset44(); reset46(); reset52(); reset56(); reset64(); aimClear();
   for (const f of floats) f.d.remove(); floats.length = 0;
   for (const p of PP) { p.life = 0; p.m.visible = false; } for (const p of SPR) { p.life = 0; p.s.visible = false; }
   TV.forEach((t, i) => { t.lab.className = 'tlab' + (Game.s && !Game.s.co && i !== Game.me ? ' foe' : ''); t.last = ''; });
@@ -1110,7 +1110,7 @@ function eventFx28(e) {
   const h = e.b === undefined ? null : heroAt(e.b);
   if (e.w === 'targetReflect') float(h.x, h.y, '반사 · 마나 +' + e.mp, 'res');
   if (e.w === 'targetFade') float(e.x, e.y, '추적 탄 소멸 · ' + SK[e.sk].arLife + '초', 'res');
-  if (e.w === 'targetHit' && e.sk === 'tBurn') float(h.x, h.y, '마나 −' + e.mp, 'res');
+  if (e.w === 'targetHit' && e.sk === 'tBurn' && e.mp) float(h.x, h.y, '마나 −' + e.mp, 'res', '', 3.4);
   return true;
 }
 function cast28(e, id, age, now) {
@@ -1738,7 +1738,7 @@ function syncZones(s, now, dt) {
   for (const z of s.zn) {
     if (z.o === 2 || isDrZ(z) || /^m[A-Z]/.test(z.k)) continue;   // 보스의 예고는 boss.js, 큰 용은 dragon.js
     const mint = z.k === 'slam' || (z.k === 'arc' && Math.abs(z.t0 - SK.smash.wind) < .001);
-    const left = z.at ? z.t - (now - z.at) / 1000 : z.t, k = Math.max(0, Math.min(1, 1 - left / z.t0)), c = mint ? MINT27 : ELC[z.el] || 0xff3b30;
+    const left = z.at ? z.t - (now - z.at) / 1000 : z.t, k = Math.max(0, Math.min(1, 1 - left / z.t0)), c = mint ? MINT27 : z.k === 'echo' ? 0x8fd0ff : ELC[z.el] || 0xff3b30;
     let v = ZV.get(z.id);
     if (!v) {
       const g = new T3.Group();
@@ -1779,7 +1779,7 @@ function syncZones(s, now, dt) {
 function onEv(e) {
   const sh0 = shake, nf = floats.length;
   onEvFx(e);
-  if (Game.s && rd) { heroAnimEv(e); feelEv(e, sh0, nf); roundEv(e); BossFx.ev(e); DragonFx.ev(e); }   // roundEv: 아레나 금 간 땅 (round.js)
+  if (Game.s && rd) { heroAnimEv(e); feelEv(e, sh0, nf); roundEv(e); supEv(e); BossFx.ev(e); DragonFx.ev(e); }   // roundEv: 아레나 금 간 땅 (round.js)
 }
 function onEvFx(e) {
   const s = Game.s; if (!s || !rd) return;
@@ -1839,13 +1839,14 @@ function onEvFx(e) {
     case 'au': { const h = heroAt(e.b), c = e.big ? 0xffb03a : 0xffe9a0; ringFx(X(h.x), Z(h.y), e.big ? 2.6 : 1.9, c, .6); stars(X(h.x), .8, Z(h.y), e.big ? 16 : 9, [c, 0xffffff], 3, 4, .5); if (e.b === me) flashText(e.big ? '강한 오라!' : '오라 획득!', '#ffd166', pkCount(Game.s.p[e.b]) > 1 ? '먼저 온 카드를 고르면 오라 카드가 나와요' : '카드 3장 중 1장을 고르세요'); break; }
     case 'pk': if (e.b === me) { const h = heroAt(e.b); float(h.x, h.y, (e.auto ? '(자동) ' : '') + '+ ' + e.n, 'gold', '', 3.4); } break;
     case 'sx': sxFx(e); break;
+    case 'mb': aimMana(e); break;
   }
 }
 // 새 스킬 사건 (시안 16): 되감기·자리 바꾸기·봉인·얼음·흡수·튕김·갈라짐
 function sxFx(e) {
   if (eventFx28(e)) return;
   if (skillHit27(e)) return;
-  if (sxFx40(e) || sxFx44(e) || sxFx46(e) || sxFx52(e) || sxFx56(e)) return;
+  if (aimSx(e) || sxFx40(e) || sxFx44(e) || sxFx46(e) || sxFx52(e) || sxFx56(e) || sxFx64(e)) return;
   if (e.w === 'rw') { streak(X(e.x), Z(e.y), X(e.tx), Z(e.ty), 0x8affd0, .3, .4); burst(X(e.tx), 1, Z(e.ty), 0x8affd0, 2.2, .3); ringFx(X(e.x), Z(e.y), 1.6, 0x8affd0, .4); }
   else if (e.w === 'swap') { streak(X(e.x), Z(e.y), X(e.tx), Z(e.ty), 0xff8ad8, .3, .35); burst(X(e.x), 1, Z(e.y), 0xff8ad8, 2, .25); burst(X(e.tx), 1, Z(e.ty), 0xff8ad8, 2, .25); }
   else if (e.w === 'sil') { const h = heroAt(e.b); float(h.x, h.y, '봉인!', 'res', '', 3.4); }
