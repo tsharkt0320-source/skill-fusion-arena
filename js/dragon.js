@@ -122,11 +122,10 @@ const DragonFx = (() => {
     if (D.name !== pose) D.set(pose, /1$/.test(pose));
     D.g.position.set(px, 0, pz); D.g.rotation.y = face; if (m.hp < hp - 1) hot = .1; hp = m.hp; D.update(dt); hot = Math.max(0, hot - dt); if (hot > 0) D.mat.emissiveIntensity += 1.2;
   };
-  const NEWS = { dLine: ['빨강! 옆으로 비키기', '#ff5a4a'], dDive: ['빨강! 원 밖으로', '#ff5a4a'], dTail: ['빨강! 멀리 떨어지기', '#ff5a4a'], dGate: ['불바다! 들어가지 않기', '#ff5a4a'] };
   const bam = (x, z, r) => { shock(x, z, r, FIRE[1], .45); decal(x, z, r * .8, 0x1a0c12, .5, 1.6); for (let i = 0; i < 14; i++) { const a = i / 14 * PI * 2; puff(x, .5, z, Math.cos(a) * r * 1.7, 2 + rnd() * 3, Math.sin(a) * r * 1.7, .4, .6); } shake = Math.max(shake, .35); };
   F.ev = e => {
     if (e.k !== 'dr') return; const k = ZK[e.z], x = X(e.x || 0), z = Z(e.y || 0), at = { x: e.x, y: e.y };
-    if (e.w === 'cast') { if (k === 'dBall') { if (e.b === Game.me) say('노랑! 안티로 막기', '#ffc62e', 2.2); } else if (NEWS[k]) say(...NEWS[k], 1.5); snd('ready'); }
+    if (e.w === 'cast') snd('ready');   // 공격마다 방법을 글로 띄우지 않는다 (2026-12-24 사용자)
     else if (e.w === 'hit') {
       if (k === 'dDive') { bam(x, z, e.r / U); snd('blast', at); }
       else if (k === 'dTail') { shock(x, z, e.r / U, FIRE[1], .5); shake = Math.max(shake, .3); snd('maul', at); }
@@ -134,7 +133,7 @@ const DragonFx = (() => {
       else if (k === 'dGate') snd('fire', at);
     } else if (e.w === 'ball') { const c = e.ok ? YEL : FIRE[1]; shock(x, z, 2.6, c, .4); for (let i = 0; i < 12; i++) { const a = i / 12 * PI * 2; puff(x + Math.cos(a), 1, z + Math.sin(a), Math.cos(a) * 6, 2, Math.sin(a) * 6, .35, .5); } snd(e.ok ? 'blk' : 'blast', at); shake = Math.max(shake, .25); }
     else if (e.w === 'dead') { dead = 2.6; actT = 0; bam(x, z, 5); snd('blast', at); say('큰 용을 쓰러뜨렸어요!', '#ffcf6b', 2.5); }
-    else if (e.w === 'tired') say('지쳤어요! 지금 때리기', '#7cf09a', 2.2);
+    else if (e.w === 'tired') say('지쳤어요!', '#7cf09a', 2.2);
     else { act = e.w; actT = e.w === 'call' ? 1.6 : 1.5; for (let i = 0; i < 3; i++) later(() => shock(x, z, 5, FIRE[1], .5, 2.4), i * .3); shake = Math.max(shake, .3); snd('wv', { v: 1.4 }); say(...(e.w === 'call' ? ['꼬마용 둘이 날아와요', '#ffcf6b'] : e.w === 'land' ? ['큰 용이 땅에 내려왔어요', '#ffcf6b'] : ['큰 용이 분노했어요', '#ff5a4a']), 2); }
   };
   return F;
