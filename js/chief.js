@@ -2,8 +2,8 @@
 // 규칙은 rules.js의 stepChief·stepLair·chiefZone, 수치는 CFG.chief·CFG.wave.lair. 예고는 깜박이지 않고, 피하는 방법을 글로 띄우지 않는다
 // 밖에서 부르는 것: Chief.sync(ui.js 매 장면) · Chief.sx·Chief.ev(render.js) · Chief.clear · Chief.ex(몬스터) = 자세 · lairList(왼쪽 위 목록)
 const LAIR = [['이끼 골렘', '타워 최대 체력', 'tow', '#a9d86a'], ['불갈기 늑대', '내 피해', 'pow', '#ff9a5a'], ['수정 거북', '마나 차는 빠르기', 'mana', '#7ad0ff'], ['그늘 거미', '스킬 기다리는 시간', 'cd', '#c9a0ff']];
-const lairN = i => (i === 3 ? '-' : '+') + Math.round(CFG.wave.lair[LAIR[i][2]] * 100) + '%';
-const lairList = (s, p) => s.mode === 'wave' && p.lb ? LAIR.map((l, i) => p.lb >> i & 1 ? ['lb' + i, l[3], l[1] + ' ' + lairN(i)] : 0).filter(Boolean) : [];
+const lairN = (i, v) => (i === 3 ? '-' : '+') + +(v * 100).toFixed(1) + '%';
+const lairList = (s, p) => s.mode === 'wave' && p.lb ? LAIR.map((l, i) => lairK(p, i) ? ['lb' + i, l[3], l[1] + ' ' + lairN(i, lairB(p, i))] : 0).filter(Boolean) : [];
 const Chief = (() => {
   if (!T3) return { sync() { }, sx: () => false, ev() { }, clear() { }, ex: () => '' };
   const { tn, eo, cl, keep } = Fx44.kit, RED = 0xff3b30, BLU = 0x2f8dff, TAU = PI * 2, ZM = new Map(), ZZ = [];
@@ -48,9 +48,13 @@ const Chief = (() => {
   function ev(e) {
     if (e.k !== 'lair') return; const x = X(e.x), z = Z(e.y), L = LAIR[e.i];
     if (e.w === 'wake') { shock(x, z, 3, 0xfff0c8, .5); shake = Math.max(shake, .2); snd('earth', { x: e.x, y: e.y }); return; }
-    stars(x, 1.6, z, 34, [0xffd75a, 0xfff2b0, 0xff9a3a], 6, 8, 1); shock(x, z, 4, 0xffe27a, .6); snd('card');
+    if (e.w === 'back') { shock(x, z, 3.4, 0xd8c8ff, .6); snd('earth', { v: .6, x: e.x, y: e.y }); note(e.i, '더 세져서 돌아왔어요', L[0]); return; }
+    const C = CFG.wave.lair; stars(x, 1.6, z, 34, [0xffd75a, 0xfff2b0, 0xff9a3a], 6, 8, 1); shock(x, z, 4, 0xffe27a, .6); snd('card');
+    note(e.i, L[0] + (e.i % 2 ? '를' : '을') + ' 이겼어요', e.n > C.most ? '경험치만 받아요' : L[1] + ' ' + lairN(e.i, C[L[2]] * (e.n > 1 ? C.again : 1)));
+  }
+  function note(i, a, b) {
     if (!card) { card = document.createElement('div'); card.className = 'lb89'; card.setAttribute('role', 'status'); document.body.append(card); }
-    card.style.setProperty('--c', L[3]); card.innerHTML = '<i>' + icon('lb' + e.i) + '</i><span><small></small><b></b></span>'; card.querySelector('small').textContent = L[0] + (e.i % 2 ? '를' : '을') + ' 이겼어요'; card.querySelector('b').textContent = L[1] + ' ' + lairN(e.i); card.hidden = false; cardT = 3.6;
+    card.style.setProperty('--c', LAIR[i][3]); card.innerHTML = '<i>' + icon('lb' + i) + '</i><span><small></small><b></b></span>'; card.querySelector('small').textContent = a; card.querySelector('b').textContent = b; card.hidden = false; cardT = 3.6;
   }
   function sync(s, dt, now) { if (cardT > 0 && (cardT -= dt) <= 0 && card) card.hidden = true; if (s.mode !== 'wave') return; zones(s, now); sleep(s, now); }
   function clear() { for (const v of ZM.values()) drop(v.g); ZM.clear(); for (const q of ZZ) q.d.remove(); ZZ.length = 0; if (card) card.hidden = true; cardT = 0; }

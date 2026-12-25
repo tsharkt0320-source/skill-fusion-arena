@@ -5,7 +5,7 @@ const IceFx = (() => {
   const T = window.THREE, TAU = Math.PI * 2, RED = 0xff2a1c, BLU = 0x4aa8ff, ICE = 0x9fd8ff, PALE = 0xd6f0ff, F = 'models/boss/', D3 = new T.Object3D();
   let st = 0, D = null, sea = null, arena = null, B = null, spin = 0;
   function load() {   // 스킬 책을 열 때 미리 받는다
-    if (st || !window.GLTF || /[?&]nomodel/.test(location.search)) return; st = 1; const q = '?v=74', gl = n => new GLTF.GLTFLoader().loadAsync(F + n + '.glb' + q);
+    if (st || !window.GLTF || /[?&]nomodel/.test(location.search)) return; st = 1; const q = '?v=75', gl = n => new GLTF.GLTFLoader().loadAsync(F + n + '.glb' + q);
     Promise.all([gl('arena-ice'), gl('princess'), new T.TextureLoader().loadAsync(F + 'floor-ice.webp' + q)]).then(([a, p, floor]) => { floor.anisotropy = 4; D = { a, p, floor }; st = 2; if (arena) fill(arena); if (B) dress(); }).catch(e => { st = 3; console.warn('얼음 궁전 모델을 못 불러왔어요', e); });
   }
   function seaT() {   // 짙은 파란 물에 뜬 얼음 조각

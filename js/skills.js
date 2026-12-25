@@ -376,7 +376,8 @@ const SKILL_CARDS = {
 // 영웅마다 한 번만 정하는 무기 모습 (2026-12-22 사용자). 무기 스킬(wpn)은 이 표대로 보인다. 새 영웅은 HERO에 한 줄 넣고, 없으면 같은 직업 것을 쓴다
 // n 무기 이름 · shot 모양(render.js: blade 칼날 · star 별 · arrow 화살) · c 색 · nm 그 스킬의 다른 이름
 const WPN_LOOK = {
-  CLS: { war: { n: '칼날', shot: 'blade', c: 0xffc070, nm: { rain: '칼날비' } }, mage: { n: '별', shot: 'star', c: 0xb98cff, nm: { rain: '별비' } }, arch: { n: '화살', shot: 'arrow', c: 0xa8e070, nm: { rain: '화살비' } } },
+  CLS: { war: { n: '칼날', shot: 'blade', c: 0xffc070, nm: { rain: '칼날비' } }, mage: { n: '별', shot: 'star', c: 0xb98cff, nm: { rain: '별비' } }, arch: { n: '화살', shot: 'arrow', c: 0xa8e070, nm: { rain: '화살비' } },
+    nea: { n: '단검', shot: 'blade', c: 0x66e0d0, nm: { rain: '단검비' } }, tor: { n: '돌조각', shot: 'star', c: 0xd8b878, nm: { rain: '돌비' } }, ori: { n: '혼불', shot: 'star', c: 0x8ff0dc, nm: { rain: '혼불비' } } },
   HERO: {}
 };
 const wpnLook = (cls, hero) => WPN_LOOK.HERO[hero] || WPN_LOOK.CLS[cls] || WPN_LOOK.CLS.arch;

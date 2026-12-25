@@ -44,7 +44,7 @@ function duoMap(s, now) {
   const dot = (o, r, col, ln) => { const p = cn(o.x, o.y); c.beginPath(); c.arc(Math.max(8, Math.min(208, p[0])), Math.max(8, Math.min(208, p[1])), r, 0, 7); c.fillStyle = col; c.fill(); if (ln) { c.lineWidth = 3; c.strokeStyle = '#fff'; c.stroke(); } };
   c.fillStyle = '#17294d'; c.fillRect(0, 0, 216, 216); c.fillStyle = '#2a4272'; c.fillRect(96, 0, 24, 216); c.fillRect(0, 96, 216, 24);
   GATES.forEach((g, j) => { const p = cn(g[0], g[1]), v = Math.abs(p[0] - 108) < 20, x = Math.max(5, Math.min(211, p[0])), y = Math.max(5, Math.min(211, p[1])); c.fillStyle = s.gates && s.gates.includes(j) ? '#ff6a3d' : '#5b6f98'; c.fillRect(x - (v ? 16 : 5), y - (v ? 5 : 16), v ? 32 : 10, v ? 10 : 32); });
-  if (s.lr) CFG.wave.lair.at.forEach(([x, y], i) => { if (s.lr[i] === 2) return; dot({ x, y }, 12, s.lr[i] ? '#ff7a6a' : '#0e1a33', 0); dot({ x, y }, 8, LAIR[i][3], 0); });   // 네 소굴
+  if (s.lr) CFG.wave.lair.at.forEach(([x, y], i) => { if (s.lr[i] >= 2) return dot({ x, y }, 5, '#0e1a33', 0); dot({ x, y }, 12, s.lr[i] ? '#ff7a6a' : '#0e1a33', 0); dot({ x, y }, 8, LAIR[i][3], 0); });   // 네 소굴
   for (const m of s.m) if (m.hp > 0 && m.tm === s.mt && !m.dig && !m.hid) dot(m, m.ty === 'Y' ? 14 : 'BDQkw56789'.includes(m.ty) ? 10 : 5, '#ff7a6a');
   const T = s.t[0], q = cn(T.x, T.y); c.fillStyle = DU.hurt > 0 && now % 500 < 250 ? '#ff5a4a' : '#7fd8ff'; c.fillRect(q[0] - 14, q[1] - 14, 28, 28);
   const f = s.p[1 - Game.me], me = s.p[Game.me], dn = f.hp <= 0; dot(f, dn && now % 600 < 300 ? 13 : 10, dn ? '#ff8a6a' : '#6ee08a', 1); dot(me, 10, '#ffd24a', 1);

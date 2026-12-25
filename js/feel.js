@@ -241,7 +241,7 @@ function feelEv(e, sh0, nf) {
       break;
     case 'sw': {
       const h = HV[e.a], at = h ? { x: h.x, y: h.y } : {};   // 기본 공격은 자주 나니 스킬보다 작게
-      if (e.autoKind) { snd(e.autoKind === BASIC_BOLT ? 'bolt' : 'arrow', { v: .4, gap: 60, ...at }); break; }
+      if (e.autoKind) { snd(e.autoKind === BASIC_ARROW ? 'arrow' : 'bolt', { v: .4, gap: 60, ...at }); break; }
       snd('slash', { v: .5, gap: 60, ...at });
       if (h) { h.lg = FEEL.lunge[0]; const x1 = X(h.x), z1 = Z(h.y); slashFx(x1, z1, Math.atan2(X(e.tx) - x1, Z(e.ty) - z1), 0.2, 0xffffff, 1.25); }
       break;

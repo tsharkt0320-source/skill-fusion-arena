@@ -1,7 +1,8 @@
 // ---------- 시안 87: 기본 공격 키우기 화면 (여럿 때리기 이펙트 · 야영지 "기본 공격" 칸) ----------
 // 판정과 수치는 rules.js "기본 공격 키우기"(buSpread·buAtk·buCd)와 CFG.wave.ba. 여기는 그리기만 한다
 // 밖에서 부르는 것: sxBa(render.js) · baBody(camp.js). ba0 보통, ba1·ba2 큰 한 방(첫째·둘째 단계)
-const BA_NM = { war: ['기사', '앞을 넓게 베어요', '회오리 베기', '내 둘레를 한 바퀴 크게 베어요'], mage: ['마녀', '구슬이 터져 둘레까지 맞아요', '큰 별 터짐', '별이 훨씬 크게 터져요'], arch: ['사냥꾼', '화살이 뒤까지 뚫고 가요', '세 갈래 화살', '화살 세 발이 부채처럼 뚫고 가요'] };
+const BA_NM = { war: ['기사', '앞을 넓게 베어요', '회오리 베기', '내 둘레를 한 바퀴 크게 베어요'], mage: ['마녀', '구슬이 터져 둘레까지 맞아요', '큰 별 터짐', '별이 훨씬 크게 터져요'], arch: ['사냥꾼', '화살이 뒤까지 뚫고 가요', '세 갈래 화살', '화살 세 발이 부채처럼 뚫고 가요'],
+  nea: ['암살자', '두 번 빠르게 베어요', '그림자 칼춤', '내 둘레를 두 번 돌며 베어요'], tor: ['수호자', '망치로 앞을 크게 쳐요', '땅 울리기', '내 둘레 땅을 모두 울려요'], ori: ['소환사', '혼이 오가며 뚫고 가요', '혼 셋 보내기', '혼 셋이 부채처럼 오가요'] };
 const BA_IC = {
   pow: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 2l-1 5-9 9-3-3 9-9zM6.500 12.500l5 5-1.800 1.800-1.700-1.700L5 20.600 3.400 19l3-3-1.700-1.700z"/></svg>',
   spd: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M13 1L4 14h6l-1 9 10-14h-7z"/></svg>',
@@ -21,7 +22,7 @@ function baBody(p, n, off) {
 const sxBa = (() => {
   if (!T3) return () => false;
   const BLADE = new T3.RingGeometry(1.36, 1.6, 30, 1, -1.05, 2.1), EDGE = new T3.RingGeometry(1.54, 1.6, 30, 1, -1.05, 2.1);
-  const COL = { war: 0xbfe0ff, mage: 0xc48bff, arch: 0xffce6a };
+  const COL = { war: 0xbfe0ff, mage: 0xc48bff, arch: 0xffce6a, nea: 0x66e0d0, tor: 0xffc27a, ori: 0x8ff0dc }, TURN = [0, 0];
   // 앞을 넓게 베는 칼자국: 반달 하나가 옆으로 쓸고 지나간다 (번쩍임 없이 옅어진다)
   function fan(x, z, face, r, c, turn, life) {
     const o = new T3.Group(), yaw = new T3.Group(), a = new T3.Mesh(BLADE, fmat(c, .6)), b = new T3.Mesh(EDGE, fmat(0xffffff, .85)); a.rotation.x = b.rotation.x = -PI / 2; yaw.add(a, b); o.add(yaw); o.position.set(x, .95, z); o.rotation.y = face; o.scale.setScalar(r * .62);
@@ -31,16 +32,17 @@ const sxBa = (() => {
   return e => {
     if (!e.w || e.w.length !== 3 || e.w.slice(0, 2) !== 'ba' || !'012'.includes(e.w[2])) return false;
     const big = +e.w[2], s = Game.s, p = s.p[e.a], h = heroAt(e.a), cls = p && p.cls, c = COL[cls] || 0xffffff, x = X(e.x), z = Z(e.y), hx = X(h.x), hz = Z(h.y), face = Math.atan2(e.dx, e.dy), r = e.r / U, mine = e.a === Game.me;
-    if (cls === 'war') {
-      if (HV[e.a]) HV[e.a].swing = .15; fan(hx, hz, face, r, c, big, big ? .34 : .2);
+    const S = p && buSt(p) || CFG.wave.ba.st.arch, t = TURN[e.a] ^= 1;
+    if (S.cos !== undefined) {
+      if (HV[e.a]) HV[e.a].swing = .15; fan(hx, hz, face, cls === 'nea' && t ? r * .85 : r, cls === 'nea' && t ? 0xb58cff : c, big, big ? .34 : .2); if (cls === 'tor') { ringFx(x, z, .9, c, .28); emit(x, .15, z, 'plain', 5, 2, 1.5, 0xb8b0a4); }
       if (big) { fan(hx, hz, face + PI, r, c, 1, .34); fan(hx, hz, face + PI / 2, r * .7, 0xffd166, 1, .3); ringFx(hx, hz, r, 0xffc24a, .4); emit(hx, .3, hz, 'plain', 10, r * 1.6, 2, 0xd8c39a); }
-    } else if (cls === 'mage') {
+    } else if (!S.w) {
       ringFx(x, z, r, c, big ? .42 : .26); burst(x, .9, z, c, big ? 1.5 : 1.1, big ? .26 : .18); stars(x, .9, z, big ? 12 : 4, [c, 0xffe6ff], big ? 4.5 : 2.6, 2.5, .4);
       if (big) { decal(x, z, r, 0x9a5cff, .32, .5); ringFx(x, z, r * .6, 0xffe08a, .34); }
     } else {
-      const L = Math.hypot(e.x - h.x, e.y - h.y) / U + r; if (big) { for (const a of [-CFG.wave.ba.st.arch.sp, 0, CFG.wave.ba.st.arch.sp]) line(hx, hz, face - a, L, c, .26); } else line(x, z, face, r, c, .16);
+      const L = Math.hypot(e.x - h.x, e.y - h.y) / U + r; if (big) { for (const a of [-S.sp, 0, S.sp]) line(hx, hz, face - a, L, c, .26); } else line(x, z, face, r, c, .16);
     }
-    if (big) { snd(cls === 'mage' ? 'blast' : cls === 'arch' ? 'arrow' : 'slash', { v: mine ? .8 : .45, gap: 60, x: e.x, y: e.y }); if (mine) shake = Math.max(shake, .14); }
+    if (big) { snd(cls === 'mage' || cls === 'tor' ? 'blast' : cls === 'arch' ? 'arrow' : cls === 'ori' ? 'bolt' : 'slash', { v: mine ? .8 : .45, gap: 60, x: e.x, y: e.y }); if (mine) shake = Math.max(shake, .14); }
     return true;
   };
 })();

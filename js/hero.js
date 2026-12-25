@@ -146,7 +146,11 @@
         seg3(bg, [0, .6, -.6], [0, -.6, -.6], 0xf4f0e0, .009);
       } }
   };
-  window.HERO_IDS = ['star', 'lion', 'hunter'];
+  // 새 영웅 셋 (시안 88 모습, 시안 91 능력). 여기 옷은 모델을 받기 전에 잠깐 보이는 상자 영웅용
+  DEF.nea = { ...DEF.hunter, n: '그림자 네아', ico: '🗡️', c: { ...DEF.hunter.c, torso: 0x2b2a3a, pants: 0x2b2a3a, boots: 0x3a3848, arm: 0x2b2a3a, cuff: 0xc03048, hair: 0xe8e8f4, eye: 0x1f8a80 } };
+  DEF.tor = { ...DEF.lion, n: '바위심장 토르바', ico: '🔨', c: { ...DEF.lion.c, torso: 0x9a7438, hair: 0xe07820, eye: 0x7a4a1a } };
+  DEF.ori = { ...DEF.star, n: '뼈피리 오린', ico: '👻', c: { ...DEF.star.c, torso: 0x2f5a34, pants: 0x24452a, arm: 0x2f5a34, hair: 0x6a4a78, eye: 0x2a5ac8 } };
+  window.HERO_IDS = ['star', 'lion', 'hunter', 'nea', 'tor', 'ori'];
   window.HERO_INFO = id => DEF[id] || DEF.lion;
   // 영웅 모양 만들기 (render.js가 부른다). legs·arms는 [왼, 오른], arms[1]이 무기 든 팔.
   const mkBox = (id, team, ec) => {
@@ -161,17 +165,33 @@
   const MODELS = {
     lion: { f: 'Knight', keep: ['1H_Sword', 'Round_Shield'], hgt: 1.85, tall: 1.85, top: 2.85, sw: '1H_Melee_Attack_Slice_Horizontal', shot: 'Spellcast_Shoot' },
     star: { f: 'Mage', keep: ['2H_Staff'], hgt: 2.45, tall: 1.98, top: 3.1, head: .8, sw: 'Spellcast_Shoot', shot: 'Spellcast_Shoot' },
-    hunter: { f: 'Rogue_Hooded', keep: ['2H_Crossbow'], hgt: 1.95, tall: 1.95, top: 2.6, sw: '2H_Ranged_Shoot', shot: '2H_Ranged_Shoot' }
+    hunter: { f: 'Rogue_Hooded', keep: ['2H_Crossbow'], hgt: 1.95, tall: 1.95, top: 2.6, sw: '2H_Ranged_Shoot', shot: '2H_Ranged_Shoot' },
+    // own: 직접 만든 모델. sc = 크기(모델 키 2.3 기준), ts = 기본 공격 동작 빠르기, by = 스킬 종류에 따라 자기 동작을 쓴다. 기사의 동작 22개를 같이 쓰고 목도리 같은 덧뼈만 자기 파일에서 더한다
+    nea: { own: 1, sc: 1.9 / 2.3, tall: 1.9, top: 2.75, sw: 'own_attack', ts: 2.1, shot: 'Spellcast_Shoot', by: {} },
+    tor: { own: 1, sc: 1.8 / 2.3, tall: 1.75, top: 2.6, sw: 'own_attack', ts: 2, shot: 'Spellcast_Shoot', by: { shield: 'own_skill', barrier: 'own_skill', ring: 'own_skill' } },
+    ori: { own: 1, sc: 2.15 / 2.3, tall: 2.1, top: 3.2, sw: 'own_attack', ts: 2, shot: 'Spellcast_Shoot', by: { summon: 'own_skill', turret: 'own_skill' } }
   };
   const WPN = /Sword|Shield|Spellbook|Wand|Staff|Crossbow|Knife|Throwable/, KN = {};
-  if (window.GLTF && !/[?&]nomodel/.test(location.search)) for (const id in MODELS) new GLTF.GLTFLoader().load('models/kaykit/' + MODELS[id].f + '.glb?v=39', g => {
+  const USE = window.GLTF && !/[?&]nomodel/.test(location.search), GOT = {};
+  const swapIn = id => { if (typeof HV !== 'undefined') for (const h of HV) if (h && h.hero === id) h.hero = ''; };   // 이미 상자 영웅이면 모델로 다시 만든다
+  // 새 영웅은 고르거나 만났을 때 받는다 (한 명 0.65MB)
+  function needOwn(id) {
+    if (!USE || GOT[id] || !MODELS[id] || !MODELS[id].own) return; GOT[id] = 1;
+    new GLTF.GLTFLoader().load('models/hero/' + id + '.glb?v=76', g => {
+      const put = () => { if (!KN.lion) { setTimeout(put, 200); return; }
+        const own = Object.fromEntries(g.animations.map(c => [c.name, c])), clips = g.animations.filter(c => c.name.startsWith('own_')).concat(KN.lion.clips.map(c => new T.AnimationClip(c.name, c.duration, own[c.name] ? c.tracks.concat(own[c.name].tracks) : c.tracks)));
+        KN[id] = { scene: g.scene, clips, scale: MODELS[id].sc, keep: new Set() }; swapIn(id); }; put();
+    }, undefined, e => { GOT[id] = 0; console.warn('모델을 못 불러왔어요', id, e); });
+  }
+  window.heroNeed = needOwn;
+  if (USE) for (const id in MODELS) if (!MODELS[id].own) new GLTF.GLTFLoader().load('models/kaykit/' + MODELS[id].f + '.glb?v=39', g => {
     const box = new T.Box3().setFromObject(g.scene);
     KN[id] = { scene: g.scene, clips: g.animations, scale: MODELS[id].hgt / (box.max.y - box.min.y), keep: new Set(MODELS[id].keep) };
     if (MODELS[id].head) for (const c of g.animations) c.tracks = c.tracks.filter(t => t.name !== 'head.scale');   // 동작이 머리 크기를 1로 되돌리지 않게 (값은 늘 1)
-    if (typeof HV !== 'undefined') for (const h of HV) if (h && h.hero === id) h.hero = '';   // 이미 상자 영웅이면 모델로 다시 만든다
+    swapIn(id);
   }, undefined, e => console.warn('모델을 못 불러왔어요', MODELS[id].f, e));
   window.mkHero = (id, team, ec) => {
-    const K = KN[id]; if (!K) return mkBox(id, team, ec);
+    const K = KN[id]; if (!K) { needOwn(id); return mkBox(id, team, ec); }
     const g = new T.Group(), m = GLTF.SkU.clone(K.scene);
     m.scale.setScalar(K.scale);
     m.traverse(o => {
@@ -183,7 +203,7 @@
     const ring = new T.Mesh(new T.RingGeometry(.55, .72, 32), new T.MeshBasicMaterial({ color: team, transparent: true, opacity: .75, depthWrite: false }));
     ring.rotation.x = -PI / 2; ring.position.y = .04; g.add(ring);   // 팀 색: 발밑 고리
     const dummy = () => new T.Object3D(), mixer = new T.AnimationMixer(m), acts = {};
-    for (const c of K.clips) acts[c.name] = mixer.clipAction(c);
+    for (const c of K.clips) acts[c.name] = mixer.clipAction(c); if (acts.own_idle) acts.Idle = acts.own_idle;
     const kn = { mixer, acts, cur: null, base: '', once: null, onceEnd: 0, M: MODELS[id],
       thigh: m.getObjectByName('upperleg.r'), shin: m.getObjectByName('lowerleg.r'), hips: m.getObjectByName('hips') };
     play(kn, 'Idle', 0);
@@ -214,7 +234,7 @@
     const id = SKI[e.id], D = SK[id]; if (!D || D.cat === 'aura') return;
     if (bid(id) === 'hammer') { h.kn.once = null; return; }
     if (bid(id) === 'whirl' || id === 'ghost') return;
-    const name = D.kind === 'shot' || D.kind === 'proj' ? h.kn.M.shot : ATK[D.kind] || h.kn.M.shot, a = h.kn.acts[name]; if (!a) return;
+    const name = h.kn.M.by && h.kn.M.by[D.kind] || (D.kind === 'shot' || D.kind === 'proj' ? h.kn.M.shot : ATK[D.kind] || h.kn.M.shot), a = h.kn.acts[name]; if (!a) return;
     const w = D.wind || D.delay || 0, dur = a.getClip().duration;
     const ts = w > .05 && IMPACT[D.kind] ? Math.max(.7, Math.min(3, dur * IMPACT[D.kind] / w)) : Math.max(1, Math.min(2.2, dur / .6));
     oneShot(h, name, ts, true);
@@ -243,7 +263,7 @@
     }
     kn.mixer.update(dt);
   };
-  window.twinAct = (h, id, a) => id === undefined ? h.kn && oneShot(h, h.kn.M.sw, 1.6, true) : castAnim({ h, a, id });   // 분신: 기본 공격 / 스킬 동작
+  window.twinAct = (h, id, a) => id === undefined ? h.kn && oneShot(h, h.kn.M.sw, h.kn.M.ts || 1.6, true) : castAnim({ h, a, id });   // 분신: 기본 공격 / 스킬 동작
   window.stompPose = (h, lift, land) => {
     if (h.kn) {
       const { thigh, shin, hips } = h.kn;
@@ -270,7 +290,7 @@
   // 사건 → 동작 (render.js onEv)
   window.heroAnimEv = e => {
     if (e.k === 'cs') castAnim(e);
-    else if (e.k === 'sw') { const h = HV[e.a]; if (h && h.kn) oneShot(e.a, h.kn.M.sw, 1.6, true); }   // 기본 공격 (영웅마다 다른 동작)
+    else if (e.k === 'sw') { const h = HV[e.a]; if (h && h.kn) oneShot(e.a, h.kn.M.sw, h.kn.M.ts || 1.6, true); }   // 기본 공격 (영웅마다 다른 동작)
     else if (e.k === 'atk' && !e.burn && e.d >= 3) oneShot(e.b, e.d >= 20 ? 'Hit_B' : 'Hit_A', 1.4);
   };
 })();

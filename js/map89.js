@@ -34,7 +34,7 @@ const LAND89 = s => {
 };
 if (T3) T3.Material.prototype.onBeforeCompile = LAND89;
 const Map89 = (() => {
-  const T = T3, F = 'models/map/', Q = '?v=74', FILE = { arena: ['star', 'floor-star'], lane: ['canyon', 'floor-lane'], wave: ['lairs', 'floor-wave'] };
+  const T = T3, F = 'models/map/', Q = '?v=75', FILE = { arena: ['star', 'floor-star'], lane: ['canyon', 'floor-lane'], wave: ['lairs', 'floor-wave'] };
   // 하늘색 · 안개 · 위 빛 · 아래 빛 · 세기 · 해 색 · 세기
   const SKY = { arena: [0x4b3f9e, 38, 80, 0xd9d4ff, 0x5a4a9a, .9, 0xe6e2ff, .9], lane: [0xe8c7a2, 38, 80, 0xe8f6ff, 0x58783a, .85, 0xfff0d0, .95], wave: [0xb98fae, 42, 90, 0xf4ecff, 0x5c7040, .85, 0xffe8c8, .95] };
   const flat = (m, y) => { m.rotation.x = -PI / 2; m.position.y = y; return m; }, vcol = o => new T.MeshBasicMaterial(Object.assign({ vertexColors: true, side: T.DoubleSide }, o));

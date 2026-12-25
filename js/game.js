@@ -1,7 +1,7 @@
 // 게임 진행: 방 만들기·들어가기·봇 연습, 방장 판정 루프, 스냅샷 주고받기.
 // ---------- 게임 진행 ----------
 const $ = id => document.getElementById(id);
-const HEROS = ['star', 'lion', 'hunter'], heroOk = h => HEROS.includes(h) ? h : 'star', otherHero = h => pickOf(HEROS.filter(x => x !== h));
+const HEROS = ['star', 'lion', 'hunter', 'nea', 'tor', 'ori'], heroOk = h => HEROS.includes(h) ? h : 'star', otherHero = h => pickOf(HEROS.filter(x => x !== h));
 const modeOk = m => m === 'arena' || m === 'boss' || m === 'wave' ? m : '', coMode = m => m === 'boss' || m === 'wave';   // 방으로 하는 모드 ('' = 라인전)
 const mate = () => coMode(Game.s ? Game.s.mode : Game.mode) ? '친구' : '상대';   // 보스전·웨이브에서는 상대가 아니라 친구
 // 이름: 여덟 글자까지, 안 보이는 글자는 뺀다. 화면에는 늘 textContent로만 넣는다 (친구가 보낸 글자이므로)
@@ -36,7 +36,7 @@ function enterGame() {
   $('net').hidden = Game.role === 'bot';   // 혼자 웨이브·봇 연습에서는 연결 상태를 안 보인다
   roomName();
   $('fakeLag').hidden = Game.role !== 'guest'; $('btnGiveUp').hidden = false;
-  resetScene();
+  PadE.reset(); resetScene();
 }
 
 function startHost(load, mode) {

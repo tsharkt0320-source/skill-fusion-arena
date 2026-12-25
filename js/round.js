@@ -26,7 +26,7 @@ function roundEv(e) {
 
 // ===================== 쓰러뜨림 카메라 (다 · 이긴 쪽 → 둘) + 이긴 쪽 포즈 (영웅마다) =====================
 const KC = { on: false, t: 0, w: -1, posed: false, p0: null, l0: null, key: '' };
-const KC_POSE = { lion: ['1H_Melee_Attack_Slice_Horizontal', false], star: ['Spellcast_Long', false], hunter: ['2H_Ranged_Shoot', false] };
+const KC_POSE = { lion: ['1H_Melee_Attack_Slice_Horizontal', false], star: ['Spellcast_Long', false], hunter: ['2H_Ranged_Shoot', false], nea: ['own_win', false], tor: ['own_win', false], ori: ['own_win', false] };
 const smooth = k => { k = Math.max(0, Math.min(1, k)); return k * k * (3 - 2 * k); };
 const mix3 = (a, b, k) => a.map((v, i) => v + (b[i] - v) * k);
 function kcStart(s, w) {

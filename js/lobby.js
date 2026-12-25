@@ -96,6 +96,9 @@ const LB_HERO = {
   star: { who: '세라', face: [-42, -42, 230], story: '별 관측탑의 막내 제자. 사라진 스승을 찾아 조각이 모이는 곳으로 떠난다.' },
   lion: { who: '갈리온', face: [-46, -6, 215], story: '부하를 지키려 명령을 어긴 기사. 전쟁 대신 결투로 끝나는 세상을 지킨다.' },
   hunter: { who: '키트', face: [-54, -45, 270], story: '협곡에서 조각을 주워 팔던 아이. 숲 야영지 동생들을 위해 용병이 되었다.' },
+  nea: { who: '네아', face: [-34, -2, 215], story: '투기장 뒷골목에서 자란 암살자. 원형장 결계가 막을 지우는 틈을 노려 치고 빠진다.' },
+  tor: { who: '토르바', face: [-26, -4, 200], story: '솔렌의 성문지기. 방어 조각만 모아 온 괴짜이고, 갈리온의 옛 동료다.' },
+  ori: { who: '오린', face: [-35, -30, 230], story: '모르반의 묘지기. 피리로 꼬마 혼을 깨운다. 무서워 보이지만 겁이 많다.' },
 };
 const heroImg = id => 'img/' + id + '.webp', heroTitle = id => window.HERO_INFO ? HERO_INFO(id).n : '';
 const Lobby = { m: 1, sheet: '', code: '', noGame: false, noNet: false };
@@ -109,7 +112,7 @@ function setMode(k) {
   drawLobby();
 }
 function setHero(k) {
-  Game.myHero = HEROS[wrapIdx(k, HEROS.length)];
+  Game.myHero = HEROS[wrapIdx(k, HEROS.length)]; if (window.heroNeed) heroNeed(Game.myHero);
   try { localStorage.setItem('sfa-hero', Game.myHero); } catch (er) {}
   drawLobby();
 }
@@ -184,7 +187,7 @@ function openSheet(kind) {
   const head = (ic, t) => { p.innerHTML = '<h3>' + sym(ic) + t + '</h3><button class="lb-x" aria-label="닫기">✕</button>'; p.querySelector('.lb-x').onclick = () => openSheet(''); };
   if (kind === 'story') {
     const h = LB_HERO[Game.myHero]; head('book', h.who + ' 이야기');
-    p.insertAdjacentHTML('beforeend', '<div class="lb-pic"><img src="' + heroImg(Game.myHero) + '" alt=""></div><p>' + h.story + '</p>');
+    p.insertAdjacentHTML('beforeend', '<div class="lb-pic"><img src="' + heroImg(Game.myHero) + '" alt=""></div><p>' + h.story + '</p>' + (traitTxt(Game.myHero) ? '<p class="lb-tr"><b>웨이브 특기</b>' + traitTxt(Game.myHero) + '</p>' : ''));
   } else if (kind === 'name') { head('two', '이름 바꾸기'); nameSheet(p);
   } else {
     head('door', '친구 방 번호');
@@ -257,6 +260,7 @@ function openPick(mode) {
   $('lobby').hidden = true; $('pickRoom').hidden = false; drawPick();
 }
 // ---- 스킬 책 ----
+const NOKEY = !matchMedia('(any-hover:hover) and (any-pointer:fine)').matches;   // 폰에서는 글쇠를 안 보인다
 const PKTABS = [['atk', '공격', 'smash'], ['def', '방어', 'aDef'], ['sum', '소환', 'skel'], ['uti', '유틸', 'sprint'], ['pas', '오라', 'aThorn']];
 const tabOf = id => SKILL_CARDS[id].tab;
 $('bReset').onclick = () => {
@@ -295,7 +299,7 @@ function bindPadDrag(b, k, id) {
     drag = true; b.classList.add('drag'); b.style.translate = dx + 'px ' + dy + 'px';
     let best = -1, bd = 44;   // 손가락에서 가장 가까운 칸 (44px 안)
     cells().forEach((c, j) => {
-      if (j === k || !slotFor(id, j)) return;   // 오라와 누르는 스킬은 서로 칸을 못 바꾼다
+      if (j === k || !slotFor(id, j) || j < PRESS_N && (!Pick.sel[j] || aimed(Pick.sel[j]) !== aimed(id))) return;   // 자리는 종류가 정한다: 같은 종류끼리만 바꾼다
       const r = c.getBoundingClientRect(), d = Math.hypot(r.left + r.width / 2 - e.clientX, r.top + r.height / 2 - e.clientY);
       if (d < bd) { bd = d; best = j; }
     });
@@ -317,7 +321,7 @@ function bindPadDrag(b, k, id) {
 function drawPickDetail() {
   const box = $('pkDetail'), id = Pick.detail; box.innerHTML = '';
   box.classList.toggle('more', !!Pick.more && !!id); box.disabled = !id;
-  if (!id) { box.innerHTML = '<p>' + (pickBoss() && !loadOk(Pick.sel, 'boss') ? '보스전에는 "이동" 스킬이 하나 꼭 필요해요.' + (Pick.sel.includes(null) ? ICEB ? ' 미끄러운 얼음에서 빠져나올 때 써요.' : ' 보라색 공격은 이동 스킬로만 넘겨요.' : ' 동그란 버튼을 하나 눌러 빼고 넣어 주세요.') : Pick.mode === 'swap' ? '오른쪽 동그란 버튼을 눌러 빼고, 새 스킬을 눌러 넣어요. 쓴 스킬은 이번 경기에서 다시 못 써요.' : /^join[BW]$/.test(Pick.mode) && Game.coHero ? '친구가 ' + heroTitle(Game.myHero) + (Game.myHero === 'hunter' ? '을' : '를') + ' 골랐어요. 이번 판에는 ' + heroTitle(Game.coHero) + ' 모습으로 함께 싸워요.' : '스킬을 누르면 담아요. 동그란 버튼은 끌어서 자리를 바꿔요.') + '</p>'; return; }
+  if (!id) { box.innerHTML = '<p>' + (pickBoss() && !loadOk(Pick.sel, 'boss') ? '보스전에는 "이동" 스킬이 하나 꼭 필요해요.' + (Pick.sel.includes(null) ? ICEB ? ' 미끄러운 얼음에서 빠져나올 때 써요.' : ' 보라색 공격은 이동 스킬로만 넘겨요.' : ' 동그란 버튼을 하나 눌러 빼고 넣어 주세요.') : Pick.mode === 'swap' ? '오른쪽 동그란 버튼을 눌러 빼고, 새 스킬을 눌러 넣어요. 쓴 스킬은 이번 경기에서 다시 못 써요.' : /^join[BW]$/.test(Pick.mode) && Game.coHero ? '친구가 ' + heroTitle(Game.myHero) + (Game.myHero === 'hunter' ? '을' : '를') + ' 골랐어요. 이번 판에는 ' + heroTitle(Game.coHero) + ' 모습으로 함께 싸워요.' : '스킬을 누르면 담아요. 끄는 스킬은 위, 바로 나가는 스킬은 아래에 놓여요.') + '</p>'; return; }
   const D = SK[id], base = id === 'dispel' || id === 'anti';
   const act = id === 'dispel' ? '앞으로 쏘아 상대의 안티·보호막·강화를 벗긴다' : id === 'anti' ? D.t + '초 동안 스킬과 상태 이상을 막는다' : SKILL_CARDS[id].act + (isGnd(id) ? ' (땅 스킬: 하늘 몬스터에게는 안 맞음)' : '');
   box.innerHTML = '<span class="bk-ic bk-' + (base ? 'fix' : tabOf(id)) + '"' + MySk.css(id) + '>' + icon(id) + MySk.badge(id) + '</span><span class="bk-tx"><b></b>' +
@@ -347,6 +351,7 @@ function drawPick() {
     b.innerHTML = icon(ic) + n + (got ? '<i>' + got + '</i>' : '');
     b.onclick = () => { Pick.tab = k; drawPick(); $('skgrid').scrollTop = 0; }; tb.append(b);
   }
+  const cell = PadE.plan(sel), free = PadE.spare(cell, PRESS_N - cell.filter(Boolean).length), keyOf = k => k < PRESS_N ? cell[k] && !NOKEY ? cell[k].q : '✓' : '✓';   // 싸움 화면과 같은 배치 (pad.js)
   const g = $('skgrid'), scroll = g.scrollTop; g.innerHTML = '';
   if (arena && cur === 'atk' && /^(botA|hostA)$/.test(Pick.mode)) {
     const b = document.createElement('button'); b.className = 'bk-ln mk'; b.innerHTML = '<span class="bk-ic">+</span><span><b>스킬 만들기</b><small>내 스킬 ' + myList().length + ' / 3</small></span>';
@@ -356,21 +361,21 @@ function drawPick() {
     if (tabOf(id) !== cur) continue;
     const D = SK[id], on = sel.includes(id), us = isUsed(id), b = document.createElement('button');
     b.disabled = us; b.className = 'bk-ln' + (us ? ' used' : on ? ' on' : full[+isAura(id)] && !(isMy(id) && sel.some(isMy)) ? ' full' : ''); b.setAttribute('aria-pressed', String(on));
-    b.innerHTML = '<span class="bk-ic bk-' + cur + '"' + MySk.css(id) + '>' + icon(id) + MySk.badge(id) + '</span><span><b></b>' + (us ? '<small>사용함</small>' : D.cat === 'aura' ? D.psv ? '<small>패시브</small>' : '' : '<small>' + (pickBoss() && isMove(id) ? '이동 · ' : '마나 ') + NM(D.mana) + '</small>') + '</span>' + (on ? '<em>' + (D.cat === 'aura' ? '✓' : KEYS[sel.indexOf(id)]) + '</em>' : '');
+    b.innerHTML = '<span class="bk-ic bk-' + cur + '"' + MySk.css(id) + '>' + icon(id) + MySk.badge(id) + '</span><span><b></b>' + (us ? '<small>사용함</small>' : D.cat === 'aura' ? D.psv ? '<small>패시브</small>' : '' : '<small>' + (pickBoss() && isMove(id) ? '이동 · ' : '마나 ') + NM(D.mana) + '</small>') + '</span>' + (on ? '<em>' + keyOf(sel.indexOf(id)) + '</em>' : '');
     b.querySelector('b').textContent = skName(id, HERO_CLS[Game.myHero], Game.myHero);
     b.onclick = () => pickSel(id); g.append(b);
   }
   g.scrollTop = scroll;
   drawPickDetail();
   const pd = $('pkPad'); pd.innerHTML = '';
-  PAD.forEach((_, k) => {
+  SLOTS.forEach((_, k) => {
     const base = k >= Pick.n ? BASE_SLOTS.indexOf(k) : -1, id = base >= 0 ? BASE_SK[base] : sel[k], aura = k >= PRESS_N && base < 0;
     const later = !id && k >= Pick.n && k < PRESS_N;   // 라인전: 싸우면서 카드로 채울 칸
-    const b = document.createElement('button'), key = aura ? '' : KEYS[k];
+    const b = document.createElement('button'), key = NOKEY || aura ? '' : k >= PRESS_N ? KEYS[k] : cell[k] ? cell[k].q : '', [x, y] = PadE.book(k >= PRESS_N ? k + 4 : cell[k] ? cell[k].c : free.shift());
     b.type = 'button'; b.className = 'sk ' + (later ? 'empty later' : id ? 'bk-' + (base >= 0 ? 'fix' : tabOf(id)) : 'empty'); b.disabled = !id && !later;
-    placePadSlot(b, k); if (aura) b.removeAttribute('aria-keyshortcuts');
+    b.style.setProperty('--pad-x', x + 'px'); b.style.setProperty('--pad-y', y + 'px'); if (key) b.setAttribute('aria-keyshortcuts', key);
     b.innerHTML = (id ? icon(id) + MySk.badge(id) : later ? '' : '<span>+</span>') + (key ? '<em>' + key + '</em>' : '');
-    b.setAttribute('aria-label', (key || '오라') + ' ' + (id ? SK[id].n : aura ? '오라 빈칸' : later ? '지금은 못 골라요. 레벨업 카드로 채우는 칸' : '빈칸') + (base >= 0 ? ' 고정' : ''));
+    b.setAttribute('aria-label', (key || (aura ? '오라' : '')) + ' ' + (id ? SK[id].n : aura ? '오라 빈칸' : later ? '지금은 못 골라요. 레벨업 카드로 채우는 칸' : '빈칸') + (base >= 0 ? ' 고정' : ''));
     if (base >= 0) b.onclick = () => { Pick.detail = id; drawPickDetail(); };
     else if (id) bindPadDrag(b, k, id);
     else if (later) b.onclick = () => { const t = $('pkTip'); t.classList.remove('hey'); void t.offsetWidth; t.classList.add('hey'); };   // 자물쇠 칸(img/lock.svg, 시안 53 나)을 누르면 안내가 톡 튄다
