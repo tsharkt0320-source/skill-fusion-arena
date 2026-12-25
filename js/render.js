@@ -733,6 +733,20 @@ function getViews() {
     return s.p[i];
   });
 }
+const FACE_T = .45;   // 걸으면서 때릴 때 맞는 쪽을 보고 있는 시간(초)
+function faceEv(e) {   // 기본 공격은 맞는 쪽을 보고, 스킬을 쓰면 스킬 쪽을 본다
+  const h = HV[e.a]; if (!h) return;
+  if (e.k === 'sw') {   // 맞은 몬스터가 움직이면 따라 본다 (id)
+    let id = 0, bd = 50; for (const m of Game.s.m) { const d = Math.hypot(m.x - e.tx, m.y - e.ty); if (d < bd) { bd = d; id = m.id; } }
+    h.aim = { x: e.tx, y: e.ty, t: FACE_T, id };
+  } else if (e.k === 'sx' && e.w === 'ham') h.aim = { x: e.x, y: e.y, t: .6 }; else if (e.k === 'cs') h.aim = null;
+}
+function faceSum(s, m, v) {   // 소환수·분신이 때리는 순간 가장 가까운 적을 본다
+  let b = null, bd = 260; const near = t => { const d = Math.hypot(t.x - m.x, t.y - m.y); if (d < bd) { bd = d; b = t; } };
+  for (const q of s.m) if (q.hp > 0 && foes(s, q.tm, m.tm) && spot(q)) near(q);
+  if (!s.co && s.mode !== 'wave') { const o = s.p[1 - m.tm]; if (o && o.hp > 0) near(o); for (const t of s.t) if (t.hp > 0 && t.tm !== m.tm) near(t); }
+  if (b) { v.face = Math.atan2(b.x - m.x, b.y - m.y); v.fcT = FACE_T; }
+}
 const heroOf = i => (Game.heroes && Game.heroes[i]) || (i ? 'star' : 'lion');
 function syncHero(i, v, dt) {
   const s = Game.s, me = Game.me, ec = (i === me || s.over) && v.el ? ELC[v.el] : 0x8a8f98, hrId = heroOf(i);
@@ -763,7 +777,9 @@ function syncHero(i, v, dt) {
   if (Math.hypot(v.x - h.x, v.y - h.y) > 120) { h.x = v.x; h.y = v.y; } else { const k = Math.min(1, dt * 30); h.x += (v.x - h.x) * k; h.y += (v.y - h.y) * k; }
   const wx = X(h.x), wz = Z(h.y), sp = Math.hypot(h.x - px, h.y - py) / Math.max(dt, 1e-3) / U;
   h.g.position.set(wx, 0, wz);
-  const tf = Math.atan2(v.fx, v.fy); let d = tf - h.face; d = Math.atan2(Math.sin(d), Math.cos(d)); h.face += d * Math.min(1, dt * 14);
+  // 기본 공격을 하면 맞는 쪽을 본다 (faceEv). 걷는 중이면 잠깐, 서 있으면 다시 움직이거나 스킬을 쓸 때까지
+  const A = h.aim; if (A) { const q = A.id && A.t > 0 && MV.get(A.id); if (q) { A.x = q.x; A.y = q.y; } if (A.fx === undefined) { A.fx = v.fx; A.fy = v.fy; } A.t -= dt; if (v.hp <= 0 || v.dashT > 0 || (A.t <= 0 && (sp > .6 || Math.abs(v.fx - A.fx) + Math.abs(v.fy - A.fy) > .1))) h.aim = null; }
+  const tf = h.aim ? Math.atan2(A.x - h.x, A.y - h.y) : Math.atan2(v.fx, v.fy); let d = tf - h.face; d = Math.atan2(Math.sin(d), Math.cos(d)); h.face += d * Math.min(1, dt * (h.aim ? 40 : 14));
   h.g.rotation.y = h.face;
   h.walk += dt * Math.min(sp, 8) * 2.2; const sw = Math.sin(h.walk) * .6 * Math.min(1, sp / 4);
   h.legs[0].rotation.x = sw; h.legs[1].rotation.x = -sw; h.arms[0].rotation.x = -sw * .7; h.arms[1].rotation.x = sw * .7 - (h.swing > 0 ? 1.4 : 0);
@@ -851,7 +867,8 @@ function syncMinions(s, dt) {
     }
     v.seen = true;
     const px = v.x, py = v.y, k = Math.min(1, dt * 12); v.x += (m.x - v.x) * k; v.y += (m.y - v.y) * k;
-    const mv = Math.hypot(v.x - px, v.y - py); if (mv > .3) { const tf = Math.atan2(v.x - px, v.y - py); let d = tf - v.face; d = Math.atan2(Math.sin(d), Math.cos(d)); v.face += d * Math.min(1, dt * 8); }
+    if (m.summon && ak !== v.ak && m.ty !== 'X' && m.ty !== 'A') faceSum(s, m, v); v.fcT = Math.max(0, (v.fcT || 0) - dt);
+    const mv = Math.hypot(v.x - px, v.y - py); if (mv > .3 && !v.fcT) { const tf = Math.atan2(v.x - px, v.y - py); let d = tf - v.face; d = Math.atan2(Math.sin(d), Math.cos(d)); v.face += d * Math.min(1, dt * 8); }
     const f = m.f !== undefined ? m.f : (m.slow > 0 ? 1 : 0) | (m.stun > 0 ? 2 : 0) | (m.burn > 0 ? 4 : 0);
     const stunned = (f & 2) || m.stun > 0;
     const wx = X(v.x), wz = Z(v.y);
@@ -1737,7 +1754,7 @@ function syncZones(s, now, dt) {
 function onEv(e) {
   const sh0 = shake, nf = floats.length;
   onEvFx(e);
-  if (Game.s && rd) { heroAnimEv(e); feelEv(e, sh0, nf); roundEv(e); supEv(e); Map89.ev(e); Chief.ev(e); BossFx.ev(e); DragonFx.ev(e); }   // roundEv: 아레나 금 간 땅 (round.js)
+  if (Game.s && rd) { faceEv(e); heroAnimEv(e); feelEv(e, sh0, nf); roundEv(e); supEv(e); Map89.ev(e); Chief.ev(e); BossFx.ev(e); DragonFx.ev(e); }   // roundEv: 아레나 금 간 땅 (round.js)
 }
 function onEvFx(e) {
   const s = Game.s; if (!s || !rd) return;
@@ -1756,11 +1773,7 @@ function onEvFx(e) {
     case 'lv': { const h = heroAt(e.b); float(h.x, h.y, '레벨 업! Lv ' + e.lv, 'gold', '', 3.2); ringFx(X(h.x), Z(h.y), 2, 0xffd166, .5); pillar(X(h.x), Z(h.y), 0xffd166, .9, .6); stars(X(h.x), .8, Z(h.y), 14, [0xffd166, 0xffffff], 3, 5, .5); emit(X(h.x), .3, Z(h.y), 'light', 12, 2, 4); if (e.b === me) Game.lvFlash = 1.2; break; }
     case 'mk': mk79(e); emit(X(e.x), .5, Z(e.y), 'plain', 8, 3, 3, teamCol(e.tm)); burst(X(e.x), .7, Z(e.y), teamCol(e.tm), 1.8, .2); stars(X(e.x), .7, Z(e.y), 6, [teamCol(e.tm), 0xffffff], 3.5, 3, .45); break;   // 경험치 글자는 띄우지 않는다 (아래 경험치 줄로 본다)
     case 'sw': {
-      if (e.autoKind) {
-        const h = HV[e.a];
-        if (h) h.face = Math.atan2(e.tx - h.x, e.ty - h.y);
-        break;
-      }
+      if (e.autoKind) break;
       const h = heroAt(e.a), x1 = X(h.x), z1 = Z(h.y), x2 = X(e.tx), z2 = Z(e.ty), face = Math.atan2(x2 - x1, z2 - z1);
       if (HV[e.a]) HV[e.a].swing = .15;
       if (s.mode !== 'wave' || !buSt(s.p[e.a])) slashFx(x1, z1, face, .4, e.a === 0 ? 0x9cc4ff : 0xffb0b8, .7);   // 웨이브는 atk.js가 넓게 그린다

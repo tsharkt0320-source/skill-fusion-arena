@@ -148,7 +148,7 @@
   };
   // 새 영웅 셋 (시안 88 모습, 시안 91 능력). 여기 옷은 모델을 받기 전에 잠깐 보이는 상자 영웅용
   DEF.nea = { ...DEF.hunter, n: '그림자 네아', ico: '🗡️', c: { ...DEF.hunter.c, torso: 0x2b2a3a, pants: 0x2b2a3a, boots: 0x3a3848, arm: 0x2b2a3a, cuff: 0xc03048, hair: 0xe8e8f4, eye: 0x1f8a80 } };
-  DEF.tor = { ...DEF.lion, n: '바위심장 토르바', ico: '🔨', c: { ...DEF.lion.c, torso: 0x9a7438, hair: 0xe07820, eye: 0x7a4a1a } };
+  DEF.tor = { ...DEF.lion, n: '바위심장 브로크', ico: '🔨', c: { ...DEF.lion.c, torso: 0x9a7438, hair: 0xe07820, eye: 0x7a4a1a } };
   DEF.ori = { ...DEF.star, n: '뼈피리 오린', ico: '👻', c: { ...DEF.star.c, torso: 0x2f5a34, pants: 0x24452a, arm: 0x2f5a34, hair: 0x6a4a78, eye: 0x2a5ac8 } };
   window.HERO_IDS = ['star', 'lion', 'hunter', 'nea', 'tor', 'ori'];
   window.HERO_INFO = id => DEF[id] || DEF.lion;

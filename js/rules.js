@@ -128,7 +128,7 @@ const lvScale = lv => 1 + (lv - 1) * HP_PER_LV / BASE_HP;
 const NH = v => Math.round(v * CF.num.hp), NM = v => Math.round(v * CF.num.mp);
 // 레벨마다 세지는 정도가 25% → 10%로 줄어든 만큼 상대도 낮춘다 (그 레벨에서 새 힘 / 예전 힘)
 const lvEase = lv => lvScale(lv) / (1 + (lv - 1) * CF.num.old), wvEase = w => lvEase(Math.min(MAX_LV, 1 + w * CF.wave.lvK));
-const PREFIX = 'sfa45-';                            // 버전이 다른 화면끼리는 서로 못 찾게 한다
+const PREFIX = 'sfa46-';                            // 버전이 다른 화면끼리는 서로 못 찾게 한다
 
 // 속성 8개. 상성: 불 → 얼음 → 대지 → 번개 → 바람 → 불 순환, 빛과 어둠은 서로에게 강하다
 const ELS = ['fire', 'ice', 'earth', 'thunder', 'wind', 'poison', 'light', 'dark'];
@@ -281,7 +281,7 @@ function newState(mode, load, load1, hr, duo) {   // duo: 웨이브를 둘이 �
   if (load) setLoadout(s.p[0], load, loadN(mode));
   if (load1) setLoadout(s.p[1], load1, loadN(mode));
   for (const p of s.p) for (const x of p.sk) if (!okIn(x.id, mode, p.cls)) x.id = shuffle(poolOf(mode, p.cls).filter(id => SK[id].cat === SK[x.id].cat && !p.sk.some(y => y.id === id)))[0] || x.id;   // 먼 거리 영웅이 든 근접 스킬은 같은 종류로 바꾼다
-  heroStat(s);
+  heroStat(s); heroPs(s);
   return s;
 }
 const dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
@@ -326,8 +326,14 @@ function shareAuras(s) {
     for (const a of aurasOf(o)) { const v = auraOwn(o, a.id); if (v > auraOwn(p, a.id)) p.sh.push({ id: a.id, v }); } }
 }
 // 소환수가 받는 세기: 주인(함께 하는 판은 친구도)이 살아서 6칸 안에 있어야 한다
-function auraM(s, m, id) { let v = 0; for (let i = 0; i < 2; i++) if ((s.co || s.p[i] === ownerOf(s, m)) && !auraGone(s, i) && dist(s.p[i], m) <= CF.aura.r) v = Math.max(v, auraOwn(s.p[i], id)); return v; }
-function auraV(p, id) { const v = auraOwn(p, id), q = p.sh && p.sh.length && p.sh.find(x => x.id === id); return (q && q.v > v ? q.v : v) + (p.lb ? lairV(p, id) : 0); }
+function auraM(s, m, id) { let v = 0; for (let i = 0; i < 2; i++) if ((s.co || s.p[i] === ownerOf(s, m)) && !auraGone(s, i) && dist(s.p[i], m) <= CF.aura.r) v = Math.max(v, auraOwn(s.p[i], id)); return v + heroV(ownerOf(s, m), id); }
+function auraV(p, id) { const v = auraOwn(p, id), q = p.sh && p.sh.length && p.sh.find(x => x.id === id); return (q && q.v > v ? q.v : v) + (p.lb ? lairV(p, id) : 0) + heroV(p, id); }
+// 영웅 패시브: p.hpv = { 오라 이름: 세기 }. 통신으로 보내지 않고 두 폰이 직업(p.cls)으로 똑같이 센다 (방장은 매 칸, 손님은 상태를 받을 때)
+const heroV = (p, id) => p && p.hpv ? p.hpv[id] || 0 : 0;
+function heroPs(s) {
+  const T = CF.heroPs, out = i => !!(s.wp && s.wp[i] && s.wp[i].gone), one = p => { const D = p && T[p.cls]; return D ? { [D.id]: s.mode === 'arena' ? D.ar : D.v } : {}; };
+  if (s.co) { const h = Object.assign({}, ...s.p.map((p, i) => out(i) ? {} : one(p))); for (const p of s.p) p.hpv = h; } else for (const p of s.p) p.hpv = one(p);
+}
 const LBK = ['tow', 'pow', 'mana', 'cd'], lairK = (p, k) => (p.lb || 0) >> 3 * k & 7;   // k번 소굴을 몇 번 이겼나 (p.lb: 소굴마다 세 칸씩, 7번까지 센다)
 const lairB = (p, k) => { const L = CF.wave.lair, n = lairK(p, k); return n ? L[LBK[k]] * (1 + L.again * (Math.min(n, L.most) - 1)) : 0; };   // 지금 받는 소굴 혜택
 const lairV = (p, id) => id === 'aPow' ? lairB(p, 1) : id === 'aMana' ? lairB(p, 2) : id === 'aCd' ? lairB(p, 3) : 0;
@@ -643,7 +649,7 @@ function hurtPlayer(s, i, d, ev, e, el, shDone, quiet, skillFx) {
   d *= curseDamage(P);
   if (P.bar > 0) { const a = Math.min(P.bar, d); P.bar -= a; d -= a; if (d <= 0.01) { if (!quiet) ev.push({ k: 'blk', b: i, sh: 1 }); return; } }
   if (P.lg.length) { d = lgBlock(s, i, d, ev); if (d <= 0.01) { if (!quiet) ev.push({ k: 'blk', b: i, sh: 1 }); return; } }   // 소환수 유산 방패
-  if (!quiet && stoneOn(s, P)) { d *= CF.wave.trait.stone.k; ev.push({ k: 'sx', w: 'nhStone', a: i, x: Math.round(P.x), y: Math.round(P.y) }); }   // 토르바 돌 심장
+  if (!quiet && stoneOn(s, P)) { d *= CF.wave.trait.stone.k; ev.push({ k: 'sx', w: 'nhStone', a: i, x: Math.round(P.x), y: Math.round(P.y) }); }   // 브로크 돌 심장
   s.p[i].hp -= d; s.p[i].calm = 0; holdHp(P); tally(s, i, h0 - Math.max(0, P.hp));
   if (!quiet) ev.push({ k: 'atk', b: i, d: Math.max(1, r1(d)), e: e || 0, el: el ? ELS.indexOf(el) : -1, skillFx });
   if (CUR) leechSum(s, Math.max(0, h0 - P.hp)); }
@@ -1234,6 +1240,7 @@ function walk1(s, m, ev) {
 function stepSummons(s, ev) {
   for (const m of s.m) {
     if (!m.summon || m.hp <= 0) continue;
+    if (!m.hpvL) { m.hpvL = 1; const k = 1 + heroV(ownerOf(s, m), 'life'); if (k > 1 && m.life > 0 && m.ty !== 'A' && m.ty !== 'I') { m.life *= k; m.life0 *= k; } }   // 오린: 새로 나온 소환물이 오래 남는다 (전차·분신은 빼고)
     const x0 = m.x, y0 = m.y, cd0 = m.cd - DT; powSummon(s, m);
     summon1(s, m, ev);
     if (m.hp > 0) auraSummon(s, m, x0, y0, cd0);
@@ -2267,7 +2274,7 @@ function stepWorld(s, ev) {
     }
   }
   if (s.b2) stepBase2(s, ev);
-  pre46(s); stepSummons(s, ev); shareAuras(s); post46(s);
+  heroPs(s); pre46(s); stepSummons(s, ev); shareAuras(s); post46(s);
   const hooks = new Map();
   for (const q of s.pr) {
     if (q.target || q.sk === 'dispel') continue;
@@ -4663,7 +4670,7 @@ function buSpread(s, i, t, base, big, ev) {
 
 // ---------- 새 영웅의 특기 (시안 91 나가나) ----------
 // 웨이브에서만. 수치는 CFG.wave.trait, 이펙트와 왼쪽 위 목록은 hero91.js. 손님에게는 pack의 47번 칸
-// 토르바 돌 심장: 준비됐는가. p.hs는 웨이브에서만 1이 아니다. 손님은 받은 표시(p.stone)를 본다
+// 브로크 돌 심장: 준비됐는가. p.hs는 웨이브에서만 1이 아니다. 손님은 받은 표시(p.stone)를 본다
 const stoneOn = (s, p) => p.cls === 'tor' && p.hs !== 1 && p.hp > 0 && (p.stone !== undefined ? !!p.stone : p.calm >= CF.wave.trait.stone.t);
 function baseHit(s, i, t, base, ev, big) {   // 기본 공격 한 번: 네아와 오린은 절반씩 두 번 맞는다
   const p = s.p[i], S = isWv(s) && !t.ball ? buSt(p) : null;
@@ -4687,4 +4694,4 @@ function stepBase2(s, ev) {   // 둘째 번: 첫째에 쓰러졌으면 가까운
   }
 }
 
-if (typeof module !== 'undefined') module.exports = { baseHit, stoneOn, CLS, HERO_CLS, basicRange, BKEY, bossKind, onSnow, glide, isCh, stepChief, stepLair, lairOk, lairV, lairK, lairB, coneIn, laneU, laneH, laneLv, laneOk, sees, stepSight, markUns, hid, stepStar, packStar, unpackStar, starAway, heroStat, buSt, buN, buBig, buAtk, buCd, buW, buSpread, BU_K, LP_W, LPK, lpGive, lpHas, twinOf, stepPow, NH, NM, lvEase, wvEase, lvScale, gainExp, useBase,  EVF, EVT, evStage, evAny, packEv, unpackEv, fsk, starN, orbOn, myNo, MY_NO, MY_ST, MY_ET, fuT, shootBall, MY_ID, MY_S, MY_E, MY_C, MY_KEYS, myCan, myLeft, myFix, myAuto, myName, myNum, mySet, isMy, myOk, myTwin, myCode, myRead, myPack, myTake, myMove, myTxt, bid, cleanSwap, swapDone, statAct, newSlot, skCd, FU, FUK, FU_OF, FU_FRONT, fuCd, fuName, fuPairs, fuse, cubAt, bossPush, rollP, crumI, glyphI, thornOn, facing, bossRest, bossNext, bossMon, isPsv, psvV, manaK, shareAuras, auraV, auraM, lvT, pwType, stepSup, GIFTS, supSet, supOf, supRoll, SUPS, SUPN, bossSeq, spinDir, aimed, aimTo, aimMax, aimR, refundK, packMsk, unpackMsk, drIn, packWv, unpackWv, friendLeft, soloFrom, heroN, genOffer, isNear, campAct, okIn, poolOf, askAim, hurtTower, hurtMinion, bossSafe, ringR, quakeR, spinA, inSafe, isMove, loadOk, packBo, unpackBo, foes, foeOf, bossOf, bossBot, bossIn, SKI, ZK, r2, botSpin, CFG: CF, cfgSet, useCfg, stepProj, packSx, unpackSx, KB_MUL, SKC, setMap, MAPS, mkTowers, frontTower, CAMPS, GATES, GATE_N, LANE_T, LANE_B, randLoad, cleanLoad, loadN, PRESS_N, isAura, aurasOf, SOD, soN, SO_LV, newState, stepMove, useSkill, useBase, stepWorld, pack, unpack, SK, ELS, DT, dist, towerPos, TOWER_X, H, W, pickOf, EXP_NEED, threatDir, rollSlot, WAVE_N, MT, SK2, LOAD_N, manaOf, SKILL_CARDS: SKC, TAB_CAT: SKT, ARENA_R0, KB, ARENA_ST, fillLoad, offerNew, FK, wallPush, flies, seen, shadowAt, spawnMonsters, statAct, statAuto, stCells, pwType, ELN };
+if (typeof module !== 'undefined') module.exports = { heroPs, heroV, dmg2, hurtPlayer, baseHit, stoneOn, CLS, HERO_CLS, basicRange, BKEY, bossKind, onSnow, glide, isCh, stepChief, stepLair, lairOk, lairV, lairK, lairB, coneIn, laneU, laneH, laneLv, laneOk, sees, stepSight, markUns, hid, stepStar, packStar, unpackStar, starAway, heroStat, buSt, buN, buBig, buAtk, buCd, buW, buSpread, BU_K, LP_W, LPK, lpGive, lpHas, twinOf, stepPow, NH, NM, lvEase, wvEase, lvScale, gainExp, useBase,  EVF, EVT, evStage, evAny, packEv, unpackEv, fsk, starN, orbOn, myNo, MY_NO, MY_ST, MY_ET, fuT, shootBall, MY_ID, MY_S, MY_E, MY_C, MY_KEYS, myCan, myLeft, myFix, myAuto, myName, myNum, mySet, isMy, myOk, myTwin, myCode, myRead, myPack, myTake, myMove, myTxt, bid, cleanSwap, swapDone, statAct, newSlot, skCd, FU, FUK, FU_OF, FU_FRONT, fuCd, fuName, fuPairs, fuse, cubAt, bossPush, rollP, crumI, glyphI, thornOn, facing, bossRest, bossNext, bossMon, isPsv, psvV, manaK, shareAuras, auraV, auraM, lvT, pwType, stepSup, GIFTS, supSet, supOf, supRoll, SUPS, SUPN, bossSeq, spinDir, aimed, aimTo, aimMax, aimR, refundK, packMsk, unpackMsk, drIn, packWv, unpackWv, friendLeft, soloFrom, heroN, genOffer, isNear, campAct, okIn, poolOf, askAim, hurtTower, hurtMinion, bossSafe, ringR, quakeR, spinA, inSafe, isMove, loadOk, packBo, unpackBo, foes, foeOf, bossOf, bossBot, bossIn, SKI, ZK, r2, botSpin, CFG: CF, cfgSet, useCfg, stepProj, packSx, unpackSx, KB_MUL, SKC, setMap, MAPS, mkTowers, frontTower, CAMPS, GATES, GATE_N, LANE_T, LANE_B, randLoad, cleanLoad, loadN, PRESS_N, isAura, aurasOf, SOD, soN, SO_LV, newState, stepMove, useSkill, useBase, stepWorld, pack, unpack, SK, ELS, DT, dist, towerPos, TOWER_X, H, W, pickOf, EXP_NEED, threatDir, rollSlot, WAVE_N, MT, SK2, LOAD_N, manaOf, SKILL_CARDS: SKC, TAB_CAT: SKT, ARENA_R0, KB, ARENA_ST, fillLoad, offerNew, FK, wallPush, flies, seen, shadowAt, spawnMonsters, statAct, statAuto, stCells, pwType, ELN };

@@ -173,6 +173,7 @@ function guestSnap(raw) {
   unpackSx(s, d.sx); if (d.bo && s.bo) unpackBo(s.bo, d.bo);
   Game.snaps.push({ at: now, x: other.x, y: other.y }); if (Game.snaps.length > 30) Game.snaps.shift();
   for (const e of got.ev) onEv(e);
+  heroPs(s);   // 영웅 패시브 (rules.js)
   // 내 캐릭터 보정: 방장 결과에서 다시 시작해 아직 확인 안 된 입력을 다시 돌린다
   const before = Game.pred ? { x: Game.pred.x, y: Game.pred.y } : null;
   const p = Object.assign(newPlayer(1), mine); p.sk = mine.sk.map(o => Object.assign({}, o)); p.bs = (mine.bs || []).map(o => Object.assign({}, o));

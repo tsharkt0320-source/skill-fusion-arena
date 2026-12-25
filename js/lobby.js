@@ -97,7 +97,7 @@ const LB_HERO = {
   lion: { who: '갈리온', face: [-46, -6, 215], story: '부하를 지키려 명령을 어긴 기사. 전쟁 대신 결투로 끝나는 세상을 지킨다.' },
   hunter: { who: '키트', face: [-54, -45, 270], story: '협곡에서 조각을 주워 팔던 아이. 숲 야영지 동생들을 위해 용병이 되었다.' },
   nea: { who: '네아', face: [-34, -2, 215], story: '투기장 뒷골목에서 자란 암살자. 원형장 결계가 막을 지우는 틈을 노려 치고 빠진다.' },
-  tor: { who: '토르바', face: [-26, -4, 200], story: '솔렌의 성문지기. 방어 조각만 모아 온 괴짜이고, 갈리온의 옛 동료다.' },
+  tor: { who: '브로크', face: [-26, -4, 200], story: '솔렌의 성문지기. 방어 조각만 모아 온 괴짜이고, 갈리온의 옛 동료다.' },
   ori: { who: '오린', face: [-35, -30, 230], story: '모르반의 묘지기. 피리로 꼬마 혼을 깨운다. 무서워 보이지만 겁이 많다.' },
 };
 const heroImg = id => 'img/' + id + '.webp', heroTitle = id => window.HERO_INFO ? HERO_INFO(id).n : '';
@@ -187,7 +187,7 @@ function openSheet(kind) {
   const head = (ic, t) => { p.innerHTML = '<h3>' + sym(ic) + t + '</h3><button class="lb-x" aria-label="닫기">✕</button>'; p.querySelector('.lb-x').onclick = () => openSheet(''); };
   if (kind === 'story') {
     const h = LB_HERO[Game.myHero]; head('book', h.who + ' 이야기');
-    p.insertAdjacentHTML('beforeend', '<div class="lb-pic"><img src="' + heroImg(Game.myHero) + '" alt=""></div><p>' + h.story + '</p>' + (traitTxt(Game.myHero) ? '<p class="lb-tr"><b>웨이브 특기</b>' + traitTxt(Game.myHero) + '</p>' : ''));
+    p.insertAdjacentHTML('beforeend', '<div class="lb-pic"><img src="' + heroImg(Game.myHero) + '" alt=""></div><p>' + h.story + '</p>' + '<p class="lb-tr"><b>패시브</b>' + heroPsTxt(Game.myHero) + '</p>' + (traitTxt(Game.myHero) ? '<p class="lb-tr"><b>웨이브 특기</b>' + traitTxt(Game.myHero) + '</p>' : ''));
   } else if (kind === 'name') { head('two', '이름 바꾸기'); nameSheet(p);
   } else {
     head('door', '친구 방 번호');

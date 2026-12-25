@@ -97,7 +97,7 @@ function updateUI(v, s, dt) {
   // 왼쪽 위: 오라와 패시브를 아이콘 + 이름 + 단계로 세로로 적고, 그 옆에 속성 아이콘 (넣은 개수만큼). al = [번호, 색, 글]
   const nm = id => SK[id].n.replace(' 오라', ''), hex = id => '#' + (AURAC[id] || 0xffffff).toString(16).padStart(6, '0'), so = v.so;
   const al = aurasOf(v).map(x => [x.id, hex(x.id), nm(x.id) + ' ' + (x.pt ? 1 + ptOf(x, 3) : x.lv || 1) + (x.u ? ' · ' + Math.max(0, Math.ceil(x.u - s.time)) + '초' : '')])
-    .concat((v.sh || []).map(x => [x.id, hex(x.id), nm(x.id) + ' · 친구']), psvOf(v).map(id => [id, PSC[id], SK[id].n + psvNow(v, id)]), traitList(s, v), lpList(s, v), lairList(s, v));
+    .concat((v.sh || []).map(x => [x.id, hex(x.id), nm(x.id) + ' · 친구']), psvOf(v).map(id => [id, PSC[id], SK[id].n + psvNow(v, id)]), heroPsList(s, v), traitList(s, v), lpList(s, v), lairList(s, v));
   const icons = [...new Set(so)].map(e => ELI[e].repeat(soN(v, e))).join(''), at = al.join('|') + '#' + icons + '#' + SUP;
   if (Game.auraSig !== at) {
     Game.auraSig = at; const box = $('auras'); box.innerHTML = '';

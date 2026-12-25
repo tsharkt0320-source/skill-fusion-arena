@@ -1,4 +1,4 @@
-// ---------- 새 영웅 셋의 특기와 기본 공격 모습 (시안 91 나가나): 그림자 네아 · 바위심장 토르바 · 뼈피리 오린 ----------
+// ---------- 새 영웅 셋의 특기와 기본 공격 모습 (시안 91 나가나): 그림자 네아 · 바위심장 브로크 · 뼈피리 오린 ----------
 // 판정은 rules.js "새 영웅의 특기"(baseHit·stepBase2·stoneOn), 수치는 CFG.wave.trait와 CFG.wave.ba.st, 모델은 models/hero/*.glb (hero.js가 불러온다)
 // 밖에서 부르는 것: sxH91(render.js) · Fx91.sync(ui.js 매 장면) · Fx91.soul(기본 공격 혼) · Fx91.back(혼이 돌아옴) · Fx91.pal(유령) · traitList(왼쪽 위 목록) · traitTxt(로비 이야기 창)
 { const q = (d, x = '') => `<path d="${d}" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>` + x;
@@ -8,6 +8,12 @@ const TRAIT = {   // [이름, 색, 설명]
   tor: ['돌 심장', '#7fd4ff', C => C.stone.t + '초 동안 안 맞으면 다음 한 번은 ' + (C.stone.k === .5 ? '절반' : Math.round(C.stone.k * 100) + '%') + '만 아파요'],
   ori: ['묘지 친구', '#8ff0dc', C => '기본 공격을 ' + C.pal.n + '번 맞히면 작은 유령이 ' + C.pal.t + '초 동안 같이 싸워요']
 };
+// 영웅 패시브 여섯 (2026-12-26 사용자): 수치는 CFG.heroPs, 판정은 rules.js의 heroPs·heroV
+const HPS = { mage: ['aCd', '#8ec5ff', '쿨타임', '나와 친구의 스킬 쿨타임이', '줄어요', -1], war: ['aPow', '#ff9d6e', '공격력', '나와 친구가 주는 피해가', '늘어요', 1], arch: ['aAtk', '#ffe06e', '공격 속도', '나와 친구의 기본 공격이', '빨라져요', 1], nea: ['aSpd', '#b9f06e', '이동 속도', '나와 친구의 걷는 속도가', '빨라져요', 1], tor: ['aDef', '#c8d2e0', '받는 피해', '나와 친구가 받는 피해가', '줄어요', -1], ori: ['skel', '#8ff0dc', '소환 시간', '나와 친구가 소환한 것이', '오래 남아요', 1] };
+const heroPsTxt = id => { const c = HERO_CLS[id], T = HPS[c], D = CFG.heroPs[c], pc = v => Math.round(v * 100) + '%'; return T[3] + ' ' + pc(D.v) + ' ' + T[4] + '. 아레나에서는 나만 받는 대신 ' + pc(D.ar) + '예요'; };
+function heroPsList(s, p) {   // 왼쪽 위 목록: 내 것과 친구 것
+  return [p].concat(s.co ? s.p.filter(q => q !== p && q.cls !== p.cls) : []).filter(q => { const D = CFG.heroPs[q.cls]; return D && heroV(p, D.id) > 0; }).map(q => { const T = HPS[q.cls], v = heroV(p, CFG.heroPs[q.cls].id); return [T[0], T[1], T[2] + ' ' + (T[5] < 0 ? '-' : '+') + Math.round(v * 100) + '%' + (q === p ? '' : ' · 친구')]; });
+}
 const ghostOf = (s, i) => s.m.find(m => m.ty === 'U' && m.tm === i && m.hp > 0);
 const traitTxt = id => TRAIT[id] ? TRAIT[id][0] + ': ' + TRAIT[id][2](CFG.wave.trait) : '';
 function traitList(s, p) {
@@ -40,7 +46,7 @@ const Fx91 = (() => {
     return true;
   }
   const heart = () => { const g = new T3.Group(); for (const [r, o] of [[.09, .95], [.2, .3]]) g.add(new T3.Mesh(new T3.SphereGeometry(r, 12, 10), fmat(BLUE, o))); return g; };
-  function sync(s, now, dt) {   // 준비된 동안의 모습: 네아는 발밑의 그림자 연기, 토르바는 가슴의 돌빛
+  function sync(s, now, dt) {   // 준비된 동안의 모습: 네아는 발밑의 그림자 연기, 브로크는 가슴의 돌빛
     for (let i = 0; i < 2; i++) {
       const p = s.p[i], h = HV[i], live = p && h && p.hp > 0 && h.g.visible && s.mode === 'wave', st = live && p.cls === 'tor' && stoneOn(s, p);
       if (live && p.cls === 'nea' && p.nsT > 0 && rnd() < dt * 26) emit(X(h.x), .35 + rnd() * .9, Z(h.y), 'plain', 1, .7, .8, rnd() < .5 ? VIO : 0x66e0d0);
