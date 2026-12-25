@@ -20,19 +20,20 @@ function showResult(s) {
   const me = Game.me, foe = 1 - me, guest = Game.role === 'guest', wave = s.mode === 'wave', win = s.winner === (s.co || wave ? 0 : me), solo = wave && !(s.n > 1), t = s.time;
   const title = s.winner === -1 ? '무승부' : s.co && !solo ? win ? '함께 이겼다!' : '다시 도전해요' : win ? '승리!' : '패배';
   banner(title, [], 'over', '');
-  const box = $('resBox'), st = s.st, T = [['준 피해', i => Math.round(st[i].d)]];
+  const box = $('resBox'), st = s.st, T = [['준 피해', i => NH(st[i].d)]];
   let head, sub;
   if (wave) { head = '웨이브 ' + s.wave + '/' + WAVE_N; sub = s.why + ' · ' + mmss(t) + ' · 쓰러짐 ' + (s.deaths || 0) + '번' + (s.n > 1 ? ' · 서로 살림 ' + (s.saves || 0) + '번' : ''); }
-  else if (s.co) { const b = bossOf(s); head = mmss(t); sub = (/친구|항복/.test(s.why) ? s.why + ' · ' : '') + '안티로 막음 ' + s.bo.n.block + '번 · 서로 살림 ' + s.bo.n.rev + '번' + (b && s.winner !== 0 ? ' · 용암괴수 체력 ' + Math.ceil(b.hp / b.mhp * 100) + '% 남음' : ''); }
+  else if (s.co) { const b = bossOf(s); head = mmss(t); sub = (/친구|항복/.test(s.why) ? s.why + ' · ' : '') + '안티로 막음 ' + s.bo.n.block + '번 · 서로 살림 ' + s.bo.n.rev + '번' + (b && s.winner !== 0 ? ' · ' + (s.bo.ice ? '얼음공주' : '용암괴수') + ' 체력 ' + Math.ceil(b.hp / b.mhp * 100) + '% 남음' : ''); }
   else { const ar = s.mode === 'arena'; head = ar ? s.rw[me] + ' : ' + s.rw[foe] : 'VS'; sub = (ar && /3판 2선승/.test(s.why) ? '' : s.why + ' · ') + '걸린 시간 ' + mmss(t); T.push(['묶은 횟수', i => st[i].c]); }
-  T.push(['피한 횟수', i => st[i].v]); if (s.mode !== 'arena' && !s.bo) T.push(['레벨', i => s.p[i].lv]);
+  T.push(s.bo ? ['완벽한 순간', i => s.bo.pfn && Game.role !== 'guest' ? s.bo.pfn[i] : st[i].pf || 0] : ['피한 횟수', i => st[i].v]); if (s.mode !== 'arena' && !s.bo) T.push(['레벨', i => s.p[i].lv]);
   const vs = el72('div', 'rs-vs'), hero = i => { const d = el72('div', 'rs-h' + (!s.co && !solo && s.winner >= 0 && s.winner !== i ? ' out' : '')), im = el72('img'); im.src = heroImg(Game.heroes[i]); im.alt = ''; im.draggable = false; d.append(im, el72('b', '', nameOf(i))); return d; };
   const m = el72('div', 'rs-m'), tb = el72('table'); m.append(el72('strong', '', head), tb);
   for (const [n, f] of T) { const r = el72('tr'); r.append(el72('td', 'a', f(me)), el72(solo ? 'th' : 'td', 'n', n)); if (!solo) r.append(el72('td', '', f(foe))); tb.append(r); }
   vs.append(hero(me), m); if (!solo) vs.append(hero(foe));
+  const cmp = s.bo ? Past81.card(s) : null;   // 지난번의 나와 비교 (past.js)
   const bt = el72('div', 'rs-b'), add = (n, c, f) => { const b = el72('button', c, n); b.onclick = f; bt.append(b); };
   if (!guest) add('한 판 더', 'lb-gold', restart); add('로비로', 'rs-g', () => showLobby());
-  box.append(el72('h2', win ? '' : 'lose', title), el72('p', 'rs-s', sub), vs); if (guest) box.append(el72('p', 'rs-s', '방장이 다시 시작하면 이어져요')); box.lastChild.id = guest ? 'rsNote' : ''; box.append(bt);
+  box.append(el72('h2', win ? '' : 'lose', title), el72('p', 'rs-s', sub), vs); box.classList.toggle('cmp', !!cmp); if (cmp) box.append(cmp); if (guest) box.append(el72('p', 'rs-s', '방장이 다시 시작하면 이어져요')); box.lastChild.id = guest ? 'rsNote' : ''; box.append(bt);
   $('banner').classList.add('res');
 }
 // 결과를 보는 동안 방장이 나가면 결과는 두고 아래 글만 바꾼다

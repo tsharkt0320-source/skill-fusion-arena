@@ -22,7 +22,7 @@ const Game = {
 
 function showLobby(msg) {
   supSet(''); supHide(); if (botCfgActive) { cfgSet(); botCfgActive = false; }
-  Net.stop(); Game.role = ''; Game.s = null; resetScene();
+  Net.stop(); Game.role = ''; Game.s = null; MySk.reg(); resetScene();
   $('lobby').hidden = false; $('waitRoom').hidden = true; $('pickRoom').hidden = true; for (const id of ['net', 'tr', 'topc', 'pad', 'hud']) $(id).hidden = true; $('banner').hidden = true;
   $('lobbyMsg').textContent = msg || ''; drawLobby();
 }
@@ -69,7 +69,7 @@ function startHost(load, mode) {
 function hostAsk(d) {
   if (Game.s && d.gid !== Game.guestId) { Net.send({ t: 'full' }); return; }
   if (!Game.s) { Game.askId = d.gid; $('waitMsg').textContent = mate() + '가 스킬을 고르는 중…'; }
-  Net.send({ t: 'mode', mode: Game.s ? Game.s.mode || '' : Game.mode, back: Game.s ? 1 : 0, hero: Game.myHero });
+  Net.send({ t: 'mode', mode: Game.s ? Game.s.mode || '' : Game.mode, back: Game.s ? 1 : 0, hero: Game.myHero, bk: Game.s && Game.s.bo ? Game.s.bo.ice : ICEB });   // bk: 보스전의 보스
 }
 function hostAccept(d) {
   Game.lastMsg = performance.now();
@@ -78,10 +78,10 @@ function hostAccept(d) {
   Game.out.reset();
   Game.guestId = d.gid;
   if (!Game.s || !Game.s.co) { const h = heroOk(d.hero); Game.heroes = [Game.myHero, coMode(Game.mode) && h === Game.myHero ? otherHero(h) : h]; }   // 보스전·웨이브는 같은 영웅이 겹치지 않게 (방장이 먼저)
-  if (!Game.s) { Game.guestLoad = cleanLoad(d.load, Game.mode); supPick(Game.mode); Game.s = newState(Game.mode, Game.load, Game.guestLoad, Game.heroes, Game.mode === 'wave'); Game.guestQ = []; enterGame(); supGo(Game.s); }
+  if (!Game.s) { myTake(d.my, 3, 3); Game.guestLoad = cleanLoad(myMove(d.load, 3), Game.mode, 1); supPick(Game.mode); Game.s = newState(Game.mode, Game.load, Game.guestLoad, Game.heroes, Game.mode === 'wave'); Game.guestQ = []; enterGame(); supGo(Game.s); }
   if (Game.waiting) { Game.waiting = false; hideBanner(); }
   Game.names = [Game.myName, nameOk(d.nm)];
-  Net.send({ t: 'start', you: 1, code: Game.code, nm: Game.names, hr: Game.heroes, mode: Game.s.mode || '' });   // 손님은 방장이 고른 모드(라인전·아레나)로 들어간다
+  Net.send({ t: 'start', you: 1, code: Game.code, nm: Game.names, hr: Game.heroes, mode: Game.s.mode || '', bk: Game.s.bo ? Game.s.bo.ice : 0, my: myPack(0, 6) });   // 손님은 방장이 고른 모드(라인전·아레나)로 들어간다
 }
 function hostRecv(d) {
   if (d.t === 'i') {
@@ -116,7 +116,7 @@ function takeOver() {
 }
 function aloneNow(s) { roomName(); $('net').hidden = true; if (s.over) return; flashText('친구가 나갔어요', '#ffd166', '혼자 이어서 해요' + (s.wave < WAVE_N ? ' · 다음 웨이브부터 몬스터도 1인분' : '')); }
 // 방 들어가기: 연결 → 방 종류 묻기(ask) → 스킬 고르기 → joinLoad로 들어가기(hello)
-function sendHello() { Net.send({ t: 'hello', gid: Game.gid, load: Game.load, hero: Game.coHero || Game.myHero, nm: Game.myName }); }
+function sendHello() { Net.send({ t: 'hello', gid: Game.gid, load: Game.load, hero: Game.coHero || Game.myHero, nm: Game.myName, my: MySk.pack() }); }
 function joinLoad(load) {
   Game.load = load; $('lobbyMsg').textContent = '연결 중…';
   if (Net.conn && Net.conn.open) sendHello(); else Net.join(Game.code);   // 고르는 사이 끊겼으면 다시 연결
@@ -143,10 +143,12 @@ function guestRecv(d) {
     Game.in.reset();
     clearInterval(Game.reconnTimer); Game.reconnTimer = null; hideBanner();
     Game.heroes = Array.isArray(d.hr) ? d.hr.map(heroOk) : ['lion', Game.myHero]; Game.names = Array.isArray(d.nm) ? d.nm.map(nameOk) : ['', ''];
+    myTake(d.my, 0, 6);   // 두 사람이 만든 스킬 (앞 셋 방장, 뒤 셋 나)
+    if (d.mode === 'boss') bossKind(d.bk);
     if (!Game.s) { Game.s = newState(modeOk(d.mode), null, null, Game.heroes, d.mode === 'wave'); Game.pred = null; Game.hist = []; Game.snaps = []; enterGame(); }
   } else if (d.t === 'mode') {
     if (Game.s || Game.load) return;
-    if (d.back) sendHello(); else { Game.mode = modeOk(d.mode); if (coMode(Game.mode) && heroOk(d.hero) === Game.myHero) Game.coHero = otherHero(Game.myHero); openPick(Game.mode === 'arena' ? 'joinA' : Game.mode === 'boss' ? 'joinB' : Game.mode === 'wave' ? 'joinW' : 'join'); }
+    if (d.back) sendHello(); else { Game.mode = modeOk(d.mode); bossKind(d.bk); if (coMode(Game.mode) && heroOk(d.hero) === Game.myHero) Game.coHero = otherHero(Game.myHero); openPick(Game.mode === 'arena' ? 'joinA' : Game.mode === 'boss' ? 'joinB' : Game.mode === 'wave' ? 'joinW' : 'join'); }
   } else if (d.t === 'full') { showLobby('이미 다른 사람이 들어간 방이에요'); }
   else if (d.t === 'bye') { if (Game.s && !Game.s.over) takeOver(); }   // 웨이브: 방장이 나감
   else if (d.t === 's') guestSnap(d);
@@ -158,14 +160,15 @@ function guestSnap(raw) {
   supGot(s, d.u || 0);   // 방장이 뽑은 깜짝 규칙 (예측이 어긋나지 않게 상태를 읽기 전에)
   const now = performance.now();
   const mine = unpack(d.p[1]), other = unpack(d.p[0]);
-  s.p[0] = other; s.p[1] = mine;
+  s.p[0] = other; s.p[1] = mine; mine.fn = other.fn = CFG.fuse.n[s.mode || 'lane'] || 0;
   s.pr = d.pr.map(a => ({ id: a[0], o: a[1], x: a[2], y: a[3], vx: a[4], vy: a[5], el: ELS[a[6]], sk: SKI[a[7]], shard: a[8] || 0, autoKind: a[9] || 0, at: now }));
   s.zn = d.z.map(a => ({ id: a[0], k: ZK[a[1]], x: a[2], y: a[3], dx: a[4], dy: a[5], t: a[6], t0: a[7], r: a[8], w: a[9], el: ELS[a[10]], o: a[11], src: a[12] || 0, at: now }));
   const u = d.su || [0]; s.hot = u[0] === 1 ? { i: u[1], t: u[2] } : null; s.gift = u[0] === 2 ? { id: u[1], x: u[2], y: u[3], t: u[4] } : null; s.sw = u[0] === 3 ? { t: u[1], on: u[2] } : null;
-  if (d.a) { s.rw = [d.a[0], d.a[1]]; s.rd = d.a[2]; s.safe = d.a[3]; s.hold = d.a[4]; s.rt = d.a[5]; s.gp = d.a[6] || 0; s.gt = d.a[7] || 0; s.gw = d.a[8]; }   // gp: 라운드 사이 (1 카메라 · 2 스탯 판), gt: 남은 시간, gw: 이긴 쪽
-  if (d.rs) s.st = d.rs.map(a => ({ d: a[0], c: a[1], v: a[2], b: 0 }));   // 결과 화면 기록
+  if (d.a) { s.rw = [d.a[0], d.a[1]]; s.rd = d.a[2]; s.safe = d.a[3]; s.hold = d.a[4]; s.rt = d.a[5]; s.gp = d.a[6] || 0; s.gt = d.a[7] || 0; s.gw = d.a[8]; s.str = unpackStar(d.a[9]); }   // gp: 라운드 사이 (1 카메라 · 2 스탯 판), gt: 남은 시간, gw: 이긴 쪽
+  if (d.rs) s.st = d.rs.map(a => ({ d: a[0], c: a[1], v: a[2], b: 0, pf: a[3] || 0, rec: a[4] || [] }));   // 결과 화면 기록
   s.over = d.over; s.winner = d.w; s.why = d.why; s.time = d.tm; s.t = mkTowers(s.mode).map((t, k) => Object.assign(t, { hp: d.t2[k] }));
-  s.m = d.m.map(a => ({ id: a[0], tm: a[1], ty: a[2], x: a[3], y: a[4], hp: a[5], mhp: a[6], f: a[7] & 7, psn: a[7] & 8 ? 1 : 0, crs: a[7] & 16 ? 1 : 0, ak: a[7] & 32 ? 1 : 0, dph: a[7] >> 6 & 3, tired: a[7] & 256 ? 1 : 0, summon: a[8] >= 0 ? 1 : 0, life: a[8], life0: 100, ...unpackMsk(s, a[9]) }));
+  s.m = d.m.map(a => ({ id: a[0], tm: a[1], ty: a[2], x: a[3], y: a[4], hp: a[5], mhp: a[6], f: a[7] & 7, psn: a[7] & 8 ? 1 : 0, crs: a[7] & 16 ? 1 : 0, ak: a[7] & 32 ? 1 : 0, dph: a[7] >> 6 & 3, tired: a[7] & 256 ? 1 : 0, evo: a[7] >> 9 & 3, summon: a[8] >= 0 ? 1 : 0, life: a[8], life0: 100, ...unpackMsk(s, a[9]) }));
+  if (LANEM) { s.p[0].uns = d.vs & 1; s.p[1].uns = d.vs >> 1 & 1; if (sightOn(s)) markUns(s, 1); }
   if (d.wv && s.wp) unpackWv(s, d.wv);
   unpackSx(s, d.sx); if (d.bo && s.bo) unpackBo(s.bo, d.bo);
   Game.snaps.push({ at: now, x: other.x, y: other.y }); if (Game.snaps.length > 30) Game.snaps.shift();

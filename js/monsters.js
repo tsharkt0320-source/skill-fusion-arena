@@ -154,9 +154,13 @@
     t: ['toad', 1.75, .9, .55, .22],
     h: ['cham', 1.45, .9, .6, .14],
     // 시안 78: 우두머리 셋과 알·새끼 거미
-    Q: ['queen', 2.75, .4, .8, .16], k: ['mole', 2.9, 1.1, .4, .18], w: ['spider', 2.7, .8, .75, .16], x: ['spider', .85, .8, .75, .16], n: ['egg', 1.15, 1.2, 0, .08]
+    Q: ['queen', 2.75, .4, .8, .16], k: ['mole', 2.9, 1.1, .4, .18], w: ['spider', 2.7, .8, .75, .16], x: ['spider', .85, .8, .75, .16], n: ['egg', 1.15, 1.2, 0, .08],
+    // 시안 89 소굴의 주인 넷 (있는 모델에 색을 입힘)과 시안 88 중간 보스 다섯
+    1: ['Boss', 3.1, 1.16, .58, .10], 2: ['e', 2.5, .88, .74, .10], 3: ['q', 2.3, .9, .5, .1], 4: ['spider', 2.5, .8, .75, .16],
+    5: ['dok', 3, 1.067, .4, .73], 6: ['mam', 3.1, 1.2, .4, .7], 7: ['jes', 3.6, 1, .5, .9], 8: ['box', 3.5, 1, .45, .8], 9: ['oct', 3.1, 1, .45, .76]
   };
-  const LATE = 'dJifsthQkwxn', SLIM = 'vyoDuqXF' + LATE;
+  const TINT = { 1: 0xb8dca0, 2: 0xffb090, 3: 0xb0d0ff, 4: 0xe0d0ff }, CHF = '123456789';
+  const LATE = 'dJifsthQkwxn' + CHF, SLIM = 'vyoDuqXF' + LATE;
   const assets = Object.create(null);
   const bodyMat = new T.MeshLambertMaterial({ color: 0xd0d0d0, vertexColors: true, side: T.DoubleSide, shadowSide: T.FrontSide });
   const glowMat = new T.MeshBasicMaterial({ vertexColors: true });
@@ -171,7 +175,7 @@
     const get = ty => {
       const [file, height, walk, stride, contact] = MODELS[ty];
       const warn = error => console.warn('몬스터 모델을 못 불러왔어요', file, error);
-      loader.load('models/mon/' + file + '.glb?v=' + (LATE.includes(ty) ? 60 : 49), result => {
+      loader.load('models/mon/' + file + '.glb?v=' + (ty > '4' && CHF.includes(ty) ? 74 : LATE.includes(ty) && !'123'.includes(ty) ? 60 : 49), result => {
         const clips = Object.fromEntries(result.animations.map(clip => [clip.name, clip]));
         const body = result.scene.getObjectByName('body'); if (ty === 'n') for (const k of ['walk', 'attack', 'hit', 'death']) clips[k] ||= clips.idle;   // 알은 가만히 있는 동작뿐
         if (!body?.isSkinnedMesh || !clips.idle || !clips.walk || !clips.attack || !clips.hit || !clips.death) {
@@ -183,8 +187,9 @@
         const bounds = body.geometry.boundingBox;
         result.scene.traverse(o => {
           if (!o.isMesh) return;
-          o.material = o === body ? bodyMat : o.name === 'clear' ? clearMat : glowMat;
-          o.castShadow = o === body && 'eBKGDqQkw'.includes(ty);
+          if (o === body && o.material.map) { const t = o.material.map; t.colorSpace = T.NoColorSpace; t.needsUpdate = true; o.material = new T.MeshLambertMaterial({ color: 0xe4e4e4, map: t, side: T.DoubleSide, shadowSide: T.FrontSide }); }
+          else o.material = o === body && TINT[ty] ? Object.assign(bodyMat.clone(), { color: new T.Color(TINT[ty]).multiplyScalar(.88) }) : o === body ? bodyMat : o.name === 'clear' ? clearMat : glowMat;
+          o.castShadow = o === body && ('eBKGDqQkw' + CHF).includes(ty);
           o.frustumCulled = false;   // 움직이는 뼈를 포함한 범위는 모델 전체로 검사한다
         });
         assets[ty] = { scene: result.scene, clips, height, walk, stride, contact, width: bounds.max.x - bounds.min.x };
@@ -218,10 +223,10 @@
     g.monModel = {
       ground, model, mixer, idle, walk: mixer.clipAction(clips.walk),
       attack: mixer.clipAction(clips.attack), hit: mixer.clipAction(clips.hit), death: mixer.clipAction(clips.death),
-      pop: m.ty === 'J', contact: asset.contact, walkRate: asset.stride ? asset.walk / (asset.stride * height) : 0,
+      ty: m.ty, pop: m.ty === 'J', contact: asset.contact, walkRate: asset.stride ? asset.walk / (asset.stride * height) : 0,
       cullRadius: height * 1.5 + .5, at: now, base: idle, baseTime: 0, current: null,
       once: null, onceAt: 0, lastHit: -Infinity, deathAt: 0, y0: 0, ex: '', exAt: 0,
-      more: Object.fromEntries(['tired', 'dig', 'up'].filter(k => clips[k]).map(k => [k, mixer.clipAction(clips[k])]))
+      more: Object.fromEntries(['tired', 'dig', 'up', 'skill1', 'skill2', 'roar'].filter(k => clips[k]).map(k => [k, mixer.clipAction(clips[k])]))
     };
     return g;
   }
@@ -246,6 +251,14 @@
     // 따로 있는 동작: tired(지침, 되풀이) · dig(땅으로, 끝자세 유지) · up(튀어나오기)
     if (d.ex === 'dig' && !ex && d.more.up) { d.once = d.more.up; d.onceAt = now; attack = false; }
     if (ex !== d.ex) { d.ex = ex; d.exAt = now; }
+    if (ex.startsWith('c:')) {   // 소굴의 주인·중간 보스: 규칙이 정한 때에 맞춰 동작을 돌린다
+      const k = ex.slice(2), t = now - d.exAt, A = CFG.chief[d.ty][k]; d.once = null; d.at = now;
+      if (k === 'sleep') return drawPose(g, d.idle, now * .45 % d.idle.getClip().duration);
+      if (k === 'roar') { const a = d.more.roar || d.attack, l = a.getClip().duration; return drawPose(g, a, d.more.roar ? Math.min(t * l / 1.1, l - .001) : Math.min(t, l - .001)); }
+      if (k === 'tired') return drawPose(g, d.more.tired || d.idle, (t * (d.more.tired ? 1 : .4)) % (d.more.tired || d.idle).getClip().duration);
+      if (A && d.ty > '4') { const a = k === 'attack' ? d.attack : d.more[k] || d.attack, l = a.getClip().duration; return drawPose(g, a, Math.min(t * l / A.t, l - .001)); }
+      if (A) { const l = d.attack.getClip().duration, H = A.H.map(h => h[0]), n = H.find(h => t < h), p = H.filter(h => t >= h).pop(); return drawPose(g, d.attack, p !== undefined && (n === undefined || t - p < .22) ? Math.min(d.contact + t - p, l - .001) : d.contact * .9 * Math.min(1, (t - (p === undefined ? 0 : p + .22)) / .35)); }
+    }
     if (ex === 'charge') {   // 힘을 모으는 자세: 때리는 동작을 때리기 직전까지만
       d.once = null; d.at = now; drawPose(g, d.attack, d.contact * .9 * Math.min(1, (now - d.exAt) / .4)); return;
     }
@@ -306,7 +319,7 @@
     if (!CACHE[key]) { const [g, s] = f(m.tm === 1 || m.tm === 3 ? 1 : 0); g.scale.setScalar(s); CACHE[key] = g; }
     return CACHE[key].clone();
   }
-  mkToonMon.hasModel = ty => !!assets[ty];
+  mkToonMon.hasModel = ty => !!assets[ty]; mkToonMon.asset = ty => assets[ty];   // 떼(fx79.js)가 자세를 구울 때
   mkToonMon.startFrame = startFrame;
   mkToonMon.update = updateModel;
   mkToonMon.despawn = despawn;

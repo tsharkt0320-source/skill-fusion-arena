@@ -5,7 +5,7 @@ const FX67 = (() => {
   function body() {
     const m = new T.MeshBasicMaterial({ vertexColors: true, fog: false });
     m.onBeforeCompile = s => {
-      s.uniforms.uT = time;
+      s.uniforms.uT = time; LAND89(s);
       s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vP67;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvP67 = position;');
       s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vP67; uniform float uT;')
         .replace('#include <color_fragment>', '#include <color_fragment>\nfloat g67 = vP67.z + vP67.x * .55 - (fract(uT * 2.1) * 4.2 - 2.1); diffuseColor.rgb += vec3(.85, 1., 1.) * (1. - smoothstep(.02, .16, abs(g67))) * .75;');

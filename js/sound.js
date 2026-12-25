@@ -84,7 +84,7 @@ function snd(id, o = {}) {
   if (SND_BIG.has(id) && v > .6) Bgm.duck();
 }
 const SND_TAKES = 2;   // 소리마다 미리 만들어 두는 가짓수
-const skSnd = (id, o) => snd(SK_SND[id] || 'bolt', { ...o, rate: skRate(id) });
+const skSnd = (id, o) => snd(SK_SND[bid(id)] || 'bolt', { ...o, rate: skRate(id) });
 
 // ---------- 배경음: 평소 곡과 위급 겹을 같은 순간에 시작하고, 위급은 크기만 올린다 ----------
 const Bgm = (() => {

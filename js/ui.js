@@ -43,17 +43,18 @@ function updateBaseButtons(v) {
       b.type = 'button'; b.className = 'sk base-skill'; b.style.borderColor = BASE_COLORS[k];
       placePadSlot(b, BASE_SLOTS[k]);
       b.innerHTML = '<span class="sk-name">' + D.n + '</span><span class="base-hint">' + BASE_HINT[id] +
-        '</span><span class="lv base-mana">' + D.mana + '</span><em>' + BASE_KEYS[k] + '</em><span class="cdv" hidden></span>';
+        '</span><span class="lv base-mana">' + NM(D.mana) + '</span><em>' + BASE_KEYS[k] + '</em><span class="cdv" hidden></span>';
       b.addEventListener('pointerdown', e => { e.preventDefault(); pressBase(k); });
       b.addEventListener('click', e => { if (e.detail === 0) pressBase(k); });
       pad.append(b); baseButtons.push(b);
     });
   }
-  slots.forEach(({ id, cd }, k) => {
+  slots.forEach(({ id, cd, st }, k) => {
     const b = baseButtons[k], D = SK[id];
+    lpAnti(b, id, v, cd, st);   // 모아 둔 안티 개수 (pow.js)
     b.classList.toggle('nomp', v.mp < D.mana);
     drawCooldown(b, cd, D.cd);
-    const label = D.n + ' · ' + BASE_HINT[id] + ' · 마나 ' + D.mana + (cd > 0 ? ' · 쿨타임 ' + Math.ceil(cd) + '초' : '');
+    const label = D.n + ' · ' + BASE_HINT[id] + ' · 마나 ' + NM(D.mana) + (cd > 0 ? ' · 쿨타임 ' + Math.ceil(cd) + '초' : '');
     if (b.getAttribute('aria-label') !== label) b.setAttribute('aria-label', label);
   });
 }
@@ -62,18 +63,19 @@ const CATC = { atk: '#ff8a5c', aura: '#ffd166', sum: '#b98cff', move: '#7fd8ff' 
 const PSC = { pThird: '#ffb52e', pRun: '#ffe23a', pMana: '#58b8ff', pHeart: '#4fdc72', pLegacy: '#7fe9ff', pPair: '#ffd166' };   // 패시브 카드 색
 // 패시브의 지금 상태: 몇 번째 · 다 찼음 · 잡은 수 · 방패 수
 const psvNow = (v, id) => id === 'pThird' ? v.t3n ? ' ' + v.t3n + '/3' : '' : id === 'pRun' ? v.rn >= 1 ? ' · 준비됨' : '' : id === 'pHeart' ? ' ' + (v.hN || 0) + '/' + SK.pHeart.max : id === 'pLegacy' ? v.lg.length ? ' · 방패 ' + v.lg.length : '' : '';
-const PSUB = { pThird: '같은 적을 세 번째 때리면 피해 +' + SK.pThird.val, pRun: '12칸 걸으면 다음 공격이 셋에게 +' + SK.pRun.val, pMana: '마나가 많을수록 스킬 피해, 최대 +20%', pHeart: '큰 몬스터를 잡으면 최대 체력 +' + SK.pHeart.val, pLegacy: '소환수가 지면 피해 ' + SK.pLegacy.val + ' 막는 방패', pPair: '옆 칸을 이어 쓰면 쿨타임 -20%' };   // 카드에 두 줄로 들어가는 짧은 설명
+const PSUB = { pThird: '같은 적을 세 번째 때리면 피해 +' + NH(SK.pThird.val), pRun: '12칸 걸으면 다음 공격이 셋에게 +' + NH(SK.pRun.val), pMana: '마나가 많을수록 스킬 피해, 최대 +20%', pHeart: '큰 몬스터를 잡으면 최대 체력 +' + NH(SK.pHeart.val), pLegacy: '소환수가 지면 피해 ' + NH(SK.pLegacy.val) + ' 막는 방패', pPair: '옆 칸을 이어 쓰면 쿨타임 -20%' };   // 카드에 두 줄로 들어가는 짧은 설명
 const pct = v => Math.round(v * 100);   // 비율 → % 숫자 (카드 글자는 config.js 설정 표에서 읽는다)
 function cardInfo(p, c) {
   if (c[0] === 'e') { const n = soN(p, c[1]); return { ty: '속성 소켓 · ' + (n ? n + 1 + '개째' : '새 속성'), n: ELN[c[1]], sub: SOD[c[1]][Math.min(2, n)], col: hex(ELC[c[1]]) }; }
-  if (c[0] === 'n') { const D = SK[c[1]], t = PKTABS.find(x => x[0] === tabOf(c[1])); return { ty: '새 ' + (t ? t[1] : '스킬') + (isGnd(c[1]) ? ' · 땅' : ''), n: skName(c[1], p.cls, Game.myHero), sub: SKILL_CARDS[c[1]].act, col: CATC[D.cat], ic: c[1] }; }
+  if (c[0] === 'u') return { ty: '한 번뿐인 카드', n: '스킬 융합', sub: CFG.fuse.lv + '레벨 스킬 둘을 하나로 합쳐요', col: '#ff9df0', svg: FUSVG };
+  if (c[0] === 'n') { const D = SK[c[1]], t = PKTABS.find(x => x[0] === tabOf(c[1])); return { ty: (c[2] !== undefined ? '빈 칸에 · ' : '새 ') + (t ? t[1] : '스킬') + (isGnd(c[1]) ? ' · 땅' : ''), n: skName(c[1], p.cls, Game.myHero), sub: SKILL_CARDS[c[1]].act, col: CATC[D.cat], ic: c[1] }; }
   if (c[0] === 'p' || c[0] === 'f') {
     const sl = p.sk[c[1]]; if (!sl) return { ty: '강화', n: '?', sub: '', col: '#888' }; const D = SK[sl.id], aura = D.cat === 'aura';
-    return { ty: c[0] === 'p' ? '강화 · 위력' : '강화 · 효율', n: D.n, sub: 'Lv' + sl.lv + ' → ' + (sl.lv + 1) + ' · ' + (c[0] === 'f' ? '마나 -' + pct(1 - CFG.level.efMana) + '% · 쿨 -' + pct(1 - CFG.level.efCd) + '%' : aura ? '효과 +' + pct(CFG.level.aura) + '%' : (lvT(sl.id) ? PWN[pwType(sl.id)] || '효과 +' : '피해·효과 +') + pct(CFG.level.pw) + '%'), col: c[0] === 'p' ? '#ffb347' : '#7fd8ff' };
+    return { ty: c[0] === 'p' ? '강화 · 위력' : '강화 · 효율', n: slName(sl), sub: 'Lv' + sl.lv + ' → ' + (sl.lv + 1) + ' · ' + (c[0] === 'f' ? '마나 -' + pct(1 - CFG.level.efMana) + '% · 쿨 -' + pct(1 - CFG.level.efCd) + '%' : aura ? '효과 +' + pct(CFG.level.aura) + '%' : (lvT(sl.id) ? PWN[pwType(sl.id)] || '효과 +' : '피해·효과 +') + pct(CFG.level.pw) + '%'), col: c[0] === 'p' ? '#ffb347' : '#7fd8ff' };
   }
   if (c[0] === 'v') return { ty: '패시브', n: SK[c[1]].n, sub: PSUB[c[1]] || SK[c[1]].desc, col: PSC[c[1]] || '#ffd166', ic: c[1] };
   if (c[0] === 'a') return { ty: '오라 · ' + (c[3] ? c[3] + '초' : '끝까지'), n: SK[c[1]].n + (c[2] > 1 ? ' ' + c[2] + '단계' : ''), sub: SK[c[1]].desc + (c[2] > 1 ? ' (효과 +' + pct(CFG.level.aura * (c[2] - 1)) + '%)' : ''), col: '#ffd34d' };
-  return { ty: '체력', n: '최대 체력 +' + CFG.level.hpCard, sub: '모든 스킬이 최고 단계', col: '#6fdc7c' };
+  return { ty: '체력', n: '최대 체력 +' + NH(CFG.level.hpCard), sub: '모든 스킬이 최고 단계', col: '#6fdc7c' };
 }
 function updateUI(v, s, dt) {
   const left = Math.max(0, GAME_T - (s.time || 0)), mm = Math.floor(left / 60), ss = Math.floor(left % 60);
@@ -101,12 +103,12 @@ function updateUI(v, s, dt) {
   if (battlePortrait) setText('portraitMode', modeLabel);
   setText('lvT', (battlePortrait ? v.lv + '단계' : 'Lv ' + v.lv) + (s.mode === 'wave' && v.spt + s.wp[Game.me].gem ? ' · 점수 ' + (v.spt + s.wp[Game.me].gem) : '')); $('lvrow').hidden = s.mode === 'arena' || s.mode === 'boss';   // 아레나는 레벨 없음 (라운드 사이 스탯 점수)
   const hk = Math.max(0, v.hp) / v.mhp; $('hpB').style.width = (hk * 100).toFixed(1) + '%'; $('hpB').style.background = hk > .5 ? '#4ee06a' : hk > .25 ? '#ffd166' : '#ff5a5a';
-  setText('hpT', Math.max(0, Math.ceil(v.hp)) + ' / ' + Math.round(v.mhp));
-  $('mpB').style.width = (v.mp / v.mmp * 100).toFixed(1) + '%'; setText('mpT', Math.floor(v.mp) + ' / ' + v.mmp);
+  setText('hpT', Math.max(0, Math.ceil(v.hp * CFG.num.hp)) + ' / ' + NH(v.mhp));
+  $('mpB').style.width = (v.mp / v.mmp * 100).toFixed(1) + '%'; setText('mpT', Math.floor(v.mp * CFG.num.mp) + ' / ' + NM(v.mmp));
   // 왼쪽 위: 오라와 패시브를 아이콘 + 이름 + 단계로 세로로 적고, 그 옆에 속성 아이콘 (넣은 개수만큼). al = [번호, 색, 글]
   const nm = id => SK[id].n.replace(' 오라', ''), hex = id => '#' + (AURAC[id] || 0xffffff).toString(16).padStart(6, '0'), so = v.so;
   const al = aurasOf(v).map(x => [x.id, hex(x.id), nm(x.id) + ' ' + (x.pt ? 1 + ptOf(x, 3) : x.lv || 1) + (x.u ? ' · ' + Math.max(0, Math.ceil(x.u - s.time)) + '초' : '')])
-    .concat((v.sh || []).map(x => [x.id, hex(x.id), nm(x.id) + ' · 친구']), psvOf(v).map(id => [id, PSC[id], SK[id].n + psvNow(v, id)]));
+    .concat((v.sh || []).map(x => [x.id, hex(x.id), nm(x.id) + ' · 친구']), psvOf(v).map(id => [id, PSC[id], SK[id].n + psvNow(v, id)]), lpList(s, v), lairList(s, v));
   const icons = [...new Set(so)].map(e => ELI[e].repeat(soN(v, e))).join(''), at = al.join('|') + '#' + icons + '#' + SUP;
   if (Game.auraSig !== at) {
     Game.auraSig = at; const box = $('auras'); box.innerHTML = '';
@@ -122,20 +124,21 @@ function updateUI(v, s, dt) {
   $('pad').classList.toggle('held', (v.lock || 0) > 0.05);
   for (let k = 0; k < 8; k++) {
 
-    const b = $(SLOTS[k]), sl = v.sk[k], D = sl && SK[sl.id], spinning = sl && ((sl.id === 'whirl' && v.spin) || (sl.id === 'rebuild' && v.brk) || again46(v, sl.id));   // 한 번 더 누르는 상태
+    const b = $(SLOTS[k]), sl = v.sk[k], D = sl && SK[sl.id], spinning = sl && (spinOn(v, sl.id) || (sl.id === 'rebuild' && v.brk) || again46(v, sl.id));   // 한 번 더 누르는 상태
     const visible = !!D && !v.bs?.[BASE_SLOTS.indexOf(k)], aura = visible && D.cat === 'aura';
-    const mana = visible && !aura ? Math.round(castMana(v, sl)) : '';   // 버튼 글자는 이름과 마나만 (단계는 카드에 나온다)
+    const mana = visible && !aura ? NM(castMana(v, sl)) : '';   // 버튼 글자는 이름과 마나만 (단계는 카드에 나온다)
     const later = !sl && k < PRESS_N && !s.mode;   // 라인전: 레벨업 카드로 채울 빈칸
-    const sig = visible ? [sl.id, mana, !!spinning].join('|') : later ? '?' : '-';
+    const sig = visible ? [sl.id, isMy(sl.id) ? sl.fu + SK[sl.id].n : sl.fu || '', mana, !!spinning, evStage(s, sl)].join('|') : later ? '?' : '-';
     if (Game.slotSig[k] !== sig) {
       Game.slotSig[k] = sig;
       b.hidden = !visible && !later;
       if (later) { b.className = 'sk later'; b.style.borderColor = ''; b.innerHTML = '<span class="sk-name">?</span><em>' + KEYS[k] + '</em>'; }
       if (visible) {
-        b.className = aura ? 'sk aura' : spinning && sl.id === 'whirl' ? 'sk turning' : 'sk'; b.style.borderColor = spinning ? '#ffc343' : CATC[D.cat];
-        b.innerHTML = '<span class="sk-name">' + skName(sl.id, v.cls, Game.myHero) + '</span>' + (aura ? '' : '<span class="lv base-mana">' + mana + '</span>') + (aura ? '' : '<em>' + KEYS[k] + '</em>') + '<span class="cdv" hidden></span>';
+        b.className = aura ? 'sk aura' : spinning && bid(sl.id) === 'whirl' ? 'sk turning' : 'sk'; b.style.borderColor = spinning ? '#ffc343' : CATC[D.cat];
+        b.innerHTML = '<span class="sk-name">' + (sl.fu ? slName(sl) : skName(sl.id, v.cls, Game.myHero)) + '</span>' + (sl.fu ? '<i class="fu-b" style="background:' + FU[fuE(sl)].c + '">' + (isMy(sl.id) ? MySk.eic(SK[sl.id].my.e) : icon(sl.fu)) + '</i>' : '') + (aura ? '' : '<span class="lv base-mana">' + mana + '</span>') + (aura ? '' : '<em>' + KEYS[k] + '</em>') + '<span class="cdv" hidden></span>';
       }
-      if (visible && sl.id === 'whirl') b.setAttribute('aria-pressed', String(!!spinning)); else b.removeAttribute('aria-pressed');
+      b.classList.toggle('ev1', visible && evStage(s, sl) === 1); b.classList.toggle('ev2', visible && evStage(s, sl) === 2);   // 스킬 진화: 별 하나·둘
+      if (visible && bid(sl.id) === 'whirl') b.setAttribute('aria-pressed', String(!!spinning)); else b.removeAttribute('aria-pressed');
     }
     if (!visible || aura) continue;   // 오라는 누르지 않아도 늘 켜져 있다
     b.classList.toggle('nomp', (v.mp || 0) < castMana(v, sl));
@@ -154,7 +157,7 @@ function updateUI(v, s, dt) {
     of.forEach((c, k) => {
       const ci = cardInfo(v, c), b = document.createElement('button'); b.className = 'card3'; b.style.borderColor = ci.col;
       b.innerHTML = '<em>' + (k + 1) + '</em><span class="ty"></span><b></b><span class="sub"></span>';
-      if (ci.ic) { b.classList.add('new'); b.insertAdjacentHTML('afterbegin', '<i class="c-ic" style="background:' + ci.col + '">' + icon(ci.ic) + '</i>'); }
+      if (ci.ic || ci.svg) { b.classList.add('new'); b.insertAdjacentHTML('afterbegin', '<i class="c-ic" style="background:' + ci.col + '">' + (ci.svg || icon(ci.ic)) + '</i>'); }
       b.querySelector('.ty').textContent = ci.ty; b.querySelector('b').textContent = ci.n; b.querySelector('.sub').textContent = ci.sub;
       bindCardChoice(b, () => choosePick(k + 1));
       box3.append(b);
@@ -181,7 +184,7 @@ function bindCardChoice(button, choose) {
   button.addEventListener('click', ev => { if (battlePortrait || ev.detail === 0) choose(); });
 }
 function pickBusy(v) { const sig = JSON.stringify(v.pk.of) + pkCount(v) + '|' + v.pk.rr; const busy = Game.pickSig === sig && performance.now() - Game.pickAt < 1000; return busy ? null : sig; }
-function choosePick(k) { const s = Game.s; if (!s || s.over) return; const v = s.p[Game.me]; if (!v.pk.of || k > v.pk.of.length) return; const sig = pickBusy(v); if (!sig) return; Game.pkPress = k; Game.pickSig = sig; Game.pickAt = performance.now(); }
+function choosePick(k) { const s = Game.s; if (!s || s.over) return; const v = s.p[Game.me]; if (!v.pk.of || k > v.pk.of.length || FuseUI.on) return; if (v.pk.of[k - 1][0] === 'u') return FuseUI.open(); const sig = pickBusy(v); if (!sig) return; Game.pkPress = k; Game.pickSig = sig; Game.pickAt = performance.now(); }
 function chooseReroll() { const s = Game.s; if (!s || s.over) return; const v = s.p[Game.me]; if (!v.pk.of || !v.pk.of.length || v.pk.rr <= 0) return; const sig = pickBusy(v); if (!sig) return; Game.rrPress = true; Game.pickSig = sig; Game.pickAt = performance.now(); }
 
 function resize() {
@@ -201,23 +204,26 @@ function frame(now) {
   if (s) {
     const views = getViews(), me = Game.me; side = me === 1 && !s.co ? -1 : 1;
     for (let i = 0; i < heroN(s); i++) { if (feelFrozen(i)) continue; syncHero(i, views[i], dt); heroAnim(i, views[i], dt); feelHero(i, views[i], dt); }   // 히트 스톱 동안은 영웅 그림을 멈춘다
-    syncMinions(s, dt); syncTowers(s, views[me]); syncProj(s, now); syncZones(s, now, dt); syncSpecial(s, now, dt); syncField40(s, now, dt); syncBody40(s, now, dt); syncField44(s, now, dt); syncBody44(s, now, dt); syncField46(s, now, dt); syncBody46(s, now, dt); syncField52(s, now, dt); syncField64(s, now, dt); syncBody52(s, now, dt); syncBody65(s, now, dt); syncBody68(s, now, dt); syncBody69(s, now, dt); syncMsk56(s, now, dt); syncMsk76(s, now, dt); syncMsk78(s, now, dt);
+    sync79(s, dt); syncMinions(s, dt); syncTowers(s, views[me]); syncProj(s, now); Fx80.sync(s, now, dt); syncLp(s, now, dt); Chief.sync(s, dt, now); Fx86.sync(s, now, dt); syncZones(s, now, dt); syncSpecial(s, now, dt); syncField40(s, now, dt); syncBody40(s, now, dt); syncField44(s, now, dt); syncBody44(s, now, dt); syncField46(s, now, dt); syncBody46(s, now, dt); syncField52(s, now, dt); syncField64(s, now, dt); syncBody52(s, now, dt); syncBody65(s, now, dt); syncBody68(s, now, dt); syncBody69(s, now, dt); syncMsk56(s, now, dt); syncMsk76(s, now, dt); syncMsk78(s, now, dt);
     focusX = X(HV[me].x) + DragonFx.cx; focusZ = Z(HV[me].y) + DragonFx.cz;
-    updateUI(views[me], s, dt);
+    updateUI(views[me], s, dt); FuseUI.frame(s); PowUI.frame(s);
     Game.offX *= 0.85; Game.offY *= 0.85;
   } else { syncTowers(null, null); syncSpecial(null); syncField40(null, 0, 0); syncBody40(null, 0, 0); syncField44(null, 0, 0); syncBody44(null, 0, 0); syncField46(null, 0, 0); syncBody46(null, 0, 0); syncField52(null, 0, 0); syncField64(null, 0, 0); syncBody52(null, 0, 0); syncBody65(null, 0, 0); syncBody68(null, 0, 0); syncBody69(null, 0, 0); }
-  arenaCd(s); aimFrame(s, dt); Tutor.frame(now);   // 경로선·경로원, 화면 확대 (aim.js)
+  arenaCd(s); aimFrame(s, dt); Tutor.frame(now); MySk.frame(now);   // 경로선·경로원, 화면 확대 (aim.js)
   // 넓은 싸움터: 좌우·위아래 모두 나를 따라간다
-  const por = cameraPortrait, xm = W / U / 2, tx = por ? Math.max(-xm + 3, Math.min(xm - 3, focusX)) : Math.max(-xm + 12, Math.min(xm - 12, focusX)), zc = worldMode === 'wave' ? [12, 12] : [6.5, 5], tz = por ? Math.max(-zc[0], Math.min(zc[0], focusZ)) : Math.max(-zc[1], Math.min(zc[1], focusZ));
+  const por = cameraPortrait, xm = W / U / 2, tx = por ? Math.max(-xm + 3, Math.min(xm - 3, focusX)) : Math.max(-xm + 12, Math.min(xm - 12, focusX)), zc = worldMode === 'wave' ? [12, 12] : LANEM ? [8, 8] : [6.5, 5], tz = por ? Math.max(-zc[0], Math.min(zc[0], focusZ)) : Math.max(-zc[1], Math.min(zc[1], focusZ));
   camX += (tx - camX) * Math.min(1, dt * (s ? 5 : 1)); camZ += (tz - camZ) * Math.min(1, dt * (s ? 5 : 1));
   shake = Math.max(0, shake - dt); const sh = shake * .7;
   // 가로: 옆에서 본다 (길이 좌우). 세로: 내 타워 쪽 뒤에서 본다 (길이 아래→위)
-  if (por) { cam.position.set(camX - side * 12 * DragonFx.zoom + (rnd() - .5) * sh, 19 * DragonFx.zoom + (rnd() - .5) * sh, camZ + (rnd() - .5) * sh); cam.lookAt(camX + side * 4.5, 0, camZ); }
-  else { cam.position.set(camX + (rnd() - .5) * sh, 18 * DragonFx.zoom + (rnd() - .5) * sh, camZ + side * 15.5 * DragonFx.zoom); cam.lookAt(camX, 0, camZ + side * 1.4); }
+  camL += (landY(X(HV[Game.me] ? HV[Game.me].x : W / 2), Z(HV[Game.me] ? HV[Game.me].y : H / 2)) * .6 - camL) * Math.min(1, dt * 4);   // 언덕·골짜기를 따라 조금 오르내린다
+  if (por) { cam.position.set(camX - side * 12 * DragonFx.zoom + (rnd() - .5) * sh, 19 * DragonFx.zoom + camL + (rnd() - .5) * sh, camZ + (rnd() - .5) * sh); cam.lookAt(camX + side * 4.5, camL, camZ); }
+  else { cam.position.set(camX + (rnd() - .5) * sh, 18 * DragonFx.zoom + camL + (rnd() - .5) * sh, camZ + side * 15.5 * DragonFx.zoom); cam.lookAt(camX, camL, camZ + side * 1.4); }
   BossFx.frame(s, dt, now);   // 보스 협동전: 용암괴수·예고·카메라 (boss.js)
   roundFrame(s, dt, side);   // 아레나 라운드 사이: 쓰러뜨림 카메라(게임 카메라를 덮어씀)·금 간 땅·스탯 판 (round.js)
   duoFrame(s, dt, now);   // 함께 하는 웨이브: 작은 지도·친구 칸·방향 표시·살리기 고리 (duo.js)
+  Past81.frame(s, dt);   // 보스전 완벽한 순간 (past.js)
   DragonFx.frame(s, dt, now);   // 웨이브 30 큰 용 (dragon.js)
+  Map89.frame(s, dt, now);   // 새 맵: 별똥별·시야·소굴 (map89.js)
   supFrame(s, dt);   // 깜짝 규칙: 뜨거운 감자·선물 상자 (sup.js)
   campFrame(s, dt);   // 웨이브 야영지 정비 (camp.js)
   sun.position.set(camX + 8, 22, camZ + 10); sun.target.position.set(camX, 0, camZ);
@@ -229,7 +235,7 @@ function frame(now) {
     for (const v of MV.values()) { place(v.lab, v.wx, v.labY, v.wz); if (v.tl) place(v.tl, v.wx, 0, v.wz, 10); }
   }
   TV.forEach(t => { if (!s || !t.show) t.lab.style.display = 'none'; else place(t.lab, X(t.x), t.labY, Z(t.y)); });
-  place44();
+  place44(); Past81.words(s, dt);
   for (let i = floats.length - 1; i >= 0; i--) {
     const f = floats[i]; f.t += dt; f.y += dt * (f.t < .2 ? 4 : .9); if (f.vx) f.x += f.vx * dt * Math.max(0, 1 - f.t * 1.4);   // 튀어오르는 숫자는 옆으로도
     if (f.t > .95) { f.d.remove(); floats.splice(i, 1); continue; }

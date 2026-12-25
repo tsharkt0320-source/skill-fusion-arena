@@ -200,7 +200,7 @@
     if (once) { kn.once = name; kn.onceEnd = performance.now() + (a.getClip().duration / ts) * 1000 * .92; }
   }
   function oneShot(i, name, ts = 1, force = false) {
-    const h = HV[i]; if (!h || !h.kn) return; const kn = h.kn;
+    const h = typeof i === 'object' ? i : HV[i]; if (!h || !h.kn) return; const kn = h.kn;
     if (kn.base === 'Death_A') return;
     if (kn.once && !force && performance.now() < kn.onceEnd && /Attack|Spell|Dodge|Block_Attack/.test(kn.once) && /Hit/.test(name)) return;   // 공격 중에는 맞는 동작으로 끊지 않는다
     play(kn, name, .08, true, ts);
@@ -210,18 +210,18 @@
     pillar: '2H_Melee_Attack_Chop', duel: 'Spellcast_Raise', ring: 'Spellcast_Long', veil: 'Spellcast_Raise', tgt: 'Spellcast_Long', anti: 'Spellcast_Raise', dispel: 'Spellcast_Long' };
   const IMPACT = { arc: .45, stab: .4, slam: .5, spin: .35, line: .45, shot: .5, proj: .5, tgt: .5 };   // 동작의 몇 % 지점에서 맞는지 (대략)
   function castAnim(e) {
-    const h = HV[e.a]; if (!h || !h.kn) return;
+    const h = e.h || HV[e.a]; if (!h || !h.kn) return;   // e.h: 분신 (시안 85)
     const id = SKI[e.id], D = SK[id]; if (!D || D.cat === 'aura') return;
-    if (id === 'hammer') { h.kn.once = null; return; }
-    if (id === 'whirl' || id === 'ghost') return;
+    if (bid(id) === 'hammer') { h.kn.once = null; return; }
+    if (bid(id) === 'whirl' || id === 'ghost') return;
     const name = D.kind === 'shot' || D.kind === 'proj' ? h.kn.M.shot : ATK[D.kind] || h.kn.M.shot, a = h.kn.acts[name]; if (!a) return;
     const w = D.wind || D.delay || 0, dur = a.getClip().duration;
     const ts = w > .05 && IMPACT[D.kind] ? Math.max(.7, Math.min(3, dur * IMPACT[D.kind] / w)) : Math.max(1, Math.min(2.2, dur / .6));
-    oneShot(e.a, name, ts, true);
+    oneShot(h, name, ts, true);
   }
   // 매 장면 (ui.js frame, syncHero 다음): 위치·방향은 render.js가 정하고, 여기선 모델 동작만
   window.heroAnim = (i, v, dt) => {
-    const h = HV[i]; if (!h || !h.kn) return;
+    const h = typeof i === 'object' ? i : HV[i]; if (!h || !h.kn) return;
     h.g.rotation.z = 0; h.g.position.y = 0;   // 상자 영웅의 "옆으로 쓰러지기" 대신 쓰러짐 동작
     const kn = h.kn, sp = h.kpx === undefined ? 0 : Math.hypot(h.x - h.kpx, h.y - h.kpy) / Math.max(dt, 1e-3) / 40; h.kpx = h.x; h.kpy = h.y;
     if (kn.stompRest) { for (const [bone, q] of kn.stompRest) bone.quaternion.copy(q); kn.stompRest = null; }
@@ -243,6 +243,7 @@
     }
     kn.mixer.update(dt);
   };
+  window.twinAct = (h, id, a) => id === undefined ? h.kn && oneShot(h, h.kn.M.sw, 1.6, true) : castAnim({ h, a, id });   // 분신: 기본 공격 / 스킬 동작
   window.stompPose = (h, lift, land) => {
     if (h.kn) {
       const { thigh, shin, hips } = h.kn;

@@ -141,8 +141,8 @@ const PWN = { dist: '거리 +', amt: '흡수 +', life: '시간 +', t: '시간 +'
 const PN = { open: false, base: null, sig: '', tm: null, bar: null, sec: '', fill: '', tip: '' };
 function auraTxt(id, n) {   // 레벨이 없으니 기본값 기준
   const v = SK[id].val * (1 + ARENA_ST.AURA * n), P = x => Math.round(x * 100);
-  return ({ aPow: '피해 +' + P(v) + '%', aHp: '초당 +' + v.toFixed(1), aSpd: '이동 +' + P(v) + '%', aLeech: '흡혈 ' + P(v) + '%', aDef: '받는 피해 -' + P(v) + '%', aMana: '마나 +' + P(v) + '%',
-    aCd: '쿨 -' + P(v) + '%', aAtk: '공속 +' + P(v) + '%', aThorn: '되돌림 ' + P(v) + '%', aRes: '저항 ' + P(v) + '%', pThird: '피해 +' + Math.round(v), pRun: '피해 +' + Math.round(v), pMana: '최대 +' + P(v) + '%', pLegacy: '방패 ' + v.toFixed(1), pPair: '쿨 -' + P(v) + '%' })[id] || '+' + P(ARENA_ST.AURA * n) + '%';
+  return ({ aPow: '피해 +' + P(v) + '%', aHp: '초당 +' + NH(v), aSpd: '이동 +' + P(v) + '%', aLeech: '흡혈 ' + P(v) + '%', aDef: '받는 피해 -' + P(v) + '%', aMana: '마나 +' + P(v) + '%',
+    aCd: '쿨 -' + P(v) + '%', aAtk: '공속 +' + P(v) + '%', aThorn: '되돌림 ' + P(v) + '%', aRes: '저항 ' + P(v) + '%', pThird: '피해 +' + NH(v), pRun: '피해 +' + NH(v), pMana: '최대 +' + P(v) + '%', pLegacy: '방패 ' + NH(v), pPair: '쿨 -' + P(v) + '%' })[id] || '+' + P(ARENA_ST.AURA * n) + '%';
 }
 function cellTxt(id, j, n) {
   const S = ARENA_ST; if (!n) return '';
@@ -157,7 +157,7 @@ const cellVal = (j, n) => { const S = ARENA_ST; return !n ? '' : j === 0 ? '+' +
 // 속성 설명 한 줄 (아레나는 하나만 넣으니 첫 값. 수치는 config.js el.so)
 function elSay(e) {
   const o = SOX[e], P = x => Math.round(x * 100) + '%';
-  return e === 'fire' ? '맞은 적이 ' + o.t[0] + '초 동안 불타요 (초당 ' + o.d[0] + ')' : e === 'ice' ? '맞은 적이 ' + o.t[0] + '초 동안 ' + P(o.k[0]) + ' 느려져요' : e === 'thunder' ? P(o.c[0]) + ' 확률로 근처 적에게 번개 피해 ' + o.d[0] :
+  return e === 'fire' ? '맞은 적이 ' + o.t[0] + '초 동안 불타요 (초당 ' + NH(o.d[0]) + ')' : e === 'ice' ? '맞은 적이 ' + o.t[0] + '초 동안 ' + P(o.k[0]) + ' 느려져요' : e === 'thunder' ? P(o.c[0]) + ' 확률로 근처 적에게 번개 피해 ' + NH(o.d[0]) :
     e === 'wind' ? '맞은 적을 조금 밀고, 나는 ' + P(o.sp[0]) + ' 빨라져요' : e === 'earth' ? P(o.c[0]) + ' 확률로 ' + o.t[0] + '초 기절시켜요' : e === 'poison' ? '맞힐수록 독이 쌓여요 (' + o.max[0] + '번까지)' :
     e === 'light' ? '준 피해의 ' + P(o.k[0]) + '만큼 회복해요' : '맞은 적이 3초 동안 ' + P(o.k[0]) + ' 더 아파요';
 }

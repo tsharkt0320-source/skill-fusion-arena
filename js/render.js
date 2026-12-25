@@ -8,7 +8,7 @@ const hex = c => '#' + c.toString(16).padStart(6, '0');
 const cv = $('cv'), labs = $('labs');
 // 최신 three.js는 빛 세기 단위가 바뀌어서, 예전과 같은 밝기가 되도록 π배 한다
 const LK = Math.PI * 1.03;
-let VW = innerWidth, VH = innerHeight, rd = null, scene, cam, sun, flashL, shake = 0, camX = 0, camZ = 0, blobM, v3;
+let VW = innerWidth, VH = innerHeight, rd = null, scene, cam, sun, flashL, shake = 0, camX = 0, camZ = 0, camL = 0, blobM, v3;
 const G = {}, MC = {}, BC = {}, GC = {}, SC = {};
 const mat = (c, o) => { const k = c + (o ? JSON.stringify(o) : ''); return MC[k] || (MC[k] = new T3.MeshStandardMaterial(Object.assign({ color: c, flatShading: true, roughness: 0.75 }, o || {}))); };
 const bas = c => BC[c] || (BC[c] = new T3.MeshBasicMaterial({ color: c }));
@@ -105,10 +105,24 @@ function loadMaps() {
     MAPG[k] = v;
     if (mapKey(worldMode) === k) buildWorld(worldMode);
   };
-  for (const k of keys) loader.load('models/map/' + k + '.glb?v=53', g => {
+  const old = k => loader.load('models/map/' + k + '.glb?v=53', g => {
     try { done(k, readMap(k, g.scene)); } catch (e) { console.warn('맵 모델이 이상해요', k, e); done(k, null); }
   }, undefined, e => { console.warn('맵 모델을 못 불러왔어요', k, e); done(k, null); });
+  for (const k of keys) NEW89.includes(k) ? Map89.load(k).then(M => done(k, M)).catch(e => { console.warn('새 맵을 못 불러와 예전 맵을 써요', k, e); old(k); }) : old(k);   // 새 맵 (시안 89, map89.js)
 }
+const NEW89 = ['arena', 'lane', 'wave'];
+// 땅이 줄면 안전한 반지름 바깥 바닥을 용암으로 칠한다 (그리기 횟수는 그대로). up: 바닥 판이 XY로 누워 있는 새 맵
+const lavaFloor = up => sh => {
+  Object.assign(sh.uniforms, ARS);
+  sh.vertexShader = 'varying vec2 vFl;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvFl = position.' + (up ? 'xy' : 'xz') + ';');
+  sh.fragmentShader = 'varying vec2 vFl; uniform float safeRadius; uniform float seconds;\n' + sh.fragmentShader.replace('#include <opaque_fragment>', `
+    if (length(vFl) >= min(safeRadius, ${(ARENA_R0 / U).toFixed(1)})) {
+      float wv = sin(vFl.x * 4. + sin(vFl.y * 6. + seconds) * .9) + cos(vFl.y * 4.2 + sin(vFl.x * 5. - seconds));
+      float hot = 1. - smoothstep(.01, .17, abs(wv));
+      outgoingLight = mix(vec3(.97, .067 + .026 * sin(2. * seconds + wv), .006), vec3(1., .75, .034), hot);
+    }
+    #include <opaque_fragment>`);
+};
 function readMap(k, root) {
   const M = { parts: [], towers: [] }, o = {};
   root.traverse(m => { if (m.isMesh) o[m.name] = m; });
@@ -136,18 +150,7 @@ function readMap(k, root) {
   } else if (k === 'wave') M.towers.push(Object.assign({ base: o.tower, sc: .8 }, core(o.core_blue, .85)));
   else {
     M.lava = o.lava; o.lava.material = o.lava.material.clone();
-    // 땅이 줄면 안전한 반지름 바깥 바닥을 용암으로 칠한다 (그리기 횟수는 그대로)
-    o.floor.material.onBeforeCompile = sh => {
-      Object.assign(sh.uniforms, ARS);
-      sh.vertexShader = 'varying vec2 vFl;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvFl = position.xz;');
-      sh.fragmentShader = 'varying vec2 vFl; uniform float safeRadius; uniform float seconds;\n' + sh.fragmentShader.replace('#include <opaque_fragment>', `
-        if (length(vFl) >= safeRadius) {
-          float wv = sin(vFl.x * 4. + sin(vFl.y * 6. + seconds) * .9) + cos(vFl.y * 4.2 + sin(vFl.x * 5. - seconds));
-          float hot = 1. - smoothstep(.01, .17, abs(wv));
-          outgoingLight = mix(vec3(.97, .067 + .026 * sin(2. * seconds + wv), .006), vec3(1., .75, .034), hot);
-        }
-        #include <opaque_fragment>`);
-    };
+    o.floor.material.onBeforeCompile = lavaFloor(false);
   }
   return M;
 }
@@ -169,6 +172,8 @@ function gateGlow() {
 }
 function buildMapGlb(M, mode, bw) {
   for (const m of M.parts) world.add(m);
+  if (M.m89 && mode === 'wave') gateGlow();
+  if (M.m89 && mode !== 'arena') return;   // 새 라인전·웨이브 맵은 가장자리까지 모델에 있다
   if (mode === 'arena') {
     ARN.lava = null; ARN.r = 0; ARN.glb = M;
     ARN.edge = flatM(new T3.RingGeometry(.97, 1, 96), new T3.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: .85 }), .035);
@@ -192,6 +197,7 @@ function buildWorld(mode) {
   if (mode === 'boss') return;
   const wave = mode === 'wave', add = o => (world.add(o), o), M = MAPG[mapKey(mode)];
   ARN.glb = null;
+  Map89.sky(mode);
   if (M) { buildMapGlb(M, mode, W / U); for (const T of mkTowers(mode)) TV.push(mkTower(T)); return; }
   if (!TREE.trunk) Object.assign(TREE, { trunk: new T3.CylinderGeometry(.18, .25, 1, 6), c0: new T3.ConeGeometry(1.3, 1.6, 7), c1: new T3.ConeGeometry(.95, 1.6, 7), bush: new T3.IcosahedronGeometry(.6, 0) });
   const gtex = canvasTex(256, 256, (x, w, h) => {
@@ -304,6 +310,7 @@ const MSC = { b: 1.45, c: 1.15, e: 1.75, B: 2.6, W: .8, G: 1.8, H: .6 }, MLY = {
 function mkMinion(m) {
   if (m.ty === 'O' || m.ty === 'E' || m.ty === 'N') return Boss71.pup(m);   // 보스전 수정 기둥·알·새끼 괴수 (boss71.js)
   if (m.ty === 'M' || m.ty === 'A') return mkMach44(m);   // 미니타워·공성 전차 (fx44.js)
+  if (m.ty === 'I') return FxLp.twin(m);   // 내 분신 (pow.js)
   if (window.mkToonMon) { const t = mkToonMon(m); if (t) return t; }   // 툰 몬스터 (monsters.js)
   const g = new T3.Group(), c = m.ty === 'B' ? 0x6a2f8a : m.ty === 'e' ? 0xc0602a : m.ty === 'S' ? 0xe8e2cf : m.ty === 'P' ? 0xe8e2cf : m.ty === 'W' ? 0x8d96a0 : m.ty === 'G' ? 0x9a7448 : m.ty === 'H' ? 0x9fffd0 : teamCol(m.tm), dark = m.ty === 'B' ? 0x3a1450 : m.ty === 'S' ? 0x9a937f : m.ty === 'P' ? 0x9a937f : m.ty === 'W' ? 0x4a5058 : m.ty === 'G' ? 0x5a4028 : m.ty === 'H' ? 0x3aa080 : m.tm ? 0xa3303d : 0x2c5aa8;
   const blob = new T3.Mesh(G.blob, blobM); blob.rotation.x = -PI / 2; blob.position.y = .03; blob.scale.setScalar(.7); g.add(blob);
@@ -598,7 +605,7 @@ function syncHero27(h, p, now, dt) {
   if (h.whirlFx) {
     h.whirlFx.visible = !!whirl;
     if (whirl) {
-      const r = SK.whirl.rng * rgK(slotOf(p, 'whirl')) / U;
+      const w = spinSl(p) || slotOf(p, 'whirl'), r = SK[w ? w.id : 'whirl'].rng * rgK(w) / U;
       h.whirlFx.position.set(x, 0, z); h.whirlFx.scale.set(r, 1, r);
       h.whirlFx.children.forEach((o, i) => { o.rotation.y = -(h.spinAngle || 0) + i * 1.6; });
     }
@@ -629,13 +636,15 @@ function syncHero27(h, p, now, dt) {
 }
 // 스킬 이름 크게 (내 스킬만)
 const BANC = { atk: '#ffb347', sum: '#c9a0ff', move: '#7fd8ff' };
+const fuNm = (o, id, hero) => { const p = Game.s && Game.s.p[o], x = p && p.sk.find(q => q.id === id); return x && x.fu ? slName(x) : skName(id, p && p.cls, hero); };   // 합친 스킬은 합친 이름
 function skillBanner(t, sub, col) {
   const b = $('ban'); if (!b) return; b.querySelector('b').textContent = t; b.querySelector('b').style.textShadow = '0 4px 0 #2a1450,0 0 18px ' + col;
   b.querySelector('small').textContent = sub || ''; b.classList.remove('go'); void b.offsetWidth; b.classList.add('go');
 }
 
 // ---- 화면 위 이름표, 떠오르는 숫자 ----
-function scr(x, y, z) { v3.set(x, y, z).project(cam); return [(v3.x + 1) / 2 * VW, (1 - v3.y) / 2 * VH, v3.z < 1 && Math.abs(v3.x) < 1.15 && Math.abs(v3.y) < 1.15]; }
+const landY = (x, z) => LANEM ? laneU(x, z) : 0;   // 라인전 땅 높이 (칸)
+function scr(x, y, z) { v3.set(x, y + landY(x, z), z).project(cam); return [(v3.x + 1) / 2 * VW, (1 - v3.y) / 2 * VH, v3.z < 1 && Math.abs(v3.x) < 1.15 && Math.abs(v3.y) < 1.15]; }
 function place(el, x, y, z, ay, sc) { const p = scr(x, y, z); if (!p[2]) { el.style.display = 'none'; return; } el.style.display = ''; el.style.transform = 'translate(' + p[0].toFixed(1) + 'px,' + p[1].toFixed(1) + 'px) translate(-50%,' + (ay || -100) + '%)' + (sc ? ' scale(' + sc.toFixed(2) + ')' : ''); }
 const floats = [];
 function float(gx, gy, txt, cls, sub, h, jitter = true) {
@@ -672,7 +681,7 @@ function resetScene() {
   for (const f of fx) killFx(f); fx.length = 0;
   events28.length = 0; paths28.clear();
   for (const m of Object.values(batches28 || {})) m.count = 0;
-  reset34(); reset44(); reset46(); reset52(); reset56(); reset64(); reset65(); reset68(); reset69(); reset76(); reset78(); aimClear();
+  reset34(); reset44(); reset46(); reset52(); reset56(); reset64(); reset65(); reset68(); reset69(); reset76(); reset78(); reset79(); Chief.clear(); Fx80.clear(); Fx86.clear(); aimClear();
   for (const f of floats) f.d.remove(); floats.length = 0;
   for (const p of PP) { p.life = 0; p.m.visible = false; } for (const p of SPR) { p.life = 0; p.s.visible = false; }
   TV.forEach((t, i) => { t.lab.className = 'tlab' + (Game.s && !Game.s.co && i !== Game.me ? ' foe' : ''); t.last = ''; });
@@ -765,7 +774,7 @@ function syncHero(i, v, dt) {
   h.swing = Math.max(0, (h.swing || 0) - dt);
   h.fall = v.hp <= 0 ? Math.min(1, h.fall + dt * 2.5) : 0; h.g.rotation.z = h.fall * PI / 2.2; h.g.position.y = h.fall * .3;
   if ((v.sprint || 0) > 0 && rnd() < dt * 18) emit(wx, .3, wz, 'wind', 1, .8, .6);
-  if (v.dashT > 0 && v.mv !== 'hook' && rnd() < .7) emit(wx, .3, wz, v.mv === 'rush' ? 'earth' : 'plain', 1, 1, 1, v.mv === 'roll' ? 0x9fd8ff : 0xcfc6b0);
+  if (v.dashT > 0 && v.mv !== 'hook' && rnd() < .7) emit(wx, .3, wz, bid(v.mv) === 'rush' ? 'earth' : 'plain', 1, 1, 1, v.mv === 'roll' ? 0x9fd8ff : 0xcfc6b0);
   const stomp = s.zn.find(z => z.o === i && z.k === 'slam');
   if (stomp && (!h.pose || h.pose.id !== 'hammer') && v.stun <= 0) h.pose = { id: 'hammer', kind: 'slam', t: Math.max(0, stomp.t0 - stomp.t), w: stomp.t0 };
   // 상태 표시: 방패·보호막·반사막, 기절, 둔화, 화상
@@ -807,8 +816,9 @@ function syncHero(i, v, dt) {
   h.bar.style.width = (hk * 100).toFixed(1) + '%'; h.bar.style.background = hk > .5 ? '#4ee06a' : hk > .25 ? '#ffd166' : '#ff5a5a';
   h.labY = h.top || 2.55;
   // 은신: 상대 화면에서는 사라지고, 내 화면에서는 흐리게
-  const hid = (v.hide || 0) > 0 && v.hp > 0, foeHid = hid && i !== me && !pal && !s.over;
+  const hid = (v.hide || 0) > 0 && v.hp > 0, foeHid = (hid || v.uns > 0 && v.hp > 0) && i !== me && !pal && !s.over;
   h.g.visible = !foeHid; if (foeHid) { h.soG.visible = false; h.bubble.visible = false; }
+  h.lab.classList.toggle('uns', i === me && v.uns > 0 && v.hp > 0);   // 라인전: 지금 상대가 나를 못 본다
   h.lab.style.opacity = foeHid ? 0 : hid ? .55 : '';
   if (hid && !foeHid && rnd() < dt * 12) emit(wx, 1, wz, 'dark', 1, .6, .8);
   // 구르기: 무적 동안 하늘빛, 완벽 회피 뒤 다음 스킬 +30% 동안 금빛
@@ -822,7 +832,7 @@ function syncMinions(s, dt) {
   const now = performance.now(), stunTurn = now / 145, me = Game.me, mon = window.mkToonMon;
   mon?.startFrame?.(cam, now);
   for (let m of s.m) {
-    if (m.ty === 'L' || (m.ty === 'Y' && DragonFx.ok())) continue;   // 보스는 boss.js, 큰 용은 dragon.js
+    if (m.ty === 'l' || m.ty === 'L' || (m.ty === 'Y' && DragonFx.ok())) continue;   // 보스는 boss.js, 큰 용은 dragon.js
     if (m.ty === 'Y') m = Object.assign({}, m, { ty: 'D', big: 1, gnd: m.dph > 1 || m.tired > 0 ? 1 : 0 });   // 큰 용 모델이 없으면 꼬마용을 크게
     const ak = m.ak | 0;
     let v = MV.get(m.id);
@@ -846,7 +856,7 @@ function syncMinions(s, dt) {
     const wx = X(v.x), wz = Z(v.y);
     if (v.g.monModel) {
       v.g.position.set(wx, 0, wz);
-      mon.update(v.g, mv / (Math.max(.001, dt) * U), stunned, ak !== v.ak, m.hp < v.hp, m.dig ? 'dig' : m.gnd > 0 && m.ty === 'D' ? 'tired' : ex76(m) || ex78(m));
+      mon.update(v.g, mv / (Math.max(.001, dt) * U), stunned, ak !== v.ak, m.hp < v.hp, m.dig ? 'dig' : m.gnd > 0 && m.ty === 'D' ? 'tired' : Chief.ex(m) || ex76(m) || ex78(m));
     } else {
       v.bob += dt * (mv > .3 ? 12 : 3);
       v.g.position.set(wx, Math.abs(Math.sin(v.bob)) * .06, wz);
@@ -854,14 +864,16 @@ function syncMinions(s, dt) {
     if (v.g.userData.tick) v.g.userData.tick(v, m, mv, dt, now);
     if (m.ty === 'X') v.face = Math.atan2(cam.position.x - wx, cam.position.z - wz);   // 허수아비는 늘 화면을 본다
     if (m.ty === 'q' && m.fa !== undefined) v.face = PI / 2 - m.fa;   // 방패거북: 규칙이 정한 방패 쪽을 본다
+    if (isCh(m) && m.fa !== undefined) { const q = PI / 2 - m.fa - v.face; v.face += Math.atan2(Math.sin(q), Math.cos(q)) * Math.min(1, dt * 9); }
     v.g.rotation.y = v.face;
-    const alt = monHeight40(m, v, dt, now); v.g.position.y += alt; if (v.g.monModel) v.g.monModel.ground.position.y = -alt; if (v.elRing) v.elRing.position.y = .06 - alt; if (m.big) v.g.scale.setScalar(1.4);
+    const alt = monHeight40(m, v, dt, now); v.g.position.y += alt; if (v.g.monModel) v.g.monModel.ground.position.y = -alt; if (v.elRing) v.elRing.position.y = .06 - alt; if (m.big) v.g.scale.setScalar(1.4); if (m.evo) Fx86.body(m, v);
     v.ak = ak; v.hp = m.hp;
+    if (LANEM) { const no = m.tm !== me && m.uns >> me & 1 && !s.over; v.g.visible = !no; v.lab.style.visibility = no ? 'hidden' : ''; }   // 시야 밖의 적
     v.bar.style.width = (Math.max(0, m.hp) / m.mhp * 100).toFixed(0) + '%';
     if (m.hp > 0 && (m.psn || 0) > 0 && rnd() < dt * (2 + m.psn)) emit(wx, .9, wz, 'poison', 1, .5, 1.2);   // 중독
     if (m.hp > 0 && (m.crs || 0) > 0 && rnd() < dt * 5) emit(wx, 1.2, wz, 'dark', 1, .6, .5);   // 저주
     if (v.tl && m.life !== undefined) { const k = Math.max(0, m.life) / (m.life0 || m.life || 1); v.tlb.style.width = (k * 100).toFixed(1) + '%'; v.tlb.style.background = k > .3 ? '#b98cff' : '#ff9a6b'; }
-    v.labY = window.TOON_MLY?.[m.ty] || MLY[m.ty] || 1.45; v.labY = m.dig ? .9 : v.labY * (m.big ? 1.4 : 1) + alt;
+    v.labY = window.TOON_MLY?.[m.ty] || MLY[m.ty] || 1.45; v.labY = m.dig ? .9 : v.labY * (m.big ? 1.4 : m.evo ? Fx86.size(m) : 1) + alt;
     if (m.ty === 'H' && rnd() < dt * 5) emit(wx, 1, wz, 'plain', 1, .5, 1, 0x9fffd0);
     if (v.g.userData.spin) v.g.userData.spin.rotation.y += dt * 3;
     v.wx = wx; v.wz = wz;
@@ -896,12 +908,13 @@ function syncTowers(s, mv) {
   TV.forEach((t, k) => {
     const hp = Math.max(0, s && s.t[k] ? s.t[k].hp : t.mhp), mhp = s && s.t[k] ? s.t[k].mhp : t.mhp;   // 최대 체력은 야영지에서 늘어난다
     t.alive.visible = hp > 0; t.ruin.visible = hp <= 0; t.cr.rotation.y += .02;
-    const txt = String(Math.ceil(hp)); if (txt !== t.last) { t.n.textContent = txt; t.bar.style.width = (hp / mhp * 100).toFixed(1) + '%'; t.last = txt; }
+    const txt = String(Math.ceil(hp * CFG.num.hp)); if (txt !== t.last) { t.n.textContent = txt; t.bar.style.width = (hp / mhp * 100).toFixed(1) + '%'; t.last = txt; }
     t.show = hp > 0;
     t.ring.visible = !!(s && mv && t.tm !== Game.me && !s.co && hp > 0 && dist(mv, t) < TOWER_RANGE + 90);
   });
 }
 // 새 특수 탄 모양 (시안 16): 색 구슬 + 하얀 속. 얼음·봉인은 뿔, 마그마는 크게
+const pcol = id => isMy(id) ? parseInt(SK[id].my.c.slice(1), 16) : PCOL[id];   // 내가 만든 스킬은 고른 색
 const PCOL = { magma: 0xff6a1a, swap: 0xff8ad8, leap: 0xc9d1d9, gravity: 0x9b6bff, homing: 0x7dfcff, split: 0xffe066, bounce: 0x7dff8a, chain: 0xd8d8d8, silence: 0xb48cff, freeze: 0x9fe6ff };
 function tetherTip(id) {
   if (id === 'chain') {
@@ -932,10 +945,10 @@ function drawTether(m, x, y, z, tx, ty, tz, now) {
   m.count = n; m.instanceMatrix.needsUpdate = true;
 }
 function projMesh(q) {
-  const o = new T3.Group(), c = PCOL[q.sk] || 0xffffff;
+  const o = new T3.Group(), c = pcol(q.sk) || 0xffffff;
   o.add(mesh(G.orb, glow(c), false)); o.add(mesh(G.core, glow(0xffffff), false));
   if (q.sk === 'freeze' || q.sk === 'silence') { const sp = mesh(G.spike, glow(c), false); sp.rotation.x = PI / 2; sp.scale.setScalar(.7); o.add(sp); }
-  o.scale.setScalar(q.sk === 'magma' ? 2 : q.shard ? .55 : q.sk === 'gravity' ? 1.5 : 1.15); return o;
+  o.scale.setScalar(bid(q.sk) === 'magma' ? 2 : q.shard ? .55 : q.sk === 'gravity' ? 1.5 : 1.15); return o;
 }
 function basicShotMesh(kind) {
   const shot = new T3.Group();
@@ -974,9 +987,9 @@ function syncProj(s, now) {
     if (!v && (q.sk === 'hook' || q.sk === 'chain')) {
       v = { g: tetherTip(q.sk), link: makeTether() }; scene.add(v.g, v.link); PV.set(q.id, v);
     }
-    if (!v && (q.sk === 'arrows' || q.sk === 'buck')) { v = { g: wpnShot(q) }; scene.add(v.g); PV.set(q.id, v); }   // 영웅 무기 모습 (WPN_LOOK)
+    if (!v && (bid(q.sk) === 'arrows' || bid(q.sk) === 'buck')) { v = { g: wpnShot(q) }; scene.add(v.g); PV.set(q.id, v); }   // 영웅 무기 모습 (WPN_LOOK)
     if (!v && SK[q.sk] && SK[q.sk].kind === 'proj') { v = { g: projMesh(q), sp: 1 }; scene.add(v.g); PV.set(q.id, v); }
-    if (!v) { const g = q.sk === 'boomer' ? (() => { const o = new T3.Group(), a = new T3.Mesh(G.arc, glow(0xffd166)); a.rotation.x = -PI / 2; a.scale.setScalar(.38); o.add(a); o.userData.spin = a; o.userData.el = 'wind'; return o; })() : q.sk === 'hook' ? (() => { const o = new T3.Group(), a = mesh(G.spike, 0xc9d1d9, false); a.rotation.x = PI / 2; a.scale.setScalar(.8); o.add(a); return o; })() : q.sk === 'spear' || q.sk === 'snipe' ? (() => { const o = new T3.Group(), a = mesh(G.seg, 0xc9d1d9, false); a.scale.set(.08, .08, 1.3); o.add(a); const tip = mesh(G.spike, 0xffffff, false); tip.rotation.x = PI / 2; tip.position.z = .65; tip.scale.setScalar(.6); o.add(tip); return o; })() : q.sk === 'buck' ? mesh(G.core, glow(0xffd28a), false) : q.sk === 'arrows' ? (() => { const o = new T3.Group(), a = mesh(G.seg, 0xe8d8b0, false); a.scale.set(.06, .06, .7); o.add(a); const tip = mesh(G.core, glow(0xffffff), false); tip.position.z = .35; tip.scale.setScalar(.5); o.add(tip); return o; })() : q.sk === 'mbolt' ? (() => { const o = new T3.Group(); o.add(mesh(G.orb, glow(0xb98cff), false)); o.add(mesh(G.core, glow(0xffffff), false)); return o; })() : (!q.sk || q.sk === 'auto') ? mesh(G.core, glow(q.mon ? 0xff6a4a : 0xd8c8ff), false) : orbMesh(q.el, 1.15); v = { g }; scene.add(g); PV.set(q.id, v); }
+    if (!v) { const g = bid(q.sk) === 'boomer' ? (() => { const o = new T3.Group(), a = new T3.Mesh(G.arc, glow(0xffd166)); a.rotation.x = -PI / 2; a.scale.setScalar(.38); o.add(a); o.userData.spin = a; o.userData.el = 'wind'; return o; })() : q.sk === 'hook' ? (() => { const o = new T3.Group(), a = mesh(G.spike, 0xc9d1d9, false); a.rotation.x = PI / 2; a.scale.setScalar(.8); o.add(a); return o; })() : q.sk === 'spear' || q.sk === 'snipe' ? (() => { const o = new T3.Group(), a = mesh(G.seg, 0xc9d1d9, false); a.scale.set(.08, .08, 1.3); o.add(a); const tip = mesh(G.spike, 0xffffff, false); tip.rotation.x = PI / 2; tip.position.z = .65; tip.scale.setScalar(.6); o.add(tip); return o; })() : q.sk === 'buck' ? mesh(G.core, glow(0xffd28a), false) : q.sk === 'arrows' ? (() => { const o = new T3.Group(), a = mesh(G.seg, 0xe8d8b0, false); a.scale.set(.06, .06, .7); o.add(a); const tip = mesh(G.core, glow(0xffffff), false); tip.position.z = .35; tip.scale.setScalar(.5); o.add(tip); return o; })() : q.sk === 'mbolt' ? (() => { const o = new T3.Group(); o.add(mesh(G.orb, glow(0xb98cff), false)); o.add(mesh(G.core, glow(0xffffff), false)); return o; })() : (!q.sk || q.sk === 'auto') ? mesh(G.core, glow(q.mon ? 0xff6a4a : 0xd8c8ff), false) : orbMesh(q.el, 1.15); v = { g }; scene.add(g); PV.set(q.id, v); }
     seen.add(q.id);
     const age = q.at ? Math.min(.2, (now - q.at) / 1000) : 0, x = q.x + q.vx * age, y = q.y + q.vy * age;
     v.g.position.set(X(x), 1.1, Z(y)); v.g.rotation.y = Math.atan2(q.vx, q.vy); spinObj(v.g, .016);
@@ -986,7 +999,7 @@ function syncProj(s, now) {
       drawTether(v.link, X(h.x), 1.3, Z(h.y), X(x), 1.1, Z(y), now);
       continue;
     }
-    if (v.sp) { if (q.sk === 'magma') { if (rnd() < .9) emit(X(x), .4, Z(y), 'fire', 2, 1, 1.2); v.g.children[0].rotation.x += .2; } else if (q.sk === 'homing' && rnd() < .6) emit(X(x), 1.1, Z(y), 'plain', 1, .3, .3, 0x7dfcff); }
+    if (v.sp) { if (bid(q.sk) === 'magma') { if (rnd() < .9) emit(X(x), .4, Z(y), 'fire', 2, 1, 1.2); v.g.children[0].rotation.x += .2; } else if (bid(q.sk) === 'homing' && rnd() < .6) emit(X(x), 1.1, Z(y), 'plain', 1, .3, .3, 0x7dfcff); }
     if (rnd() < .5) { if (q.el) emit(X(x), 1.1, Z(y), q.el, 1, .4, .5); else emit(X(x), 1.1, Z(y), 'plain', 1, .3, .4, 0xd8c8ff); }
   }
   for (const [id, v] of PV) if (!seen.has(id)) { scene.remove(v.g); if (v.link) release27(v.link); PV.delete(id); }
@@ -1097,9 +1110,9 @@ function eventFx28(e) {
   if (!life) return false;
   queue28(e, e.sk, life);
   const h = e.b === undefined ? null : heroAt(e.b);
-  if (e.w === 'targetReflect') float(h.x, h.y, '반사 · 마나 +' + e.mp, 'res');
+  if (e.w === 'targetReflect') float(h.x, h.y, '반사 · 마나 +' + NM(e.mp), 'res');
   if (e.w === 'targetFade') float(e.x, e.y, '추적 탄 소멸 · ' + SK[e.sk].arLife + '초', 'res');
-  if (e.w === 'targetHit' && e.sk === 'tBurn' && e.mp) float(h.x, h.y, '마나 −' + e.mp, 'res', '', 3.4);
+  if (e.w === 'targetHit' && e.sk === 'tBurn' && e.mp) float(h.x, h.y, '마나 −' + NM(e.mp), 'res', '', 3.4);
   return true;
 }
 function cast28(e, id, age, now) {
@@ -1332,12 +1345,14 @@ function flatMat34() {
         if (vFx34.y > vFx34.w) discard;
         if (vFx34.w < .999 && vFx34.y > vFx34.w - .005) diffuseColor.rgb *= .35;
         diffuseColor.a *= vFx34.x * vFx34.z;`);
+    LAND89(shader);
   };
   return material;
 }
 function guardMat34(side) {
   const m = new T3.MeshBasicMaterial({ side, transparent: true, depthWrite: false, vertexColors: true, fog: false });
   m.onBeforeCompile = shader => {
+    LAND89(shader);
     shader.vertexShader = shader.vertexShader
       .replace('#include <common>', `#include <common>
         attribute vec3 cellCenter;
@@ -1677,7 +1692,7 @@ const isDrZ = z => /^d[A-Z]/.test(z.k);   // 큰 용의 예고
 function syncZones(s, now, dt) {
   const seen = new Set();
   for (const z of s.zn) {
-    if (z.o === 2 || isDrZ(z) || /^[mlw][A-Z]/.test(z.k)) continue;   // 보스의 예고는 boss.js, 큰 용은 dragon.js
+    if (z.o === 2 || isDrZ(z) || /^[mlwc][A-Z]/.test(z.k)) continue;   // 보스의 예고는 boss.js, 큰 용은 dragon.js
     const mint = z.k === 'slam' || (z.k === 'arc' && Math.abs(z.t0 - SK.smash.wind) < .001);
     const left = z.at ? z.t - (now - z.at) / 1000 : z.t, k = Math.max(0, Math.min(1, 1 - left / z.t0)), c = mint ? MINT27 : z.k === 'echo' ? 0x8fd0ff : ELC[z.el] || 0xff3b30;
     let v = ZV.get(z.id);
@@ -1720,23 +1735,24 @@ function syncZones(s, now, dt) {
 function onEv(e) {
   const sh0 = shake, nf = floats.length;
   onEvFx(e);
-  if (Game.s && rd) { heroAnimEv(e); feelEv(e, sh0, nf); roundEv(e); supEv(e); BossFx.ev(e); DragonFx.ev(e); }   // roundEv: 아레나 금 간 땅 (round.js)
+  if (Game.s && rd) { heroAnimEv(e); feelEv(e, sh0, nf); roundEv(e); supEv(e); Map89.ev(e); Chief.ev(e); BossFx.ev(e); DragonFx.ev(e); }   // roundEv: 아레나 금 간 땅 (round.js)
 }
 function onEvFx(e) {
   const s = Game.s; if (!s || !rd) return;
-  const me = Game.me;
+  const me = Game.me; if (crowd79(e)) return;   // 떼가 한꺼번에 맞을 때 빛이 겹치지 않게 (fx79.js)
   switch (e.k) {
     case 'atk': {
       const h = heroAt(e.b), el = ELS[e.el];
-      if (e.burn) float(h.x, h.y, '-' + e.d, 'burn');
-      else if (e.e === 1) float(h.x, h.y, '-' + e.d, 'eff', '효과적!');
-      else if (e.e === -1) float(h.x, h.y, '-' + e.d, 'res', '저항');
-      else float(h.x, h.y, '-' + e.d, e.b === me ? 'hurt' : '');
+      if (e.burn) float(h.x, h.y, '-' + NH(e.d), 'burn');
+      else if (e.mb) { if (e.d > 1) float(h.x, h.y, '-' + NH(e.d), 'burn'); }   // 떼가 문 것을 모은 값
+      else if (e.e === 1) float(h.x, h.y, '-' + NH(e.d), 'eff', '효과적!');
+      else if (e.e === -1) float(h.x, h.y, '-' + NH(e.d), 'res', '저항');
+      else if (!(s.mode === 'wave' && e.d <= 2)) float(h.x, h.y, '-' + NH(e.d), e.b === me ? 'hurt' : '');   // 떼가 살짝 문 것은 숫자를 띄우지 않는다
       if (!e.burn && !e.skillFx) { if (el) emit(X(h.x), 1, Z(h.y), el, 6, 3, 2); stars(X(h.x), 1.1, Z(h.y), 4, [el ? ELC[el] : 0xffffff, 0xffffff], 3, 2, .4); }
       break;
     }
     case 'lv': { const h = heroAt(e.b); float(h.x, h.y, '레벨 업! Lv ' + e.lv, 'gold', '', 3.2); ringFx(X(h.x), Z(h.y), 2, 0xffd166, .5); pillar(X(h.x), Z(h.y), 0xffd166, .9, .6); stars(X(h.x), .8, Z(h.y), 14, [0xffd166, 0xffffff], 3, 5, .5); emit(X(h.x), .3, Z(h.y), 'light', 12, 2, 4); if (e.b === me) Game.lvFlash = 1.2; break; }
-    case 'mk': emit(X(e.x), .5, Z(e.y), 'plain', 8, 3, 3, teamCol(e.tm)); burst(X(e.x), .7, Z(e.y), teamCol(e.tm), 1.8, .2); stars(X(e.x), .7, Z(e.y), 6, [teamCol(e.tm), 0xffffff], 3.5, 3, .45); break;   // 경험치 글자는 띄우지 않는다 (아래 경험치 줄로 본다)
+    case 'mk': mk79(e); emit(X(e.x), .5, Z(e.y), 'plain', 8, 3, 3, teamCol(e.tm)); burst(X(e.x), .7, Z(e.y), teamCol(e.tm), 1.8, .2); stars(X(e.x), .7, Z(e.y), 6, [teamCol(e.tm), 0xffffff], 3.5, 3, .45); break;   // 경험치 글자는 띄우지 않는다 (아래 경험치 줄로 본다)
     case 'sw': {
       if (e.autoKind) {
         const h = HV[e.a];
@@ -1745,13 +1761,13 @@ function onEvFx(e) {
       }
       const h = heroAt(e.a), x1 = X(h.x), z1 = Z(h.y), x2 = X(e.tx), z2 = Z(e.ty), face = Math.atan2(x2 - x1, z2 - z1);
       if (HV[e.a]) HV[e.a].swing = .15;
-      slashFx(x1, z1, face, .4, e.a === 0 ? 0x9cc4ff : 0xffb0b8, .7);
+      if (s.mode !== 'wave' || !buSt(s.p[e.a])) slashFx(x1, z1, face, .4, e.a === 0 ? 0x9cc4ff : 0xffb0b8, .7);   // 웨이브는 atk.js가 넓게 그린다
       break;
     }
     case 'tw': { const tv = TV.find(t => t.x === e.x && t.y === e.y); beam(X(e.x), tv ? tv.top : 4.1, Z(e.y), X(e.tx), .9, Z(e.ty), TEAMC[e.tm], .16, .22); emit(X(e.tx), .8, Z(e.ty), 'plain', 5, 2, 2, TEAMC[e.tm]); break; }
     case 'sh': beam(X(e.x), .9, Z(e.y), X(e.tx), .7, Z(e.ty), e.tm ? 0xffc4ca : 0xbcd6ff, .05, .1); break;
     case 'td': towerHurt44(e); break;
-    case 'dm': if (e.b === me) float(e.x, e.y, '' + e.d, e.d >= 20 ? 'cr' : 'hit', '', s.bo && Math.hypot(e.x - W / 2, e.y - H / 2) < 1 ? 3.8 : 1.6); break;   // 내가 몬스터에게 준 피해
+    case 'dm': if (e.b === me) float(e.x, e.y, '' + NH(e.d), e.d >= 20 ? 'cr' : 'hit', '', s.bo && Math.hypot(e.x - W / 2, e.y - H / 2) < 1 ? 3.8 : 1.6); break;   // 내가 몬스터에게 준 피해
     case 'tx': emit(X(e.x), 2, Z(e.y), 'plain', 30, 4, 3, 0xbfb6a6); shake = Math.max(shake, .6); if (!e.n) flashText(e.tm === me || s.co ? '우리 타워가 부서졌어요' : '상대 타워 파괴!', e.tm === me || s.co ? '#ff8a8a' : '#7be38f', s.co ? '' : e.tm === me ? '다음 타워를 지켜요' : '다음 타워로!'); break;
     case 'cp': emit(X(e.x), .6, Z(e.y), 'plain', e.b ? 24 : 10, 2, 2, e.b ? 0xffd84a : 0x8fdc5a); break;
     case 'boom': if (e.el < 0) { const c = e.autoKind === BASIC_ARROW ? 0xffd280 : e.autoKind === BASIC_BOLT ? 0xd79bff : 0xe8dcff; emit(X(e.x), 1, Z(e.y), 'plain', 5, 1.5, 1, c); stars(X(e.x), 1, Z(e.y), 3, c, 2.5, 1.5, .35); } else { impact(X(e.x), Z(e.y), e.big ? 1.1 : .7, ELS[e.el], 0); burst(X(e.x), 1, Z(e.y), ELC[ELS[e.el]], e.big ? 2.6 : 1.8, .2); stars(X(e.x), 1, Z(e.y), 6, [ELC[ELS[e.el]], 0xffffff], 4, 2.5, .45); } break;
@@ -1763,15 +1779,18 @@ function onEvFx(e) {
       break;
     }
     case 'zap': arcTo(X(e.x), Z(e.y), X(e.tx), Z(e.ty)); break;
-    case 'dg': { const h = heroAt(e.b); if (e.pf) { float(h.x, h.y, '완벽 회피!', 'gold', '다음 스킬 +30%', 3.0); ringFx(X(h.x), Z(h.y), 2.2, 0xffd166, .45); emit(X(h.x), 1, Z(h.y), 'light', 14, 3, 3); } else { float(h.x, h.y, '회피', 'res'); ringFx(X(h.x), Z(h.y), 1.4, 0xcfeaff, .3); } break; }
+    case 'pfu': Past81.use(e); break;
+    case 'dg': { const h = heroAt(e.b); if (e.pf && s.bo) Past81.perf(e); else if (e.pf) { float(h.x, h.y, '완벽 회피!', 'gold', '다음 스킬 +30%', 3.0); ringFx(X(h.x), Z(h.y), 2.2, 0xffd166, .45); emit(X(h.x), 1, Z(h.y), 'light', 14, 3, 3); } else { float(h.x, h.y, '회피', 'res'); ringFx(X(h.x), Z(h.y), 1.4, 0xcfeaff, .3); } break; }
     case 'blk': { const h = heroAt(e.b); ringFx(X(h.x), Z(h.y), 1.6, 0xffffff, .3); emit(X(h.x), 1.1, Z(h.y), 'plain', 6, 3, 2, 0xffffff); float(h.x, h.y, e.sh ? '보호막' : '막음', 'res'); break; }
     case 'cx': float(e.x, e.y, '끊음!', 'eff', '', 2.4); break;   // 기절로 몬스터의 바닥 예고를 끊음
-    case 'wv': flashText('웨이브 ' + e.w + (e.w === WAVE_N ? ' (마지막)' : ''), e.big > 1 ? '#d08cff' : e.big ? '#ffb347' : '#fff', (e.els || []).map(k => ELI[ELS[k]] + ' ' + ELN[ELS[k]]).join(' · ') + ' 몬스터' + (e.big === 3 ? ' · 큰 용 등장!' : e.big === 2 ? ' · 보스 등장!' : e.big ? ' · 정예 등장' : '') + (e.g ? ' · ' + e.g.map(k => GATE_N[k]).join('·') + '쪽 문에서 와요' : '')); break;
+    case 'mob': case 'mks': sx79(e); break;
+    case 'wv': if (e.big === 4) { flashText('웨이브 ' + e.w + ' · 쓸어버려요!', '#ffc53d', '전에 만난 몬스터가 약해져서 떼로 몰려와요'); break; } flashText('웨이브 ' + e.w + (e.w === WAVE_N ? ' (마지막)' : ''), e.big > 1 ? '#d08cff' : e.big ? '#ffb347' : '#fff', (e.els || []).map(k => ELI[ELS[k]] + ' ' + ELN[ELS[k]]).join(' · ') + ' 몬스터' + (e.big === 3 ? ' · 큰 용 등장!' : e.big === 2 ? ' · 보스 등장!' : e.big ? ' · 정예 등장' : '') + (e.g ? ' · ' + e.g.map(k => GATE_N[k]).join('·') + '쪽 문에서 와요' : '')); break;
     case 'wc': flashText('웨이브 ' + e.w + ' 막음', '#7be38f', e.w < WAVE_N ? e.w % CFG.wave.camp.every ? '잠깐 쉬어요 · ' + (CFG.wave.camp.every - e.w % CFG.wave.camp.every) + '웨이브 더 막으면 야영지' : '야영지에서 힘을 길러요' : ''); break;
     case 'die': if (e.b === undefined || e.b === me) flashText('쓰러짐', '#ff7b7b', e.t + '초 뒤 타워 앞에서 다시 일어나요' + (e.b !== undefined && CFG.wave.co.rev ? ' · 친구가 옆에 서면 바로' : '')); else flashText('친구가 쓰러졌어요', '#ffb08a', CFG.wave.co.rev ? '옆에 ' + CFG.wave.co.rev + '초 서 있으면 일어나요' : e.t + '초 뒤 다시 일어나요'); break;
     case 'rev': { const h = heroAt(e.b); ringFx(X(h.x), Z(h.y), 2.4, 0x8dffad, .6); pillar(X(h.x), Z(h.y), 0x8dffad, .9, .6); stars(X(h.x), .8, Z(h.y), 14, [0x8dffad, 0xffffff], 3, 5, .5); flashText(e.b === me ? '친구가 살려 줬어요!' : '친구를 살렸어요!', '#8dffad'); break; }
     case 'rs': { const h = heroAt(e.b || 0); ringFx(X(h.x), Z(h.y), 2, 0xffe070, .5); emit(X(h.x), .3, Z(h.y), 'light', 16, 2, 4); break; }
-    case 'cs': castFx(e); break;
+    case 'cs': castFx(e); Fx80.cast(e); break;
+    case 'fs': Fx80.fused(e); break;   // 스킬 융합
     case 'zb': zoneFx(e); break;
     case 'so': { const h = heroAt(e.b), el = ELS[e.el]; impact(X(h.x), Z(h.y), 1.6, el, 1); ringFx(X(h.x), Z(h.y), 2.4, ELC[el], .6); if (e.b === me) flashText(ELN[el] + ' 속성!', hex(ELC[el]), '모든 공격에 ' + ELN[el] + ' 효과가 실려요'); break; }
     case 'hook': { const hh = heroAt(e.a); beam(X(hh.x), 1.1, Z(hh.y), X(e.x), 1, Z(e.y), 0xc9d1d9, .06, .25); emit(X(e.x), 1, Z(e.y), 'plain', 6, 1.5, 1, 0xc9d1d9); break; }
@@ -1785,9 +1804,11 @@ function onEvFx(e) {
 }
 // 새 스킬 사건 (시안 16): 되감기·자리 바꾸기·봉인·얼음·흡수·튕김·갈라짐
 function sxFx(e) {
+  if (e.w === 'fu') return Fx80.hit(e);
+  if (e.w === 'ev') return Fx86.hit(e);
   if (eventFx28(e)) return;
   if (skillHit27(e)) return;
-  if (aimSx(e) || sxFx40(e) || sxFx44(e) || sxFx46(e) || sxFx52(e) || sxFx56(e) || sxFx64(e) || sxFx69(e) || sxFx76(e) || sxFx78(e)) return;
+  if (aimSx(e) || sxFx40(e) || sxFx44(e) || sxFx46(e) || sxFx52(e) || sxFx56(e) || sxFx64(e) || sxFx69(e) || sxFx76(e) || sxFx78(e) || Chief.sx(e) || sxLp(e) || sxBa(e)) return;
   if (e.w === 'rw') { streak(X(e.x), Z(e.y), X(e.tx), Z(e.ty), 0x8affd0, .3, .4); burst(X(e.tx), 1, Z(e.ty), 0x8affd0, 2.2, .3); ringFx(X(e.x), Z(e.y), 1.6, 0x8affd0, .4); }
   else if (e.w === 'swap') { streak(X(e.x), Z(e.y), X(e.tx), Z(e.ty), 0xff8ad8, .3, .35); burst(X(e.x), 1, Z(e.y), 0xff8ad8, 2, .25); burst(X(e.tx), 1, Z(e.ty), 0xff8ad8, 2, .25); }
   else if (e.w === 'sil') { const h = heroAt(e.b); float(h.x, h.y, '봉인!', 'res', '', 3.4); }
@@ -1956,10 +1977,10 @@ function zoneFx(e) {
     stompFx27(x, z, r); shake = Math.max(shake, .32); return;
   }
   if (e.sk === 'finish') return;   // 큰 낫(scythe46)이 대신 그린다
-  if (e.sk === 'smash') {
+  if (bid(e.sk) === 'smash') { const A = SK[e.sk].ang;
     slashFx(x + e.dx * .34, z + e.dy * .34, face, -.55, ORANGE27, r * .82);
-    const mark = band27(1, .12, SK.smash.ang * 2, ORANGE27, .73, false);
-    mark.rotateZ(-SK.smash.ang); mark.scale.setScalar(r * .88);
+    const mark = band27(1, .12, A * 2, ORANGE27, .73, false);
+    mark.rotateZ(-A); mark.scale.setScalar(r * .88);
     const g = new T3.Group(); g.rotation.y = Math.atan2(-e.dy, e.dx); g.position.set(x, 0, z);
     mark.position.set(0, .085, 0); g.add(mark); addFx(g, .56, (f, k) => { mark.material.opacity = .69 * (1 - k); }); return;
   }
@@ -2002,7 +2023,7 @@ function runFx(e, c, steps) { for (const s of steps) { const f = FX_PIECES[s[0]]
 const FX_PIECES = {
   swing: (e, c, [v]) => { if (c.h) c.h.swing = v; },   // 영웅 휘두르기 자세 (기본 .22)
   shake: (e, c, [v]) => { shake = Math.max(shake, v); },   // 화면 흔들림
-  banner: (e, c) => { if (e.a === Game.me && c.S.cat !== 'aura') skillBanner(skName(SKI[e.id], Game.s && Game.s.p[e.a].cls, c.h && c.h.hero) + '!!', '', BANC[c.S.cat] || '#ffb347'); },   // 내 스킬 이름 크게
+  banner: (e, c) => { if (e.a === Game.me && c.S.cat !== 'aura') skillBanner(fuNm(e.a, SKI[e.id], c.h && c.h.hero) + '!!', '', BANC[c.S.cat] || '#ffb347'); },   // 내 스킬 이름 크게
   emit: (e, c, [o, y, ...r]) => { const [px, pz] = fxAt(e, c, o); emit(px, y, pz, ...r); },   // 알갱이 뿌리기
   ring: (e, c, [o, ...r]) => { const [px, pz] = fxAt(e, c, o); ringFx(px, pz, ...r); },   // 바닥 고리
   vring: (e, c, [o, y, ...r]) => { const [px, pz] = fxAt(e, c, o); vring(px, y, pz, c.face, ...r); },   // 앞을 향한 세운 고리 (쏘는 손)
@@ -2027,14 +2048,14 @@ function castFx(e) {
     if (e.a === Game.me) skillBanner(SK[id].n, '', hex(COLOR28[id]));
     return;
   }
-  if (SIAN27.has(id)) {
+  if (SIAN27.has(bid(id))) {
     const x = X(e.x), z = Z(e.y), face = Math.atan2(e.dx, e.dy), D = SK[id];
     if (id === 'ghost') { ringFx(x, z, 1.95, MINT27, .24); burst(x, .94, z, 0xffffff, 1.7, .19); }
-    else if (id === 'whirl') { ringFx(x, z, D.rng / U, MINT27, .28); burst(x, 1.0, z, 0xffffff, 1.55, .18); }
+    else if (bid(id) === 'whirl') { ringFx(x, z, D.rng / U, MINT27, .28); burst(x, 1.0, z, 0xffffff, 1.55, .18); }
     else later(() => {
       const hx = x + e.dx * .39, hz = z + e.dy * .39;
       if (id === 'hook' || id === 'chain') vring(hx, 1.14, hz, face, STEEL27, .63, .16);
-      else burst(hx, id === 'hammer' ? .53 : 1.28, hz, ORANGE27, 1.05, .13);
+      else burst(hx, bid(id) === 'hammer' ? .53 : 1.28, hz, ORANGE27, 1.05, .13);
     }, D.wind);
     return;
   }

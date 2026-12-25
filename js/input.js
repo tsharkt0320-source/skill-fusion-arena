@@ -41,6 +41,7 @@ function localInput() {
   if (Game.baseBuf >= 0 && now - Game.baseAt < 250) inp.bs = Game.baseBuf; else Game.baseBuf = -1;
   if (Game.pkPress) inp.pk = Game.pkPress;
   if (Game.rrPress) inp.rr = 1;
+  if (Game.fuPress) { inp.fu = Game.fuPress; Game.fuPress = null; }   // 융합 화면에서 고른 [앞 칸, 뒤 칸] (fuse.js)
   Game.skPress = -1; Game.pkPress = 0; Game.rrPress = false;
   return inp;
 }
@@ -55,7 +56,7 @@ function botInput() {
   let tx = front + 80, ty = H / 2 + Math.sin(Game.botT * 0.9) * 60;
   const d = dist(b, me), hpk = b.hp / b.mhp;
   // 내 체력 비율이 봇보다 확실히 낮을 때만 싸우러 온다 (연습용으로 순하게)
-  const engage = me.aggro > 0 || (hpk > 0.6 && me.hp / me.mhp < hpk - 0.15);
+  const engage = !hid(me) && (me.aggro > 0 || (hpk > 0.6 && me.hp / me.mhp < hpk - 0.15));
   s.peace = [false, !engage];   // 연습 봇은 내가 먼저 때리거나 내가 많이 약할 때만 나를 친다
   if (engage && hpk > 0.4 && d < 260 && dist(me, mine) > TOWER_RANGE + 20) { tx = me.x + 90; ty = me.y; }
   if (hpk < 0.3) tx = home.x + 60;
@@ -114,12 +115,12 @@ function tick() {
     const gap = !!s.camp || (s.mode === 'arena' && s.gp > 0);   // 웨이브 야영지 정비, 아레나 라운드 사이 (쓰러뜨림 카메라·스탯 판): 아무도 안 움직인다
     const mine = localInput(), me = s.p[0];
     if (!gap) { moveMine(me, mine); useSkill(s, 0, mine, ev); }
-    if (Game.role === 'bot' && s.mode !== 'wave') { if (gap) botStat(s); else { const bi = Tutor.on ? Tutor.bot() : botInput(); stepMove(s.p[1], bi, DT); useSkill(s, 1, bi, ev); } }
+    if (Game.role === 'bot' && s.mode !== 'wave') { if (gap) botStat(s); else { const bi = Tutor.on ? Tutor.bot() : MySk.on ? MySk.bot() : botInput(); stepMove(s.p[1], bi, DT); useSkill(s, 1, bi, ev); } }
     else if (Game.role === 'host') {
-      const g = s.p[1]; let n = 0;
+      const g = s.p[1]; let n = 0; s.lg = Math.min(.3, (Game.oppRtt || 0) / 1000);   // 손님은 이만큼 늦은 화면을 보고 눌렀다: 완벽한 순간은 손님이 누른 때로 센다 (시안 81)
       while (Game.guestQ.length && n < 4) { const i = Game.guestQ.shift(); if (!gap) { stepMove(g, i, DT); useSkill(s, 1, i, ev); } g.seq = i.seq; n++; }
     }
-    if (Tutor.on) Tutor.world(s, ev); else stepWorld(s, ev);   // 스킬 연습 (tutor.js)
+    if (Tutor.on) Tutor.world(s, ev); else if (MySk.on) MySk.world(s, ev); else stepWorld(s, ev);   // 스킬 연습 (tutor.js)
     for (const e of ev) onEv(e);
     sendSnap(ev);
     if (s.over) overSoon(s);

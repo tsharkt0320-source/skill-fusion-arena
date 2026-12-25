@@ -17,7 +17,7 @@ function wpnGeo(shot) {
 const lookOf = i => { const p = Game.s && Game.s.p[i]; return wpnLook(p && p.cls, HV[i] && HV[i].hero); };
 function wpnShot(q) {   // 3연발·산탄: 영웅 무기가 날아간다
   const L = lookOf(q.o), o = new T3.Group(), m = mesh(wpnGeo(L.shot), mat(L.c, { emissive: L.c, emissiveIntensity: .35 }), false), t = mesh(G.seg, glow(L.c), false);
-  if (L.shot === 'star') o.userData.spin = m; t.scale.set(.07, .07, .8); t.position.z = -.55; o.add(m, t); o.scale.setScalar(q.sk === 'buck' ? .72 : 1.05); return o;
+  if (L.shot === 'star') o.userData.spin = m; t.scale.set(.07, .07, .8); t.position.z = -.55; o.add(m, t); o.scale.setScalar(bid(q.sk) === 'buck' ? .72 : 1.05); return o;
 }
 function helix40() {
   if (geo40.helix) return geo40.helix; const P = [];
@@ -58,7 +58,7 @@ function syncField40(s, now, dt) {
     if (FK44.includes(F.k) || FK46.includes(F.k)) continue;   // fx44.js · fx46.js
     seen.add(F.id); let v = FV40.get(F.id); if (!v) FV40.set(F.id, v = mkField40(F)); v.born += dt; v.t = F.t;
     if (F.k === 'twist') {
-      if (Math.hypot(F.x - v.x, F.y - v.y) > 120) { v.x = F.x; v.y = F.y; } if (!(F.w > 0)) { v.x += F.dx * SK.twist.v * dt; v.y += F.dy * SK.twist.v * dt; }
+      if (Math.hypot(F.x - v.x, F.y - v.y) > 120) { v.x = F.x; v.y = F.y; } if (!(F.w > 0)) { v.x += F.dx * SK[fsk(F)].v * dt; v.y += F.dy * SK[fsk(F)].v * dt; }
       v.x += (F.x - v.x) * Math.min(1, dt * 8); v.y += (F.y - v.y) * Math.min(1, dt * 8); const x = X(v.x), z = Z(v.y);
       v.g.position.set(x, 0, z); v.g.scale.set(v.r * Math.min(1, v.born * 5), Math.min(1, v.born * 4) * Math.min(1, .3 + F.t * 3), v.r * Math.min(1, v.born * 5));
       v.g.children.forEach((m, i) => { if (i < 3) m.rotation.y -= dt * (13 + i * 2.5); }); v.g.rotation.x = Math.sin(now / 130) * .06; v.g.rotation.z = Math.cos(now / 110) * .07;
@@ -135,7 +135,7 @@ function sxFx40(e) {   // 사건 → 한 번 터지는 효과. 처리했으면 t
     case 'wallHit': scatter27(G.oct, x, 1, z, 5, 0xdff6ff, .8, .3, 'glass'); return true;
     case 'wallOff': return true;
     case 'trap': { mkJaw40(); const g = new T3.Group(), m = mat(0xc4cfd9, { emissive: 0x2a3038 }), J = [0, 1].map(s => { const j = new T3.Mesh(geo40.jaw, m); j.rotation.order = 'YXZ'; j.rotation.y = s * PI; j.scale.setScalar(1.15); g.add(j); return j; }); g.position.set(x, .06, z); addFx(g, e.b < 0 ? .3 : e.t || 1.2, (f, k) => { const q = Math.min(1, f.t / .09); for (const j of J) j.rotation.x = -q * .95; if (k > .85) g.scale.setScalar((1 - k) / .15); }); burst(x, .5, z, 0xffb05a, 1.7, .18); stars(x, .5, z, 8, [0xffd79a, 0xffffff], 4, 3, .35); return true; }
-    case 'shd': { const v = HX40[e.a]; if (v) v.kick = 1; const id = SKI[e.id], c = SKILL_CARDS[id]; burst(x, 1.1, z, 0x9a63ff, 1.8, .22); vring(x, 1.1, z, Math.atan2(e.dx, e.dy), 0x9a63ff, 1.2, .25); if (c && !SIAN27.has(id) && !isSkill28(id)) runFx(e, { x, z, face: Math.atan2(e.dx, e.dy), h: null, S: SK[id] }, c.fx.filter(q => !['banner', 'ghosts', 'swing', 'leave', 'trail', 'buff', 'stabs'].includes(q[0]))); return true; }
+    case 'shd': { const v = HX40[e.a]; if (v) v.kick = 1; const id = SKI[e.id], c = SKILL_CARDS[id]; burst(x, 1.1, z, 0x9a63ff, 1.8, .22); vring(x, 1.1, z, Math.atan2(e.dx, e.dy), 0x9a63ff, 1.2, .25); if (c && !SIAN27.has(bid(id)) && !isSkill28(id)) runFx(e, { x, z, face: Math.atan2(e.dx, e.dy), h: null, S: SK[id] }, c.fx.filter(q => !['banner', 'ghosts', 'swing', 'leave', 'trail', 'buff', 'stabs'].includes(q[0]))); return true; }
     case 'ctr': { const tx = X(e.tx), tz = Z(e.ty), ex = X(e.ex), ez = Z(e.ey), f = Math.atan2(ex - tx, ez - tz); ghost(e.a, .4); streak(x, z, tx, tz, 0xfff0b0, .5, .35); beam(x, 1.1, z, tx, 1.1, tz, 0xffd166, .14, .22); later(() => { const h = HV[e.a]; if (h) h.swing = .22; slashFx(tx, tz, f, .5, 0xffe9a0, 1.6); slashFx(tx, tz, f, -.5, 0xffffff, 1.35); burst(ex, 1.1, ez, 0xffd166, 1.5, .18); stars(ex, 1.1, ez, 14, [0xffd166, 0xffffff], 6, 3, .4); }, .05); shake = Math.max(shake, .22); return true; }
     case 'tblk': vring(x, .8, z, cam ? Math.atan2(cam.position.x - x, cam.position.z - z) : 0, 0x6fe8ff, .9, .2); stars(x, .9, z, 5, [0x6fe8ff, 0xffffff], 4, 2, .3); return true;
     case 'pop': { const b = e.big ? 1.5 : 1, y = SKYH.o; burst(x, y, z, 0xff6a3a, 2 * b, .24); burst(x, y, z, 0xffe08a, 1.1 * b, .16); shock(x, z, 2.75 * b, 0xff8a4a, .4); emit(x, y, z, 'fire', 14, 6, 4); scatter27(G.oct, x, y * .6, z, 10, 0xe8334a, 2.2, .5); doFlash(x, z, 0xff8a4a, .9); if (e.big) shake = Math.max(shake, .4); return true; }

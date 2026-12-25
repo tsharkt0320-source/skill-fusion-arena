@@ -53,7 +53,7 @@ const Tutor = (() => {
   function begin(toFree) {
     run++; if (!on) load0 = [Game.load, Game.load1]; $('tuPick').hidden = true; loadBotCfg(); supSet(''); hideBanner();
     Game.heroes = [Game.myHero, otherHero(Game.myHero)]; Game.role = 'bot'; Game.me = 0; Game.code = ''; Game.load = ['mbolt', 'roll']; Game.load1 = ['mbolt', 'tStun'];
-    const s = Game.s = newState('', Game.load, Game.load1, Game.heroes); Game.botT = 0; s.cp = []; s.next = 1e9; s.p[0].sk = Game.load.map(newSlot); s.p[1].sk = Game.load1.map(newSlot);
+    const s = Game.s = newState('', Game.load, Game.load1, Game.heroes); Game.botT = 0; s.cp = []; s.next = 1e9; s.lit = 1; s.p[0].sk = Game.load.map(newSlot); s.p[1].sk = Game.load1.map(newSlot);
     enterGame(); on = true; document.body.classList.add('tuOn'); $('tu').hidden = false; got = 0; busy = false; step = -1; free = toFree ? 'stand' : '';
     steps = STEPS.filter(S => S.hand !== 'cancel' || touch || !AIMSET.quick);   // 바로 쓰기를 켠 컴퓨터는 취소할 틈이 없다
     if (toFree) { fresh(); card(); } else next();
@@ -76,7 +76,7 @@ const Tutor = (() => {
   // ---- 연습 상대 (input.js tick이 botInput 대신 부른다) ----
   function bot() {
     const s = Game.s, b = foe(), p = me(), a = act(), o = { mx: 0, my: 0 }; s.peace = [false, false]; T.cd -= DT; if (busy) return o;
-    const home = { x: Math.min(W / 2 + 330, p.x + GAP), y: Math.max(LANE_T + 130, Math.min(LANE_B - 130, p.y)) };   // 내가 어디로 가든 쏠 수 있는 거리로 따라온다
+    const home = { x: Math.min(W / 2 + 330, p.x + GAP), y: Math.max(H / 2 - 160, Math.min(H / 2 + 160, p.y)) };   // 내가 어디로 가든 쏠 수 있는 거리로 따라온다
     if (a === 'walk' || a === 'fight') { if (b.y > home.y + 95) T.dir = -1; if (b.y < home.y - 95) T.dir = 1; o.my = T.dir * (a === 'walk' ? .6 : .75); if (Math.abs(home.x - b.x) > 25) o.mx = Math.sign(home.x - b.x) * .5; }
     else if (dist(b, home) > 60 || T.back) { T.back = dist(b, home) > 14; [o.mx, o.my] = dirTo(b, home); }
     if (T.cd > 0 || b.stun > 0 || dist(b, p) > 440) return o;
@@ -120,7 +120,7 @@ const Tutor = (() => {
   }
 
   // ---- 매 장면: 쓸 버튼 반짝임, 손 모양 (ui.js frame) ----
-  const scr = p => { const v = new T3.Vector3(X(p.x), .6, Z(p.y)).project(cam), r = cv.getBoundingClientRect(); return [r.left + (v.x + 1) / 2 * r.width, r.top + (1 - v.y) / 2 * r.height]; };
+  const scr = p => { const v = new T3.Vector3(X(p.x), .6 + landY(X(p.x), Z(p.y)), Z(p.y)).project(cam), r = cv.getBoundingClientRect(); return [r.left + (v.x + 1) / 2 * r.width, r.top + (1 - v.y) / 2 * r.height]; };
   const ease = (k, a, b) => { const m = Math.max(0, Math.min(1, (k - a) / b)); return m * m * (3 - 2 * m); };
   function frame(now) {
     if (!on || !Game.s) return; const S = cur(), h = $('tuHand'), use = free ? ['0', '1', 'a', 'd'] : S.use, hand = !free && !busy && S.hand || '', shut = hand === 'd' && !(foe().anti > 0);

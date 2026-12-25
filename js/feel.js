@@ -130,12 +130,12 @@ const SLOT_IDS = ['s0', 's1', 's2', 's3', 's4', 's5', 's6', 's7'];
 function castStart(e) {
   const id = SKI[e.id], D = SK[id]; if (!D || D.cat === 'aura') return;
   const dur = D.wind || D.delay || 0, col = hexN(CATC[D.cat]), h = HV[e.a]; let bar = false;
-  if (!SIAN27.has(id) && !isSkill28(id)) { ringFx(X(e.x), Z(e.y), 1.5, col, 0.35); burst(X(e.x), 1.1, Z(e.y), col, 1.3, 0.22); }
+  if (!SIAN27.has(bid(id)) && !isSkill28(id)) { ringFx(X(e.x), Z(e.y), 1.5, col, 0.35); burst(X(e.x), 1.1, Z(e.y), col, 1.3, 0.22); }
   if (e.a === Game.me) { const v = Game.s.p[Game.me], k = v.sk.findIndex(o => o.id === id), b = k >= 0 ? $(SLOT_IDS[k]) : baseButtons[v.bs?.findIndex(o => o.id === id)]; if (b) { b.style.setProperty('--gc', CATC[D.cat] || '#ffd166'); b.classList.remove('go'); void b.offsetWidth; b.classList.add('go'); setTimeout(() => b.classList.remove('go'), 320); } }
-  if (h && (id === 'hammer' || (!h.kn && id !== 'whirl' && D.kind !== 'dash' && D.kind !== 'tele' && D.kind !== 'blink' && !D.inv))) h.pose = { id, kind: D.kind, t: 0, w: dur };
-  if (id !== 'whirl' && dur >= FEEL.barMin && !D.inv && (D.cat !== 'move' || D.kind === 'proj' || D.kind === 'tgt')) { startBar(e.a, dur, D.n, id); bar = true; }
+  if (h && (bid(id) === 'hammer' || (!h.kn && bid(id) !== 'whirl' && D.kind !== 'dash' && D.kind !== 'tele' && D.kind !== 'blink' && !D.inv))) h.pose = { id: bid(id), kind: D.kind, t: 0, w: dur };
+  if (bid(id) !== 'whirl' && dur >= FEEL.barMin && !D.inv && (D.cat !== 'move' || D.kind === 'proj' || D.kind === 'tgt')) { startBar(e.a, dur, D.n, id); bar = true; }
   if (bar && dur >= 0.3) snd('ready', { x: e.x, y: e.y }); else skSnd(id, { x: e.x, y: e.y });   // 오래 준비하는 스킬은 모으는 소리 → 나갈 때(drawBars) 스킬 소리
-  if (!aimMark(e) && FEEL.tele && (D.kind === 'shot' || D.kind === 'proj') && !D.inv) teleShot(e, D, SIAN27.has(id));
+  if (!aimMark(e) && FEEL.tele && (D.kind === 'shot' || D.kind === 'proj') && !D.inv) teleShot(e, D, SIAN27.has(bid(id)));
 }
 function tryPress(k) {
   const s = Game.s; if (!s || s.over) return;
@@ -208,7 +208,7 @@ function hitFx(e, nf) {
   if (b === Game.me) snd('hurt', { v: [.7, .9, 1.15][tier], gap: 40, ...at }); else snd(tier ? 'hit2' : 'hit0', { v: tier === 1 ? .6 : 1, gap: 40, ...at });
   const f = floats[nf];   // 이번 사건이 띄운 숫자
   if (f) { if (tier) { f.d.classList.add('cr'); f.d.style.fontSize = FEEL.numSize[tier]; } if (FEEL.numPop) { f.cr = true; f.vx = (rnd() < 0.5 ? -1 : 1) * (0.8 + rnd() * 0.8); } }
-  if (!h) return;
+  if (!h || Game.s.mode === 'wave' && (d <= 2 || e.mb)) return;   // 떼가 살짝 문 것: 번쩍임·흔들림·멈칫 없이 소리만 (시안 79)
   flashHero(h); h.sq = FEEL.squash[0];
   if (o) { const dx = h.x - o.x, dy = h.y - o.y, l = Math.hypot(dx, dy) || 1; h.rdx = dx / l; h.rdz = dy / l; h.rc = FEEL.recoil[0]; }
   const hs = FEEL.stop[tier]; HS = Math.max(HS, hs); if (FEEL.stopAll && hs > 0 && Game.role === 'bot') Clock.stop = Math.max(Clock.stop, hs);
@@ -252,10 +252,12 @@ function feelEv(e, sh0, nf) {
     case 'zb': if (ZK[e.z] === 'met') snd('blast', { x: e.x, y: e.y }); else if (ZK[e.z] === 'slam') snd('maul', { v: .7, x: e.x, y: e.y }); break;
     case 'dm': if (e.b === Game.me) snd(e.d >= 20 ? 'hit2' : 'hit0', { v: e.d >= 20 ? .55 : .7, gap: 90, x: e.x, y: e.y }); break;   // 내가 몬스터·미니언을 때림
     case 'blk': { const h = HV[e.b]; if (h) snd('blk', { v: .8, gap: 90, x: h.x, y: h.y }); break; }
-    case 'dg': { const h = HV[e.b]; if (h) snd(e.pf ? 'dodge' : 'move', { v: e.pf ? 1 : .5, gap: 90, x: h.x, y: h.y }); break; }
+    case 'nm': if (e.b === Game.me) snd('move', { v: .8, gap: 200 }); break;   // 걸어서 아슬아슬하게 벗어남: 소리만 (시안 81)
+    case 'dg': { const h = HV[e.b]; if (h && !(e.pf && Game.s?.bo)) snd(e.pf ? 'dodge' : 'move', { v: e.pf ? 1 : .5, gap: 90, x: h.x, y: h.y }); break; }
     case 'lv': if (e.b === Game.me) snd('lv'); break;
     case 'pk': if (e.b === Game.me) snd('card'); break;
-    case 'mk': if (e.lh && e.b === Game.me) snd('last', { gap: 60 }); break;
+    case 'fs': if (e.b === Game.me) snd('lv'); break;
+    case 'mk': if (Game.s?.mode !== 'wave' && e.lh && e.b === Game.me) snd('last', { gap: 60 }); break;
     case 'td': snd('thit', { v: e.s ? 1 : .4, gap: e.s ? 90 : 400, x: e.x, y: e.y }); break;   // e.s: 스킬로 때림. 미니언이 깎는 소리는 작고 드물게
     case 'tx': snd('tdie'); break;
     case 'wv': snd('wv', { v: e.big ? 1.2 : 1 }); SF.big = !!e.big; break;
@@ -264,7 +266,9 @@ function feelEv(e, sh0, nf) {
     case 'rev': snd('lv'); break;
     case 'sx': {   // 스킬이 맞거나 끝날 때: [소리, 세기, 간격]
       const q = SX_SND[e.w], h = e.x === undefined ? HV[e.b ?? e.a] : e;
-      if (e.w === 'hop') sfx('fire-crackle', .8, 80);
+      if (e.w === 'fu') Fx80.sound(e, snd);
+      else if (e.w === 'ev') Fx86.sound(e);
+      else if (e.w === 'hop') sfx('fire-crackle', .8, 80);
       else if (e.w === 'targetHit') { if (e.sk === 'tZap') snd('zap', { v: .8, gap: 60, ...(h ? { x: h.x, y: h.y } : {}) }); }
       else if (q) snd(q[0], { v: q[1], gap: q[2], ...(h && h.x !== undefined ? { x: h.x, y: h.y } : {}) });
       if (e.w === 'ram' && e.tw) snd('blast', { v: .7 });

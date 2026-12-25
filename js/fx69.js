@@ -19,7 +19,7 @@ function sx(e) {   // 터지는 순간에는 소리만 난다. 피해는 숫자�
   const h = HV[e.a], at = h ? { x: h.x, y: h.y } : {};
   if (e.w === 'p3') snd('hit2', { x: e.x, y: e.y, v: .7, gap: 80 });
   else if (e.w === 'prun') snd('zap', { x: e.l[0][0], y: e.l[0][1], v: .5, gap: 80 });
-  else if (e.w === 'phe') { if (h) float(h.x, h.y, '최대 체력 +' + e.d, 'gold'); snd('lv', { ...at, v: .4 }); }
+  else if (e.w === 'phe') { if (h) float(h.x, h.y, '최대 체력 +' + NH(e.d), 'gold'); snd('lv', { ...at, v: .4 }); }
   else if (e.w === 'plg') snd('shield', { ...at, v: .4, gap: 150 });
   else if (e.w === 'plx') snd('blk', { ...at, v: .5, gap: 80 });
   else return false;

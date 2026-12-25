@@ -13,8 +13,8 @@ const xb = document.createElement('div'); xb.id = 'xb'; xb.hidden = true; xb.tex
 const aimMe = () => { const s = Game.s, v = s && s.p[Game.me], h = HV[Game.me]; return v ? Object.assign({}, v, h ? { x: h.x, y: h.y } : null) : null; };
 function aimFoe(s, p, D) {   // 가운데를 잴 상대: 보이는 상대 영웅 먼저, 없으면 가까운 몬스터·미니언·타워
   const max = aimMax(D) * 2, me = Game.me;
-  if (!s.co && s.mode !== 'wave') { const o = s.p[1 - me]; if (o && o.hp > 0 && !(o.hide > 0) && dist(p, o) <= max) { const h = HV[1 - me]; return h ? { x: h.x, y: h.y } : o; } }
-  let b = null, bd = max; for (const m of s.m) if (foes(s, m.tm, me) && m.hp > 0 && spot(m) && m.ty !== 'F' && dist(p, m) < bd) { bd = dist(p, m); b = m; }
+  if (!s.co && s.mode !== 'wave') { const o = s.p[1 - me]; if (o && o.hp > 0 && !hid(o) && dist(p, o) <= max) { const h = HV[1 - me]; return h ? { x: h.x, y: h.y } : o; } }
+  let b = null, bd = max; for (const m of s.m) if (foes(s, m.tm, me) && m.hp > 0 && spotI(m, me) && m.ty !== 'F' && dist(p, m) < bd) { bd = dist(p, m); b = m; }
   const T = !s.co && s.mode !== 'wave' && foeTower(s, me); if (T && T.hp > 0 && dist(p, T) < bd) b = T;
   return b;
 }
@@ -31,6 +31,7 @@ const aimRay = T3 ? new T3.Raycaster() : null, aimPl = T3 ? new T3.Plane(new T3.
 function aimAtMouse() {
   if (!aimMouse || !aimRay) return null; const r = cv.getBoundingClientRect();
   aimRay.setFromCamera(new T3.Vector2((aimMouse.x - r.left) / r.width * 2 - 1, 1 - (aimMouse.y - r.top) / r.height * 2), cam);
+  aimPl.constant = 0; if (LANEM) for (let k = 0; k < 4 && aimRay.ray.intersectPlane(aimPl, aimHp); k++) aimPl.constant = -(aimPl.constant * -.3 + landY(aimHp.x, aimHp.z) * .7);   // 언덕·골짜기: 가리키는 땅의 높이에 맞춘다
   return aimRay.ray.intersectPlane(aimPl, aimHp) ? { x: aimHp.x * U + W / 2, y: aimHp.z * U + H / 2 } : null;
 }
 function aimNow() {   // 지금 경로원의 자리 { x, y, dx, dy, n }
@@ -140,7 +141,7 @@ function aimMark(e) {   // 'cs' 알림: 쏜 순간부터 터질 때까지 둘 �
   aimMarks.push({ q, a: e.a, id, x: e.x, y: e.y, L, r, t: 0, dur: Math.max(.15, D.am === 'E' ? w + .25 : dur), left: D.cnt && D.am !== 'E' ? D.cnt : 1 }); return true;
 }
 function aimSx(e) {   // 'sx' 알림 aim: 터짐 (r이 0이면 하나를 잡음)
-  if (e.w !== 'aim') return false; const id = SKI[e.id], D = SK[id], x = X(e.x), z = Z(e.y), col = PCOL[id] || hexN(CATC[D.cat] || '#7fd8ff');
+  if (e.w !== 'aim') return false; const id = SKI[e.id], D = SK[id], x = X(e.x), z = Z(e.y), col = pcol(id) || hexN(CATC[D.cat] || '#7fd8ff');
   const i = aimMarks.findIndex(m => m.a === e.a && m.id === id); if (i >= 0 && --aimMarks[i].left <= 0) { aimKill(aimMarks[i].q); aimMarks.splice(i, 1); }
   if (!e.r) { burst(x, .8, z, col, 1.2, .22); return true; }
   const u = e.r / U; if (['gravity', 'spread'].includes(id)) return true;

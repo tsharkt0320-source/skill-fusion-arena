@@ -60,7 +60,7 @@ const DRAW = {
   iorb(F, v, dt, now, s) {
     const x = X(v.x), z = Z(v.y), k = bk(v.born / .25), U0 = v.q.userData; v.g.position.set(x, 0, z); v.q.position.y = 1.05 + Math.sin(now / 190) * .08; v.q.scale.setScalar(k); U0.r1.rotation.set(now / 300, now / 420, 0); U0.r2.rotation.set(PI / 2 + now / 380, 0, now / 350); U0.s.quaternion.copy(cam.quaternion); U0.s.rotateZ(now / 500);
     v.r.material.opacity = .55 + .35 * Math.sin(now / 90); v.r.scale.setScalar(.62 * (1 + .1 * Math.sin(now / 90))); if (rnd() < dt * 28) emit(x - F.dx * .3, 1 + rnd() * .3, z - F.dy * .3, 'plain', 1, .5, .6, rnd() < .5 ? 0xb98cff : 0x7fe9ff);
-    if (F.o === Game.me && s.p[F.o].ioN) { v.t = (v.t || 0) + dt; if (v.t > .12) { v.t = 0; const c = heroPos(F.o), n = 5, w = (now / 600) % 1; for (let i = 0; i < n; i++) { const u = (i + w) / n; emit(c.x + (x - c.x) * u, .15, c.z + (z - c.z) * u, 'plain', 1, .05, .15, 0xc9a6ff); } } }   // 내 구슬: 옮겨 갈 길
+    if (F.o === Game.me && orbOn(s.p[F.o], fsk(F))) { v.t = (v.t || 0) + dt; if (v.t > .12) { v.t = 0; const c = heroPos(F.o), n = 5, w = (now / 600) % 1; for (let i = 0; i < n; i++) { const u = (i + w) / n; emit(c.x + (x - c.x) * u, .15, c.z + (z - c.z) * u, 'plain', 1, .05, .15, 0xc9a6ff); } } }   // 내 구슬: 옮겨 갈 길
   },
   cloud(F, v, dt, now) {
     const x = X(v.x), z = Z(v.y), k = bk(v.born / .35) * cl(F.t / .3); v.g.position.set(x, 0, z); v.c.scale.setScalar(Math.max(.01, 1.2 * k) * (1 + .03 * Math.sin(now / 170))); v.c.position.y = 3 + Math.sin(now / 340) * .1; v.c.rotation.y = yaw(x, z); v.r.material.opacity = .6 + .25 * Math.sin(now / 160);
@@ -68,10 +68,10 @@ const DRAW = {
     v.s = (v.s || 0) + dt; if (v.s > .09) { v.s = 0; const a = rnd() * 6.3, r = Math.sqrt(rnd()) * F.r / U; ringFx(x + Math.cos(a) * r, z + Math.sin(a) * r, .28, 0xbfe6ff, .3); }
   },
   ball(F, v, dt, now, s) {
-    const U0 = v.b.userData, x = X(F.x), z = Z(F.y), a = eo(v.born / SK.ball.arm), on = a >= 1; v.g.position.set(x, 0, z); if (!on) { const h = HV[F.o]; if (h) { const u = 1 - a; v.g.position.set(x + (X(h.x) - x) * u, Math.sin(a * PI) * 1.2, z + (Z(h.y) - z) * u); } }
+    const U0 = v.b.userData, x = X(F.x), z = Z(F.y), a = eo(v.born / SK[fsk(F)].arm), on = a >= 1; v.g.position.set(x, 0, z); if (!on) { const h = HV[F.o]; if (h) { const u = 1 - a; v.g.position.set(x + (X(h.x) - x) * u, Math.sin(a * PI) * 1.2, z + (Z(h.y) - z) * u); } }
     const w = Math.sin(now / 420 + F.id) * .12, y = 1.35 + Math.sin(now / 520 + F.id * 2) * .08; U0.h.position.set(w, y, 0); U0.h.rotation.z = -w * .8; const end = F.t < 2 ? .5 + .5 * Math.abs(Math.sin(now / 110)) : 1; U0.h.scale.setScalar((.35 + .65 * bk(v.born / .4)) * (F.t < 2 ? .92 + .08 * end : 1)); U0.h.rotation.y = yaw(x, z);
     line(U0.l, V0.set(0, .14, 0), new V3(w, y - .56, 0), .03); v.r.visible = v.d.visible = on; v.r.material.opacity = .35 + .15 * Math.sin(now / 240);
-    const near = on ? s.fo.filter(q => q.k === 'ball' && q.o === F.o && q.id > F.id && Math.hypot(q.x - F.x, q.y - F.y) <= SK.ball.link) : [];   // 이어 터질 풍선끼리 잇는 줄
+    const near = on ? s.fo.filter(q => q.k === 'ball' && q.o === F.o && q.id > F.id && Math.hypot(q.x - F.x, q.y - F.y) <= SK[fsk(F)].link) : [];   // 이어 터질 풍선끼리 잇는 줄
     while (v.L.length < near.length) { const m = new T3.Mesh(G.seg, surface27(0xffe9a0, .7)); scene.add(m); v.L.push(m); } v.L.forEach((m, i) => { const q = near[i]; m.visible = !!q; if (q) line(m, new V3(x, .1, z), new V3(X(q.x), .1, Z(q.y)), .06 + .02 * Math.sin(now / 120)); });
   }
 };
@@ -79,7 +79,7 @@ function syncField(s, now, dt) {
   const seen = new Set();
   for (const F of (s && s.fo) || []) {
     if (!DRAW[F.k]) continue; seen.add(F.id); let v = FV52.get(F.id); if (!v) FV52.set(F.id, v = mk(F)); v.born += dt;
-    const sp = F.w > 0 ? 0 : { net: SK.recoil.v, farr: SK.fstar.v, iorb: SK.iorb.v }[F.k] || 0; v.x += F.dx * sp * dt; v.y += F.dy * sp * dt; if (!sp || Math.hypot(F.x - v.x, F.y - v.y) > 90) { const q = F.k === 'cloud' ? Math.min(1, dt * 14) : 1; v.x += (F.x - v.x) * q; v.y += (F.y - v.y) * q; } else { v.x += (F.x - v.x) * Math.min(1, dt * 10); v.y += (F.y - v.y) * Math.min(1, dt * 10); }
+    const sp = F.w > 0 ? 0 : ['net', 'farr', 'iorb'].includes(F.k) ? SK[fsk(F)].v : 0; v.x += F.dx * sp * dt; v.y += F.dy * sp * dt; if (!sp || Math.hypot(F.x - v.x, F.y - v.y) > 90) { const q = F.k === 'cloud' ? Math.min(1, dt * 14) : 1; v.x += (F.x - v.x) * q; v.y += (F.y - v.y) * q; } else { v.x += (F.x - v.x) * Math.min(1, dt * 10); v.y += (F.y - v.y) * Math.min(1, dt * 10); }
     DRAW[F.k](F, v, dt, now, s);
   }
   for (const [id, v] of FV52) if (!seen.has(id)) { FV52.delete(id); if (v.L) v.L.forEach(release27); if (s && v.k === 'cloud') { emit(X(v.x), 2.6, Z(v.y), 'plain', 14, 2.4, 1.4, 0x8a93ac); } release27(v.g); }

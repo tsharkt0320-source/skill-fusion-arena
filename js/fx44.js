@@ -67,7 +67,7 @@ function mk(F) {
   if (F.k === 'bomb') { v.g = mBomb(); v.s = .6; v.pop = 0; v.sd = Math.sign(v.a.x - X(F.x)) || -1; v.tg = tag('big'); }
   else if (F.k === 'jam') v.g = mMagnet();
   else if (F.k === 'fire') { v.g = new T3.Group(); v.big = F.hp; v.on = 0; v.c = []; const d = new T3.Mesh(G.disc, fmat(0x3a1408, .5)); d.rotation.x = -PI / 2; d.position.y = .05; d.scale.setScalar(v.big ? 1.5 : .67); v.g.add(d); for (let i = 0; i < 6; i++) { const q = mFlame(); q.children[3].visible = false; v.g.add(q); v.c.push(q); } v.g.visible = false; v.g.position.set(X(F.x), 0, Z(F.y)); }
-  else { v.g = new T3.Group(); v.w = mWave(); v.w.visible = false; v.fw = F.r / 90; v.d = new T3.Mesh(G.plane, fmat(F.o === Game.me ? 0x5ab8ff : 0xff6a5a, .22)); v.d.rotation.set(-PI / 2, 0, PI / 2); const L = SK.tide.len / U; v.d.scale.set(L, F.r * 2 / U, 1); v.d.position.set(0, .06, L / 2); v.g.add(v.d); v.g.rotation.y = Math.atan2(F.dx, F.dy); v.g.position.set(X(F.x), 0, Z(F.y)); v.g.add(v.w); v.go = 0; }
+  else { v.g = new T3.Group(); v.w = mWave(); v.w.visible = false; v.fw = F.r / 90; v.d = new T3.Mesh(G.plane, fmat(F.o === Game.me ? 0x5ab8ff : 0xff6a5a, .22)); v.d.rotation.set(-PI / 2, 0, PI / 2); const L = SK[fsk(F)].len / U; v.d.scale.set(L, F.r * 2 / U, 1); v.d.position.set(0, .06, L / 2); v.g.add(v.d); v.g.rotation.y = Math.atan2(F.dx, F.dy); v.g.position.set(X(F.x), 0, Z(F.y)); v.g.add(v.w); v.go = 0; }
   scene.add(v.g); return v;
 }
 const DRAW = {
@@ -101,7 +101,7 @@ const DRAW = {
   },
   wave(F, v, dt, now) {
     if (F.w > 0) { v.d.material.opacity = .15 + .12 * Math.abs(Math.sin(now / 80)); return; }
-    if (!v.go) { v.w.visible = true; shake = Math.max(shake, .2); } v.go += dt; v.x += F.dx * SK.tide.v * dt; v.y += F.dy * SK.tide.v * dt; v.x += (F.x - v.x) * Math.min(1, dt * 8); v.y += (F.y - v.y) * Math.min(1, dt * 8);
+    if (!v.go) { v.w.visible = true; shake = Math.max(shake, .2); } v.go += dt; v.x += F.dx * SK[fsk(F)].v * dt; v.y += F.dy * SK[fsk(F)].v * dt; v.x += (F.x - v.x) * Math.min(1, dt * 8); v.y += (F.y - v.y) * Math.min(1, dt * 8);
     const s = Math.max(.01, eo(v.go / .27) * cl(F.t / .12 + .35)), g = v.w, ax = X(v.x) - v.g.position.x, az = Z(v.y) - v.g.position.z, W = g.userData.w; g.position.z = Math.hypot(ax, az); g.scale.set(v.fw, s, .6 + .4 * s); v.d.material.opacity = .2 * cl(F.t / .3);
     const f = g.userData.f; for (let i = 0; i < 44; i++) { const r = i / 43 - .5, b = i % 2; inst40(f, i, r * W * (b ? 1.1 : 1), (b ? .12 : 2 * (1 - Math.pow(Math.abs(r * 2), 3) * .62)) + Math.sin(now / 90 + i * 1.7) * .1, (b ? 1.25 + Math.sin(i * 2.3) * .2 : .5 + Math.sin(i * 3.1) * .22) - r * r * 3, 0, 0, 0, .75 + .45 * Math.abs(Math.sin(i * 1.3 + now / 140))); } f.instanceMatrix.needsUpdate = true;
     const side = () => (rnd() - .5) * W * v.fw, px = X(v.x), pz = Z(v.y); if (rnd() < dt * 60) { const q = side(); emit(px + F.dx * .8 - F.dy * q, .4 + rnd() * 1.6, pz + F.dy * .8 + F.dx * q, 'plain', 1, 2.5, 3.5, rnd() < .5 ? 0xffffff : 0x9fe0ff); } if (rnd() < dt * 20) { const q = side() * .9; decal(px - F.dx * .6 - F.dy * q, pz - F.dy * .6 + F.dx * q, .5, 0x8fd0f0, .35, 1.4); }
@@ -162,7 +162,7 @@ function sx(e) {
       later(() => { const c = heroAt(e.a), tx = e.tw ? x + Math.sign(X(c.x) - x) * 1.45 : x, tz = e.tw ? Z(c.y) : z; decal(tx, tz, .75, 0x4a3520, .5, 2.2); for (let i = 0; i < 18; i++) { const a = (i % 6) * 1.05 + .3 + (i > 5 ? .12 : 0), d = .55 + (i / 6 | 0) * .3; decal(tx + Math.cos(a) * d, tz + Math.sin(a) * d, .15 - (i / 6 | 0) * .03, 0x3a2410, .7, 1.8); } emit(tx, .15, tz, 'earth', 10, 3.5, 3); shock(tx, tz, 1.35, 0xffb03a, .35); scatter27(G.oct, tx, .2, tz, 10, 0xe9c07a, 1.5, .5); shake = Math.max(shake, .3); if (typeof snd === 'function') snd('maul', { x: e.x, y: e.y }); }, SK.maul.hitT); return true; }
     case 'hamUp': { if (v) { v.np = .5; v.show = 1.4; } const c = heroAt(e.a), k = camS(); float(c.x - (cameraPortrait ? 0 : 50) * k, c.y - (cameraPortrait ? 50 : 0) * k, '+1', 'gold', '', 2.6, false); return true; }
     case 'hop': { const a = new V3(x, 1.2, z), t = e.big && towerAt(e.tx, e.ty), b = new V3(X(e.tx) + (t ? Math.sign(x - X(e.tx)) * 1.35 : 0), t ? .8 : .4, Z(e.ty)), o = GR(new T3.Mesh(SP(.2), surface27(0xffe88a, 1)), new T3.Mesh(SP(.32), light27(0xff6a1a, .55))); addFx(o, .4, (f, k, dt) => { arc(o, a, b, k, 1.7); emit(o.position.x, o.position.y, o.position.z, 'fire', 1, .8, 1); }); return true; }
-    case 'brk': if (v) v.from = new V3(x, 0, z); burst(x, 1.8, z, 0xd8e4ff, 2.6, .3); emit(x, 2, z, 'earth', 16, 4, 3); shake = Math.max(shake, .2); hurtNum(e.x, e.y, '-' + e.d, ''); return true;
+    case 'brk': if (v) v.from = new V3(x, 0, z); burst(x, 1.8, z, 0xd8e4ff, 2.6, .3); emit(x, 2, z, 'earth', 16, 4, 3); shake = Math.max(shake, .2); hurtNum(e.x, e.y, '-' + NH(e.d), ''); return true;
     case 'bld': if (v) v.site = new V3(x, 0, z); { const r = new T3.Mesh(G.thin, fmat(teamCol(e.a), .5)); r.rotation.x = -PI / 2; r.position.set(x, .07, z); addFx(r, 2.2, (f, k) => { r.scale.setScalar(MT.M.rng / U * eo(k * 5)); r.material.opacity = .5 * (1 - k); }); } later(() => { shock(x, z, 2, 0xbcd6ff, .5); emit(x, .3, z, 'earth', 14, 4, 2); stars(x, 2.2, z, 12, [0xbcd6ff, 0xffffff], 5, 4, .5); }, 1.35); return true;
     case 'mini': { const t = MV.get(e.b), y = t ? t.g.userData.top || 2 : 2; beam(x, y, z, X(e.tx), .8, Z(e.ty), teamCol(e.a), .12, .24); burst(x, y, z, 0x9fc8ff, 1.2, .18); emit(X(e.tx), .8, Z(e.ty), 'plain', 5, 2, 2, teamCol(e.a)); return true; }
     case 'bump': burst(x, .8, z, 0xffe0a0, 1.6, .2); shake = Math.max(shake, .12); return true;
@@ -178,7 +178,7 @@ function hurtNum(gx, gy, txt, cls) { const c = camS(), t = towerAt(gx, gy); if (
 function clear() { for (const v of FV44.values()) { if (v.ro) release27(v.ro); release27(v.g); } FV44.clear(); MACH44.clear(); for (const v of HX44) if (v) { if (v.h) release27(v.h); v.b.forEach(b => release27(b.g)); } HX44[0] = HX44[1] = null; for (const t of TG44) t.d.remove(); TG44.clear(); }
 return { syncField, syncBody, sx, mach, hurtNum, clear, kit: { tn, toon, BX, CY, SP, TR, GR, heroPos, camS, arc, eo, bk, cl, keep, flameG } };
 })();
-const syncField44 = Fx44.syncField, syncBody44 = Fx44.syncBody, sxFx44 = Fx44.sx, mkMach44 = Fx44.mach, reset44 = Fx44.clear, towerHurt44 = e => Fx44.hurtNum(e.x, e.y, '-' + e.d, e.s && e.d >= 40 ? 'cr' : '');
+const syncField44 = Fx44.syncField, syncBody44 = Fx44.syncBody, sxFx44 = Fx44.sx, mkMach44 = Fx44.mach, reset44 = Fx44.clear, towerHurt44 = e => Fx44.hurtNum(e.x, e.y, '-' + NH(e.d), e.s && e.d >= 40 ? 'cr' : '');
 const place44 = () => { for (const t of TG44) place(t.d, t.x, t.y, t.z, -50); };
 // 눌렀는데 쓸 대상이 없을 때 까닭 (feel.js tryPress)
 function askMsg44(s, v, id) {
