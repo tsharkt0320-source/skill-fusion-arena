@@ -2,7 +2,7 @@
 // ---------- 3D 화면 (그리기만, 판정 없음) ----------
 const T3 = window.THREE;
 const U = 40, X = x => (x - W / 2) / U, Z = y => (y - H / 2) / U, PI = Math.PI, rnd = Math.random;
-const TEAMC = [0x3d8bff, 0xff4d5e, 0x8fdc5a], TEAMS = ['#3d8bff', '#ff4d5e', '#8fdc5a'], teamCol = t => { const s = Game.s; return TEAMC[t === 3 ? 1 : s && s.co && t < 2 ? (t === Game.me ? 0 : 2) : t]; };   // 협동: 나 파랑, 친구 초록, 웨이브 몬스터(3) 빨강.      // 파랑 팀, 빨강 팀, 숲 캠프
+const TEAMC = [0x3d8bff, 0xff4d5e, 0x8fdc5a], TEAMS = ['#3d8bff', '#ff4d5e', '#8fdc5a'], teamCol = t => { const s = Game.s, n = s ? s.p.length : 2; return TEAMC[s && s.co && t < n ? (t === Game.me ? 0 : 2) : t === 3 || (s && t === s.mt) ? 1 : t > 2 ? 2 : t]; };   // 협동: 나 파랑, 친구 초록, 웨이브 몬스터(3) 빨강.      // 파랑 팀, 빨강 팀, 숲 캠프
 const ELC = { fire: 0xff6a3d, ice: 0x7fd8ff, earth: 0xc8924e, thunder: 0xffe14a, wind: 0x8ff0b0, poison: 0x9be34a, light: 0xfff3b0, dark: 0x9a63ff };
 const hex = c => '#' + c.toString(16).padStart(6, '0');
 const cv = $('cv'), labs = $('labs');
@@ -310,7 +310,6 @@ const MSC = { b: 1.45, c: 1.15, e: 1.75, B: 2.6, W: .8, G: 1.8, H: .6 }, MLY = {
 function mkMinion(m) {
   if (m.ty === 'O' || m.ty === 'E' || m.ty === 'N') return Boss71.pup(m);   // 보스전 수정 기둥·알·새끼 괴수 (boss71.js)
   if (m.ty === 'M' || m.ty === 'A') return mkMach44(m);   // 미니타워·공성 전차 (fx44.js)
-  if (m.ty === 'U') return Fx91.pal(m);   // 묘지 친구 (hero91.js)
   if (m.ty === 'I') return FxLp.twin(m);   // 내 분신 (pow.js)
   if (window.mkToonMon) { const t = mkToonMon(m); if (t) return t; }   // 툰 몬스터 (monsters.js)
   const g = new T3.Group(), c = m.ty === 'B' ? 0x6a2f8a : m.ty === 'e' ? 0xc0602a : m.ty === 'S' ? 0xe8e2cf : m.ty === 'P' ? 0xe8e2cf : m.ty === 'W' ? 0x8d96a0 : m.ty === 'G' ? 0x9a7448 : m.ty === 'H' ? 0x9fffd0 : teamCol(m.tm), dark = m.ty === 'B' ? 0x3a1450 : m.ty === 'S' ? 0x9a937f : m.ty === 'P' ? 0x9a937f : m.ty === 'W' ? 0x4a5058 : m.ty === 'G' ? 0x5a4028 : m.ty === 'H' ? 0x3aa080 : m.tm ? 0xa3303d : 0x2c5aa8;
@@ -656,7 +655,7 @@ function float(gx, gy, txt, cls, sub, h, jitter = true) {
 function flashText(t, c, sub) { const f = $('flash'); f.textContent = t; f.style.color = c || '#fff'; if (sub) { const s = document.createElement('small'); s.textContent = sub; f.append(s); } f.classList.remove('go'); void f.offsetWidth; f.classList.add('go'); }
 
 // ---- 화면 객체 관리 ----
-const HV = [null, null], MV = new Map(), PV = new Map(), ZV = new Map();
+const HV = seats(() => null), MV = new Map(), PV = new Map(), ZV = new Map();
 function resetScene() {
   if (!rd) return;
   for (const h of HV) if (h) {
@@ -667,7 +666,7 @@ function resetScene() {
   }
   for (const link of tetherMeshes.values()) release27(link);
   tetherMeshes.clear();
-  HV[0] = HV[1] = null;
+  HV.fill(null);
   const mon = window.mkToonMon;
   for (const v of MV.values()) {
     if (v.g.monModel) mon.dispose(v.g); else scene.remove(v.g);
@@ -682,7 +681,7 @@ function resetScene() {
   for (const f of fx) killFx(f); fx.length = 0;
   events28.length = 0; paths28.clear();
   for (const m of Object.values(batches28 || {})) m.count = 0;
-  reset34(); reset44(); reset46(); reset52(); reset56(); reset64(); reset65(); reset68(); reset69(); reset76(); reset78(); reset79(); Chief.clear(); Fx80.clear(); Fx86.clear(); Fx91.clear(); aimClear();
+  reset34(); reset44(); reset46(); reset52(); reset56(); reset64(); reset65(); reset68(); reset69(); reset76(); reset78(); reset79(); Chief.clear(); Fx80.clear(); Fx86.clear(); aimClear();
   for (const f of floats) f.d.remove(); floats.length = 0;
   for (const p of PP) { p.life = 0; p.m.visible = false; } for (const p of SPR) { p.life = 0; p.s.visible = false; }
   TV.forEach((t, i) => { t.lab.className = 'tlab' + (Game.s && !Game.s.co && i !== Game.me ? ' foe' : ''); t.last = ''; });
@@ -712,24 +711,24 @@ function mkStars() {
   }
   g.visible = false; return g;
 }
-function oppView() {
-  const s = Game.s; if (Game.role !== 'guest') return s.p[1 - Game.me];
+function oppView(i) {   // 손님이 보는 다른 영웅: 0.1초 앞의 두 상태 사이를 이어 부드럽게
+  const s = Game.s;
   const t = performance.now() - 100, sn = Game.snaps;
-  if (!sn.length) return s.p[0];
+  if (!sn.length || !sn[0].p[i]) return s.p[i];
   let a = sn[0], b = sn[sn.length - 1];
-  for (let i = 0; i < sn.length - 1; i++) if (sn[i].at <= t && sn[i + 1].at >= t) { a = sn[i]; b = sn[i + 1]; break; }
+  for (let j = 0; j < sn.length - 1; j++) if (sn[j].at <= t && sn[j + 1].at >= t) { a = sn[j]; b = sn[j + 1]; break; }
   const k = b.at === a.at ? 1 : Math.max(0, Math.min(1, (t - a.at) / (b.at - a.at)));
-  return Object.assign({}, s.p[0], { x: a.x + (b.x - a.x) * k, y: a.y + (b.y - a.y) * k });
+  const A = a.p[i], B = b.p[i]; return Object.assign({}, s.p[i], { x: A[0] + (B[0] - A[0]) * k, y: A[1] + (B[1] - A[1]) * k });
 }
 function getViews() {
   const s = Game.s, me = Game.me;
-  return [0, 1].map(i => {
+  return s.p.map((_, i) => {
     if (i === me && Game.role === 'guest' && Game.pred) {
       const pr = Game.pred, sp = s.p[i];
       return Object.assign({}, sp, { x: pr.x + Game.offX, y: pr.y + Game.offY, fx: pr.fx, fy: pr.fy, dashT: pr.dashT, mv: pr.dashT > 0 ? pr.mv : sp.mv, lock: Math.max(sp.lock || 0, pr.lock || 0),
         sk: sp.sk.map((o, k) => Object.assign({}, o, { cd: Math.max(o.cd, pr.sk[k] && pr.sk[k].id === o.id ? pr.sk[k].cd : 0) })) });
     }
-    if (i !== me && Game.role === 'guest') return oppView();
+    if (i !== me && Game.role === 'guest') return oppView(i);
     return s.p[i];
   });
 }
@@ -1220,8 +1219,8 @@ function sync28(s, now) {
 const INK34 = 0x102b41, BRONZE34 = 0x57320d, GOLD34 = 0xffcc54, MINT34 = 0x7ff5e5;
 const DISPEL_TRAIL34 = .45;
 const TOP_PAD34 = .14, TALL34 = 2, RADIUS34 = .92, CONTACT_Y34 = .4, DENT34 = .036, RECOVER34 = .20, REBOUND34 = .35, RAYS34 = 6;
-const casts34 = Array.from({ length: 2 }, () => ({ at: -Infinity, ended: -Infinity, qid: null }));
-const hits34 = Array.from({ length: 4 }, () => ({ at: -Infinity }));
+const casts34 = Array.from({ length: SEATS }, () => ({ at: -Infinity, ended: -Infinity, qid: null }));
+const hits34 = Array.from({ length: SEATS * 2 }, () => ({ at: -Infinity }));
 let batches34, pose34, tint34, contactRay34, contactA34, contactB34, contactC34, contactPoint34;
 
 function geo34(draw) {
@@ -1538,7 +1537,7 @@ function event34(e) {
   const now = performance.now();
   if (e.w === 'dispelFade') { endDispel34(e, now); return; }
   const s = Game.s, source = 1 - e.b, absorb = e.w === 'antiAbsorb', gold = !absorb && !!e.gold;
-  const hit = hits34[e.b + (absorb ? 2 : 0)], h = HV[e.b];
+  const hit = hits34[e.b + (absorb ? SEATS : 0)], h = HV[e.b];
   if (!absorb) casts34[source].hit = true;
   const x = h?.x ?? e.x, y = h?.y ?? e.y;
   hit.at = now; hit.x = X(x); hit.z = Z(y);
@@ -1628,7 +1627,7 @@ function syncDispel34(s, now) {
         cast.at = now - 1000 * d / D.v; cast.ended = -Infinity;
         cast.progress = 0;
         // 손님은 스냅샷을 받은 뒤 이벤트를 처리하므로 방금 수신한 명중을 보존한다.
-        cast.hit = now - hits34[1 - q.o].at < 100;
+        cast.hit = now - (hits34[1 - q.o] || { at: -Infinity }).at < 100;
       }
       cast.guessed = !known && q.life === undefined;
       cast.x = q.x - dx * d; cast.y = q.y - dy * d;
@@ -1690,9 +1689,9 @@ function hit34(hit, now) {
 function sync34(s, now) {
   if (!batches34) init34();
   for (const key in batches34) batches34[key].count = 0;
-  for (let i = 0; i < s.p.length; i++) anti34(s.p[i], HV[i], hits34[i + 2], now);
+  for (let i = 0; i < s.p.length; i++) anti34(s.p[i], HV[i], hits34[i + SEATS], now);
   syncDispel34(s, now);
-  for (let i = 0; i < 2; i++) hit34(hits34[i], now);
+  for (let i = 0; i < SEATS; i++) hit34(hits34[i], now);
   batches34.rear.count = batches34.guard.count;
   for (const key in batches34) {
     const m = batches34[key];
@@ -1711,7 +1710,7 @@ const isDrZ = z => /^d[A-Z]/.test(z.k);   // 큰 용의 예고
 function syncZones(s, now, dt) {
   const seen = new Set();
   for (const z of s.zn) {
-    if (z.o === 2 || isDrZ(z) || /^[mlwc][A-Z]/.test(z.k)) continue;   // 보스의 예고는 boss.js, 큰 용은 dragon.js
+    if (z.o === Game.s.nt || isDrZ(z) || /^[mlwc][A-Z]/.test(z.k)) continue;   // 보스의 예고는 boss.js, 큰 용은 dragon.js
     const mint = z.k === 'slam' || (z.k === 'arc' && Math.abs(z.t0 - SK.smash.wind) < .001);
     const left = z.at ? z.t - (now - z.at) / 1000 : z.t, k = Math.max(0, Math.min(1, 1 - left / z.t0)), c = mint ? MINT27 : z.k === 'echo' ? 0x8fd0ff : ELC[z.el] || 0xff3b30;
     let v = ZV.get(z.id);
@@ -1795,14 +1794,15 @@ function onEvFx(e) {
     }
     case 'zap': arcTo(X(e.x), Z(e.y), X(e.tx), Z(e.ty)); break;
     case 'pfu': Past81.use(e); break;
-    case 'dg': { const h = heroAt(e.b); if (e.pf && s.bo) Past81.perf(e); else if (e.pf) { float(h.x, h.y, '완벽 회피!', 'gold', '다음 스킬 +30%', 3.0); ringFx(X(h.x), Z(h.y), 2.2, 0xffd166, .45); emit(X(h.x), 1, Z(h.y), 'light', 14, 3, 3); } else { float(h.x, h.y, '회피', 'res'); ringFx(X(h.x), Z(h.y), 1.4, 0xcfeaff, .3); } break; }
+    case 'dg': { const h = heroAt(e.b); if (e.pf) Past81.perf(e); else { float(h.x, h.y, '회피', 'res'); ringFx(X(h.x), Z(h.y), 1.4, 0xcfeaff, .3); } break; }
     case 'blk': { const h = heroAt(e.b); ringFx(X(h.x), Z(h.y), 1.6, 0xffffff, .3); emit(X(h.x), 1.1, Z(h.y), 'plain', 6, 3, 2, 0xffffff); float(h.x, h.y, e.sh ? '보호막' : '막음', 'res'); break; }
     case 'cx': float(e.x, e.y, '끊음!', 'eff', '', 2.4); break;   // 기절로 몬스터의 바닥 예고를 끊음
     case 'mob': case 'mks': sx79(e); break;
     case 'wv': if (e.big === 4) { flashText('웨이브 ' + e.w + ' · 쓸어버려요!', '#ffc53d', '전에 만난 몬스터가 약해져서 떼로 몰려와요'); break; } flashText('웨이브 ' + e.w + (e.w === WAVE_N ? ' (마지막)' : ''), e.big > 1 ? '#d08cff' : e.big ? '#ffb347' : '#fff', (e.els || []).map(k => ELI[ELS[k]] + ' ' + ELN[ELS[k]]).join(' · ') + ' 몬스터' + (e.big === 3 ? ' · 큰 용 등장!' : e.big === 2 ? ' · 보스 등장!' : e.big ? ' · 정예 등장' : '') + (e.g ? ' · ' + e.g.map(k => GATE_N[k]).join('·') + '쪽 문에서 와요' : '')); break;
     case 'wc': flashText('웨이브 ' + e.w + ' 막음', '#7be38f', e.w < WAVE_N ? e.w % CFG.wave.camp.every ? '잠깐 쉬어요 · ' + (CFG.wave.camp.every - e.w % CFG.wave.camp.every) + '웨이브 더 막으면 야영지' : '야영지에서 힘을 길러요' : ''); break;
-    case 'die': if (e.b === undefined || e.b === me) flashText('쓰러짐', '#ff7b7b', e.t + '초 뒤 타워 앞에서 다시 일어나요' + (e.b !== undefined && CFG.wave.co.rev ? ' · 친구가 옆에 서면 바로' : '')); else flashText('친구가 쓰러졌어요', '#ffb08a', CFG.wave.co.rev ? '옆에 ' + CFG.wave.co.rev + '초 서 있으면 일어나요' : e.t + '초 뒤 다시 일어나요'); break;
-    case 'rev': { const h = heroAt(e.b); ringFx(X(h.x), Z(h.y), 2.4, 0x8dffad, .6); pillar(X(h.x), Z(h.y), 0x8dffad, .9, .6); stars(X(h.x), .8, Z(h.y), 14, [0x8dffad, 0xffffff], 3, 5, .5); flashText(e.b === me ? '친구가 살려 줬어요!' : '친구를 살렸어요!', '#8dffad'); break; }
+    case 'die': if (e.b === undefined || e.b === me) flashText('쓰러짐', '#ff7b7b', e.t + '초 뒤 타워 앞에서 다시 일어나요' + (e.b !== undefined && CFG.wave.co.rev ? ' · 친구가 옆에 서면 바로' : '')); else flashText(palName(e.b, '이') + ' 쓰러졌어요', '#ffb08a', CFG.wave.co.rev ? '옆에 ' + CFG.wave.co.rev + '초 서 있으면 일어나요' : e.t + '초 뒤 다시 일어나요'); break;
+    case 'rev': { const h = heroAt(e.b); ringFx(X(h.x), Z(h.y), 2.4, 0x8dffad, .6); pillar(X(h.x), Z(h.y), 0x8dffad, .9, .6); stars(X(h.x), .8, Z(h.y), 14, [0x8dffad, 0xffffff], 3, 5, .5); flashText(e.b === me ? palName(e.a, '이') + ' 살려 줬어요!' : e.a === me || s.p.length < 3 ? '친구를 살렸어요!' : palName(e.b, '이') + ' 일어났어요', '#8dffad'); break; }
+    case 'aw': duoAway(e); break;   // 친구가 끊김 · 돌아옴 · 나감 (duo.js)
     case 'rs': { const h = heroAt(e.b || 0); ringFx(X(h.x), Z(h.y), 2, 0xffe070, .5); emit(X(h.x), .3, Z(h.y), 'light', 16, 2, 4); break; }
     case 'cs': castFx(e); Fx80.cast(e); break;
     case 'fs': Fx80.fused(e); break;   // 스킬 융합
@@ -1823,7 +1823,7 @@ function sxFx(e) {
   if (e.w === 'ev') return Fx86.hit(e);
   if (eventFx28(e)) return;
   if (skillHit27(e)) return;
-  if (aimSx(e) || sxFx40(e) || sxFx44(e) || sxFx46(e) || sxFx52(e) || sxFx56(e) || sxFx64(e) || sxFx69(e) || sxFx76(e) || sxFx78(e) || Chief.sx(e) || sxLp(e) || sxH91(e) || sxBa(e)) return;
+  if (aimSx(e) || sxFx40(e) || sxFx44(e) || sxFx46(e) || sxFx52(e) || sxFx56(e) || sxFx64(e) || sxFx69(e) || sxFx76(e) || sxFx78(e) || Chief.sx(e) || sxLp(e) || sxBa(e)) return;
   if (e.w === 'rw') { streak(X(e.x), Z(e.y), X(e.tx), Z(e.ty), 0x8affd0, .3, .4); burst(X(e.tx), 1, Z(e.ty), 0x8affd0, 2.2, .3); ringFx(X(e.x), Z(e.y), 1.6, 0x8affd0, .4); }
   else if (e.w === 'swap') { streak(X(e.x), Z(e.y), X(e.tx), Z(e.ty), 0xff8ad8, .3, .35); burst(X(e.x), 1, Z(e.y), 0xff8ad8, 2, .25); burst(X(e.tx), 1, Z(e.ty), 0xff8ad8, 2, .25); }
   else if (e.w === 'sil') { const h = heroAt(e.b); float(h.x, h.y, '봉인!', 'res', '', 3.4); }
@@ -1973,7 +1973,7 @@ function syncSpecial(s, now, dt) {
     if (rnd() < .8) { const a = rnd() * PI * 2, r = F.r / U; emit(X(F.x) + Math.cos(a) * r, .4, Z(F.y) + Math.sin(a) * r, 'plain', 1, .2, .4, 0xb48cff); }
   }
   for (const [id, v] of fields) if (!seen.has(id)) { scene.remove(v.g); fields.delete(id); }
-  for (let i = 0; i < 2; i++) {
+  for (let i = 0; i < s.p.length; i++) {
     const p = s.p[i], h = HV[i];
     const ice = inScene(iceM[i] || (iceM[i] = new T3.Mesh(SXB, new T3.MeshBasicMaterial({ color: 0x9fe6ff, transparent: true, opacity: .45, depthWrite: false }))));
     ice.visible = !!(h && p && p.frz > 0); if (ice.visible) { ice.position.set(X(h.x), .9, Z(h.y)); ice.scale.set(1.3, 1.9, 1.3); }

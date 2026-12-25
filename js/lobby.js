@@ -171,6 +171,7 @@ function drawLobby() {
     b.style.setProperty('--d', d); b.style.opacity = Math.abs(d) > 1 ? 0 : d ? .62 : 1; b.style.zIndex = d ? 1 : 2; b.inert = Math.abs(d) > 1;
     b.setAttribute('aria-pressed', String(!d));
   });
+  if (window.Past81) Past81.lobby();   // 보스전 칸의 별 (시안 98)
   [...$('lbDots').children].forEach((e, k) => e.classList.toggle('on', k === Lobby.m));
   const room = $('lbRoom');
   room.innerHTML = M.off ? sym('lock') + '준비 중' : M.solo ? sym(M.id) + '시작' : sym('two') + '방 만들기';
@@ -187,7 +188,7 @@ function openSheet(kind) {
   const head = (ic, t) => { p.innerHTML = '<h3>' + sym(ic) + t + '</h3><button class="lb-x" aria-label="닫기">✕</button>'; p.querySelector('.lb-x').onclick = () => openSheet(''); };
   if (kind === 'story') {
     const h = LB_HERO[Game.myHero]; head('book', h.who + ' 이야기');
-    p.insertAdjacentHTML('beforeend', '<div class="lb-pic"><img src="' + heroImg(Game.myHero) + '" alt=""></div><p>' + h.story + '</p>' + '<p class="lb-tr"><b>패시브</b>' + heroPsTxt(Game.myHero) + '</p>' + (traitTxt(Game.myHero) ? '<p class="lb-tr"><b>웨이브 특기</b>' + traitTxt(Game.myHero) + '</p>' : ''));
+    p.insertAdjacentHTML('beforeend', '<div class="lb-pic"><img src="' + heroImg(Game.myHero) + '" alt=""></div><p>' + h.story + '</p>' + '<p class="lb-tr"><b>패시브</b>' + heroPsTxt(Game.myHero) + '</p>');
   } else if (kind === 'name') { head('two', '이름 바꾸기'); nameSheet(p);
   } else {
     head('door', '친구 방 번호');

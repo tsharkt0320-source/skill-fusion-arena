@@ -174,10 +174,10 @@
   const WPN = /Sword|Shield|Spellbook|Wand|Staff|Crossbow|Knife|Throwable/, KN = {};
   const USE = window.GLTF && !/[?&]nomodel/.test(location.search), GOT = {};
   const swapIn = id => { if (typeof HV !== 'undefined') for (const h of HV) if (h && h.hero === id) h.hero = ''; };   // 이미 상자 영웅이면 모델로 다시 만든다
-  // 새 영웅은 고르거나 만났을 때 받는다 (한 명 0.65MB)
+  // 새 영웅은 고르거나 만났을 때 받는다 (한 명 0.45MB)
   function needOwn(id) {
     if (!USE || GOT[id] || !MODELS[id] || !MODELS[id].own) return; GOT[id] = 1;
-    new GLTF.GLTFLoader().load('models/hero/' + id + '.glb?v=76', g => {
+    new GLTF.GLTFLoader().load('models/hero/' + id + '.glb?v=79', g => {
       const put = () => { if (!KN.lion) { setTimeout(put, 200); return; }
         const own = Object.fromEntries(g.animations.map(c => [c.name, c])), clips = g.animations.filter(c => c.name.startsWith('own_')).concat(KN.lion.clips.map(c => new T.AnimationClip(c.name, c.duration, own[c.name] ? c.tracks.concat(own[c.name].tracks) : c.tracks)));
         KN[id] = { scene: g.scene, clips, scale: MODELS[id].sc, keep: new Set() }; swapIn(id); }; put();

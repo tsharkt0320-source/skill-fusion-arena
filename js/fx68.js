@@ -11,20 +11,20 @@ function mk(ids) {
   ids.forEach((id, k) => { const c = AURAC[id] || 0xffffff; g.add(new T3.Mesh(part(.02, .8, n, k), flat(c, .3)), new T3.Mesh(part(.8, .94, n, k), flat(c, .85))); });
   g.children.forEach(m => { m.rotation.x = -PI / 2; m.position.y = .05; m.castShadow = false; }); return g;
 }
-const B = [null, null], RG = new Map();   // { g, sig }
+const B = seats(() => null), RG = new Map();   // { g, sig }
 function put(o, ids, x, z, r) {
   const sig = ids.join(); if (o && o.sig !== sig) { release27(o.g); o = null; } if (!ids.length) return null;
   if (!o) { o = { g: mk(ids), sig }; scene.add(o.g); } o.g.position.set(x, 0, z); o.g.scale.set(r, 1, r); return o;
 }
 function sync(s) {
-  for (let i = 0; i < 2; i++) {
+  for (let i = 0; i < SEATS; i++) {
     const p = s && s.p[i], h = HV[i], live = !!(p && h && p.hp > 0 && h.g.visible), big = live ? (h.g.userData.s46 ? h.g.scale.x / h.g.userData.s46 : 1) * (SUP === 'giant' ? 1.5 : 1) : 1;
     B[i] = put(B[i], live ? [...new Set(aurasOf(p).concat(p.sh || []).map(a => a.id))] : [], h ? X(h.x) : 0, h ? Z(h.y) : 0, big);
   }
   const seen = new Set();
   if (s) for (const m of s.m) {   // 소환수: 6칸 안에 있을 때만
     if (!m.summon || m.hp <= 0) continue; const w = MV.get(m.id); if (!w) continue; const ids = [];
-    for (let i = 0; i < 2; i++) { const p = s.p[i], h = HV[i]; if (!p || !h || p.hp <= 0 || !(s.co ? !(s.wp && s.wp[i] && s.wp[i].gone) : i === m.tm)) continue; if (Math.hypot(h.x - w.x, h.y - w.y) <= CFG.aura.r) for (const a of aurasOf(p)) if (!NOSUM.includes(a.id) && !(m.ty === 'M' && a.id === 'aPow') && !ids.includes(a.id)) ids.push(a.id); }
+    for (let i = 0; i < SEATS; i++) { const p = s.p[i], h = HV[i]; if (!p || !h || p.hp <= 0 || !(s.co ? !(s.wp && s.wp[i] && s.wp[i].gone) : i === m.tm)) continue; if (Math.hypot(h.x - w.x, h.y - w.y) <= CFG.aura.r) for (const a of aurasOf(p)) if (!NOSUM.includes(a.id) && !(m.ty === 'M' && a.id === 'aPow') && !ids.includes(a.id)) ids.push(a.id); }
     if (!ids.length) continue; seen.add(m.id); RG.set(m.id, put(RG.get(m.id), ids, w.g.position.x, w.g.position.z, 'GMAX'.includes(m.ty) ? 1 : .62));
   }
   for (const [id, o] of RG) if (!seen.has(id)) { release27(o.g); RG.delete(id); }

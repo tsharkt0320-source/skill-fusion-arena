@@ -19,9 +19,9 @@ function mWing(sd) { const h = new T3.Group(), w = tn(wingG(), 0xffffff, 0, 0, 0
 const petal = () => keep('65pet', () => { const s = new T3.Shape(); s.moveTo(0, 0); s.quadraticCurveTo(.34, .32, 0, .92); s.quadraticCurveTo(-.34, .32, 0, 0); return new T3.ShapeGeometry(s, 10); });
 function mBar() { const g = new T3.Group(); g.add(glass(SP(1), 0x59c6ff, .34), glass(TR(1, .035, 8, 48), 0xeafaff, .95), glass(SP(.2), 0xffffff, .9), glass(SP(.1), 0xffffff, .9)); for (let k = 0; k < 5; k++) g.add(glass(SP(.1), 0xc9f0ff, .85)); return g; }
 function mSprint() { const g = new T3.Group(); g.userData.w = [-1, 1].map(q => { const w = mWing(q); w.position.set(q * .34, .22, -.12); g.add(w); return w; }); return g; }
-const B = [{}, {}], KEYS = ['fist', 'bar', 'spr'];
+const B = seats(() => ({})), KEYS = ['fist', 'bar', 'spr'];
 function sync(s, now, dt) {
-  for (let i = 0; i < 2; i++) {
+  for (let i = 0; i < SEATS; i++) {
     const p = s && s.p[i], h = HV[i], v = B[i], live = !!(p && h && p.hp > 0 && h.g.visible), x = h ? X(h.x) : 0, z = h ? Z(h.y) : 0;
     const need = (k, on, mk) => { if (!on) { if (v[k]) { release27(v[k]); v[k] = null; } return null; } if (!v[k]) { scene.add(v[k] = flat(mk())); v[k].userData.age = 0; } v[k].userData.age += dt; return v[k]; };
     const big = live ? (h.g.userData.s46 ? h.g.scale.x / h.g.userData.s46 : 1) * (SUP === 'giant' ? 1.5 : 1) : 1;   // 거인이면 같이 커진다

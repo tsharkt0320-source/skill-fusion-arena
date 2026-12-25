@@ -175,7 +175,7 @@
     const get = ty => {
       const [file, height, walk, stride, contact] = MODELS[ty];
       const warn = error => console.warn('몬스터 모델을 못 불러왔어요', file, error);
-      loader.load('models/mon/' + file + '.glb?v=' + (ty > '4' && CHF.includes(ty) ? 74 : LATE.includes(ty) && !'123'.includes(ty) ? 60 : 49), result => {
+      loader.load('models/mon/' + file + '.glb?v=' + (ty > '4' && CHF.includes(ty) ? 79 : LATE.includes(ty) && !'123'.includes(ty) ? 60 : 49), result => {
         const clips = Object.fromEntries(result.animations.map(clip => [clip.name, clip]));
         const body = result.scene.getObjectByName('body'); if (ty === 'n') for (const k of ['walk', 'attack', 'hit', 'death']) clips[k] ||= clips.idle;   // 알은 가만히 있는 동작뿐
         if (!body?.isSkinnedMesh || !clips.idle || !clips.walk || !clips.attack || !clips.hit || !clips.death) {
@@ -212,7 +212,7 @@
     const shadow = new T.Mesh(shadowGeo, blobM);
     shadow.scale.setScalar(Math.max(.35, radius * 1.25)); shadow.position.y = .025; ground.add(shadow);
     if ('TSPGHWXF'.includes(m.ty)) {
-      const ring = new T.Mesh(teamGeo, teamMat[Game.s && Game.s.co ? (m.tm === Game.me ? 0 : m.tm === 3 ? 1 : 2) : m.tm === 1 ? 1 : 0]);
+      const ring = new T.Mesh(teamGeo, teamMat[Game.s && Game.s.co ? (m.tm === Game.me ? 0 : m.tm === Game.s.mt ? 1 : 2) : m.tm === 1 ? 1 : 0]);
       ring.scale.setScalar(m.ty === 'T' ? height * .42 : Math.max(.43, radius * 1.55));
       ring.position.y = .045; ground.add(ring);
     }
@@ -316,7 +316,7 @@
     if (asset) return makeModel(m, asset);
     const f = DEF[m.ty]; if (!f) return null;
     const key = m.ty + (/[mrb]/.test(m.ty) ? m.tm : '');
-    if (!CACHE[key]) { const [g, s] = f(m.tm === 1 || m.tm === 3 ? 1 : 0); g.scale.setScalar(s); CACHE[key] = g; }
+    if (!CACHE[key]) { const [g, s] = f(m.tm === 1 || m.tm === 3 || m.tm === 9 ? 1 : 0); g.scale.setScalar(s); CACHE[key] = g; }
     return CACHE[key].clone();
   }
   mkToonMon.hasModel = ty => !!assets[ty]; mkToonMon.asset = ty => assets[ty];   // 떼(fx79.js)가 자세를 구울 때

@@ -184,16 +184,16 @@ const Boss71 = (() => {
     return g;
   }
   // ---- 돌이 된 영웅 · 용암에 빠진 영웅 ----
-  const ST = [null, null], stT = [0, 0], LV = [0, 0]; let HT = null, hk = 0;
+  const ST = seats(() => null), stT = seats(() => 0), LV = seats(() => 0); let HT = null, hk = 0;
   function heat(s, now, dt) {   // 보스 곁의 열기: 늘 켜진 옅은 불빛 원. 식는 동안(잠·정비·지침)은 서서히 사라진다
     const r = CFG.boss.heat.r / U; if (!HT) { const g = K().grp(scene), h = { g }; HT = { g, a: K().flat(h, new T.CircleGeometry(r, 48), 0xff5a14, .3, .045), b: K().flat(h, new T.RingGeometry(r - .07, r + .07, 64), 0xff9a4a, .8, .05) }; }
     hk += ((s && !s.over && heatOn(s.bo) ? 1 : 0) - hk) * Math.min(1, dt * 3); HT.g.visible = !!s && hk > .02; if (!HT.g.visible) return; HT.a.material.opacity = .3 * hk; HT.b.material.opacity = .7 * hk;
     if (rnd() < .3 * hk) { const a = rnd() * TAU, q = 1.6 + rnd() * (r - 1.6); emit(Math.cos(a) * q, .1, Math.sin(a) * q, 'fire', 1, .4, 2.4, rnd() < .5 ? HOT : 0xffb02e); }
-    if (hk > .5) for (let i = 0; i < 2; i++) { const h = HV[i]; if (!h || !(s.p[i].hp > 0) || Math.hypot(s.p[i].x - W / 2, s.p[i].y - H0() / 2) > CFG.boss.heat.r) continue; if (rnd() < .25) emit(X(h.x) + (rnd() - .5) * .7, .5, Z(h.y) + (rnd() - .5) * .7, 'fire', 1, .5, 2.2, 0xffa04a); }
+    if (hk > .5) for (let i = 0; i < SEATS; i++) { const h = HV[i]; if (!h || !(s.p[i].hp > 0) || Math.hypot(s.p[i].x - W / 2, s.p[i].y - H0() / 2) > CFG.boss.heat.r) continue; if (rnd() < .25) emit(X(h.x) + (rnd() - .5) * .7, .5, Z(h.y) + (rnd() - .5) * .7, 'fire', 1, .5, 2.2, 0xffa04a); }
   }
   function step(s, now) {
     const dt = Math.min(.05, Math.max(0, (now - (step.l || now)) / 1000)); step.l = now; time.value = (time.value + dt) % 600; heat(s, now, dt); const H = holeA(); if (H) H.fill(0);
-    for (let i = 0; i < 2; i++) {
+    for (let i = 0; i < SEATS; i++) {
       const on = !!(s && now < stT[i] && s.p[i].hp > 0 && s.p[i].stun > 0) && HV[i]; if (on && !ST[i]) { const g = ST[i] = new T.Group(); for (let k = 0; k < 10; k++) { const y = .2 + k * .21, a = k * 2.4, m = tn(DO(.42), k % 2 ? 0x9a97a0 : 0x7d7a86, Math.cos(a) * .36, y, Math.sin(a) * .36, .07); m.rotation.set(a, k, 0); m.scale.set(1, .85, 1); g.add(m); } scene.add(g); } if (ST[i]) { ST[i].visible = !!on; if (on) ST[i].position.set(X(HV[i].x), 0, Z(HV[i].y)); }
       const h = HV[i], out = s && h && h.g && s.p[i].hp > 0 && Math.hypot(s.p[i].x - W / 2, s.p[i].y - H0() / 2) > CFG.boss.r + 4; LV[i] += ((out ? 1 : 0) - LV[i]) * Math.min(1, dt * 12); if (LV[i] > .02 && h && h.g) { h.g.position.y -= .95 * LV[i]; if (out && rnd() < .75) { const x = X(h.x), z = Z(h.y); emit(x + (rnd() - .5) * .8, .1, z + (rnd() - .5) * .8, 'fire', 1, 1.2, 4.5, rnd() < .5 ? HOT : 0xffc04a); if (rnd() < .12) flames([[x + (rnd() - .5), z + (rnd() - .5), .8]], 0xff5218, 0xffd45a, .8, .35); } }
     }
@@ -202,8 +202,8 @@ const Boss71 = (() => {
 
   // ---- 사건 ----
   const seen = {}, CAST = /^(blow|flip|crum|glyph|shade|gaze|link|egg|spell|thorn|feed|cub)$/;
-  const at = i => HV[i] ? [X(HV[i].x), Z(HV[i].y)] : [0, 0], up = f => { for (let i = 0; i < 2; i++) if (Game.s.p[i].hp > 0 && HV[i]) f(...at(i), i); };
-  function reset() { for (const k in seen) delete seen[k]; stT[0] = stT[1] = 0; LV[0] = LV[1] = 0; }
+  const at = i => HV[i] ? [X(HV[i].x), Z(HV[i].y)] : [0, 0], up = f => { for (let i = 0; i < Game.s.p.length; i++) if (Game.s.p[i].hp > 0 && HV[i]) f(...at(i), i); };
+  function reset() { for (const k in seen) delete seen[k]; stT.fill(0); LV.fill(0); }
   function ev(e, k, nm) {   // 처리했으면 true
     const me = Game.me, x = X(e.x || 0), z = Z(e.y || 0), kit = K(), { say } = kit, L0 = CFG.boss.r / U, a = Math.atan2(e.dy || 0, e.dx || 1);
     if (e.w === 'cast') {

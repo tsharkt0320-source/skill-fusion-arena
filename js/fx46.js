@@ -1,7 +1,7 @@
 // ---------- 시안 46: 새 스킬 20개의 화면 효과 ----------
 // 규칙(rules.js)의 s.fo star·tri·ember·rope·post·wire·ward·orb·hex·ice와 몸 상태(S46)를 그린다. fx44.js 다음에 불러온다 (만드는 도구는 Fx44.kit을 같이 쓴다)
 // 밖에서 부르는 것: syncField46 · syncBody46 · sxFx46 · reset46 · look46 · askMsg46
-const FV46 = new Map(), HX46 = [{}, {}], FLY46 = new Map(), ICE46 = [0, 0];
+const FV46 = new Map(), HX46 = seats(() => ({})), FLY46 = new Map(), ICE46 = seats(() => 0);
 const Fx46 = (() => {
 if (!T3) return {};
 const V3 = T3.Vector3, { tn, toon, BX, CY, SP, TR, GR, heroPos, camS, eo, bk, cl, keep, flameG } = Fx44.kit, D3 = new T3.Object3D();
@@ -113,7 +113,7 @@ function syncField(s, now, dt) {
 }
 // ---- 몸에 붙는 것 ----
 function syncBody(s, now, dt) {
-  for (let i = 0; i < 2; i++) {
+  for (let i = 0; i < SEATS; i++) {
     const p = s && s.p[i], h = HV[i], v = HX46[i], live = !!(p && h && p.hp > 0 && h.g.visible), x = h ? X(h.x) : 0, z = h ? Z(h.y) : 0, face = h ? h.g.rotation.y : 0;
     ICE46[i] = Math.max(0, ICE46[i] - dt);
     const need = (k, on, mk) => { if (on && !v[k]) { scene.add(v[k] = mk()); v[k].userData.b = 0; } if (!on && v[k]) { release27(v[k]); v[k] = null; } if (v[k]) v[k].userData.b += dt; return v[k]; };

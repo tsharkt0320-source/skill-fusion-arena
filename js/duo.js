@@ -4,55 +4,87 @@ const DU = { on: false, s: null, map: 0, hp: 0, hurt: 0, ring: [] };
 const duMate = document.createElement('div'), duMap = document.createElement('canvas'), duEdge = document.createElement('div');
 duMate.id = 'duoMate'; duMate.hidden = true; duMate.innerHTML = '<img alt=""><span></span><i><b></b></i>';
 duMap.id = 'duoMap'; duMap.hidden = true; duMap.width = duMap.height = 216; duMap.setAttribute('aria-hidden', 'true');
-duEdge.id = 'duoEdge'; duEdge.innerHTML = '<div class="fr" hidden><u></u><img alt=""><em></em></div><div class="tw" hidden><u></u><b>!</b><em>타워 위험!</em></div>';
+duEdge.id = 'duoEdge'; duEdge.innerHTML = '<div class="fr" hidden><u></u><img alt=""><em></em></div>'.repeat(SEATS - 1) + '<div class="tw" hidden><u></u><b>!</b><em>타워 위험!</em></div>';
 $('battleHead').append(duMate, duMap); document.body.append(duEdge);
 const duPut = (e, t) => { if (e.textContent !== t) e.textContent = t; }, duImg = (e, src) => { if (e.getAttribute('src') !== src) e.src = src; };
 
 function duoFrame(s, dt, now) {
+  palFrame(s);
   const on = !!(s && s.co && s.wp && s.n > 1 && !s.over);   // 끝나면 결과 글을 가리지 않게 지운다
   if (on !== DU.on) { DU.on = on; duMate.hidden = duMap.hidden = !on; document.body.classList.toggle('duoOn', on); }
   if (s !== DU.s) { DU.s = s; DU.hp = 0; DU.hurt = 0; }
   duoRing(on && !s.camp && !s.over ? s : null);
   if (!on) { for (const e of duEdge.children) e.hidden = true; return; }
-  const fi = 1 - Game.me, f = s.p[fi], w = s.wp[fi], C = CFG.wave.co, T = s.t[0], src = heroImg(Game.heroes[fi]), down = f.hp <= 0;
-  duImg(duMate.querySelector('img'), src); duMate.classList.toggle('dn', down);
-  duPut(duMate.querySelector('span'), !down ? (Game.role === 'bot' ? '친구' : nameOf(fi)) + ' Lv' + f.lv : w.rv > .05 ? '살리는 중 ' + Math.min(99, Math.floor(w.rv / C.rev * 100)) + '%' : Math.ceil(w.rsp) + '초 뒤 일어남');
-  duMate.querySelector('b').style.width = Math.max(0, Math.min(100, (down ? w.rv > .05 ? w.rv / C.rev : 1 - w.rsp / C.rsp : f.hp / f.mhp) * 100)).toFixed(1) + '%';
+  const C = CFG.wave.co, T = s.t[0], two = s.p.length < 3, hide = s.camp || s.over; duMate.hidden = !two;
+  if (two) {
+    const fi = 1 - Game.me, f = s.p[fi], w = s.wp[fi], down = f.hp <= 0;
+    duImg(duMate.querySelector('img'), heroImg(Game.heroes[fi])); duMate.classList.toggle('dn', down);
+    duPut(duMate.querySelector('span'), !down ? (Game.role === 'bot' ? '친구' : nameOf(fi)) + ' Lv' + f.lv : w.rv > .05 ? '살리는 중 ' + Math.min(99, Math.floor(w.rv / C.rev * 100)) + '%' : Math.ceil(w.rsp) + '초 뒤 일어남');
+    duMate.querySelector('b').style.width = Math.max(0, Math.min(100, (down ? w.rv > .05 ? w.rv / C.rev : 1 - w.rsp / C.rsp : f.hp / f.mhp) * 100)).toFixed(1) + '%';
+  }
   if (DU.hp && T.hp < DU.hp - .5) DU.hurt = 2; DU.hp = T.hp; DU.hurt = Math.max(0, DU.hurt - dt);
-  const hide = s.camp || s.over, h = HV[fi], [ef, et] = duEdge.children;
-  duoEdge(ef, !hide && h ? [X(h.x), Z(h.y)] : null); ef.classList.toggle('dn', down); duImg(ef.querySelector('img'), src); duPut(ef.querySelector('em'), down ? '쓰러짐' : '');
+  const F = palsOf(s), et = duEdge.lastChild;
+  for (let k = 0; k < SEATS - 1; k++) {
+    const e = duEdge.children[k], i = F[k], h = i === undefined ? null : HV[i], down = h && s.p[i].hp <= 0;
+    duoEdge(e, !hide && h && !s.wp[i].gone ? [X(h.x), Z(h.y)] : null); if (e.hidden) continue; e.classList.toggle('dn', !!down); duImg(e.querySelector('img'), heroImg(Game.heroes[i])); duPut(e.querySelector('em'), down ? '쓰러짐' : '');
+  }
   duoEdge(et, !hide && DU.hurt > 0 && T.hp > 0 ? [X(T.x), Z(T.y)] : null);
   if (now - DU.map > 90 && !s.camp) { DU.map = now; duoMap(s, now); }
 }
+// ---------- 셋·넷이 할 때 친구 칸 (시안 97 나): 동그란 얼굴과 체력 고리. 웨이브·보스전 둘 다 ----------
+const palsOf = s => s.p.map((_, i) => i).filter(i => i !== Game.me);
+const palName = (i, j) => { const s = Game.s, n = s && s.p.length > 2 ? nameOf(i) : '친구'; return n + (j ? josa(n, '이', '가') : ''); };   // 둘이면 "친구가", 셋부터는 이름으로
+const duPals = document.createElement('div'), duAw = document.createElement('div'); duPals.id = 'pals'; duAw.id = 'palAw'; duAw.setAttribute('role', 'status'); duPals.hidden = duAw.hidden = true;
+for (let k = 0; k < SEATS - 1; k++) duPals.insertAdjacentHTML('beforeend', '<div><u></u><img alt=""><em></em><span></span></div>');
+$('battleHead').append(duPals); document.body.append(duAw);
+function palFrame(s) {
+  const on = !!(s && s.co && s.p.length > 2 && !s.over && !s.camp); if (duPals.hidden === on) duPals.hidden = !on;
+  const lost = on && Game.role !== 'bot' ? palsOf(s).find(i => s.aw[i] > 0) : undefined; if (duAw.hidden === (lost !== undefined)) duAw.hidden = lost === undefined;
+  if (lost !== undefined) duPut(duAw, palName(lost) + ' 연결 끊김 · ' + Math.ceil(s.aw[lost]) + '초\n나머지는 계속 싸워요');
+  if (!on) return; const F = palsOf(s), mv = HV[Game.me];
+  for (let k = 0; k < SEATS - 1; k++) {
+    const e = duPals.children[k], i = F[k], f = s.p[i]; if (e.hidden === !!f) e.hidden = !f; if (!f) continue;
+    const [ring, im, ar, nm] = e.children, w = s.wp && s.wp[i], out = s.aw[i] || (w && w.gone), down = !out && f.hp <= 0, rv = s.bo ? s.bo.rp[i] : w ? w.rv / CFG.wave.co.rev : 0, h = HV[i];
+    const v = out ? 0 : down ? s.bo || rv > .02 ? rv : 1 - w.rsp / CFG.wave.co.rsp : f.hp / f.mhp, deg = Math.round(Math.max(0, Math.min(1, v)) * 72) * 5, bg = 'conic-gradient(' + (down ? '#ffb03a' : '#6ee08a') + ' ' + deg + 'deg,#26364f 0)';
+    if (e.dg !== bg) { e.dg = bg; ring.style.background = bg; } duImg(im, heroImg(Game.heroes[i])); e.classList.toggle('dn', down); e.classList.toggle('aw', !!out);
+    duPut(nm, out ? s.aw[i] < 0 || !s.aw[i] ? '나감' : '끊김' : down ? rv > .02 ? '살리는 중' : s.bo ? '쓰러짐' : Math.ceil(w.rsp) + '초' : palName(i));
+    duPut(ar, down && h && mv ? '➤' : ''); if (down && h && mv) ar.style.transform = 'rotate(' + Math.round((Math.atan2(h.y - mv.y, h.x - mv.x) + (viewTurned() ? -PI / 2 : 0)) * 180 / PI) + 'deg)';
+  }
+}
+// 친구가 끊김(0) · 돌아옴(1) · 나감(2) 알림
+function duoAway(e) { if (e.b === Game.me) return; if (e.w) flashText(palName(e.b, '이') + (e.w === 1 ? ' 돌아왔어요' : ' 나갔어요'), e.w === 1 ? '#8dffad' : '#ffe08a', e.w === 2 ? '남은 사람 수에 맞춰 쉬워져요' : ''); }
 // 화면 밖에 있으면 그쪽 가장자리에 표시
 function duoEdge(e, at) {
   if (at) {
     let [x, y, ok] = scr(at[0], .8, at[1]); if (!ok) { x = VW - x; y = VH - y; }
     if (ok && x > 0 && x < VW && y > 0 && y < VH) at = null;
     else {
-      const cx = VW / 2, cy = VH / 2, a = Math.atan2(y - cy, x - cx), b = cameraPortrait ? [38, VW - 38, 214, VH - 232] : [156, VW - 64, 58, VH - 72], tw = e.className === 'tw';
+      const cx = VW / 2, cy = VH / 2, a = Math.atan2(y - cy, x - cx), b = VW < VH ? [38, VW - 38, 214, VH - 232] : [156, VW - 64, 58, VH - 72], tw = e.className === 'tw';
       const k = Math.min(Math.abs(cx / (Math.cos(a) || 1e-6)), Math.abs(cy / (Math.sin(a) || 1e-6)));
-      const px = Math.max(b[0], Math.min(b[1], cx + Math.cos(a) * k)) + (tw ? x > cx ? -62 : 62 : 0), py = Math.max(b[2], Math.min(b[3], cy + Math.sin(a) * k));
+      let px = Math.max(b[0], Math.min(b[1], cx + Math.cos(a) * k)) + (tw ? x > cx ? -62 : 62 : 0), py = Math.max(b[2], Math.min(b[3], cy + Math.sin(a) * k));
+      [px, py] = PadE.off(px, py, 24);   // 스킬 버튼을 가리지 않게
       e.style.transform = 'translate(' + px.toFixed(1) + 'px,' + py.toFixed(1) + 'px)'; e.firstChild.style.transform = 'rotate(' + a.toFixed(2) + 'rad)';
     }
   }
   if (e.hidden === !!at) e.hidden = !at;
 }
-// 작은 지도: 화면과 같은 방향 (세로 화면은 동쪽이 위)
+// 작은 지도: 어느 기기에서나 위가 북쪽 (화면과 같은 방향)
 function duoMap(s, now) {
-  const c = duMap.getContext('2d'), k = 206 / (Math.max(W, H) + 80), cn = (x, y) => { const a = (x - W / 2) * k, b = (y - H / 2) * k; return cameraPortrait ? [108 + b, 108 - a] : [108 + a, 108 + b]; };
+  const c = duMap.getContext('2d'), k = 206 / (Math.max(W, H) + 80), cn = (x, y) => { const a = (x - W / 2) * k, b = (y - H / 2) * k; return [108 + a, 108 + b]; };
   const dot = (o, r, col, ln) => { const p = cn(o.x, o.y); c.beginPath(); c.arc(Math.max(8, Math.min(208, p[0])), Math.max(8, Math.min(208, p[1])), r, 0, 7); c.fillStyle = col; c.fill(); if (ln) { c.lineWidth = 3; c.strokeStyle = '#fff'; c.stroke(); } };
   c.fillStyle = '#17294d'; c.fillRect(0, 0, 216, 216); c.fillStyle = '#2a4272'; c.fillRect(96, 0, 24, 216); c.fillRect(0, 96, 216, 24);
   GATES.forEach((g, j) => { const p = cn(g[0], g[1]), v = Math.abs(p[0] - 108) < 20, x = Math.max(5, Math.min(211, p[0])), y = Math.max(5, Math.min(211, p[1])); c.fillStyle = s.gates && s.gates.includes(j) ? '#ff6a3d' : '#5b6f98'; c.fillRect(x - (v ? 16 : 5), y - (v ? 5 : 16), v ? 32 : 10, v ? 10 : 32); });
   if (s.lr) CFG.wave.lair.at.forEach(([x, y], i) => { if (s.lr[i] >= 2) return dot({ x, y }, 5, '#0e1a33', 0); dot({ x, y }, 12, s.lr[i] ? '#ff7a6a' : '#0e1a33', 0); dot({ x, y }, 8, LAIR[i][3], 0); });   // 네 소굴
   for (const m of s.m) if (m.hp > 0 && m.tm === s.mt && !m.dig && !m.hid) dot(m, m.ty === 'Y' ? 14 : 'BDQkw56789'.includes(m.ty) ? 10 : 5, '#ff7a6a');
   const T = s.t[0], q = cn(T.x, T.y); c.fillStyle = DU.hurt > 0 && now % 500 < 250 ? '#ff5a4a' : '#7fd8ff'; c.fillRect(q[0] - 14, q[1] - 14, 28, 28);
-  const f = s.p[1 - Game.me], me = s.p[Game.me], dn = f.hp <= 0; dot(f, dn && now % 600 < 300 ? 13 : 10, dn ? '#ff8a6a' : '#6ee08a', 1); dot(me, 10, '#ffd24a', 1);
+  for (const i of palsOf(s)) if (!s.wp[i].gone) { const f = s.p[i], dn = f.hp <= 0; dot(f, dn && now % 600 < 300 ? 13 : 10, dn ? '#ff8a6a' : '#6ee08a', 1); }
+  const me = s.p[Game.me]; c.fillStyle = '#ffffffd0'; c.font = '700 22px sans-serif'; c.textAlign = 'center'; c.fillText('북', 108, 34);   // 모두 같은 동서남북
+  dot(me, 10, '#ffd24a', 1);
 }
 // 쓰러진 영웅 둘레: 이 안에 서 있으면 초록 고리가 차오른다
 function duoRing(s) {
   if (!T3 || !rd) return;
-  for (let i = 0; i < 2; i++) {
+  for (let i = 0; i < SEATS; i++) {
     let q = DU.ring[i]; const h = HV[i], dn = !!(s && h && CFG.wave.co.rev > 0 && s.p[i].hp <= 0 && !s.wp[i].gone);
     if (!q) { if (!dn) continue; q = DU.ring[i] = { g: new T3.Group(), k: -1 }; const m = (o, op) => { const e = new T3.Mesh(new T3.BufferGeometry(), new T3.MeshBasicMaterial({ color: o, transparent: true, opacity: op, depthWrite: false, side: T3.DoubleSide })); e.rotation.x = -PI / 2; q.g.add(e); return e; }; q.base = m(0xffffff, .4); q.arc = m(0x8dffad, .95); q.arc.position.y = .02; }
     if (!dn) { if (q.g.parent) scene.remove(q.g); continue; }
@@ -65,8 +97,10 @@ function duoRing(s) {
 // 야영지의 친구 줄 (camp.js cpDraw): 남은 점수, 방금 한 일, 준비했는지
 function duoCamp(s) {
   if (!s.co || s.n < 2) return '';
-  const fi = 1 - Game.me, f = s.p[fi], a = String(s.wp[fi].act || '').split(','), sl = f.sk[+a[1]], n = sl ? skName(sl.id, f.cls, Game.heroes[fi]) : '';
-  const t = f.rdy ? '준비를 마쳤어요' : { fix: '타워를 고쳤어요', wall: '타워 벽을 올렸어요', gun: '타워 대포를 올렸어요', p: n + ' 위력을 올렸어요', f: n + ' 효율을 올렸어요', h: '튼튼한 몸을 올렸어요', e: (ELN[a[1]] || '') + ' 속성을 골랐어요', un: '하나 되돌렸어요' }[a[0]] || '무엇을 올릴까 보는 중';
-  return '<div class="cp-fr"><img src="' + heroImg(Game.heroes[fi]) + '" alt=""><span><b>친구 ' + f.spt + '점</b>' + t + '</span><em class="' + (f.rdy ? 'ok' : '') + '">' + (f.rdy ? '준비 끝' : '고르는 중') + '</em></div>';
+  return '<div class="cp-frs">' + palsOf(s).filter(fi => s.aw[fi] >= 0 && (s.aw[fi] || !s.wp[fi].gone)).map(fi => {
+    const f = s.p[fi], a = String(s.wp[fi].act || '').split(','), sl = f.sk[+a[1]], n = sl ? skName(sl.id, f.cls, Game.heroes[fi]) : '', off = s.aw[fi] > 0;
+    const t = off ? '연결을 기다려요' : f.rdy ? '준비를 마쳤어요' : { fix: '타워를 고쳤어요', wall: '타워 벽을 올렸어요', gun: '타워 대포를 올렸어요', p: n + ' 위력을 올렸어요', f: n + ' 효율을 올렸어요', h: '튼튼한 몸을 올렸어요', e: (ELN[a[1]] || '') + ' 속성을 골랐어요', un: '하나 되돌렸어요' }[a[0]] || '무엇을 올릴까 보는 중';
+    return '<div class="cp-fr"><img src="' + heroImg(Game.heroes[fi]) + '" alt=""><span><b>' + palName(fi) + ' ' + f.spt + '점</b>' + t + '</span><em class="' + (f.rdy ? 'ok' : '') + '">' + (off ? '끊김' : f.rdy ? '준비 끝' : '고르는 중') + '</em></div>';
+  }).join('') + '</div>';
 }
 const duoWait = s => s.cgo > 0 ? Math.ceil(s.cgo) + '초 뒤 시작해요' : '';

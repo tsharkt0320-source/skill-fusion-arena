@@ -137,7 +137,7 @@ const BossFx = (() => {
     // 10분 뒤 안쪽으로 차오르는 용암
     late = new T.Mesh(new T.BufferGeometry(), new T.MeshBasicMaterial({ map: lavaT })); late.rotation.x = -PI / 2; late.position.y = .03; late.visible = false; g.add(late);
     // 쓰러진 친구 둘레의 살리기 고리 (서 있을 자리 + 차오르는 진행)
-    for (let i = 0; i < 2; i++) { const q = grp(g), base = new T.Mesh(new T.RingGeometry(CFG.boss.rev.r / U - .1, CFG.boss.rev.r / U, 40), new T.MeshBasicMaterial({ color: 0xd8ffd0, transparent: true, opacity: .8, depthWrite: false })), arc = new T.Mesh(new T.BufferGeometry(), new T.MeshBasicMaterial({ color: 0x7dfc6a, transparent: true, opacity: .9, depthWrite: false, side: T.DoubleSide })); base.rotation.x = arc.rotation.x = -PI / 2; base.position.y = .09; arc.position.y = .1; q.add(base, arc); q.visible = false; RV.push({ g: q, arc, k: -1 }); }
+    for (let i = 0; i < SEATS; i++) { const q = grp(g), base = new T.Mesh(new T.RingGeometry(CFG.boss.rev.r / U - .1, CFG.boss.rev.r / U, 40), new T.MeshBasicMaterial({ color: 0xd8ffd0, transparent: true, opacity: .8, depthWrite: false })), arc = new T.Mesh(new T.BufferGeometry(), new T.MeshBasicMaterial({ color: 0x7dfc6a, transparent: true, opacity: .9, depthWrite: false, side: T.DoubleSide })); base.rotation.x = arc.rotation.x = -PI / 2; base.position.y = .09; arc.position.y = .1; q.add(base, arc); q.visible = false; RV.push({ g: q, arc, k: -1 }); }
     B.g.traverse(o => { if (o.isMesh && o.material !== OUT && !o.material.isMeshToonMaterial) o.castShadow = false; });   // 빛나는 조각은 그림자를 안 만든다
     return g;
   }
@@ -154,7 +154,7 @@ const BossFx = (() => {
   const glow = (g, geo, c, o = 1) => { const m = new T.Mesh(geo, new T.MeshBasicMaterial({ color: c, transparent: o < 1, opacity: o, side: T.DoubleSide, depthWrite: o === 1 })); g.add(m); return m; };
   // 시안 43의 공격 그림. 보라 = 이동기로 넘긴다, 흰색 = 멈춘다
   function addZone2(z, v, r) {
-    const L0 = CFG.boss.r / U, a0 = Math.atan2(z.dy, z.dx), alive = [0, 1].filter(i => Game.s.p[i].hp > 0);
+    const L0 = CFG.boss.r / U, a0 = Math.atan2(z.dy, z.dx), alive = Game.s.p.map((_, i) => i).filter(i => Game.s.p[i].hp > 0);
     if (z.k === 'bRoar') {
       const a = -a0 - PI / 2; flat(v, new T.CircleGeometry(L0, 48, a, PI), RED, .42, .06); v.fill = flat(v, new T.CircleGeometry(L0, 48, a, PI), 0xff1408, .5, .07);
       flat(v, new T.RingGeometry(L0 - .1, L0 + .05, 48, 1, a, PI), 0xffffff, 1, .08); flat(v, new T.PlaneGeometry(L0 * 2, .18), 0xffffff, 1, .08).rotation.z = a;
@@ -294,7 +294,7 @@ const BossFx = (() => {
   function zones(s, now) {
     const seen = new Set();
     for (const z of s ? s.zn : []) {
-      if (z.o !== 2) continue; seen.add(z.id);
+      if (z.o !== s.nt) continue; seen.add(z.id);
       const v = ZG.get(z.id) || addZone(z), h = z.k === 'bMark' && HV[z.w];
       if (z.k !== 'bSafe' && z.k !== 'bCover') v.g.position.set(X(h ? h.x : z.x), 0, Z(h ? h.y : z.y));
       const left = z.at ? z.t - (now - z.at) / 1000 : z.t, fk = clamp(1 - left / z.t0, .001, 1); if (z.k[0] === 'i') IceFx.draw(z, v, left, fk); else drawZone2(z, v, left, fk, now);
@@ -309,7 +309,7 @@ const BossFx = (() => {
   // ---- 느려짐·묶임이 걸린 동안: 발밑 재 웅덩이 · 땅에 박힌 사슬 네 줄 ----
   const TIE = []; let keepT = 0;   // keepT: 묶였다는 안내를 바로 뒤의 빨강 안내가 덮지 않게
   function ties(s, now) {
-    for (let i = 0; i < 2; i++) {
+    for (let i = 0; i < SEATS; i++) {
       const p = s && s.bo && s.p[i], h = HV[i], v = TIE[i] || (TIE[i] = {}), live = !!(p && h && p.hp > 0 && !s.over), t = now / 1000;
       if (!v.g) {
         v.g = new T.Group(); scene.add(v.g); v.sl = grp(v.g); const q = { g: v.sl }; flat(q, new T.CircleGeometry(1.25, 28), 0x3d4658, .6, .05); v.rg = flat(q, new T.RingGeometry(1.18, 1.36, 36), BLU, .95, .06); v.pf = [0, 1, 2, 3, 4].map(k => { const m = glow(v.sl, sph(.3, 8, 6), k % 2 ? 0x8d97a8 : 0x59606e, .75); return m; });
@@ -362,14 +362,14 @@ const BossFx = (() => {
     if (sayT > 0 && ((sayT -= dt) <= 0 || !(on || DragonFx.on))) { sayT = 0; sy.classList.remove('on'); }
     const now = performance.now(), lf = z => z.at ? z.t - (now - z.at) / 1000 : z.t, ey = on && !s.over && s.zn.find(z => z.k === 'bFreeze' && lf(z) <= .05 && lf(z) > -CFG.boss.freeze.on);
     if (!!ey !== fzOn) { fzOn = !!ey; fz.classList.toggle('on', fzOn); }
-    if (!on) return;
-    const o = s.bo, b = bossOf(s), f = s.p[1 - Game.me], im = fr.querySelector('img'), src = heroImg(Game.heroes[1 - Game.me]);
+    if (!on) return; fr.hidden = s.p.length > 2;   // 셋부터는 동그란 얼굴 (duo.js palFrame)
+    const o = s.bo, b = bossOf(s), two = s.p.length < 3, fj = two ? 1 - Game.me : 0, f = s.p[fj], im = fr.querySelector('img'), src = heroImg(Game.heroes[fj]);
     sx(hpI, b ? b.hp / b.mhp : 0); sx(stI, o.tired > 0 ? o.tired / CFG.boss.tired : o.sg / o.sgN); el.classList.toggle('tired', o.tired > 0);
     if (im.getAttribute('src') !== src) im.src = src; sx(frI, f.hp / f.mhp); fr.classList.toggle('down', f.hp <= 0);
     if (!barOn) put(nmT, nm());
     put(phT, o.rest > 0 ? '쉬는 시간' : o.ph + '단계'); el.classList.toggle('arm', !!o.arm);
     // 쓰러진 친구 쪽을 가리키는 화살표와 살리는 정도
-    const fj = 1 - Game.me, dn = f.hp <= 0 && !s.over, mv = HV[Game.me], fv = HV[fj]; put(frT, dn ? (o.rp[fj] > .02 ? '살리는 중 ' + Math.round(o.rp[fj] * 100) + '%' : '옆에 서서 살리기') : '친구');
+    const dn = two && f.hp <= 0 && !s.over, mv = HV[Game.me], fv = HV[fj]; put(frT, dn ? (o.rp[fj] > .02 ? '살리는 중 ' + Math.round(o.rp[fj] * 100) + '%' : '옆에 서서 살리기') : '친구');
     put(frA, dn ? '➤' : ''); if (dn && mv && fv) frA.style.transform = 'rotate(' + Math.round(Math.atan2(fv.y - mv.y, fv.x - mv.x) * 180 / PI) + 'deg)';
     const rn = Math.ceil(o.rest); if (rn !== restN) { restN = rn; if (rn > 0 && rn <= 3 && !s.over) say((o.ph + 1) + '단계까지 ' + rn, '#ffcf6b', 1.2); }
     const n = Math.ceil(o.t); if (n !== introN) { introN = n; if (n > 0 && !s.over) say(nm() + '가 깨어나요 ' + n, '#ffcf6b', 1.2); }
@@ -378,7 +378,7 @@ const BossFx = (() => {
     const dq = mv ? Math.hypot(mv.x - W / 2, mv.y - H / 2) : 0, qk = !s.over && me.hp > 0 && s.zn.find(z => z.k === 'bQuake'), qr = qk ? dq - quakeR({ t: lf(qk) }) : -1, qon = !!qk && lf(qk) <= 0 && qr > 0 && qr < CFG.boss.quake.v * .45;
     me.sk.forEach((x, k) => { const b = $(SLOT_IDS[k]); if (b) b.classList.toggle('bmove', qon && isMove(x.id) && (x.ch > 0 || x.cd <= 0)); });
     if (baseButtons[0]) baseButtons[0].classList.toggle('need', !!mk);
-    if (baseButtons[1]) baseButtons[1].classList.toggle('strip', !!((o.arm || (me.root > 0 || me.slow > 0 || me.rev > 0 || (f.hp > 0 && (f.root > 0 || f.slow > 0 || f.rev > 0)))) && !s.over && me.hp > 0 && me.bs[1] && me.bs[1].cd <= 0));
+    if (baseButtons[1]) baseButtons[1].classList.toggle('strip', !!((o.arm || (me.root > 0 || me.slow > 0 || me.rev > 0 || s.p.some(f => f !== me && f.hp > 0 && (f.root > 0 || f.slow > 0 || f.rev > 0)))) && !s.over && me.hp > 0 && me.bs[1] && me.bs[1].cd <= 0));
   }
 
   // 웨이브 30 큰 용도 같은 막대를 쓴다 (dragon.js). null이면 용암괴수 모양으로 되돌린다
@@ -423,15 +423,15 @@ const BossFx = (() => {
 
   // ---- 카메라: 세로·가로 모두 아래쪽에서 보스를 바라본다 (손님도 같은 방향) ----
   function camera(s, dt) {
-    const h = HV[Game.me], por = cameraPortrait, d = por ? 29 : 21, k = fresh ? 1 : Math.min(1, dt * 5); fresh = false;
+    const h = HV[Game.me], por = VW < VH, d = por ? 29 : 21, k = fresh ? 1 : Math.min(1, dt * 5); fresh = false;
     cx += (X(h.x) * (por ? .62 : .45) - cx) * k; cz += (Z(h.y) * (por ? .5 : .3) + Math.max(0, Z(h.y) - 8.5) * (por ? .8 : 1.15) - cz) * k; camX = cx; camZ = cz;
     const q = shake * .7, j = () => (rnd() - .5) * q;
     cam.position.set(cx + j(), d * .8 + j(), cz + d * .62 + (por ? 1.2 : .6)); cam.lookAt(cx, 0, cz + (por ? 1.6 : -1.1));
   }
   // 살리기 고리와 차오르는 용암
   function ground(s) {
-    for (let i = 0; i < 2; i++) {
-      const q = RV[i], dn = !!(s && !s.over && s.p[i].hp <= 0 && !(s.bo.rest > 0)), h = HV[i]; q.g.visible = dn && !!h; if (!q.g.visible) continue;
+    for (let i = 0; i < SEATS; i++) {
+      const q = RV[i], dn = !!(s && !s.over && s.p[i] && s.p[i].hp <= 0 && !s.aw[i] && !(s.bo.rest > 0)), h = HV[i]; q.g.visible = dn && !!h; if (!q.g.visible) continue;
       q.g.position.set(X(h.x), 0, Z(h.y)); const k = Math.round(clamp(s.bo.rp[i], 0, 1) * 40);
       if (k !== q.k) { q.k = k; q.arc.geometry.dispose(); const r = CFG.boss.rev.r / U; q.arc.geometry = new T.RingGeometry(r - .42, r - .14, 40, 1, PI / 2, -TAU * Math.max(k, .01) / 40); }
     }
@@ -441,7 +441,7 @@ const BossFx = (() => {
   function frame(s, dt, now) {
     BossMap.step(dt);
     if (s !== cur) { cur = s; Boss71.reset(); biteT = 0; for (const id of [...ZG.keys()]) rmZone(id); fresh = true; hitT = 0; introN = -1; }
-    const on = !!(s && s.bo), fov = cameraPortrait && !on ? 66 : 42;
+    const on = !!(s && s.bo), fov = VW < VH && !on ? 66 : 42;
     if (cam.fov !== fov) { cam.fov = fov; cam.updateProjectionMatrix(); }
     hud(s, dt);
     if (worldMode !== 'boss' || !B) return ties(null, now), zones(null, now);

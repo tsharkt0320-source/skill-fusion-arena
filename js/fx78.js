@@ -66,7 +66,7 @@ function syncBody(s, now, dt) {
   }
   for (const [id, b] of BV) if (!on.has(id)) { if (b.d) b.d.remove(); if (b.p) drop(b.p); BV.delete(id); }
 }
-const near = (s, m) => heroN(s) > 1 && m.tj === 1 ? 1 : 0;   // 지금 노리는 영웅
+const near = (s, m) => heroN(s) > 1 && s.p[m.tj] ? m.tj : 0;   // 지금 노리는 영웅
 
 // ---- 한 번 터지는 것 ----
 function rocks(x, z, n, sp, up, size, life = 1.2) { for (let i = 0; i < n; i++) { const a = TAU * i / n + rnd() * .5, v = sp * (.6 + .6 * rnd()), vy = up * (.6 + .6 * rnd()), r = size * (.6 + .7 * rnd()), m = tn(rockG(), SOIL[i % 3], 0, 0, 0, .05); addFx(m, life, f => { const t = f.t, y = .2 + vy * t - 7 * t * t, w = v * Math.min(t, life * .7); m.position.set(x + Math.cos(a) * (.4 + w), Math.max(r * .4, y), z + Math.sin(a) * (.4 + w)); m.rotation.set(t * 6 + i, t * 4, 0); m.scale.setScalar(Math.max(.01, r * (1 - cl((t - life * .7) / (life * .3))))); }); } }

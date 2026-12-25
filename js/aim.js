@@ -23,7 +23,7 @@ function aimMid(p, D) {
   const d = faceDir(p), n = aimMax(D) * .55; return [d[0] * n, d[1] * n];
 }
 function aimWorld(dx, dy) {   // 화면에서 끈 쪽 → 땅의 쪽 (localInput의 걷기와 같은 규칙)
-  const s = Game.s; if (innerWidth < innerHeight && !(s.co && s.bo)) [dx, dy] = [-dy, dx];
+  const s = Game.s; if (viewTurned()) [dx, dy] = [-dy, dx];
   return Game.me === 1 && !s.co ? [-dx, -dy] : [dx, dy];
 }
 const aimEdge = v => Math.max(1, Math.min(3.5, 85 / Math.max(12, v)));   // 화면 끝에 가까운 버튼은 조금만 끌어도 멀리 간다
@@ -164,7 +164,7 @@ function aimFrame(s, dt) {   // 매 장면 (ui.js frame, 카메라를 놓기 전
     const m = aimMarks[k]; m.t += dt; if (m.t > m.dur + .3) { aimKill(m.q); aimMarks.splice(k, 1); continue; }
     aimLay(m.q, m.x, m.y, m.L, m.id, m.r, Math.min(1, m.t / m.dur));
   }
-  for (const z of s.zn) if (z.o < 2) { const u = ZV.get(z.id); if (u && aimMarks.some(m => m.a === z.o && (z.k === 'line' ? Math.hypot(m.x - z.x, m.y - z.y) < 8 : Math.hypot(m.L.x - z.x, m.L.y - z.y) < 8))) u.g.visible = false; }   // 예전 빨간 예고는 경로원이 대신한다 (떨어지는 유성은 그대로)
+  for (const z of s.zn) if (z.o < s.p.length) { const u = ZV.get(z.id); if (u && aimMarks.some(m => m.a === z.o && (z.k === 'line' ? Math.hypot(m.x - z.x, m.y - z.y) < 8 : Math.hypot(m.L.x - z.x, m.L.y - z.y) < 8))) u.g.visible = false; }   // 예전 빨간 예고는 경로원이 대신한다 (떨어지는 유성은 그대로)
   for (let k = aimFade.length - 1; k >= 0; k--) { const f = aimFade[k]; f.t += dt; if (f.t > .4) { scene.remove(f.m); f.m.material.dispose(); aimFade.splice(k, 1); } else f.m.material.opacity = .5 * (1 - f.t / .4); }
 }
 function aimMana(e) { if (e.b !== Game.me) return; const b = $('mpB'); if (!b) return; b.classList.remove('back'); void b.offsetWidth; b.classList.add('back'); }   // 맞혀서 마나를 돌려받음: 마나 막대가 반짝

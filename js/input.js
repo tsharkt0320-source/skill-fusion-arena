@@ -27,8 +27,8 @@ function localInput() {
     if (d > 8) { mx = dx / Math.max(d, max); my = dy / Math.max(d, max); }
   }
   const m = Math.hypot(mx, my); if (m > 1) { mx /= m; my /= m; }
-  const co = Game.s && Game.s.co;   // 협동(보스전·웨이브)은 손님도 같은 쪽에서 본다. 보스전은 세로 화면에서도 카메라를 안 돌린다 (boss.js)
-  if (innerWidth < innerHeight && !(co && Game.s.bo)) { const t = mx; mx = -my; my = t; }   // 세로 화면: 화면 위쪽 = 길 앞쪽
+  const co = Game.s && Game.s.co;   // 협동(보스전·웨이브)은 손님도 같은 쪽에서 본다
+  if (viewTurned()) { const t = mx; mx = -my; my = t; }   // 세로 화면: 화면 위쪽 = 길 앞쪽
   if (Game.me === 1 && !co) { mx = -mx; my = -my; }       // 손님은 화면을 180도 돌려서 본다
   if (mx || my) Game.goTo = null; else { const g = goWalk(); if (g) [mx, my] = g; }
   { const r = rollMouse(); if (r) [mx, my] = r; }
@@ -102,23 +102,19 @@ function botStat(s) {
 function tick() {
   const s = Game.s; if (!s) return;
   if (Game.role === 'host' || Game.role === 'bot') {
-    if (Game.role === 'host') {
-      if (!Game.waiting && performance.now() - Game.lastMsg > 3000) hostLost();
-      if (Game.waiting) {
-        Game.waitLeft -= DT; $('bannerText').textContent = mate() + ' 연결 끊김 · ' + Math.max(0, Math.ceil(Game.waitLeft)) + '초 기다리는 중';
-        if (Game.waitLeft <= 0) { Game.waiting = false; s.mode === 'wave' ? friendGone() : s.co ? endGame(1, '친구 연결이 끊겼어요') : endGame(0, '상대 연결 끊김'); }
-        return;
-      }
-    }
+    if (Game.role === 'host' && seatWatch(s)) return;   // 끊긴 손님 (game.js)
     if (s.over) { sendSnap([]); return; }
-    const ev = [];
+    const ev = Game.evx.splice(0);
     const gap = !!s.camp || (s.mode === 'arena' && s.gp > 0);   // 웨이브 야영지 정비, 아레나 라운드 사이 (쓰러뜨림 카메라·스탯 판): 아무도 안 움직인다
     const mine = localInput(), me = s.p[0];
     if (!gap) { moveMine(me, mine); useSkill(s, 0, mine, ev); }
     if (Game.role === 'bot' && s.mode !== 'wave') { if (gap) botStat(s); else { const bi = Tutor.on ? Tutor.bot() : MySk.on ? MySk.bot() : botInput(); stepMove(s.p[1], bi, DT); useSkill(s, 1, bi, ev); } }
     else if (Game.role === 'host') {
-      const g = s.p[1]; let n = 0; s.lg = Math.min(.3, (Game.oppRtt || 0) / 1000);   // 손님은 이만큼 늦은 화면을 보고 눌렀다: 완벽한 순간은 손님이 누른 때로 센다 (시안 81)
-      while (Game.guestQ.length && n < 4) { const i = Game.guestQ.shift(); if (!gap) { stepMove(g, i, DT); useSkill(s, 1, i, ev); } g.seq = i.seq; n++; }
+      if (s.p.length > 2) s.lgs = s.lgs || s.p.map(() => 0);
+      for (const q of Game.seats) {
+        const g = s.p[q.i], lg = Math.min(.3, (q.rtt || 0) / 1000); let n = 0; if (s.lgs) s.lgs[q.i] = lg; else s.lg = lg;   // 손님은 이만큼 늦은 화면을 보고 눌렀다: 완벽한 순간은 손님이 누른 때로 센다 (시안 81)
+        while (q.q.length && n < 4) { const i = q.q.shift(); if (!gap && !(s.co && s.aw[q.i])) { stepMove(g, i, DT); useSkill(s, q.i, i, ev); } g.seq = i.seq; n++; }
+      }
     }
     if (Tutor.on) Tutor.world(s, ev); else if (MySk.on) MySk.world(s, ev); else stepWorld(s, ev);   // 스킬 연습 (tutor.js)
     for (const e of ev) onEv(e);
@@ -136,12 +132,13 @@ function tick() {
   }
 }
 function sendSnap(ev) {
-  if (Game.role !== 'host' || !Net.conn || !Net.conn.open) return;
-  Net.sendFast(Game.out.push(snapOf(Game.s), ev));   // 바뀐 것만 (net.js)
+  if (Game.role !== 'host') return; let st = null;
+  for (const q of Game.seats) if (q.L && q.L.open && !q.left) { st = st || JSON.parse(JSON.stringify(snapOf(Game.s))); q.L.sendFast(q.out.push(st, ev, 1)); }   // 바뀐 것만, 손님마다 받은 데까지가 달라 따로 (net.js)
 }
 function endGame(w, why) { const s = Game.s; if (!s || s.over) return; s.over = true; s.winner = w; s.why = why; sendSnap([]); showOver(); }
 function restart() {
   if (Game.role === 'guest') return;
+  if (Game.role === 'host' && Game.s && Game.s.p.length > 2) { const G = Game.seats.filter(q => !q.left && !q.lost && q.L.open); return G.length ? begin(G) : showLobby('친구가 모두 나갔어요'); }   // 셋부터: 남아 있는 사람끼리 새 판
   const gs = Game.s ? Game.s.p[1].seq : 0;
   const mode = Game.s && Game.s.mode || '', duo = mode === 'wave' && Game.role === 'host', wave = mode === 'wave' && !duo;
   if (Game.role === 'bot') {
@@ -149,7 +146,7 @@ function restart() {
     if (!wave) Game.load1 = randLoad(mode);
   }
   supPick(mode);
-  Game.s = newState(mode, Game.load, wave ? null : Game.role === 'bot' ? Game.load1 : Game.guestLoad, Game.heroes, duo); Game.s.p[1].seq = gs; Game.guestQ = []; hideBanner(); resetScene(); supGo(Game.s);
+  Game.s = newState(mode, Game.load, wave ? null : Game.role === 'bot' ? Game.load1 : Game.seats[0].load, Game.heroes, duo); Game.s.p[1].seq = gs; for (const q of Game.seats) q.q = []; hideBanner(); resetScene(); supGo(Game.s);
 }
 // 보스전은 쓰러지는 모습을 1.5초 보고 나서 결과를 띄운다 (손님은 끝난 상태를 계속 받으니 한 번만 예약)
 function overSoon(s) {
@@ -157,7 +154,7 @@ function overSoon(s) {
   if (!s.overT) s.overT = setTimeout(() => { s.overT = 0; if (Game.s === s && s.over) showOver(); }, 1500);
 }
 function showOver() {   // 그리기는 friend.js (시안 72 가)
-  const s = Game.s; if (!$('banner').hidden && $('bannerText').dataset.k === 'over') return;
+  const s = Game.s; if (!$('banner').hidden && $('bannerText').dataset.k === 'over') return; quitClose();
   showResult(s);
 }
 function banner(t, btns, k, sub) {
@@ -171,6 +168,7 @@ function hideBanner() { $('banner').hidden = true; $('bannerText').dataset.k = '
 // 봇전만: 손맛(feel.js)이 게임 전체를 잠깐 멈추거나(stop 초) 느리게(ts 배) 할 수 있다. 방 연결에서는 방장 시간을 건드리지 않는다
 const Clock = { ts: 1, stop: 0, acc: 0 };
 function clockTick() {
+  if (Game.hold && Game.role === 'bot') return;   // 항복 창이 떠 있는 동안 (ui.js)
   if (Game.role !== 'bot' || (Clock.ts >= 1 && Clock.stop <= 0)) { Clock.acc = 0; return tick(); }
   if (Clock.stop > 0) return;
   Clock.acc += Clock.ts; while (Clock.acc >= 1) { Clock.acc -= 1; tick(); }
@@ -180,6 +178,7 @@ try { worker = new Worker(URL.createObjectURL(new Blob(['setInterval(()=>postMes
 catch (e) { setInterval(clockTick, DT * 1000); }
 setInterval(() => {
   if (Game.role === 'guest' && Net.conn && Net.conn.open) Net.send({ t: 'ping', c: performance.now() });
+  if (Game.role === 'host' && !Game.s) roomWatch();
   Game.recvRate = Game.recv; Game.recv = 0;
   if (Game.role === 'host' || Game.role === 'guest') Net.linkType().then(t => Game.link = t);
   updateNet();

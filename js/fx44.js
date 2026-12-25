@@ -1,7 +1,7 @@
 // ---------- 시안 44: 타워 스킬 7개의 화면 효과 ----------
 // 규칙(rules.js)의 s.fo bomb·jam·fire·wave, 소환물 M(미니타워)·A(전차), 몸에 붙는 망치·벽돌을 그린다. fx40.js 다음, lobby.js보다 먼저 불러온다
 // 밖에서 부르는 것: syncField44 · syncBody44 · sxFx44 · mkMach44 · towerHurt44 · place44 · askMsg44
-const FV44 = new Map(), HX44 = [null, null], TG44 = new Set(), MACH44 = new Map();
+const FV44 = new Map(), HX44 = [], TG44 = new Set(), MACH44 = new Map();
 const Fx44 = (() => {
 if (!T3) return {};
 const V3 = T3.Vector3, cl = (x, a = 0, b = 1) => Math.max(a, Math.min(b, x)), eo = k => 1 - (1 - cl(k)) ** 3, bk = k => { k = cl(k) - 1; return 1 + 2.7 * k * k * k + 1.7 * k * k; };
@@ -133,7 +133,7 @@ function mach(m) {
 }
 // ---------- 몸에 붙는 것: 망치 · 벽돌 ----------
 function syncBody(s, now, dt) {
-  for (let i = 0; i < 2; i++) {
+  for (let i = 0; i < SEATS; i++) {
     const p = s && s.p[i], h = HV[i], v = HX44[i] || (HX44[i] = { q: 9, np: 0, show: 0, b: [] }), live = !!(p && h && p.hp > 0 && h.g.visible), on = live && p.ham > 0;
     v.q += dt; v.np = Math.max(0, v.np - dt); v.show = Math.max(0, v.show - dt); if (on && !v.on) v.up = 0; v.on = on; v.up = (v.up || 0) + dt; const vis = live && (on || v.q < .48);
     if (vis && !v.h) scene.add(v.h = mMaul()); if (!live && v.h) { release27(v.h); v.h = null; } if (v.h) v.h.visible = vis;

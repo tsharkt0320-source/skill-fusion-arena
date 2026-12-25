@@ -253,7 +253,7 @@ function feelEv(e, sh0, nf) {
     case 'dm': if (e.b === Game.me) snd(e.d >= 20 ? 'hit2' : 'hit0', { v: e.d >= 20 ? .55 : .7, gap: 90, x: e.x, y: e.y }); break;   // 내가 몬스터·미니언을 때림
     case 'blk': { const h = HV[e.b]; if (h) snd('blk', { v: .8, gap: 90, x: h.x, y: h.y }); break; }
     case 'nm': if (e.b === Game.me) snd('move', { v: .8, gap: 200 }); break;   // 걸어서 아슬아슬하게 벗어남: 소리만 (시안 81)
-    case 'dg': { const h = HV[e.b]; if (h && !(e.pf && Game.s?.bo)) snd(e.pf ? 'dodge' : 'move', { v: e.pf ? 1 : .5, gap: 90, x: h.x, y: h.y }); break; }
+    case 'dg': { const h = HV[e.b]; if (h && !e.pf) snd('move', { v: .5, gap: 90, x: h.x, y: h.y }); break; }
     case 'lv': if (e.b === Game.me) snd('lv'); break;
     case 'pk': if (e.b === Game.me) snd('card'); break;
     case 'fs': if (e.b === Game.me) snd('lv'); break;
@@ -282,7 +282,7 @@ function feelEv(e, sh0, nf) {
 }
 
 // ---------- 매 장면 (ui.js frame, 실제 시간) ----------
-let hpWas = [0, 0];
+let hpWas = seats(() => 0);
 function feelFrame(dt) {
   HS = Math.max(0, HS - dt);
   soundFrame(dt);   // 배경음·승패 소리 (sound.js)
@@ -294,11 +294,11 @@ function feelFrame(dt) {
   for (let i = WV.length - 1; i >= 0; i--) { WV[i].t += dt; if (WV[i].t > WV[i].life) WV.splice(i, 1); }
   for (let i = TELE.length - 1; i >= 0; i--) { const q = TELE[i]; q.t += dt; q.m.material.opacity = q.t < q.w ? 0.14 + 0.2 * (q.t / q.w) : Math.max(0, 0.34 - (q.t - q.w) * 3); if (q.t > q.w + 0.12 || !Game.s) { scene.remove(q.g); q.m.geometry.dispose(); q.m.material.dispose(); TELE.splice(i, 1); } }
   const s = Game.s;
-  if (s) for (let i = 0; i < 2; i++) {   // 쓰러짐: 슬로 모션(봇전) + 쇼크웨이브 + 색수차 + 진동
+  if (s) for (let i = 0; i < s.p.length; i++) {   // 쓰러짐: 슬로 모션(봇전) + 쇼크웨이브 + 색수차 + 진동
     const p = s.p[i]; if (!p) continue;
     if (hpWas[i] > 0 && p.hp <= 0 && s.mode !== 'wave') { snd('die', { x: p.x, y: p.y }); slowMo(FEEL.slowDie[0], FEEL.slowDie[1]); wave(p.x, p.y, FEEL.wave[2]); CA = Math.max(CA, FEEL.ca[3]); buzz(FEEL.hapDie[i === Game.me ? 0 : 1]); }
     hpWas[i] = p.hp;
-  } else hpWas = [0, 0];
+  } else hpWas.fill(0);
   if (!s || Game.role !== 'bot') { Clock.ts = 1; Clock.stop = 0; slowLeft = 0; }
   // 내 버튼: 봉인 중이면 어둡게, 연속 도약은 남은 횟수
   const me = s && s.p[Game.me];

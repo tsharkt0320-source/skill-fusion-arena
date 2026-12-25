@@ -74,7 +74,7 @@ function syncHeal(s, now) {
 }
 
 // ---- 달팽이의 길: 지나온 점을 이어 만든 띠 세 겹 ----
-const TV6 = new Map(), TN = 44, LAY = [[.63, .035, 0x1f6fd8, .85], [.54, .045, 0x46b4ff, .9], [.17, .055, 0xc4f2ff, .55]], wet = [0, 0];
+const TV6 = new Map(), TN = 44, LAY = [[.63, .035, 0x1f6fd8, .85], [.54, .045, 0x46b4ff, .9], [.17, .055, 0xc4f2ff, .55]], wet = seats(() => 0);
 function strip([w, y, c, o]) {
   const g = new T3.BufferGeometry(), ix = []; g.setAttribute('position', new T3.BufferAttribute(new Float32Array(TN * 6), 3)); g.setAttribute('color', new T3.BufferAttribute(new Float32Array(TN * 8), 4));
   for (let i = 0; i < TN - 1; i++) ix.push(i * 2, i * 2 + 1, i * 2 + 2, i * 2 + 1, i * 2 + 3, i * 2 + 2); g.setIndex(ix);

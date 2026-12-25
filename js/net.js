@@ -1,12 +1,12 @@
 // 연결 담당 (지금은 PeerJS). 나중에 다른 서버로 바꿀 때 이 파일만 바꾼다.
 // ---------- 연결 담당 (지금은 PeerJS. 나중에 Firebase/서버로 이 부분만 바꾼다) ----------
 const Net = {
-  peer: null, conn: null, fast: null, lag: 0, onData: null, onOpen: null, onClose: null, onError: null, onIncoming: null,
+  peer: null, conn: null, fast: null, links: [], lag: 0, onData: null, onOpen: null, onClose: null, onError: null, onIncoming: null,
   host(code, cb) {
     this.peer = new Peer(PREFIX + code, { debug: 0 });
     this.peer.on('open', () => cb(null));
     this.peer.on('error', e => (this.onError || cb)(e));
-    this.peer.on('connection', c => this.onIncoming ? this.onIncoming(c) : this.bind(c));
+    this.peer.on('connection', c => this.onIncoming(new Link(c)));
     const p = this.peer, again = () => { if (this.peer === p && !p.destroyed && p.disconnected) try { p.reconnect(); } catch (e) {} };   // 폰에서 카톡에 다녀오면 끊긴다: 같은 번호로 다시 잇는다
     p.on('disconnected', () => setTimeout(again, 700)); this.wake = again;
   },
@@ -18,36 +18,19 @@ const Net = {
     this.peer.on('open', go);
     this.peer.on('error', e => this.onError && this.onError(e));
   },
-  bind(c) {
+  bind(c) {   // 손님: 방장과의 연결 하나
     if (this.conn && this.conn !== c) { try { this.conn.close(); } catch (e) {} }
     this.conn = c; this.fast = null;
-    c.on('open', () => { this.openFast(c); this.onOpen && this.onOpen(); });
-    c.on('data', d => { if (c !== this.conn) return; this.lag ? setTimeout(() => this.onData(d), this.lag / 2) : this.onData(d); });
+    c.on('open', () => { this.fast = fastChan(c, d => { if (c === this.conn) this.onData(d); }); this.onOpen && this.onOpen(); });
+    c.on('data', d => { if (c === this.conn) lagged(() => this.onData(d)); });
     c.on('close', () => { if (c === this.conn) this.onClose && this.onClose(); });
     c.on('error', () => {});
   },
-  send(d) {
-    const c = this.conn; if (!c || !c.open) return;
-    this.lag ? setTimeout(() => { if (c.open) c.send(d); }, this.lag / 2) : c.send(d);
-  },
-  // 빠른 통로: 위치·입력처럼 늦게 오면 필요 없는 것. 순서를 안 지키고 잃어버린 것은 다시 보내지 않는다
-  openFast(c) {
-    const pc = c.peerConnection; if (!pc) return;
-    try {
-      const ch = pc.createDataChannel('fast', { negotiated: true, id: 101, ordered: false, maxRetransmits: 0 });
-      ch.onmessage = e => { if (c !== this.conn) return; let d; try { d = JSON.parse(e.data); } catch (er) { return; } this.lag ? setTimeout(() => this.onData(d), this.lag / 2) : this.onData(d); };
-      this.fast = ch;
-    } catch (e) { this.fast = null; }
-  },
-  sendFast(d) {
-    const ch = this.fast;
-    if (!ch || ch.readyState !== 'open') return this.send(d);
-    const m = JSON.stringify(d);
-    this.lag ? setTimeout(() => { if (ch.readyState === 'open') ch.send(m); }, this.lag / 2) : ch.send(m);
-  },
-  fastOn() { return !!(this.fast && this.fast.readyState === 'open'); },
+  send(d) { if (this.links.length) for (const L of this.links) L.send(d); else sendOn(this.conn, d); },   // 방장은 모두에게
+  sendFast(d) { sendFastOn(this.conn, this.fast, d); },
+  fastOn() { const f = this.links.length ? this.links[0].fast : this.fast; return !!(f && f.readyState === 'open'); },
   async linkType() {
-    const pc = this.conn && this.conn.peerConnection; if (!pc) return '';
+    const c = this.links.length ? this.links[0].c : this.conn, pc = c && c.peerConnection; if (!pc) return '';
     try {
       const st = await pc.getStats(); let pair = null; const cands = {};
       st.forEach(r => {
@@ -59,8 +42,36 @@ const Net = {
       const lc = cands[pair.localCandidateId]; return lc ? lc.candidateType : '';
     } catch (e) { return ''; }
   },
-  stop() { try { this.conn && this.conn.close(); } catch (e) {} try { this.peer && this.peer.destroy(); } catch (e) {} this.conn = null; this.peer = null; this.fast = null; }
+  stop() { for (const L of this.links) L.close(); this.links = []; try { this.conn && this.conn.close(); } catch (e) {} try { this.peer && this.peer.destroy(); } catch (e) {} this.conn = null; this.peer = null; this.fast = null; }
 };
+const lagged = f => Net.lag ? setTimeout(f, Net.lag / 2) : f();   // 시험용 가짜 늦음
+function sendOn(c, d) { if (c && c.open) lagged(() => { if (c.open) c.send(d); }); }
+// 빠른 통로: 위치·입력처럼 늦게 오면 필요 없는 것. 순서를 안 지키고 잃어버린 것은 다시 보내지 않는다
+function fastChan(c, on) {
+  const pc = c.peerConnection; if (!pc) return null;
+  try {
+    const ch = pc.createDataChannel('fast', { negotiated: true, id: 101, ordered: false, maxRetransmits: 0 });
+    ch.onmessage = e => { let d; try { d = JSON.parse(e.data); } catch (er) { return; } lagged(() => on(d)); };
+    return ch;
+  } catch (e) { return null; }
+}
+function sendFastOn(c, ch, d) {
+  if (!ch || ch.readyState !== 'open') return sendOn(c, d);
+  const m = JSON.stringify(d); lagged(() => { if (ch.readyState === 'open') ch.send(m); });
+}
+// 방장 쪽: 손님 한 명과의 연결 (네 명 방, 시안 97). onData(보낸 것, 연결) · onClose(연결)
+class Link {
+  constructor(c) {
+    this.c = c; this.fast = null; this.seat = null; this.off = false; this.onData = null; this.onClose = null;
+    const got = d => { if (!this.off && this.onData) this.onData(d, this); }, ready = () => { if (!this.fast && !this.off) this.fast = fastChan(c, got); };
+    c.on('open', ready); c.on('data', d => { ready(); lagged(() => got(d)); });
+    c.on('close', () => { if (!this.off) { this.off = true; this.onClose && this.onClose(this); } }); c.on('error', () => {});
+  }
+  get open() { return !this.off && this.c.open; }
+  send(d) { sendOn(this.c, d); }
+  sendFast(d) { sendFastOn(this.c, this.fast, d); }
+  close() { this.off = true; try { this.c.close(); } catch (e) {} }
+}
 
 // ---------- 스냅샷 줄이기 (2026-12-22): 바뀐 것만 보내고, 못 받은 알림은 받을 때까지 다시 보낸다 ----------
 // 손님은 입력에 "n번째까지 받았다"(a)를 붙인다. 방장은 그 n번째 상태를 기준(b)으로 달라진 값만 보낸다. 기준이 없으면 통째로 보낸다(b = 0).
@@ -103,7 +114,7 @@ function snapOf(s) {
   const st = {
     tm: Math.round(s.time * 10) / 10, t2: s.t.map(t => Math.round(t.hp)),
     m: s.m.map(m => [m.id, m.tm, m.ty, Math.round(m.x), Math.round(m.y), Math.round(m.hp), Math.round(m.mhp), (m.slow > 0 ? 1 : 0) | (m.stun > 0 ? 2 : 0) | (m.burn > 0 ? 4 : 0) | (m.psn > 0 ? 8 : 0) | (m.crs > 0 ? 16 : 0) | (m.ak ? 32 : 0) | (m.ty === 'Y' ? (m.dph || 1) << 6 | (m.tired > 0 ? 256 : 0) : 0) | (m.evo || 0) << 9, m.summon ? Math.round(Math.max(0, m.life) / (m.life0 || 1) * 100) : -1, packMsk(s, m)]),
-    p: [pack(s.p[0]), pack(s.p[1])],
+    p: s.p.map(pack),
     pr: s.pr.concat(s.cpr || []).map(q => {
       const shot = [q.id, q.o, Math.round(q.x), Math.round(q.y), Math.round(q.vx), Math.round(q.vy), ELS.indexOf(q.el), SKI.indexOf(q.sk), q.shard > 70 ? q.shard : q.shard ? 1 : 0];
       if (q.autoKind) shot.push(q.autoKind);
@@ -113,9 +124,10 @@ function snapOf(s) {
     z: s.zn.map(z => [z.id, ZK.indexOf(z.k), Math.round(z.x), Math.round(z.y), r2(z.dx), r2(z.dy), r2(z.t), r2(z.t0), z.r, z.w || 0, ELS.indexOf(z.el), z.o, z.ms ? z.src : 0]),   // 끝 칸: 기술을 쓰는 몬스터 (시안 56)
     a: s.mode === 'arena' ? [s.rw[0], s.rw[1], s.rd, Math.round(s.safe), r2(s.hold), r2(s.rt), s.gp || 0, r2(s.gt || 0), s.gw === undefined ? -1 : s.gw, packStar(s)] : 0,   // 아레나: 이긴 판 수, 라운드, 안전한 땅 반지름, 준비 시간, 라운드 시간, 라운드 사이(카메라·스탯 판)
     vs: (s.p[0].uns ? 1 : 0) | (s.p[1].uns ? 2 : 0),   // 라인전 시야: 상대에게 안 보이는 영웅
-    over: s.over, w: s.winner, why: s.why, rs: s.over ? s.st.map((x, i) => [Math.round(x.d), x.c, x.v].concat(s.bo ? [s.bo.pfn[i], Object.entries(s.bo.rec[i]).flatMap(([k, v]) => [BKEY.indexOf(k), v[0], v[1]])] : [])) : 0, u: s.u || 0,   // u: 깜짝 규칙과 판 번호 (sup.js)
+    over: s.over, w: s.winner, why: s.why, rs: s.over ? s.st.map((x, i) => [Math.round(x.d), x.c, x.v].concat(s.bo ? [s.bo.pfn[i], Object.entries(s.bo.rec[i]).flatMap(([k, v]) => [BKEY.indexOf(k), v[0], v[1]]), s.bo.dn[i]] : [])) : 0, u: s.u || 0,   // u: 깜짝 규칙과 판 번호 (sup.js)
     su: s.hot ? [1, s.hot.i, Math.max(0, Math.ceil(s.hot.t))] : s.gift ? [2, s.gift.id, s.gift.x, s.gift.y, Math.max(0, Math.round(s.gift.t * 10) / 10)] : s.sw ? [3, Math.max(0, Math.round(s.sw.t * 10) / 10), s.sw.on] : 0   // 뜨거운 감자 · 선물 상자 · 시계로 도는 규칙
   };
+  if (s.co) st.aw = s.aw.map(Math.ceil);   // 끊긴 친구를 기다리는 초
   if (s.bo) st.bo = packBo(s.bo);   // 보스 협동전만
   if (s.co && s.wp) st.wv = packWv(s);   // 함께 하는 웨이브만
   return st;
@@ -125,8 +137,8 @@ class SnapOut {
   constructor() { this.n = 0; this.reset(); }
   reset() { this.a = 0; this.h = new Map(); this.ev = []; }
   ack(n) { if (n === 0) this.a = 0; else if (n > this.a && n <= this.n) { this.a = n; this.ev = this.ev.filter(e => e[0] > n); for (const k of this.h.keys()) if (k < n) this.h.delete(k); } }
-  push(state, ev) {
-    const cur = JSON.parse(JSON.stringify(state)), n = ++this.n, base = this.h.get(this.a), f = {};   // 게임이 같은 배열을 계속 고쳐 쓰므로 꼭 복사해 둔다
+  push(state, ev, own) {   // own: 이미 복사한 상태라 그대로 쓴다 (손님이 여럿이면 한 번만 복사한다)
+    const cur = own ? state : JSON.parse(JSON.stringify(state)), n = ++this.n, base = this.h.get(this.a), f = {};   // 게임이 같은 배열을 계속 고쳐 쓰므로 꼭 복사해 둔다
     for (const k in cur) { const e = !base ? [1, cur[k]] : KEYED[k] ? kEnc(base[k], cur[k]) : dEnc(base[k], cur[k]); if (e !== undefined) f[k] = e; }
     this.h.set(n, cur); this.h.delete(n - SNAP_KEEP);
     if (ev && ev.length) this.ev.push([n, JSON.parse(JSON.stringify(ev))]);

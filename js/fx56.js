@@ -74,10 +74,10 @@ function syncB(s, now, dt) {
   for (const v of MV.values()) if (v.g.rotation.x && !s.zn.some(z => z.k === 'mHowl' && z.src === v.id)) v.g.rotation.x = 0;
 }
 // ---- 공포: 머리 위의 보라 유령, 떨리는 몸 ----
-const FV = [null, null];
+const FV = seats(() => null);
 function ghostG() { const g = new T3.Group(), P = 0x7a3fd0, h = tn(SP(.42), P, 0, .2, 0, .07, 0x2a0a5a), b = tn(CY(.42, .46, .42, 12), P, 0, 0, 0, .07, 0x2a0a5a); g.add(h, b); g.userData.f = [-1, 0, 1].map(i => { const q = tn(SP(.16), P, i * .29, -.24, 0, .06, 0x2a0a5a); g.add(q); return q; }); for (const s of [-1, 1]) { const e = tn(SP(.115), 0xffffff, s * .16, .24, .38, .02, 0xaaaaaa), i = tn(SP(.05), 0x1a0a2a, s * .16, .23, .48, 0); g.add(e, i); } const m = tn(SP(.1), 0x1a0a2a, 0, .02, .42, 0); m.scale.y = 1.5; g.add(m); return g; }
 function syncF(s, now, dt) {
-  for (let i = 0; i < 2; i++) {
+  for (let i = 0; i < SEATS; i++) {
     const p = s.p[i], h = HV[i], on = p && p.hp > 0 && p.fear > 0 && h && h.g.visible; let v = FV[i];
     if (!on) { if (v) { scene.remove(v.g); release27(v.g); FV[i] = null; } continue; }
     if (!v) { v = FV[i] = { g: ghostG(), t: 0 }; scene.add(v.g); } v.t += dt; const c = heroPos(i);

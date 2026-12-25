@@ -22,6 +22,7 @@ const SNDS = {
   maul: [['metal-clang', 1.04], ['rock-crumble', 1.34, 0.04]],                              // 타워 치기
   lv: [['level-up', 0.74]],                                                                 // 레벨 업
   card: [['card-place', 0.58], ['enchant', 0.36, 0.05]],                                    // 카드 고르기
+  star: [['ding-correct', 0.5]],                                                            // 보스 별 하나 (시안 98)
   last: [['coin-soft', 0.26]],                                                              // 미니언 막타
   thit: [['stone-drop', 0.51], ['debris', 0.32, 0.03]],                                     // 타워가 맞음
   tdie: [['explosion', 0.57], ['crate-break', 0.76, 0.04], ['debris', 0.76, 0.1], ['rock-crumble', 0.76, 0.15]],   // 타워 부서짐

@@ -96,7 +96,7 @@ const IceFx = (() => {
   let pt = 0;
   function step(s, dt) {   // 물결 · 미끄러지는 발밑의 눈가루
     if (sea) { sea.offset.x += dt * .004; sea.offset.y += dt * .003; } if (!s || (pt += dt) < .07) return; pt = 0;
-    for (let i = 0; i < 2; i++) { const p = i === Game.me && Game.role === 'guest' && Game.pred || s.p[i], h = HV[i]; if (h && p.hp > 0 && Math.hypot(p.glx || 0, p.gly || 0) > 100 && !onSnow(p.x, p.y)) emit(X(h.x), .08, Z(h.y), 'ice', 1, .8, .7, PALE); }
+    for (let i = 0; i < SEATS; i++) { const p = i === Game.me && Game.role === 'guest' && Game.pred || s.p[i], h = HV[i]; if (h && p.hp > 0 && Math.hypot(p.glx || 0, p.gly || 0) > 100 && !onSnow(p.x, p.y)) emit(X(h.x), .08, Z(h.y), 'ice', 1, .8, .7, PALE); }
   }
   return { load, world, show(on) { if (arena) arena.visible = on; }, pose, undress, add, draw, ev, step, get on() { return st === 2; } };
 })();

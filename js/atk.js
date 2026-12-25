@@ -22,7 +22,7 @@ function baBody(p, n, off) {
 const sxBa = (() => {
   if (!T3) return () => false;
   const BLADE = new T3.RingGeometry(1.36, 1.6, 30, 1, -1.05, 2.1), EDGE = new T3.RingGeometry(1.54, 1.6, 30, 1, -1.05, 2.1);
-  const COL = { war: 0xbfe0ff, mage: 0xc48bff, arch: 0xffce6a, nea: 0x66e0d0, tor: 0xffc27a, ori: 0x8ff0dc }, TURN = [0, 0];
+  const COL = { war: 0xbfe0ff, mage: 0xc48bff, arch: 0xffce6a, nea: 0x66e0d0, tor: 0xffc27a, ori: 0x8ff0dc }, TURN = seats(() => 0);
   // 앞을 넓게 베는 칼자국: 반달 하나가 옆으로 쓸고 지나간다 (번쩍임 없이 옅어진다)
   function fan(x, z, face, r, c, turn, life) {
     const o = new T3.Group(), yaw = new T3.Group(), a = new T3.Mesh(BLADE, fmat(c, .6)), b = new T3.Mesh(EDGE, fmat(0xffffff, .85)); a.rotation.x = b.rotation.x = -PI / 2; yaw.add(a, b); o.add(yaw); o.position.set(x, .95, z); o.rotation.y = face; o.scale.setScalar(r * .62);

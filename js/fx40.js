@@ -1,6 +1,6 @@
 // ---------- 시안 40: 새 스킬 9개의 화면 효과 + 하늘 몬스터 높이 ----------
 // 규칙(rules.js s.fo)의 회오리·화살비·얼음 결계·덫을 그리고, 몸에 붙는 상태(버티기·반격·분신·묶임)를 그린다
-const FV40 = new Map(), AIR40 = new Map(), HX40 = [null, null];
+const FV40 = new Map(), AIR40 = new Map(), HX40 = [];
 const MINT40 = 0x9ff5dc, ICE40 = 0x8fdcff;
 const SKYH = { f: .75, v: 1.15, y: 1.25, o: 1.35, Q: 1.15, D: 1.9, F: 2.3 };   // 떠 있는 높이 (보이기만, 판정은 땅과 같다)
 const geo40 = {};
@@ -93,7 +93,7 @@ function shade40(h) {   // 분신: 지금 자세 그대로 보랏빛 그림자
   c.traverse(o => { if (o.isSprite) o.visible = false; if (!o.isMesh) return; if (o.material && o.material.side === T3.BackSide) { o.visible = false; return; } o.material = m; o.castShadow = false; o.frustumCulled = false; }); return c;
 }
 function syncBody40(s, now, dt) {
-  for (let i = 0; i < 2; i++) {
+  for (let i = 0; i < SEATS; i++) {
     const p = s && s.p[i], h = HV[i], v = HX40[i] || (HX40[i] = {}), live = !!(p && h && p.hp > 0 && h.g.visible);
     const need = (k, on, mk) => { if (on && !v[k]) scene.add(v[k] = mk()); if (!on && v[k]) { release27(v[k]); v[k] = null; } return v[k]; };
     const x = h ? X(h.x) : 0, z = h ? Z(h.y) : 0;

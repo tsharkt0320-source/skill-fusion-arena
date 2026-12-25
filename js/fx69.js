@@ -4,10 +4,10 @@
 const psvOf = p => (p.pv || []).concat(p.sk.map(x => x.id).filter(isPsv));
 const Fx69 = (() => {
 if (!T3) return {};
-const { tn, SP } = Fx44.kit, TAU = PI * 2, B = [null, null];
+const { tn, SP } = Fx44.kit, TAU = PI * 2, B = seats(() => null);
 function mk(ids) { const g = new T3.Group(); for (const id of ids) g.add(tn(SP(.1), parseInt((PSC[id] || '#ffd166').slice(1), 16), 0, 0, 0, .03, 0x2a1c10)); g.traverse(n => { n.castShadow = false; }); return g; }
 function sync(s, now) {
-  for (let i = 0; i < 2; i++) {
+  for (let i = 0; i < SEATS; i++) {
     const p = s && s.p[i], h = HV[i], ids = p && h && p.hp > 0 && h.g.visible ? psvOf(p) : [], sig = ids.join(); let o = B[i];
     if (o && o.sig !== sig) { release27(o.g); o = B[i] = null; } if (!ids.length) continue;
     if (!o) { o = B[i] = { g: mk(ids), sig }; scene.add(o.g); }

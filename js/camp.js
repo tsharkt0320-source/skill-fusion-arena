@@ -80,11 +80,11 @@ function campFrame(s, dt) {
   if (on !== CP.on) { CP.on = on; cpBox.hidden = !on; document.body.classList.toggle('camp', on); Game.joy.id = null; if (on) { CP.tab = 'sk'; CP.sig = cpSig(s); cpDraw(); cpBox.querySelector('.cp-pan').classList.add('in'); } else { cpBox.innerHTML = ''; if (s && s.co && s.n > 1 && !s.over) flashText('출발!', '#ffd166', '곧 웨이브 ' + (s.wave + 1) + '이 와요'); } }
   if (on && s.co) {   // 친구가 무엇을 하거나 방장의 답이 오면 다시 그린다
     const g = cpSig(s); if (g !== CP.sig) { CP.sig = g; cpDraw(); }
-    const e = cpBox.querySelector('.cp-wt'), t = duoWait(s) || (s.p[Game.me].rdy ? '친구를 기다려요' : '둘 다 누르면 웨이브 ' + (s.wave + 1) + ' 시작'), u = t + (s.p[Game.me].rdy ? ' · 누르면 취소' : ''); if (e && e.textContent !== u) e.textContent = u;
+    const e = cpBox.querySelector('.cp-wt'), t = duoWait(s) || (s.p[Game.me].rdy ? '친구를 기다려요' : (s.p.length > 2 ? '모두' : '둘 다') + ' 누르면 웨이브 ' + (s.wave + 1) + ' 시작'), u = t + (s.p[Game.me].rdy ? ' · 누르면 취소' : ''); if (e && e.textContent !== u) e.textContent = u;
   }
   CP.k = on ? Math.min(1, CP.k + dt * 3) : Math.max(0, CP.k - dt * 4);
   if (!CP.k) { if (CP.view) { CP.view = ''; cam.clearViewOffset(); } return; }
   const pan = cpBox.querySelector('.cp-pan'), k = CP.k * CP.k * (3 - 2 * CP.k); if (pan) { CP.w = pan.offsetWidth; CP.h = pan.offsetHeight; }
-  const ox = cameraPortrait ? 0 : k * (CP.w / 2 - VW * .06), oy = cameraPortrait ? k * (VH * .66 - (VH - CP.h) * .5) : -k * 48, key = [VW, VH, ox | 0, oy | 0].join();
+  const tall = VW < VH, ox = tall ? 0 : k * (CP.w / 2 - VW * .06), oy = tall ? k * (VH * .66 - (VH - CP.h) * .5) : -k * 48, key = [VW, VH, ox | 0, oy | 0].join();
   if (key !== CP.view) { CP.view = key; cam.setViewOffset(VW, VH, ox | 0, oy | 0, VW, VH); }
 }

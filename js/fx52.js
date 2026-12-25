@@ -1,6 +1,6 @@
 // ---------- 시안 52: 먼 거리 스킬 6개의 화면 효과 ----------
 // 규칙(rules.js)의 s.fo net·farr·iorb·cloud·ball과 몸 상태 ba(검은 화살)를 그린다. fx46.js 다음에 불러온다 (만드는 도구는 Fx44.kit을 같이 쓴다)
-const FV52 = new Map(), HX52 = [{}, {}];
+const FV52 = new Map(), HX52 = seats(() => ({}));
 const Fx52 = (() => {
 if (!T3) return {};
 const V3 = T3.Vector3, { tn, BX, CY, SP, TR, GR, heroPos, eo, bk, cl, keep } = Fx44.kit;
@@ -38,13 +38,13 @@ function mBall(c) {   // 풍선: 줄과 추가 달려 둥실둥실
   const st = tn(starG(), 0xfff2b0, 0, .02, .43, .04, 0x4a3a00); st.scale.setScalar(.55); h.add(b, k, hi, st); h.position.y = 1.35; g.add(h, tn(CY(.09, .13, .14, 10), 0x7a8496, 0, .07, 0, .05)); const l = new T3.Mesh(G.seg, fmat(0xfff6e0, .9)); g.add(l); g.userData = { h, l }; return g;
 }
 function mk(F) {
-  const v = { k: F.k, o: F.o, x: F.x, y: F.y, born: 0 }, g = v.g = new T3.Group(), c = TEAMC[F.o], foe = F.o !== Game.me;
+  const v = { k: F.k, o: F.o, x: F.x, y: F.y, born: 0 }, g = v.g = new T3.Group(), c = teamCol(F.o), foe = F.o !== Game.me;
   switch (F.k) {
     case 'net': v.n = mNet(F.r / U + .1); g.add(v.n); break;
     case 'farr': v.a = mArrow(); v.r = flat(G.ring, foe ? 0xff6a5a : 0xffe27a, .7, F.r / U + .1, .07); v.h = new T3.Mesh(SP(.55), light27(0xffd84a, .2)); g.add(v.a, v.h, v.r); break;
     case 'iorb': v.q = mOrb(c); v.r = flat(G.ring, c, .85, .62, .07); v.d = flat(G.disc, 0x9a5cff, .28, .6, .05); g.add(v.q, v.r, v.d); break;
     case 'cloud': { const r = F.r / U; v.c = mCloud(); v.c.scale.setScalar(.95); v.c.position.y = 2.75; v.d = flat(G.disc, 0x2a4668, .3, r, .05); v.r = flat(G.ring, foe ? 0xff6a5a : 0x7fc4ff, .85, r * 1.02, .07); v.n = 34; v.f = new T3.InstancedMesh(G.seg, surface27(0xa8dcff, .85), v.n); v.f.frustumCulled = false; v.p = Array.from({ length: v.n }, () => [Math.sqrt(rnd()) * r * .95, rnd() * 6.3, rnd()]); g.add(v.c, v.d, v.r, v.f); break; }
-    case 'ball': { v.b = mBall([[0x3d8bff, 0xff4d5e][F.o], [0x44c2ff, 0xff7a3c][F.o], [0x7b6bff, 0xff5aa8][F.o]][F.id % 3]); v.r = flat(G.thin, c, .5, F.r / U, .06); v.d = flat(G.disc, c, .1, F.r / U, .04); g.add(v.b, v.r, v.d); v.k0 = [F.dx, F.dy]; v.L = []; break; }
+    case 'ball': { v.b = mBall([[0x3d8bff, 0xff4d5e][F.o && 1], [0x44c2ff, 0xff7a3c][F.o && 1], [0x7b6bff, 0xff5aa8][F.o && 1]][F.id % 3]); v.r = flat(G.thin, c, .5, F.r / U, .06); v.d = flat(G.disc, c, .1, F.r / U, .04); g.add(v.b, v.r, v.d); v.k0 = [F.dx, F.dy]; v.L = []; break; }
   }
   scene.add(g); return v;
 }
@@ -86,7 +86,7 @@ function syncField(s, now, dt) {
 }
 function mSkull() { const g = own([tn(SP(.22), 0xf3eaff, 0, .05, 0, .06, 0x2a0a4a), tn(BX(.22, .14, .22), 0xf3eaff, 0, -.15, .03, .06, 0x2a0a4a)]); for (const s of [-1, 1]) { const e = new T3.Mesh(SP(.07), surface27(0x7a2ad0, 1)); e.position.set(s * .09, .05, .19); g.add(e); } return g; }
 function syncBody(s, now, dt) {
-  for (let i = 0; i < 2; i++) {
+  for (let i = 0; i < SEATS; i++) {
     const p = s && s.p[i], h = HV[i], v = HX52[i], on = !!(p && h && p.hp > 0 && h.g.visible && p.ba > 0);
     if (on && !v.g) { v.g = new T3.Group(); v.b = 0; v.q = [0, 1, 2].map(() => { const m = mSkull(); v.g.add(m); return m; }); v.r = flat(G.ring, 0x9a4aff, .8, .85); v.d = flat(G.disc, 0x2a0a4a, .4, .82, .05); v.g.add(v.r, v.d); scene.add(v.g); }
     if (!on) { if (v.g) { release27(v.g); v.g = null; } continue; }
@@ -105,7 +105,7 @@ function sx(e) {
     case 'orbHit52': burst(x, 1, z, 0xb98cff, 1.7, .2); stars(x, 1, z, 7, [0xb98cff, 0x7fe9ff, 0xffffff], 4, 3, .42); return true;
     case 'orbOff': burst(x, 1, z, 0x9a5cff, 1.4, .22); stars(x, 1, z, 6, [0xb98cff, 0xffffff], 2.4, 2, .36); return true;
     case 'blink52': { streak(x, z, tx, tz, 0xb98cff, .5, .4); for (const [a, b, r] of [[x, z, 1.2], [tx, tz, 1.7]]) { shock(a, b, r, 0xb98cff, .4); burst(a, 1.1, b, 0x9a5cff, r * 1.5, .24); stars(a, 1.1, b, 10, [0xb98cff, 0x7fe9ff, 0xffffff], 4, 4, .45); } const g = mOrb(); addFx(g, .3, (f, k) => { g.position.set(tx, 1.05, tz); g.scale.setScalar((1 + eo(k) * 1.5) * (1 - k * .4)); g.traverse(o => { if (o.isMesh && o.material.userData.own) o.material.opacity *= .86; }); }); return true; }
-    case 'pop52': { const r = e.r / U, c = TEAMC[e.a]; burst(x, 1.2, z, 0xfff0b0, r * 1.3, .16); shock(x, z, r, 0xffffff, .26); ringFx(x, z, r * 1.02, c, .42); decal(x, z, r * .8, c, .28, .8); scatter27(keep('52bit', () => new T3.BoxGeometry(1.7, 2.3, .4)), x, 1.1, z, 16, c, r * 1.15, .6); stars(x, 1.2, z, 10, [0xffe27a, 0xffffff, c], 5, 4, .5); emit(x, .8, z, 'plain', 8, 4, 3, 0xfff2d0); shake = Math.max(shake, .2); return true; }
+    case 'pop52': { const r = e.r / U, c = teamCol(e.a); burst(x, 1.2, z, 0xfff0b0, r * 1.3, .16); shock(x, z, r, 0xffffff, .26); ringFx(x, z, r * 1.02, c, .42); decal(x, z, r * .8, c, .28, .8); scatter27(keep('52bit', () => new T3.BoxGeometry(1.7, 2.3, .4)), x, 1.1, z, 16, c, r * 1.15, .6); stars(x, 1.2, z, 10, [0xffe27a, 0xffffff, c], 5, 4, .5); emit(x, .8, z, 'plain', 8, 4, 3, 0xfff2d0); shake = Math.max(shake, .2); return true; }
     case 'ballOff': emit(x, 1.3, z, 'plain', 8, 1.6, 2.4, 0xdfe6f2); return true;
     case 'raise': { decal(x, z, 1, 0x3a0a6a, .7, 1.2); shock(x, z, 1.2, 0x9a4aff, .5); emit(x, .2, z, 'dark', 18, 2.2, 4); const m = mSkull(); addFx(m, .8, (f, k) => { m.position.set(x, .4 + eo(k) * 1.9, z); m.quaternion.copy(cam.quaternion); m.scale.setScalar((k < .2 ? bk(k / .2) : k > .7 ? (1 - k) / .3 : 1) * 1.7 + .01); }); return true; }
   }
