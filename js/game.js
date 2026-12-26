@@ -3,6 +3,7 @@
 const $ = id => document.getElementById(id);
 const HEROS = ['star', 'lion', 'hunter', 'nea', 'tor', 'ori'], heroOk = h => HEROS.includes(h) ? h : 'star', otherHero = h => pickOf(HEROS.filter(x => x !== h));
 const modeOk = m => m === 'arena' || m === 'boss' || m === 'wave' ? m : '', coMode = m => m === 'boss' || m === 'wave';   // 방으로 하는 모드 ('' = 라인전)
+const mySide = t => !!Game.s && same(Game.s, t, Game.me);   // 우리 편인가 (1대1은 나뿐, 2대2는 친구까지)
 const mate = () => coMode(Game.s ? Game.s.mode : Game.mode) ? '친구' : '상대';   // 보스전·웨이브에서는 상대가 아니라 친구
 // 이름: 여덟 글자까지, 안 보이는 글자는 뺀다. 화면에는 늘 textContent로만 넣는다 (친구가 보낸 글자이므로)
 const nameOk = t => [...String(t || '').replace(/[\u0000-\u001f\u007f\u200b-\u200f\u2028-\u202e\u2060-\u206f\ufeff]/g, '').replace(/\s+/g, ' ').trim()].slice(0, 8).join('').trim();
@@ -43,10 +44,10 @@ function enterGame() {
 }
 
 // ---- 방장 ----
-// Game.seats: 손님 한 명에 한 자리. { gid 기기 번호, i 영웅 번호(시작할 때 정함), L 연결, last 마지막 소식, nm 이름, hr 영웅, load 스킬, rdy 준비, lastQ·q 입력, out 보낼 상태, rtt, lost 끊김, out2 스스로 나감 }
-// 라인전·아레나는 손님 한 명이 들어오면 바로 시작한다. 웨이브·보스전은 세 명까지 모아 방장이 시작을 누른다 (시안 97)
-const seatMax = () => coMode(Game.mode) ? SEATS - 1 : 1, seatOf = gid => Game.seats.find(q => q.gid === gid);
-const newSeat = gid => { const q = { gid, i: 0, L: null, last: performance.now(), nm: '', hr: '', load: null, rdy: 0, lastQ: 0, q: [], out: new SnapOut(), rtt: 0, lost: 0, left: 0 }; Game.seats.push(q); return q; };
+// Game.seats: 손님 한 명에 한 자리. { gid 기기 번호, i 영웅 번호(시작할 때 정함), pos 라인전·아레나 방의 자리(2 파랑 편, 1·3 빨강 편. 방장은 늘 0), L 연결, last 마지막 소식, nm 이름, hr 영웅, raw 고른 그대로의 스킬, my 만든 스킬, load 시작할 때 다듬은 스킬, rdy 준비, lastQ·q 입력, out 보낼 상태, rtt, lost 끊김, out2 스스로 나감 }
+// 세 명까지 모아 방장이 시작을 누른다 (시안 97). 라인전·아레나는 둘이면 1대1, 셋이나 넷이면 2대2이고 빈자리에는 봇이 들어간다 (시안 99)
+const seatMax = () => SEATS - 1, seatOf = gid => Game.seats.find(q => q.gid === gid);
+const newSeat = gid => { const q = { gid, i: 0, pos: [1, 2, 3].find(k => !Game.seats.some(x => x.pos === k)), L: null, last: performance.now(), nm: '', hr: '', raw: null, my: null, load: null, rdy: 0, lastQ: 0, q: [], out: new SnapOut(), rtt: 0, lost: 0, left: 0 }; Game.seats.push(q); return q; };
 function seatLink(q, L) { if (q.L && q.L !== L) { q.L.close(); Net.links = Net.links.filter(x => x !== q.L); } q.L = L; L.seat = q; q.last = performance.now(); if (!Net.links.includes(L)) Net.links.push(L); }
 function turnAway(L) { L.send({ t: 'full' }); setTimeout(() => L.close(), 300); }
 function heroFree(h, me) {   // 보스전·웨이브는 같은 영웅이 겹치지 않게 (방장이 먼저, 그다음은 들어온 순서)
@@ -56,13 +57,12 @@ function startHost(load, mode) {
   if (load) Game.load = load;
   if (mode !== undefined) Game.mode = modeOk(mode);   // 방장이 고른 모드 (다시 연결할 때는 그대로)
   Game.role = 'host'; Game.me = 0; Game.seats = []; Game.evx = [];
-  const code = String(1000 + Math.floor(Math.random() * 9000)), co = coMode(Game.mode); Game.code = code;
-  $('lobby').hidden = true; $('waitRoom').hidden = false; $('waitRoom').classList.toggle('co', co); $('codeOut').textContent = '····'; $('waitMsg').textContent = '연결 서버에 접속 중…';
-  let up = false; $('invBox').hidden = true; $('invMsg').textContent = ''; Game.up = false; if (co) drawRoom();
-  Net.onError = e => { if (e.type === 'unavailable-id' && !up) { Net.stop(); startHost(); } else if (Game.role === 'host' && !Game.s) { if (up) { if (!co) $('waitMsg').textContent = '연결을 다시 잇는 중…'; } else showLobby('연결 실패: ' + e.type); } };
+  const code = String(1000 + Math.floor(Math.random() * 9000)); Game.code = code;
+  $('lobby').hidden = true; $('waitRoom').hidden = false; let up = Game.up = false; roomReset(); drawRoom();
+  Net.onError = e => { if (e.type === 'unavailable-id' && !up) { Net.stop(); startHost(); } else if (Game.role === 'host' && !Game.s) { if (!up) showLobby('연결 실패: ' + e.type); } };
   Net.host(code, err => {
     if (err) return;
-    up = Game.up = true; if (Game.s) return; if (co) return drawRoom(); if (Game.seats.length) return; drawInvite(code); $('waitMsg').textContent = mate() + '를 기다리는 중…';
+    up = Game.up = true; if (!Game.s) drawRoom();
   });
   Net.onIncoming = L => { L.onData = hostRecv; L.onClose = hostClose; };
 }
@@ -79,19 +79,22 @@ function hostHello(L, d) {
     seatLink(q, L); q.out.reset(); seatBack(q); return sendStart(q);
   }
   if (!q) { if (Game.seats.length >= seatMax()) return turnAway(L); q = newSeat(d.gid); }
-  if (!coMode(Game.mode)) myTake(d.my, 3, 3);
-  seatLink(q, L); q.nm = nameOk(d.nm); q.hr = heroFree(heroOk(d.hero), q); q.load = cleanLoad(myMove(d.load, 3), Game.mode, 1); q.rdy = 1;
-  if (coMode(Game.mode)) drawRoom(); else begin(Game.seats);
+  seatLink(q, L); q.nm = nameOk(d.nm); q.hr = heroFree(heroOk(d.hero), q); q.raw = d.load; q.my = d.my; q.rdy = 1; drawRoom();
 }
 function begin(G) {   // 자리에 있는 사람들과 새 판
   const n = G.length + 1; for (const q of Game.seats) if (!G.includes(q) && q.L) turnAway(q.L);
-  Game.seats = G; Net.links = G.map(q => q.L); G.forEach((q, k) => { q.i = k + 1; q.q = []; q.out.reset(); q.lost = 0; });
-  Game.heroes = [Game.myHero, ...G.map(q => q.hr)]; Game.names = [Game.myName, ...G.map(q => q.nm)]; Game.waiting = false; Game.evx = []; Game.nw = (Game.nw || 0) + 1;
+  const tv = !coMode(Game.mode) && n > 2, N = tv ? SEATS : n;   // 2대2는 방에서 정한 자리가 영웅 번호(짝수 파랑, 홀수 빨강), 빈자리는 봇
+  Game.seats = G; Net.links = G.map(q => q.L); G.forEach((q, k) => {
+    q.i = tv ? q.pos : k + 1; q.q = []; q.out.reset(); q.lost = 0;
+    if (!coMode(Game.mode)) myTake(q.my, q.i * 3, 3); q.load = cleanLoad(myMove(q.raw, q.i * 3), Game.mode, q.i);
+  });
+  const P = Array.from({ length: N - 1 }, (_, k) => G.find(q => q.i === k + 1)), used = [Game.myHero, ...G.map(q => q.hr)], L = P.map(q => q ? q.load : randLoad(Game.mode));
+  Game.heroes = [Game.myHero, ...P.map(q => q ? q.hr : pickOf(HEROS.filter(h => !used.includes(h))))]; Game.names = [Game.myName, ...P.map(q => q ? q.nm : '봇')]; Game.waiting = false; Game.evx = []; Game.nw = (Game.nw || 0) + 1;
   if (n > 2) supSet(''); else supPick(Game.mode);   // 깜짝 규칙은 두 명까지
-  Game.s = newState(Game.mode, Game.load, G[0].load, Game.heroes, n, G.slice(1).map(q => q.load)); G.forEach(q => { Game.s.p[q.i].seq = q.lastQ; }); hideBanner(); enterGame(); if (n < 3) supGo(Game.s);
+  Game.s = newState(Game.mode, Game.load, L[0], Game.heroes, N, L.slice(1)); G.forEach(q => { Game.s.p[q.i].seq = q.lastQ; }); hideBanner(); enterGame(); if (n < 3) supGo(Game.s);
   G.forEach(sendStart);
 }
-const sendStart = q => q.L.send({ t: 'start', you: q.i, nw: Game.nw, code: Game.code, nm: Game.names, hr: Game.heroes, mode: Game.s.mode || '', bk: Game.s.bo ? Game.s.bo.ice : 0, my: myPack(0, 6) });   // 손님은 방장이 고른 모드(라인전·아레나)로 들어간다
+const sendStart = q => q.L.send({ t: 'start', you: q.i, nw: Game.nw, code: Game.code, nm: Game.names, hr: Game.heroes, mode: Game.s.mode || '', bk: Game.s.bo ? Game.s.bo.ice : 0, my: myPack(0, MY_ID.length) });   // 손님은 방장이 고른 모드(라인전·아레나)로 들어간다
 function hostRecv(d, L) {
   if (Game.role !== 'host') return; Game.recv++;
   if (d.t === 'ask') return hostAsk(L, d); if (d.t === 'hello') return hostHello(L, d);
@@ -105,7 +108,7 @@ function hostRecv(d, L) {
     for (const i of d.l) if (i.seq > q.lastQ) { q.lastQ = i.seq; if (q.q.length < 30) q.q.push(i); }
   }
   else if (d.t === 'cp') campAct(s, d.a, q.i);   // 손님의 야영지 선택 (방장이 판정)
-  else if (d.t === 'st') statAct(s, 1, d.a);   // 손님의 스탯 판 선택 (방장이 판정)
+  else if (d.t === 'st') statAct(s, q.i, d.a);   // 손님의 스탯 판 선택 (방장이 판정)
   else if (d.t === 'give') seatLeft(q);
 }
 function hostClose(L) {
@@ -122,7 +125,7 @@ function seatLost(q) {
 }
 function seatBack(q) {
   q.lost = 0; q.last = performance.now(); if (Game.waiting) { Game.waiting = false; hideBanner(); }
-  if (Game.s.co && Game.s.aw[q.i]) friendBack(Game.s, q.i, Game.evx);
+  if (Game.s.aw[q.i]) friendBack(Game.s, q.i, Game.evx);
 }
 function seatLeft(q) {   // 스스로 나감
   const s = Game.s; if (q.left) return;
@@ -138,7 +141,7 @@ function seatWatch(s) {
     if (Game.waitLeft <= 0) { Game.waiting = false; s.mode === 'wave' ? friendGone() : s.co ? endGame(1, '친구 연결이 끊겼어요') : endGame(0, '상대 연결 끊김'); }
     return true;
   }
-  if (!s.over && s.p.length > 2 && s.aw.every((v, i) => !i || v < 0)) { if (s.mode === 'wave') { friendGone(); return true; } endGame(1, '친구가 모두 나갔어요'); }
+  if (!s.over && s.p.length > 2 && Game.seats.every(q => s.aw[q.i] < 0)) { if (s.mode === 'wave') { friendGone(); return true; } endGame(s.tv ? 0 : 1, '친구가 모두 나갔어요'); }
   return false;
 }
 // 함께 하는 웨이브 (시안 51): 한 명이 나가면 남은 사람이 혼자 이어서 한다. 방장은 하던 판 그대로, 손님은 받아 둔 상태로 새 판을 만들어서
@@ -181,14 +184,14 @@ function guestRecv(d) {
     Game.in.reset();
     clearInterval(Game.reconnTimer); Game.reconnTimer = null; hideBanner();
     Game.me = d.you || 1; Game.heroes = Array.isArray(d.hr) ? d.hr.map(heroOk) : ['lion', Game.myHero]; Game.names = Array.isArray(d.nm) ? d.nm.map(nameOk) : ['', ''];
-    myTake(d.my, 0, 6);   // 두 사람이 만든 스킬 (앞 셋 방장, 뒤 셋 나)
+    myTake(d.my, 0, MY_ID.length);   // 모두가 만든 스킬 (영웅 번호마다 셋)
     if (d.mode === 'boss') bossKind(d.bk);
     if (!Game.s || Game.nw !== d.nw) { Game.nw = d.nw; Game.s = newState(modeOk(d.mode), null, null, Game.heroes, Game.heroes.length); Game.offX = Game.offY = 0; Game.pred = null; Game.hist = []; Game.snaps = []; enterGame(); }
   } else if (d.t === 'mode') {
     if (Game.s || Game.load) return;
     if (d.back) sendHello(); else { Game.mode = modeOk(d.mode); bossKind(d.bk); if (coMode(Game.mode)) Game.coHero = heroOk(d.you) === Game.myHero ? '' : heroOk(d.you); openPick(Game.mode === 'arena' ? 'joinA' : Game.mode === 'boss' ? 'joinB' : Game.mode === 'wave' ? 'joinW' : 'join'); }
   } else if (d.t === 'room') { if (!Game.s && Game.load) drawRoom(d); }   // 방장이 시작하기를 기다리는 방
-  else if (d.t === 'full') { showLobby(Game.load && coMode(Game.mode) ? '이미 시작했거나 자리가 찬 방이에요' : '이미 다른 사람이 들어간 방이에요'); }
+  else if (d.t === 'full') { showLobby('이미 시작했거나 자리가 찬 방이에요'); }
   else if (d.t === 'bye') { if (Game.s && !Game.s.over) takeOver(); }   // 웨이브: 방장이 나감
   else if (d.t === 's') guestSnap(d);
   else if (d.t === 'pong') { Game.rtt = Math.round(performance.now() - d.c); Net.send({ t: 'rtt', v: Game.rtt }); }
@@ -198,7 +201,7 @@ function guestSnap(raw) {
   const got = Game.in.take(raw); if (!got) return; const d = got.st;
   supGot(s, d.u || 0);   // 방장이 뽑은 깜짝 규칙 (예측이 어긋나지 않게 상태를 읽기 전에)
   const now = performance.now();
-  const me = Game.me; s.p = d.p.map(unpack); const mine = s.p[me]; for (const q of s.p) q.fn = CFG.fuse.n[s.mode || 'lane'] || 0; if (d.aw) s.aw = d.aw;
+  const me = Game.me; s.p = d.p.map(unpack); const mine = s.p[me]; for (const q of s.p) q.fn = CFG.fuse.n[s.mode || 'lane'] || 0; if (d.aw) s.aw = d.aw; if (d.tv) s.rs = d.tv;
   s.pr = d.pr.map(a => ({ id: a[0], o: a[1], x: a[2], y: a[3], vx: a[4], vy: a[5], el: ELS[a[6]], sk: SKI[a[7]], shard: a[8] || 0, autoKind: a[9] || 0, at: now }));
   s.zn = d.z.map(a => ({ id: a[0], k: ZK[a[1]], x: a[2], y: a[3], dx: a[4], dy: a[5], t: a[6], t0: a[7], r: a[8], w: a[9], el: ELS[a[10]], o: a[11], src: a[12] || 0, at: now }));
   const u = d.su || [0]; s.hot = u[0] === 1 ? { i: u[1], t: u[2] } : null; s.gift = u[0] === 2 ? { id: u[1], x: u[2], y: u[3], t: u[4] } : null; s.sw = u[0] === 3 ? { t: u[1], on: u[2] } : null;
@@ -206,7 +209,7 @@ function guestSnap(raw) {
   if (d.rs) s.st = d.rs.map(a => ({ d: a[0], c: a[1], v: a[2], b: 0, pf: a[3] || 0, rec: a[4] || [], dn: a[5] || 0 }));   // 결과 화면 기록
   s.over = d.over; s.winner = d.w; s.why = d.why; s.time = d.tm; s.t = mkTowers(s.mode).map((t, k) => Object.assign(t, { hp: d.t2[k] }));
   s.m = d.m.map(a => ({ id: a[0], tm: a[1], ty: a[2], x: a[3], y: a[4], hp: a[5], mhp: a[6], f: a[7] & 7, psn: a[7] & 8 ? 1 : 0, crs: a[7] & 16 ? 1 : 0, ak: a[7] & 32 ? 1 : 0, dph: a[7] >> 6 & 3, tired: a[7] & 256 ? 1 : 0, evo: a[7] >> 9 & 3, summon: a[8] >= 0 ? 1 : 0, life: a[8], life0: 100, ...unpackMsk(s, a[9]) }));
-  if (LANEM) { s.p[0].uns = d.vs & 1; s.p[1].uns = d.vs >> 1 & 1; if (sightOn(s)) markUns(s, me); }
+  if (LANEM) { s.p.forEach((q, i) => { q.uns = d.vs >> i & 1; }); if (sightOn(s)) markUns(s, me); }
   if (d.wv && s.wp) unpackWv(s, d.wv);
   unpackSx(s, d.sx); if (d.bo && s.bo) unpackBo(s.bo, d.bo);
   Game.snaps.push({ at: now, p: s.p.map(q => [q.x, q.y]) }); if (Game.snaps.length > 30) Game.snaps.shift();
@@ -227,7 +230,7 @@ function guestSnap(raw) {
   else if (!$('banner').hidden && $('bannerText').dataset.k === 'over') hideBanner();
 }
 function guestLost() {
-  if (!Game.s && Game.load && Game.role === 'guest') { $('waitMsg').textContent = '방장과 다시 연결하는 중…'; setTimeout(() => { if (Game.role === 'guest' && !Game.s && !(Net.conn && Net.conn.open)) Net.join(Game.code); }, 1200); return; }   // 시작을 기다리다 끊김
+  if (!Game.s && Game.load && Game.role === 'guest') { const e = $('coRoom').querySelector('.wr-m'); if (e) e.textContent = '방장과 다시 연결하는 중…'; setTimeout(() => { if (Game.role === 'guest' && !Game.s && !(Net.conn && Net.conn.open)) Net.join(Game.code); }, 1200); return; }   // 시작을 기다리다 끊김
   if (!Game.s || Game.reconnTimer) return;
   if (Game.s.over) { if (resNote('방장이 나갔어요')) return; banner('방장과 연결이 끊겼어요', [['로비로', () => showLobby()]]); return; }
   let left = 30; const wave = Game.s.mode === 'wave';

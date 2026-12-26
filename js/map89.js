@@ -65,7 +65,7 @@ const Map89 = (() => {
     }
   };
   // ---- 라인전 시야 안개: 안 보이는 땅을 어둡게 한다 (84 × 50칸) ----
-  const VW9 = 84, VH9 = 50, visD = new Uint8Array(VW9 * VH9 * 4).fill(255), visG = new Uint8Array(VW9 * VH9).fill(255), visO = { value: 0 }, LQ = []; let visT = null, visAt = 0, last = null;
+  const VW9 = 84, VH9 = 50, visD = new Uint8Array(VW9 * VH9 * 4).fill(255), visG = new Uint8Array(VW9 * VH9).fill(255), visO = { value: 0 }, LQ = []; let visT = null, visAt = 0; const last = [];
   const vis = () => { if (!visT) { visT = new T.DataTexture(visD, VW9, VH9); visT.magFilter = visT.minFilter = T.LinearFilter; visT.needsUpdate = true; } return visT; };
   function fogged(m) {
     m.onBeforeCompile = s => {
@@ -76,18 +76,20 @@ const Map89 = (() => {
     }; m.customProgramCacheKey = () => 'fog89'; return m;
   }
   function sight(s, dt, now) {
-    const on = s && LANEM && !s.mode; LAND_ON.value = on && MAPG.lane && MAPG.lane.m89 ? 1 : 0; const go = on && sightOn(s); visO.value += ((go ? 1 : 0) - visO.value) * Math.min(1, dt * 4); if (!go) { if (last) last.d.hidden = true; return; }
+    const on = s && LANEM && !s.mode; LAND_ON.value = on && MAPG.lane && MAPG.lane.m89 ? 1 : 0; const go = on && sightOn(s); visO.value += ((go ? 1 : 0) - visO.value) * Math.min(1, dt * 4); if (!go) { for (const q of last) q.d.hidden = true; return; }
     const me = Game.me;
     if (now - visAt > 110) {
-      visAt = now; visG.fill(0); const C = CFG.lane.sight, L = sightOf(s, me); if (L[0] && !L[0][2] && HV[me]) { L[0][0] = HV[me].x; L[0][1] = HV[me].y; }
+      visAt = now; visG.fill(0); const C = CFG.lane.sight, L = sightOf(s, me); let k = 0; s.p.forEach((p, j) => { if (p.hp > 0 && mySide(j)) { if (HV[j]) { L[k][0] = HV[j].x; L[k][1] = HV[j].y; } k++; } });
       if (!LQ.length) for (let j = 0; j < VH9; j++) for (let i = 0; i < VW9; i++) LQ.push([(i + .5) / VW9 * W, (j + .5) / VH9 * 1000]);
       for (const q of L) { const r = (q[2] || C.up) / W * VW9 + 1, ci = q[0] / W * VW9, cj = q[1] / 1000 * VH9; for (let j = Math.max(0, Math.floor(cj - r)); j <= Math.min(VH9 - 1, cj + r); j++) for (let i = Math.max(0, Math.floor(ci - r)); i <= Math.min(VW9 - 1, ci + r); i++) { const n = j * VW9 + i; if (!visG[n] && sees(q[0], q[1], LQ[n][0], LQ[n][1], q[2])) visG[n] = 255; } }
     }
     const k = Math.min(1, dt * 8); for (let n = 0; n < visG.length; n++) { const q = n * 4, d = visG[n] - visD[q]; if (d) visD[q] += Math.abs(d) < 9 ? d : d * k; } vis().needsUpdate = true;
     // 마지막으로 본 자리에 물음표
-    if (!last) { const d = document.createElement('div'); d.className = 'q89'; d.textContent = '?'; labs.append(d); last = { d, x: 0, y: 0, t: 9 }; }
-    const o = s.p[1 - me], h = HV[1 - me]; if (o.hp > 0 && o.uns > 0) last.t += dt; else { last.t = o.hp > 0 ? 0 : 9; if (h) { last.x = h.x; last.y = h.y; } }
-    last.d.hidden = !(last.t > 0 && last.t < 3.5); if (!last.d.hidden) { place(last.d, X(last.x), 1.6, Z(last.y)); last.d.style.opacity = Math.min(1, (3.5 - last.t) / .8); }
+    foeL(s, me).forEach((j, n) => {
+      if (!last[n]) { const d = document.createElement('div'); d.className = 'q89'; d.textContent = '?'; labs.append(d); last[n] = { d, x: 0, y: 0, t: 9 }; }
+      const l = last[n], o = s.p[j], h = HV[j]; if (o.hp > 0 && o.uns > 0) l.t += dt; else { l.t = o.hp > 0 ? 0 : 9; if (h) { l.x = h.x; l.y = h.y; } }
+      l.d.hidden = !(l.t > 0 && l.t < 3.5); if (!l.d.hidden) { place(l.d, X(l.x), 1.6, Z(l.y)); l.d.style.opacity = Math.min(1, (3.5 - l.t) / .8); }
+    });
   }
   let hemi = null;
   function sky(mode) {

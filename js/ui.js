@@ -82,10 +82,10 @@ function updateUI(v, s, dt) {
   } else if (s.mode === 'arena') {   // 아레나: 라운드 시간, 이긴 판 수, 땅이 줄어드는지
     const rt = Math.floor(s.rt || 0);
     setText('clock', Math.floor(rt / 60) + ':' + String(rt % 60).padStart(2, '0'));
-    modeLabel = s.rd + '라운드 · ' + s.rw[0] + ' : ' + s.rw[1];
+    const rw = rwMine(s); modeLabel = s.rd + '라운드 · ' + rw[0] + ' : ' + rw[1];
     const status = s.hold > 0 ? '준비' : s.rt > ARENA_CLOSE_T ? '용암이 가운데까지 차오르는 중' : s.safe < ARENA_R0 ? '땅이 줄어드는 중' : Math.max(0, Math.ceil(ARENA_SHRINK_T - s.rt)) + '초 뒤 땅이 줄어듦';
     setText('wave', battlePortrait ? status : modeLabel + ' · ' + status);
-    if (s.rdShown !== s.rd && !s.gp) { s.rdShown = s.rd; flashText(s.rd + '라운드!', '#ffd166', s.rw[0] + ' : ' + s.rw[1]); }   // 스탯 판이 닫힌 뒤에
+    if (s.rdShown !== s.rd && !s.gp) { s.rdShown = s.rd; flashText(s.rd + '라운드!', '#ffd166', (s.tv ? '우리 편 ' : '') + rw[0] + ' : ' + rw[1] + (s.tv ? ' 상대 편' : '')); }   // 스탯 판이 닫힌 뒤에
   } else if (s.mode === 'boss') {   // 보스 협동전: 걸린 시간 (체력 막대는 boss.js)
     const t = Math.floor(s.time || 0); modeLabel = '보스전';
     setText('clock', Math.floor(t / 60) + ':' + String(t % 60).padStart(2, '0'));
@@ -194,10 +194,10 @@ function frame(now) {
   const dt = Math.min(0.05, (now - lastF) / 1000); lastF = now; idleT += dt;
   const s = Game.s; let focusX = Math.sin(idleT * 0.12) * 7, focusZ = 0, side = 1; cameraPortrait = viewTurned();
   if (s) {
-    const views = getViews(), me = Game.me; side = me === 1 && !s.co ? -1 : 1;
+    const views = getViews(), me = Game.me; side = me & 1 && !s.co ? -1 : 1;
     for (let i = 0; i < heroN(s); i++) { if (feelFrozen(i)) continue; syncHero(i, views[i], dt); heroAnim(i, views[i], dt); feelHero(i, views[i], dt); }   // 히트 스톱 동안은 영웅 그림을 멈춘다
     sync79(s, dt); syncMinions(s, dt); syncTowers(s, views[me]); syncProj(s, now); Fx80.sync(s, now, dt); syncLp(s, now, dt); Chief.sync(s, dt, now); Fx86.sync(s, now, dt); syncZones(s, now, dt); syncSpecial(s, now, dt); syncField40(s, now, dt); syncBody40(s, now, dt); syncField44(s, now, dt); syncBody44(s, now, dt); syncField46(s, now, dt); syncBody46(s, now, dt); syncField52(s, now, dt); syncField64(s, now, dt); syncBody52(s, now, dt); syncBody65(s, now, dt); syncBody68(s, now, dt); syncBody69(s, now, dt); syncMsk56(s, now, dt); syncMsk76(s, now, dt); syncMsk78(s, now, dt);
-    focusX = X(HV[me].x) + DragonFx.cx; focusZ = Z(HV[me].y) + DragonFx.cz;
+    { const f = s.tv && s.p[me].hp <= 0 && s.p[palTv(me)].hp > 0 ? palTv(me) : me; focusX = X(HV[f].x) + DragonFx.cx; focusZ = Z(HV[f].y) + DragonFx.cz; }   // 2대2에서 쓰러져 있는 동안은 친구를 지켜본다
     updateUI(views[me], s, dt); FuseUI.frame(s); PowUI.frame(s);
     Game.offX *= 0.85; Game.offY *= 0.85;
   } else { syncTowers(null, null); syncSpecial(null); syncField40(null, 0, 0); syncBody40(null, 0, 0); syncField44(null, 0, 0); syncBody44(null, 0, 0); syncField46(null, 0, 0); syncBody46(null, 0, 0); syncField52(null, 0, 0); syncField64(null, 0, 0); syncBody52(null, 0, 0); syncBody65(null, 0, 0); syncBody68(null, 0, 0); syncBody69(null, 0, 0); }
@@ -283,7 +283,6 @@ cv.addEventListener('pointermove', e => {
 const joyEnd = e => { if (e.pointerId === Game.joy.id) { Game.joy.id = null; $('joy').hidden = true; } };
 cv.addEventListener('pointerup', joyEnd); cv.addEventListener('pointercancel', joyEnd);
 SLOTS.forEach((id, k) => $(id).addEventListener('pointerdown', e => { e.preventDefault(); Game.skPress = k; Game.skKey = false; }));
-$('bCancel').onclick = () => showLobby();
 $('fakeLag').onchange = e => { Net.lag = +e.target.value; };
 // 항복·나가기를 누르면 바로 끝내지 않고 "다시 게임으로"도 고르게 한다 (2026-12-26 사용자). 혼자 하는 판은 창이 떠 있는 동안 멈춘다
 const quitBox = document.createElement('div'); quitBox.id = 'quit'; quitBox.className = 'lb-dim'; quitBox.hidden = true; quitBox.setAttribute('role', 'dialog'); document.body.append(quitBox);
@@ -300,6 +299,7 @@ const giveUp = () => {
   if (!Game.s || Game.s.over) return;
   if (Game.s.mode === 'wave' && Game.role !== 'bot') { Net.send({ t: Game.role === 'guest' ? 'give' : 'bye' }); Net.onClose = null; Game.role = ''; setTimeout(() => showLobby('웨이브에서 나왔어요. 친구는 이어서 해요'), 300); return; }
   if (Game.s.bo && Game.role === 'guest' && Game.s.p.length > 2) { Net.send({ t: 'give' }); Net.onClose = null; Game.role = ''; setTimeout(() => showLobby('보스전에서 나왔어요. 친구들은 이어서 해요'), 300); return; }
+  if (Game.s.tv && Game.role === 'guest') { Net.send({ t: 'give' }); Net.onClose = null; Game.role = ''; setTimeout(() => showLobby('2대2에서 나왔어요. 남은 사람들은 봇과 이어서 해요'), 300); return; }
   if (Game.role === 'guest') Net.send({ t: 'give' }); else endGame(1, Game.role === 'bot' ? '항복' : '방장 항복');
 };
 // 시험용: 주소 끝에 ?debug 를 붙이면 콘솔에서 경험치를 줄 수 있다 (SFA.exp(0, 100)). SFA.ko(1) = 상대 쓰러뜨리기 (방장·봇)

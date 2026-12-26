@@ -131,7 +131,7 @@ function soundFrame(dt) {
   if (s !== SF.s) { SF.s = s; SF.hot = 0; SF.big = false; SF.over = 0; SF.cd = []; }
   if (!s) { Bgm.want('lobby', false, false); return; }
   if (s.over) {   // 끝: 곡이 잦아들고 승리·패배 소리
-    if (SF.over < .5 && SF.over + dt >= .5 && s.winner !== -1) snd((s.co ? s.winner === 0 : s.winner === Game.me) ? 'win' : 'lose');
+    if (SF.over < .5 && SF.over + dt >= .5 && s.winner !== -1) snd((s.co ? s.winner === 0 : mySide(s.winner)) ? 'win' : 'lose');
     SF.over += dt; Bgm.want('', false, false); return;
   }
   if (tense(s)) SF.hot = 6; else SF.hot = Math.max(0, SF.hot - dt);   // 한번 급해지면 6초는 간다 (자꾸 바뀌지 않게)

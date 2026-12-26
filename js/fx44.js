@@ -5,7 +5,7 @@ const FV44 = new Map(), HX44 = [], TG44 = new Set(), MACH44 = new Map();
 const Fx44 = (() => {
 if (!T3) return {};
 const V3 = T3.Vector3, cl = (x, a = 0, b = 1) => Math.max(a, Math.min(b, x)), eo = k => 1 - (1 - cl(k)) ** 3, bk = k => { k = cl(k) - 1; return 1 + 2.7 * k * k * k + 1.7 * k * k; };
-const camS = () => Game.me === 1 && !(Game.s && Game.s.co) ? -1 : 1;   // 손님은 반대쪽에서 본다
+const camS = () => Game.me & 1 && !(Game.s && Game.s.co) ? -1 : 1;   // 손님은 반대쪽에서 본다
 const grad = (() => { const c = document.createElement('canvas'); c.width = 3; c.height = 1; const x = c.getContext('2d'); ['#808080', '#c8c8c8', '#fff'].forEach((q, i) => { x.fillStyle = q; x.fillRect(i, 0, 1, 1); }); const t = new T3.CanvasTexture(c); t.minFilter = t.magFilter = T3.NearestFilter; return t; })();
 const INK = new T3.MeshBasicMaterial({ color: 0x181424, side: T3.BackSide }), tM = {}, toon = (c, em = 0) => tM[c + '_' + em] || (tM[c + '_' + em] = new T3.MeshToonMaterial({ color: new T3.Color(c).multiplyScalar(.6), gradientMap: grad, emissive: em }));
 function tn(geo, c, x = 0, y = 0, z = 0, e = .07, em = 0) {
@@ -67,7 +67,7 @@ function mk(F) {
   if (F.k === 'bomb') { v.g = mBomb(); v.s = .6; v.pop = 0; v.sd = Math.sign(v.a.x - X(F.x)) || -1; v.tg = tag('big'); }
   else if (F.k === 'jam') v.g = mMagnet();
   else if (F.k === 'fire') { v.g = new T3.Group(); v.big = F.hp; v.on = 0; v.c = []; const d = new T3.Mesh(G.disc, fmat(0x3a1408, .5)); d.rotation.x = -PI / 2; d.position.y = .05; d.scale.setScalar(v.big ? 1.5 : .67); v.g.add(d); for (let i = 0; i < 6; i++) { const q = mFlame(); q.children[3].visible = false; v.g.add(q); v.c.push(q); } v.g.visible = false; v.g.position.set(X(F.x), 0, Z(F.y)); }
-  else { v.g = new T3.Group(); v.w = mWave(); v.w.visible = false; v.fw = F.r / 90; v.d = new T3.Mesh(G.plane, fmat(F.o === Game.me ? 0x5ab8ff : 0xff6a5a, .22)); v.d.rotation.set(-PI / 2, 0, PI / 2); const L = SK[fsk(F)].len / U; v.d.scale.set(L, F.r * 2 / U, 1); v.d.position.set(0, .06, L / 2); v.g.add(v.d); v.g.rotation.y = Math.atan2(F.dx, F.dy); v.g.position.set(X(F.x), 0, Z(F.y)); v.g.add(v.w); v.go = 0; }
+  else { v.g = new T3.Group(); v.w = mWave(); v.w.visible = false; v.fw = F.r / 90; v.d = new T3.Mesh(G.plane, fmat(F.o === Game.me ? 0x5ab8ff : mySide(F.o) ? 0x8fdc5a : 0xff6a5a, .22)); v.d.rotation.set(-PI / 2, 0, PI / 2); const L = SK[fsk(F)].len / U; v.d.scale.set(L, F.r * 2 / U, 1); v.d.position.set(0, .06, L / 2); v.g.add(v.d); v.g.rotation.y = Math.atan2(F.dx, F.dy); v.g.position.set(X(F.x), 0, Z(F.y)); v.g.add(v.w); v.go = 0; }
   scene.add(v.g); return v;
 }
 const DRAW = {

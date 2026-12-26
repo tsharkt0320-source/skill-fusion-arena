@@ -38,7 +38,7 @@ function mBall(c) {   // 풍선: 줄과 추가 달려 둥실둥실
   const st = tn(starG(), 0xfff2b0, 0, .02, .43, .04, 0x4a3a00); st.scale.setScalar(.55); h.add(b, k, hi, st); h.position.y = 1.35; g.add(h, tn(CY(.09, .13, .14, 10), 0x7a8496, 0, .07, 0, .05)); const l = new T3.Mesh(G.seg, fmat(0xfff6e0, .9)); g.add(l); g.userData = { h, l }; return g;
 }
 function mk(F) {
-  const v = { k: F.k, o: F.o, x: F.x, y: F.y, born: 0 }, g = v.g = new T3.Group(), c = teamCol(F.o), foe = F.o !== Game.me;
+  const v = { k: F.k, o: F.o, x: F.x, y: F.y, born: 0 }, g = v.g = new T3.Group(), c = teamCol(F.o), foe = !mySide(F.o);
   switch (F.k) {
     case 'net': v.n = mNet(F.r / U + .1); g.add(v.n); break;
     case 'farr': v.a = mArrow(); v.r = flat(G.ring, foe ? 0xff6a5a : 0xffe27a, .7, F.r / U + .1, .07); v.h = new T3.Mesh(SP(.55), light27(0xffd84a, .2)); g.add(v.a, v.h, v.r); break;

@@ -13,7 +13,7 @@ const xb = document.createElement('div'); xb.id = 'xb'; xb.hidden = true; xb.tex
 const aimMe = () => { const s = Game.s, v = s && s.p[Game.me], h = HV[Game.me]; return v ? Object.assign({}, v, h ? { x: h.x, y: h.y } : null) : null; };
 function aimFoe(s, p, D) {   // 가운데를 잴 상대: 보이는 상대 영웅 먼저, 없으면 가까운 몬스터·미니언·타워
   const max = aimMax(D) * 2, me = Game.me;
-  if (!s.co && s.mode !== 'wave') { const o = s.p[1 - me]; if (o && o.hp > 0 && !hid(o) && dist(p, o) <= max) { const h = HV[1 - me]; return h ? { x: h.x, y: h.y } : o; } }
+  if (!s.co && s.mode !== 'wave') { const j = foeI(s, me, p), o = s.p[j]; if (o && o.hp > 0 && !hid(o) && dist(p, o) <= max) { const h = HV[j]; return h ? { x: h.x, y: h.y } : o; } }
   let b = null, bd = max; for (const m of s.m) if (foes(s, m.tm, me) && m.hp > 0 && spotI(m, me) && m.ty !== 'F' && dist(p, m) < bd) { bd = dist(p, m); b = m; }
   const T = !s.co && s.mode !== 'wave' && foeTower(s, me); if (T && T.hp > 0 && dist(p, T) < bd) b = T;
   return b;
@@ -24,7 +24,7 @@ function aimMid(p, D) {
 }
 function aimWorld(dx, dy) {   // 화면에서 끈 쪽 → 땅의 쪽 (localInput의 걷기와 같은 규칙)
   const s = Game.s; if (viewTurned()) [dx, dy] = [-dy, dx];
-  return Game.me === 1 && !s.co ? [-dx, -dy] : [dx, dy];
+  return Game.me & 1 && !s.co ? [-dx, -dy] : [dx, dy];
 }
 const aimEdge = v => Math.max(1, Math.min(3.5, 85 / Math.max(12, v)));   // 화면 끝에 가까운 버튼은 조금만 끌어도 멀리 간다
 const aimRay = T3 ? new T3.Raycaster() : null, aimPl = T3 ? new T3.Plane(new T3.Vector3(0, 1, 0), 0) : null, aimHp = T3 ? new T3.Vector3() : null;
@@ -133,7 +133,7 @@ function aimLay(q, x, y, L, id, r, fill) {
   q.fill.visible = ru > 0 && fill > 0; q.fill.scale.set(ru * fill || .01, 1, ru * fill || .01);
 }
 const aimPaint = (q, c) => { if (q.c !== c) { q.c = c; for (const m of q.col) m.material.color.setHex(c); } };
-const aimColor = a => a === Game.me ? AIMC.me : Game.s && Game.s.co ? AIMC.ally : AIMC.foe;
+const aimColor = a => a === Game.me ? AIMC.me : Game.s && (Game.s.co || mySide(a)) ? AIMC.ally : AIMC.foe;
 function aimMark(e) {   // 'cs' 알림: 쏜 순간부터 터질 때까지 둘 다 본다
   const id = SKI[e.id], D = SK[id], s = Game.s; if (!D || !D.am || e.tx === undefined || !scene) return false;
   const n = Math.max(1, Math.hypot(e.tx - e.x, e.ty - e.y)), L = { x: e.tx, y: e.ty, dx: (e.tx - e.x) / n, dy: (e.ty - e.y) / n, n }, w = D.wind || D.delay || 0, dur = w + (D.v ? (D.am === 'E' ? aimMax(D) : n) / D.v : 0) + ((D.cnt || 1) - 1) * (D.gap || 0);

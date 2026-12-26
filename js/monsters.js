@@ -212,7 +212,7 @@
     const shadow = new T.Mesh(shadowGeo, blobM);
     shadow.scale.setScalar(Math.max(.35, radius * 1.25)); shadow.position.y = .025; ground.add(shadow);
     if ('TSPGHWXF'.includes(m.ty)) {
-      const ring = new T.Mesh(teamGeo, teamMat[Game.s && Game.s.co ? (m.tm === Game.me ? 0 : m.tm === Game.s.mt ? 1 : 2) : m.tm === 1 ? 1 : 0]);
+      const ring = new T.Mesh(teamGeo, teamMat[Game.s && Game.s.co ? (m.tm === Game.me ? 0 : m.tm === Game.s.mt ? 1 : 2) : Game.s && Game.s.tv ? (m.tm === Game.me ? 0 : mySide(m.tm) ? 2 : 1) : m.tm === 1 ? 1 : 0]);
       ring.scale.setScalar(m.ty === 'T' ? height * .42 : Math.max(.43, radius * 1.55));
       ring.position.y = .045; ground.add(ring);
     }

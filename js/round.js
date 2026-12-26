@@ -3,6 +3,7 @@
 // ui.js frame이 매 장면 roundFrame을, render.js onEv가 roundEv를 부른다. 수치는 rules.js ARENA_ST 한곳
 const RD = { s: null, rd: -1 };
 const josa = (w, a, b) => { const c = w.charCodeAt(w.length - 1); return c >= 0xAC00 && c <= 0xD7A3 && (c - 0xAC00) % 28 ? a : b; };   // 받침 있으면 a
+const rwMine = s => s.tv && Game.me & 1 ? [s.rw[1], s.rw[0]] : s.rw;   // 2대2는 우리 편 점수를 앞에
 const heroName = i => HERO_INFO(Game.heroes[i]).n;
 
 function roundFrame(s, dt, side) {
@@ -25,35 +26,39 @@ function roundEv(e) {
 }
 
 // ===================== 쓰러뜨림 카메라 (다 · 이긴 쪽 → 둘) + 이긴 쪽 포즈 (영웅마다) =====================
-const KC = { on: false, t: 0, w: -1, posed: false, p0: null, l0: null, key: '' };
+const KC = { on: false, t: 0, w: -1, posed: false, p0: null, l0: null, key: '', i: [0, 1] };   // i: 카메라가 잡는 두 영웅 (파랑 쪽, 빨강 쪽)
 const KC_POSE = { lion: ['1H_Melee_Attack_Slice_Horizontal', false], star: ['Spellcast_Long', false], hunter: ['2H_Ranged_Shoot', false], nea: ['own_win', false], tor: ['own_win', false], ori: ['own_win', false] };
 const smooth = k => { k = Math.max(0, Math.min(1, k)); return k * k * (3 - 2 * k); };
 const mix3 = (a, b, k) => a.map((v, i) => v + (b[i] - v) * k);
 function kcStart(s, w) {
-  const me = Game.me;
-  Object.assign(KC, { on: true, t: 0, w, posed: false, p0: [cam.position.x, cam.position.y, cam.position.z], l0: null });
+  const me = Game.me, near = (L, at) => L.slice().sort((a, b) => dist(s.p[a], at) - dist(s.p[b], at))[0]; let I = [0, 1];
+  if (s.tv && w >= 0) { const a = near([w, w + 2].filter(j => s.p[j].hp > 0).concat(w).slice(0, 2), { x: W / 2, y: H / 2 }), b = near([1 - w, 3 - w], s.p[a]); I = w ? [b, a] : [a, b]; }   // 2대2: 서 있는 이긴 영웅과 그 곁에 쓰러진 상대
+  Object.assign(KC, { on: true, t: 0, w, i: I, posed: false, p0: [cam.position.x, cam.position.y, cam.position.z], l0: null });
   for (const h of HV) if (h) h.kcR = undefined;
   const end = s.rw[0] >= ARENA_WINS || s.rw[1] >= ARENA_WINS;
-  if (w < 0) { $('kcW').textContent = '무승부'; $('kcSub').textContent = '둘 다 쓰러졌어요' + (end ? ' · 경기 끝' : ' · 다음은 ' + (s.rd + 1) + '라운드'); }
-  else {
+  if (w < 0) { $('kcW').textContent = '무승부'; $('kcSub').textContent = (s.tv ? '모두 쓰러졌어요' : '둘 다 쓰러졌어요') + (end ? ' · 경기 끝' : ' · 다음은 ' + (s.rd + 1) + '라운드'); }
+  else if (s.tv) {
+    const we = same(s, w, me); $('kcW').innerHTML = '<em class="' + (we ? 'me' : 'foe') + '">' + (we ? '우리 편' : '상대 편') + '</em>승리!';
+    $('kcSub').textContent = (we ? '상대 둘을 모두 쓰러뜨렸어요' : '우리 편이 모두 쓰러졌어요') + (end ? ' · 경기 끝' : ' · 다음은 ' + (s.rd + 1) + '라운드');
+  } else {
     const wn = heroName(w), ln = heroName(1 - w);
     $('kcW').innerHTML = '<em class="' + (w === me ? 'me' : 'foe') + '">' + (w === me ? '나' : '상대') + '</em>'; $('kcW').append(wn + ' 승리!');
     $('kcSub').textContent = (w === me ? '상대 ' : '내 ') + ln + josa(ln, '을', '를') + ' 쓰러뜨렸어요' + (end ? ' · 경기 끝' : ' · 다음은 ' + (s.rd + 1) + '라운드');
   }
-  $('kcSc').innerHTML = '나 <i class="a">' + s.rw[me] + '</i>:<i class="c">' + s.rw[1 - me] + '</i> 상대';
+  const rw = [s.rw[me & 1], s.rw[1 - (me & 1)]]; $('kcSc').innerHTML = (s.tv ? '우리 편' : '나') + ' <i class="a">' + rw[0] + '</i>:<i class="c">' + rw[1] + '</i> ' + (s.tv ? '상대 편' : '상대');
   $('kcKO').textContent = w < 0 ? 'DRAW' : 'KO!';
   const el = $('kc'); el.classList.remove('on'); void el.offsetWidth; el.classList.add('on'); document.body.classList.add('kcOn');
 }
 function kcEnd() {
   if (!KC.on) return;
   KC.on = false;
-  if (KC.w >= 0 && window.heroPose) heroPose(KC.w, null);
+  if (KC.w >= 0 && window.heroPose) heroPose(KC.i[KC.w], null);
   $('kc').classList.remove('on'); document.body.classList.remove('kcOn');
 }
 // 게임 카메라를 정한 바로 뒤에 덮어쓴다: 이긴 쪽 얼굴 가까이 1초 → 옆으로 물러나며 둘을 한 화면에
 function KC_CAM(dt, side) {
-  if (!HV[0] || !HV[1]) { kcEnd(); return; }
-  const t = KC.t += dt, A = HV[0].g.position, B = HV[1].g.position, len = ARENA_ST.CAM;
+  if (!HV[KC.i[0]] || !HV[KC.i[1]]) { kcEnd(); return; }
+  const t = KC.t += dt, A = HV[KC.i[0]].g.position, B = HV[KC.i[1]].g.position, len = ARENA_ST.CAM;
   const mx = (A.x + B.x) / 2, mz = (A.z + B.z) / 2; let ux = B.x - A.x, uz = B.z - A.z; const d = Math.hypot(ux, uz) || .01; ux /= d; uz /= d;
   let px = -uz, pz = ux; if (pz * side < 0) { px = -px; pz = -pz; }   // 게임 카메라와 같은 쪽에서
   if (Math.abs(pz) < .25) { pz = .25 * side; const l = Math.hypot(px, pz); px /= l; pz /= l; }
@@ -68,10 +73,10 @@ function KC_CAM(dt, side) {
   const e0 = smooth(t / .5); pos = mix3(KC.p0, pos, e0); look = mix3(KC.l0, look, e0);   // 게임 카메라에서 부드럽게
   cam.position.set(pos[0], pos[1], pos[2]); cam.lookAt(look[0], look[1], look[2]);
   if (W) {   // 이긴 쪽: 카메라 쪽으로 돌아서 포즈
-    const h = HV[KC.w], want = Math.atan2(cam.position.x - W.x, cam.position.z - W.z);
+    const wi = KC.i[KC.w], h = HV[wi], want = Math.atan2(cam.position.x - W.x, cam.position.z - W.z);
     if (h.kcR === undefined) h.kcR = h.g.rotation.y;
     let da = want - h.kcR; da = Math.atan2(Math.sin(da), Math.cos(da)); h.kcR += da * Math.min(1, dt * 7); h.g.rotation.y = h.kcR;
-    if (!KC.posed && t > .4) { KC.posed = true; const [n, loop] = KC_POSE[Game.heroes[KC.w]] || ['Cheer', true]; if (window.heroPose) heroPose(KC.w, n, loop); }
+    if (!KC.posed && t > .4) { KC.posed = true; const [n, loop] = KC_POSE[Game.heroes[wi]] || ['Cheer', true]; if (window.heroPose) heroPose(wi, n, loop); }
   }
   if (t >= len + .6) kcEnd();   // 방장 쪽이 늦어도 너무 오래 붙잡지 않는다
 }
@@ -174,7 +179,7 @@ function stpFrame(s) {
     PN.open = true; PN.sig = ''; PN.tip = ''; $('stp').hidden = false;
     PN.base = p.st0 || { spt: p.spt, pt: p.sk.map(x => x.pt.slice()), so: p.so.slice() };
   }
-  const o = s.p[1 - Game.me], sig = JSON.stringify([p.sk.map(x => x.pt), p.spt, p.so, p.rdy, o.rdy, o.rdy ? o.sk.map(x => x.pt) : 0, o.so, s.rw]);
+  const o = s.tv ? { rdy: s.p.every((q, i) => i === Game.me || q.rdy || s.aw[i]) ? 1 : 0, sk: [], so: [] } : s.p[1 - Game.me], sig = JSON.stringify([p.sk.map(x => x.pt), p.spt, p.so, p.rdy, s.tv && s.p.map(q => q.rdy), o.rdy, o.rdy ? o.sk.map(x => x.pt) : 0, o.so, s.rw]);
   if (sig !== PN.sig) { PN.sig = sig; stpDraw(s, p, o); }
   const left = Math.max(0, s.gt || 0), sec = Math.ceil(left) + '초 남음', fill = (left / ARENA_ST.TIME * 100).toFixed(1) + '%';
   if (PN.tm && PN.sec !== sec) { PN.sec = sec; PN.tm.textContent = sec; }
@@ -183,10 +188,10 @@ function stpFrame(s) {
 function stpDraw(s, p, o) {
   const S = ARENA_ST, B = PN.base, L = p.spt, me = Game.me, lock = !!p.rdy, w = s.gw, esc = t => String(t).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
 
-  const wt = w === undefined || w < 0 ? '무승부' : w === me ? '이겼어요' : '졌어요';
+  const wt = w === undefined || w < 0 ? '무승부' : same(s, w, me) ? '이겼어요' : '졌어요';
   const disabled = lock ? ' disabled' : '', el = p.so[0], pick = !B.so.length, need = pick && !el;
   const flag = (n, c) => [0, 1].map(i => '<i class="' + c + (i < n ? ' on' : '') + '"></i>').join('');
-  let h = '<div class="hd"><div class="tt"><h1>' + (s.rd - 1) + '라운드 ' + wt + '</h1><span class="sc" role="img" aria-label="나 ' + s.rw[me] + ' 대 ' + s.rw[1 - me] + ' 상대">' + flag(s.rw[me], 'me') + '<b>:</b>' + flag(s.rw[1 - me], 'ri') + (pick ? '' : '<span class="myel">' + ELI[el] + ' ' + ELN[el] + ' 속성</span>') + '</span></div>' +
+  let h = '<div class="hd"><div class="tt"><h1>' + (s.rd - 1) + '라운드 ' + wt + '</h1><span class="sc" role="img" aria-label="나 ' + s.rw[me & 1] + ' 대 ' + s.rw[1 - (me & 1)] + ' 상대">' + flag(s.rw[me & 1], 'me') + '<b>:</b>' + flag(s.rw[1 - (me & 1)], 'ri') + (pick ? '' : '<span class="myel">' + ELI[el] + ' ' + ELN[el] + ' 속성</span>') + '</span></div>' +
     '<span class="left' + (L ? '' : ' zero') + '">남은 스탯 <b>' + L + '</b></span><span class="time"><span class="tm"></span><span class="tb"><i></i></span></span></div>';
   if (pick)   // 속성: 처음 스탯 판에서 하나. 안 고르면 [준비 끝]이 안 눌리고, 시간이 다 되면 아무거나
     h += '<div class="stel' + (need ? ' need' : '') + '"><h2>' + (need ? '속성을 하나 고르세요!' : ELI[el] + ' ' + ELN[el] + ' 속성') + '</h2><div class="els">' +
@@ -206,14 +211,15 @@ function stpDraw(s, p, o) {
     h += '</div></div>';
   });
   let foe = '상대가 고르는 중…';
-  if (o.rdy) {
+  if (s.tv) foe = palsOf(s).map(i => esc(palName(i)) + (s.p[i].rdy || s.aw[i] ? ' <b>준비 끝</b>' : ' 고르는 중')).join(' · ');
+  else if (o.rdy) {
     const tot = [0, 0, 0, 0, 0]; for (const sl of o.sk) for (let j = 0; j < 5; j++) tot[j] += (sl.pt && sl.pt[j]) || 0;
     foe = '<b>상대 준비 끝</b> ' + (tot.map((n, j) => n ? STC[j][0] + ' ' + n : '').filter(Boolean).join(' · ') || '안 찍음') + (o.so[0] ? ' · ' + ELN[o.so[0]] : '');
   }
   h += '</div><div class="ft"><span class="fo" role="status">' + (PN.tip || foe) + '</span>' +
     '<button class="ud" data-a="undo" aria-label="처음으로"' + disabled + '><svg viewBox="0 0 24 24"><path d="M12 5V1L6 6.5 12 12V8a5 5 0 1 1-5 5H4a8 8 0 1 0 8-8z"/></svg></button>' +
     '<button class="auto" data-a="auto"' + disabled + '>추천</button><button class="go' + (L === 0 && !lock && !need ? ' pulse' : '') + (lock ? ' wait' : '') + (need ? ' need' : '') + '" data-a="go"' + disabled + '>' +
-    (lock ? (o.rdy ? s.rd + '라운드 시작!' : '상대 기다리는 중…') : need ? '속성을 골라 주세요' : '준비 끝') + '</button></div>';
+    (lock ? (o.rdy ? s.rd + '라운드 시작!' : (s.tv ? '모두 기다리는 중…' : '상대 기다리는 중…')) : need ? '속성을 골라 주세요' : '준비 끝') + '</button></div>';
   const panel = $('stpIn'), scroll = panel.querySelector('.rows')?.scrollTop || 0;
   panel.innerHTML = h;
   if (scroll) panel.querySelector('.rows').scrollTop = scroll;

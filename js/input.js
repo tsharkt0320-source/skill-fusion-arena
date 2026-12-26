@@ -29,7 +29,7 @@ function localInput() {
   const m = Math.hypot(mx, my); if (m > 1) { mx /= m; my /= m; }
   const co = Game.s && Game.s.co;   // 협동(보스전·웨이브)은 손님도 같은 쪽에서 본다
   if (viewTurned()) { const t = mx; mx = -my; my = t; }   // 세로 화면: 화면 위쪽 = 길 앞쪽
-  if (Game.me === 1 && !co) { mx = -mx; my = -my; }       // 손님은 화면을 180도 돌려서 본다
+  if (Game.me & 1 && !co) { mx = -mx; my = -my; }       // 손님은 화면을 180도 돌려서 본다
   if (mx || my) Game.goTo = null; else { const g = goWalk(); if (g) [mx, my] = g; }
   { const r = rollMouse(); if (r) [mx, my] = r; }
   const inp = { mx: +mx.toFixed(3), my: +my.toFixed(3) };
@@ -98,6 +98,16 @@ function botStat(s) {
   const now = performance.now(); if (!Game.botStAt) Game.botStAt = now + 2000 + Math.random() * 3000;
   if (now >= Game.botStAt) { if (s.gp === 2) statAct(s, 1, ['auto']); statAct(s, 1, ['go']); Game.botStAt = 0; }
 }
+// 2대2 (시안 99): 빈자리와 끊긴 친구는 방장 쪽에서 봇이 대신 싸운다. 라운드 사이에는 2~5초 고민하는 척하다 추천대로 찍는다 (잠깐 끊긴 친구 것은 찍지 않고 남겨 둔다)
+function teamBots(s, gap, ev) {
+  for (let i = 1; i < s.p.length; i++) {
+    const own = Game.seats.some(q => q.i === i), p = s.p[i]; if (own && !s.aw[i]) continue;
+    if (!gap) { p.bst = 0; const inp = teamBot(s, i); stepMove(p, inp, DT); useSkill(s, i, inp, ev); continue; }
+    if (s.gp < 2 || p.rdy || s.aw[i] > 0) continue;
+    p.bst = p.bst || performance.now() + 2000 + Math.random() * 3000; if (performance.now() < p.bst) continue;
+    p.bst = 0; if (s.gp === 2) statAct(s, i, ['auto']); statAct(s, i, ['go']);
+  }
+}
 // 한 칸(1/30초)마다: 방장은 판정, 손님은 입력 보내기 + 예측
 function tick() {
   const s = Game.s; if (!s) return;
@@ -113,8 +123,9 @@ function tick() {
       if (s.p.length > 2) s.lgs = s.lgs || s.p.map(() => 0);
       for (const q of Game.seats) {
         const g = s.p[q.i], lg = Math.min(.3, (q.rtt || 0) / 1000); let n = 0; if (s.lgs) s.lgs[q.i] = lg; else s.lg = lg;   // 손님은 이만큼 늦은 화면을 보고 눌렀다: 완벽한 순간은 손님이 누른 때로 센다 (시안 81)
-        while (q.q.length && n < 4) { const i = q.q.shift(); if (!gap && !(s.co && s.aw[q.i])) { stepMove(g, i, DT); useSkill(s, q.i, i, ev); } g.seq = i.seq; n++; }
+        while (q.q.length && n < 4) { const i = q.q.shift(); if (!gap && !s.aw[q.i]) { stepMove(g, i, DT); useSkill(s, q.i, i, ev); } g.seq = i.seq; n++; }
       }
+      if (s.tv) teamBots(s, gap, ev);
     }
     if (Tutor.on) Tutor.world(s, ev); else if (MySk.on) MySk.world(s, ev); else stepWorld(s, ev);   // 스킬 연습 (tutor.js)
     for (const e of ev) onEv(e);

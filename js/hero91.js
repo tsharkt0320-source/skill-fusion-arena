@@ -3,9 +3,9 @@
 // 밖에서 부르는 것: Fx91.soul(기본 공격 혼) · Fx91.back(혼이 돌아옴) · heroPsTxt(로비 이야기 창) · heroPsList(왼쪽 위 목록)
 // 영웅 패시브 여섯 (2026-12-26 사용자): 수치는 CFG.heroPs, 판정은 rules.js의 heroPs·heroV
 const HPS = { mage: ['aCd', '#8ec5ff', '쿨타임', '나와 친구의 스킬 쿨타임이', '줄어요', -1], war: ['aPow', '#ff9d6e', '공격력', '나와 친구가 주는 피해가', '늘어요', 1], arch: ['aAtk', '#ffe06e', '공격 속도', '나와 친구의 기본 공격이', '빨라져요', 1], nea: ['aSpd', '#b9f06e', '이동 속도', '나와 친구의 걷는 속도가', '빨라져요', 1], tor: ['aDef', '#c8d2e0', '받는 피해', '나와 친구가 받는 피해가', '줄어요', -1], ori: ['skel', '#8ff0dc', '소환 시간', '나와 친구가 소환한 것이', '오래 남아요', 1] };
-const heroPsTxt = id => { const c = HERO_CLS[id], T = HPS[c], D = CFG.heroPs[c], pc = v => Math.round(v * 100) + '%'; return T[3] + ' ' + pc(D.v) + ' ' + T[4] + '. 아레나에서는 나만 받는 대신 ' + pc(D.ar) + '예요'; };
+const heroPsTxt = id => { const c = HERO_CLS[id], T = HPS[c], D = CFG.heroPs[c], pc = v => Math.round(v * 100) + '%'; return T[3] + ' ' + pc(D.v) + ' ' + T[4] + '. 1대1 아레나에서는 나만 받는 대신 ' + pc(D.ar) + '예요'; };
 function heroPsList(s, p) {   // 왼쪽 위 목록: 내 것과 친구 것
-  return [p].concat(s.co ? s.p.filter(q => q !== p && q.cls !== p.cls) : []).filter(q => { const D = CFG.heroPs[q.cls]; return D && heroV(p, D.id) > 0; }).map(q => { const T = HPS[q.cls], v = heroV(p, CFG.heroPs[q.cls].id); return [T[0], T[1], T[2] + ' ' + (T[5] < 0 ? '-' : '+') + Math.round(v * 100) + '%' + (q === p ? '' : ' · 친구')]; });
+  return [p].concat(s.co || s.tv ? s.p.filter(q => q !== p && q.cls !== p.cls && (s.co || same(s, s.p.indexOf(q), Game.me))) : []).filter(q => { const D = CFG.heroPs[q.cls]; return D && heroV(p, D.id) > 0; }).map(q => { const T = HPS[q.cls], v = heroV(p, CFG.heroPs[q.cls].id); return [T[0], T[1], T[2] + ' ' + (T[5] < 0 ? '-' : '+') + Math.round(v * 100) + '%' + (q === p ? '' : ' · 친구')]; });
 }
 const Fx91 = (() => {
   if (!T3) return { soul: () => null, back() {} };

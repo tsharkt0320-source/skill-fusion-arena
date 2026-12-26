@@ -55,7 +55,7 @@ function sync(s, now, dt) {
     v.ox = live ? x : undefined; v.oz = z;
   }
 }
-const camSide = () => Game.me === 1 && !(Game.s && Game.s.co) ? -1 : 1;   // 손님은 반대쪽에서 본다
+const camSide = () => Game.me & 1 && !(Game.s && Game.s.co) ? -1 : 1;   // 손님은 반대쪽에서 본다
 function blow(x, z, dx, dy) {   // 밀어치기가 나가는 순간
   const f = Math.atan2(dx, dy); shake = Math.max(shake, .22);
   af(flat(mFist()), .5, (o, k) => { const d = -.6 + 4.3 * eo(k * 1.9); o.position.set(x + dx * d, 1.35, z + dy * d); o.rotation.y = f; o.scale.setScalar(1.75 * (1 - cl((k - .6) / .4)) + .001); });

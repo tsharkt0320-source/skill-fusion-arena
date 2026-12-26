@@ -17,22 +17,22 @@ if (!Game.myName) setName(''); else drawNick();
 const mmss = t => (t >= 60 ? Math.floor(t / 60) + '분 ' : '') + Math.floor(t % 60) + '초';
 const el72 = (tag, cls, txt) => { const e = document.createElement(tag); if (cls) e.className = cls; if (txt !== undefined) e.textContent = txt; return e; };
 function showResult(s) {
-  const me = Game.me, foe = s.p.length > 2 ? +!me : 1 - me, guest = Game.role === 'guest', wave = s.mode === 'wave', win = s.winner === (s.co || wave ? 0 : me), solo = wave && !(s.n > 1), t = s.time;
+  const me = Game.me, foe = s.tv ? foeL(s, me)[0] : s.p.length > 2 ? +!me : 1 - me, guest = Game.role === 'guest', wave = s.mode === 'wave', win = s.co || wave ? s.winner === 0 : same(s, s.winner, me), solo = wave && !(s.n > 1), t = s.time;
   const title = s.winner === -1 ? '무승부' : s.co && !solo ? win ? '함께 이겼다!' : '다시 도전해요' : win ? '승리!' : '패배';
   banner(title, [], 'over', '');
   const box = $('resBox'), st = s.st, T = [['준 피해', i => NH(st[i].d)]];
   let head, sub;
   if (wave) { head = '웨이브 ' + s.wave + '/' + WAVE_N; sub = s.why + ' · ' + mmss(t) + ' · 쓰러짐 ' + (s.deaths || 0) + '번' + (s.n > 1 ? ' · 서로 살림 ' + (s.saves || 0) + '번' : ''); }
   else if (s.co) { const b = bossOf(s); head = mmss(t); sub = (/친구|항복/.test(s.why) ? s.why + ' · ' : '') + '안티로 막음 ' + s.bo.n.block + '번 · 서로 살림 ' + s.bo.n.rev + '번' + (b && s.winner !== 0 ? ' · ' + (s.bo.ice ? '얼음공주' : '용암괴수') + ' 체력 ' + Math.ceil(b.hp / b.mhp * 100) + '% 남음' : ''); }
-  else { const ar = s.mode === 'arena'; head = ar ? s.rw[me] + ' : ' + s.rw[foe] : 'VS'; sub = (ar && /3판 2선승/.test(s.why) ? '' : s.why + ' · ') + '걸린 시간 ' + mmss(t); T.push(['묶은 횟수', i => st[i].c]); }
+  else { const ar = s.mode === 'arena'; head = ar ? s.rw[me & 1] + ' : ' + s.rw[foe & 1] : s.tv ? '우리 편 : 상대 편' : 'VS'; sub = (ar && /3판 2선승/.test(s.why) ? '' : s.why + ' · ') + '걸린 시간 ' + mmss(t); T.push(['묶은 횟수', i => st[i].c]); }
   T.push(s.bo ? ['완벽한 순간', i => s.bo.pfn && Game.role !== 'guest' ? s.bo.pfn[i] : st[i].pf || 0] : ['피한 횟수', i => st[i].v]); if (s.mode !== 'arena' && !s.bo) T.push(['레벨', i => s.p[i].lv]);
   const vs = el72('div', 'rs-vs'), hero = i => { const d = el72('div', 'rs-h' + (!s.co && !solo && s.winner >= 0 && s.winner !== i ? ' out' : '')), im = el72('img'); im.src = heroImg(Game.heroes[i]); im.alt = ''; im.draggable = false; d.append(im, el72('b', '', nameOf(i))); return d; };
   const m = el72('div', 'rs-m'), tb = el72('table'); m.append(el72('strong', '', head), tb);
   for (const [n, f] of T) { const r = el72('tr'); r.append(el72('td', 'a', f(me)), el72(solo ? 'th' : 'td', 'n', n)); if (!solo) r.append(el72('td', '', f(foe))); tb.append(r); }
   if (s.p.length > 2 && !solo) {   // 셋부터: 표에 사람마다 한 칸 (내가 맨 앞)
-    const P = [me, ...s.p.map((_, i) => i).filter(i => i !== me)], h = el72('tr'); tb.innerHTML = ''; h.append(el72('td'));
-    for (const i of P) { const c = el72('td', i === me ? 'a' : ''), im = el72('img'); im.src = heroImg(Game.heroes[i]); im.alt = ''; c.append(im, el72('b', '', nameOf(i))); h.append(c); } tb.append(h);
-    for (const [n, f] of T) { const r = el72('tr'); r.append(el72('td', 'n', n)); for (const i of P) r.append(el72('td', i === me ? 'a' : '', f(i))); tb.append(r); }
+    const P = [me, ...palsOf(s)], side = i => i === me ? 'a' : !s.tv ? '' : mySide(i) ? 'f' : 'e', h = el72('tr'); tb.innerHTML = ''; h.append(el72('td'));
+    for (const i of P) { const c = el72('td', side(i)), im = el72('img'); im.src = heroImg(Game.heroes[i]); im.alt = ''; c.append(im, el72('b', '', nameOf(i))); h.append(c); } tb.append(h);
+    for (const [n, f] of T) { const r = el72('tr'); r.append(el72('td', 'n', n)); for (const i of P) r.append(el72('td', side(i), f(i))); tb.append(r); }
     vs.classList.add('many'); vs.append(m);
   } else { vs.append(hero(me), m); if (!solo) vs.append(hero(foe)); }
   const cmp = s.bo ? Past81.card(s) : null;   // 지난번의 나와 비교 (past.js)
@@ -53,34 +53,41 @@ function qrSvg(code) {
   q.forEach((r, y) => r.forEach((v, x) => { if (v) d += 'M' + (x + 4) + ' ' + (y + 4) + 'h1v1h-1z'; }));
   return '<svg viewBox="0 0 ' + (n + 8) + ' ' + (n + 8) + '" shape-rendering="crispEdges" role="img" aria-label="방으로 들어오는 QR"><path fill="#fff" d="M0 0h' + (n + 8) + 'v' + (n + 8) + 'H0z"/><path fill="#000" d="' + d + '"/></svg>';
 }
-function drawInvite(code) { $('codeOut').textContent = code; $('invBox').hidden = false; $('invQr').innerHTML = qrSvg(code); }   // 라인전·아레나 방: game.js startHost, 방 번호가 정해지면
 async function invite(say) {
   const url = roomLink(Game.code);
   if (navigator.share) { try { await navigator.share({ title: '스킬 퓨전 아레나', text: Game.myName + '의 방으로 들어와!', url }); return; } catch (e) { if (e.name === 'AbortError') return; } }   // 폰: 공유 창 (카톡 등)
   try { await navigator.clipboard.writeText(url); say('링크를 복사했어요. 친구에게 붙여 넣어 보내세요'); } catch (e) { say(url); }
 }
-$('invGo').onclick = () => invite(t => { $('invMsg').textContent = t; });
-// ---------- 네 명 대기 방 (시안 97 가, 2026-12-26 사용자): 영웅 카드 네 장. 웨이브·보스전만. 방장이 시작을 누른다 ----------
-// 방장은 Game.seats로, 손님은 방장이 보낸 room = { l: [[이름, 영웅, 준비]], i: 내 자리 }로 그린다
-let roomMsg = '';
+// ---------- 네 명 대기 방 (시안 97 가, 2026-12-26 사용자): 영웅 카드 네 장. 방장이 시작을 누른다 ----------
+// 라인전·아레나는 파랑 편과 빨강 편 두 칸씩 (시안 99 가): 방장이 카드를 누르고 옮길 자리를 누르면 편이 바뀐다. 둘뿐이면 1대1
+// 방장은 Game.seats로, 손님은 방장이 보낸 room = { l: [[이름, 영웅, 준비, 자리]] }로 그린다. 자리 = 영웅 번호 (0·2 파랑, 1·3 빨강)
+let roomMsg = '', roomSel = 0;
+function roomReset() { roomMsg = ''; roomSel = 0; }
+function roomMove(k) {
+  const at = p => Game.seats.find(q => q.pos === p), a = at(roomSel), b = at(k);
+  if (!a) roomSel = b ? k : 0; else { if (k !== roomSel) { a.pos = k; if (b) b.pos = roomSel; } roomSel = 0; }
+  drawRoom();
+}
 function drawRoom(d) {
-  if (Game.role === 'host') {
-    if (!coMode(Game.mode)) { if (!Game.s) $('waitMsg').textContent = Game.seats.length ? mate() + '가 스킬을 고르는 중…' : mate() + '를 기다리는 중…'; return; }
-    const l = [[Game.myName, Game.myHero, 1], ...Game.seats.map(q => [q.nm, q.hr, q.rdy])]; d = { l, i: 0 };
-    Game.seats.forEach((q, k) => { if (q.rdy) q.L.send({ t: 'room', l, i: k + 1 }); });
-  } else { $('lobby').hidden = true; $('lobbyMsg').textContent = ''; $('waitRoom').hidden = false; $('waitRoom').classList.add('co'); }
-  const box = $('coRoom'), host = Game.role === 'host', L = (Array.isArray(d.l) ? d.l : []).slice(0, SEATS), n = L.length, wait = L.filter(q => !q[2]).length; box.innerHTML = '';
-  const top = el72('div', 'wr-t'), back = el72('button', '', '✕'), cards = el72('div', 'wr-c'), bt = el72('div', 'wr-b'), msg = el72('p', 'wr-m', roomMsg); back.setAttribute('aria-label', '방에서 나가기'); back.onclick = () => showLobby(); msg.setAttribute('role', 'status');
-  top.append(back, el72('span', '', (Game.mode === 'boss' ? '보스전' : '웨이브') + ' · ' + n + '명'), el72('em', '', !host || Game.up ? Game.code : '····'));
-  for (let i = 0; i < SEATS; i++) {
-    const q = L[i];
-    if (q) { const c = el72('div', q[2] ? 'ok' : ''), im = el72('img'); im.src = heroImg(heroOk(q[1])); im.alt = ''; im.draggable = false; c.append(im, el72('b', '', (nameOk(q[0]) || '친구') + (i ? '' : ' (방장)')), el72('i', '', q[2] ? '준비 끝' : '스킬 고르는 중')); cards.append(c); continue; }
-    const c = el72('div', 'em'); if (host && i === n && Game.up) c.innerHTML = qrSvg(Game.code); else c.append(el72('u', '', '+'));
-    c.append(el72('span', '', '친구를 기다리는 중')); cards.append(c);
-  }
+  const co = coMode(Game.mode), host = Game.role === 'host';
   if (host) {
-    const iv = el72('button', '', '링크 보내기'), go = el72('button', 'go', n < 2 ? '친구를 기다려요' : n + '명이서 시작'); iv.disabled = !Game.up; iv.onclick = () => invite(t => { roomMsg = t; msg.textContent = t; });
-    if (n > 1) go.append(el72('small', '', wait ? '모두 준비하면 누를 수 있어요' : n < SEATS ? '친구가 더 와도 돼요' : '모두 모였어요')); go.disabled = n < 2 || wait > 0; go.onclick = () => { if (!Game.s && Game.seats.length && Game.seats.every(q => q.rdy && q.L.open)) begin(Game.seats.slice()); }; bt.append(iv, go);
+    const l = [[Game.myName, Game.myHero, 1, 0], ...Game.seats.map((q, k) => [q.nm, q.hr, q.rdy, co ? k + 1 : q.pos])]; d = { l };
+    for (const q of Game.seats) if (q.rdy) q.L.send({ t: 'room', l });
+  } else { $('lobby').hidden = true; $('lobbyMsg').textContent = ''; $('waitRoom').hidden = false; }
+  const box = $('coRoom'), L = (Array.isArray(d.l) ? d.l : []).slice(0, SEATS), n = L.length, wait = L.filter(q => !q[2]).length, at = k => L.find(q => q[3] === k), free = seats(k => k).find(k => !at(k)); box.innerHTML = ''; if (!at(roomSel)) roomSel = 0;
+  const top = el72('div', 'wr-t'), back = el72('button', '', '✕'), cards = el72('div', 'wr-c' + (co ? '' : ' tm')), bt = el72('div', 'wr-b'), msg = el72('p', 'wr-m', roomMsg || (host && !co && n > 1 ? '카드를 누르고 옮길 자리를 누르면 편이 바뀌어요' : '')); back.setAttribute('aria-label', '방에서 나가기'); back.onclick = () => showLobby(); msg.setAttribute('role', 'status');
+  top.append(back, el72('span', '', { boss: '보스전', wave: '웨이브', arena: '아레나' }[Game.mode] || '라인전'), el72('small', '', !co && n > 2 ? '2대2' : n + '명'), el72('em', '', !host || Game.up ? Game.code : '····'));
+  const card = k => {
+    const q = at(k), mv = host && !co && k > 0 && (q || roomSel), c = el72(mv ? 'button' : 'div', 'wr-cd' + (q ? q[2] ? ' ok' : '' : ' em') + (roomSel && k === roomSel ? ' on' : '')); if (mv) { c.onclick = () => roomMove(k); if (q) c.setAttribute('aria-pressed', k === roomSel); }
+    if (q) { const im = el72('img'); im.src = heroImg(heroOk(q[1])); im.alt = ''; im.draggable = false; c.append(im, el72('b', '', (nameOk(q[0]) || '친구') + (k ? '' : ' (방장)')), el72('i', '', q[2] ? '준비 끝' : '스킬 고르는 중')); return c; }
+    if (host && k === free && Game.up && !roomSel) c.innerHTML = qrSvg(Game.code); else c.append(el72('u', '', '+'));
+    c.append(el72('span', '', roomSel ? '여기로 옮기기' : !co && n === 3 ? '봇이 들어가요' : '친구를 기다리는 중')); return c;
+  };
+  if (co) for (let k = 0; k < SEATS; k++) cards.append(card(k));
+  else [['b', '파랑 편', 0, 2], ['d', '빨강 편', 1, 3]].forEach(([c, t, a, b], k) => { const e = el72('div', 'wr-tm ' + c), two = el72('div', 'wr-2'); two.append(card(a), card(b)); e.append(el72('strong', '', t), two); if (k) cards.append(el72('div', 'wr-vs', 'VS')); cards.append(e); });
+  if (host) {
+    const iv = el72('button', '', '링크 보내기'), go = el72('button', 'go', n < 2 ? '친구를 기다려요' : co ? n + '명이서 시작' : n < 3 ? '1대1 시작' : '2대2 시작'); iv.disabled = !Game.up; iv.onclick = () => invite(t => { roomMsg = t; msg.textContent = t; });
+    if (n > 1) go.append(el72('small', '', wait ? '모두 준비하면 누를 수 있어요' : n >= SEATS ? '모두 모였어요' : co ? '친구가 더 와도 돼요' : n < 3 ? '친구가 더 오면 2대2로 해요' : '빈자리는 봇이 맡아요')); go.disabled = n < 2 || wait > 0; go.onclick = () => { if (!Game.s && Game.seats.length && Game.seats.every(q => q.rdy && q.L.open)) begin(Game.seats.slice()); }; bt.append(iv, go);
   } else { bt.style.gridTemplateColumns = '1fr'; const go = el72('button', 'go', '방장이 시작하면 함께 들어가요'); go.disabled = true; bt.append(go); }
   box.append(top, cards, msg, bt);
 }

@@ -24,7 +24,7 @@ function sync(s) {
   const seen = new Set();
   if (s) for (const m of s.m) {   // 소환수: 6칸 안에 있을 때만
     if (!m.summon || m.hp <= 0) continue; const w = MV.get(m.id); if (!w) continue; const ids = [];
-    for (let i = 0; i < SEATS; i++) { const p = s.p[i], h = HV[i]; if (!p || !h || p.hp <= 0 || !(s.co ? !(s.wp && s.wp[i] && s.wp[i].gone) : i === m.tm)) continue; if (Math.hypot(h.x - w.x, h.y - w.y) <= CFG.aura.r) for (const a of aurasOf(p)) if (!NOSUM.includes(a.id) && !(m.ty === 'M' && a.id === 'aPow') && !ids.includes(a.id)) ids.push(a.id); }
+    for (let i = 0; i < SEATS; i++) { const p = s.p[i], h = HV[i]; if (!p || !h || p.hp <= 0 || !(s.co ? !(s.wp && s.wp[i] && s.wp[i].gone) : same(s, i, m.tm))) continue; if (Math.hypot(h.x - w.x, h.y - w.y) <= CFG.aura.r) for (const a of aurasOf(p)) if (!NOSUM.includes(a.id) && !(m.ty === 'M' && a.id === 'aPow') && !ids.includes(a.id)) ids.push(a.id); }
     if (!ids.length) continue; seen.add(m.id); RG.set(m.id, put(RG.get(m.id), ids, w.g.position.x, w.g.position.z, 'GMAX'.includes(m.ty) ? 1 : .62));
   }
   for (const [id, o] of RG) if (!seen.has(id)) { release27(o.g); RG.delete(id); }

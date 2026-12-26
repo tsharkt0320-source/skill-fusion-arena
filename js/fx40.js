@@ -43,7 +43,7 @@ function mkField40(F) {
     const base = new T3.Mesh(G.disc, fmat(0xdff6ff, .5)); base.rotation.x = -PI / 2; base.position.y = .05; base.scale.set(w * .56, .62, 1); g.add(base);
     g.rotation.y = Math.atan2(F.dx, F.dy);
   } else {   // 덫: 상대에게는 흐릿하게
-    const mine = F.o === Game.me || (Game.s && Game.s.co), op = mine ? 1 : .2; v.mine = mine; v.c = []; v.m = new T3.MeshStandardMaterial({ color: mine ? 0x6d7a88 : 0x59636e, roughness: .5, flatShading: true, transparent: true, opacity: op }); v.m.userData.own = 1;
+    const mine = F.o === Game.me || (Game.s && Game.s.co) || mySide(F.o), op = mine ? 1 : .2; v.mine = mine; v.c = []; v.m = new T3.MeshStandardMaterial({ color: mine ? 0x6d7a88 : 0x59636e, roughness: .5, flatShading: true, transparent: true, opacity: op }); v.m.userData.own = 1;
     if (!geo40.jaw) { const a = [new T3.TorusGeometry(.5, .07, 5, 14, PI).rotateX(PI / 2)]; for (let i = 0; i < 6; i++) { const t = (i + .5) / 6 * PI; a.push(new T3.ConeGeometry(.075, .3, 4).translate(Math.cos(t) * .5, .1, Math.sin(t) * .5)); } const M = window.GLTF && GLTF.merge; geo40.jaw = M ? M(a.map(q => q.toNonIndexed())) : a[0]; }
     for (const s of [0, 1]) { const m = new T3.Mesh(geo40.jaw, v.m); m.rotation.y = s * PI; m.position.y = .06; m.scale.setScalar(1.35); g.add(m); v.c.push(m); }
     const p = new T3.Mesh(G.disc, fmat(0xff9a3a, mine ? .75 : .12)); p.rotation.x = -PI / 2; p.scale.setScalar(.26); p.position.y = .07; g.add(p);

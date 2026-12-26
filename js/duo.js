@@ -32,18 +32,19 @@ function duoFrame(s, dt, now) {
   if (now - DU.map > 90 && !s.camp) { DU.map = now; duoMap(s, now); }
 }
 // ---------- 셋·넷이 할 때 친구 칸 (시안 97 나): 동그란 얼굴과 체력 고리. 웨이브·보스전 둘 다 ----------
-const palsOf = s => s.p.map((_, i) => i).filter(i => i !== Game.me);
+const palsOf = s => s.tv ? [palTv(Game.me), ...foeL(s, Game.me)] : s.p.map((_, i) => i).filter(i => i !== Game.me);   // 2대2는 친구 먼저, 그다음 상대 둘
 const palName = (i, j) => { const s = Game.s, n = s && s.p.length > 2 ? nameOf(i) : '친구'; return n + (j ? josa(n, '이', '가') : ''); };   // 둘이면 "친구가", 셋부터는 이름으로
 const duPals = document.createElement('div'), duAw = document.createElement('div'); duPals.id = 'pals'; duAw.id = 'palAw'; duAw.setAttribute('role', 'status'); duPals.hidden = duAw.hidden = true;
 for (let k = 0; k < SEATS - 1; k++) duPals.insertAdjacentHTML('beforeend', '<div><u></u><img alt=""><em></em><span></span></div>');
 $('battleHead').append(duPals); document.body.append(duAw);
 function palFrame(s) {
-  const on = !!(s && s.co && s.p.length > 2 && !s.over && !s.camp); if (duPals.hidden === on) duPals.hidden = !on;
+  tvFrame(s); const on = !!(s && (s.co || (s.tv && !s.gp)) && s.p.length > 2 && !s.over && !s.camp); if (duPals.hidden === on) duPals.hidden = !on;
   const lost = on && Game.role !== 'bot' ? palsOf(s).find(i => s.aw[i] > 0) : undefined; if (duAw.hidden === (lost !== undefined)) duAw.hidden = lost === undefined;
-  if (lost !== undefined) duPut(duAw, palName(lost) + ' 연결 끊김 · ' + Math.ceil(s.aw[lost]) + '초\n나머지는 계속 싸워요');
+  if (lost !== undefined) duPut(duAw, palName(lost) + ' 연결 끊김 · ' + Math.ceil(s.aw[lost]) + '초\n' + (s.tv ? '그동안 봇이 대신 싸워요' : '나머지는 계속 싸워요'));
   if (!on) return; const F = palsOf(s), mv = HV[Game.me];
   for (let k = 0; k < SEATS - 1; k++) {
     const e = duPals.children[k], i = F[k], f = s.p[i]; if (e.hidden === !!f) e.hidden = !f; if (!f) continue;
+    if (s.tv) { tvPal(s, e, i, f); continue; } if (e.className.includes('foe')) e.classList.remove('foe');
     const [ring, im, ar, nm] = e.children, w = s.wp && s.wp[i], out = s.aw[i] || (w && w.gone), down = !out && f.hp <= 0, rv = s.bo ? s.bo.rp[i] : w ? w.rv / CFG.wave.co.rev : 0, h = HV[i];
     const v = out ? 0 : down ? s.bo || rv > .02 ? rv : 1 - w.rsp / CFG.wave.co.rsp : f.hp / f.mhp, deg = Math.round(Math.max(0, Math.min(1, v)) * 72) * 5, bg = 'conic-gradient(' + (down ? '#ffb03a' : '#6ee08a') + ' ' + deg + 'deg,#26364f 0)';
     if (e.dg !== bg) { e.dg = bg; ring.style.background = bg; } duImg(im, heroImg(Game.heroes[i])); e.classList.toggle('dn', down); e.classList.toggle('aw', !!out);
@@ -51,8 +52,24 @@ function palFrame(s) {
     duPut(ar, down && h && mv ? '➤' : ''); if (down && h && mv) ar.style.transform = 'rotate(' + Math.round((Math.atan2(h.y - mv.y, h.x - mv.x) + (viewTurned() ? -PI / 2 : 0)) * 180 / PI) + 'deg)';
   }
 }
+// 2대2의 얼굴 하나: 친구는 초록, 상대는 빨강 고리. 시야 밖의 상대는 마지막으로 본 체력 그대로 (시안 99)
+function tvPal(s, e, i, f) {
+  const [ring, im, ar, nm] = e.children, foe = !mySide(i), dn = f.hp <= 0; e.classList.toggle('foe', foe); e.classList.toggle('dn', dn); e.classList.toggle('aw', !!s.aw[i]);
+  if (e.who !== i + ':' + s.rd || dn || !(foe && (f.uns > 0 || hid(f)))) { e.who = i + ':' + s.rd; e.v = Math.max(0, Math.min(1, f.hp / f.mhp)); }
+  const v = dn && s.rs ? 1 - s.rs[i] / CFG.lane.tv.rsp : e.v, bg = 'conic-gradient(' + (dn ? '#ffb03a' : foe ? '#ff6a78' : '#6ee08a') + ' ' + Math.round(v * 72) * 5 + 'deg,#26364f 0)'; if (e.dg !== bg) { e.dg = bg; ring.style.background = bg; }
+  duImg(im, heroImg(Game.heroes[i])); duPut(ar, ''); duPut(nm, dn ? s.rs ? Math.ceil(s.rs[i]) + '초' : '쓰러짐' : s.aw[i] > 0 ? '끊김' : s.aw[i] < 0 ? '봇' : palName(i));
+}
+// 2대2에서 내가 쓰러져 있는 동안: 화면이 흐려지고 가운데에 안내. 라인전은 일어날 때까지 남은 초, 아레나는 잠깐 보인 뒤 위로 비켜난다
+const duDown = document.createElement('div'); duDown.id = 'tvDown'; duDown.hidden = true; duDown.setAttribute('role', 'status'); duDown.innerHTML = '<b></b><small></small>'; document.body.append(duDown);
+function tvFrame(s) {
+  const tv = !!(s && s.tv); if (DU.tv !== tv) { DU.tv = tv; document.body.classList.toggle('tvOn', tv); }
+  const on = !!(s && s.tv && !s.over && !s.gp && s.p[Game.me].hp <= 0); if (duDown.hidden === on) { duDown.hidden = !on; document.body.classList.toggle('tvDn', on); DU.dn = performance.now(); }
+  if (!on) return; const f = palTv(Game.me), up = s.p[f].hp > 0, n = palName(f); duDown.classList.toggle('sm', !s.rs && performance.now() - DU.dn > 2500);
+  duPut(duDown.firstChild, s.rs ? Math.max(1, Math.ceil(s.rs[Game.me])) + '초 뒤 일어나요' : '쓰러졌어요');
+  duPut(duDown.lastChild, !up ? '' : n + josa(n, '이', '가') + (s.rs ? ' 버티는 중이에요' : ' 이기면 이번 라운드는 우리 편이 이겨요'));
+}
 // 친구가 끊김(0) · 돌아옴(1) · 나감(2) 알림
-function duoAway(e) { if (e.b === Game.me) return; if (e.w) flashText(palName(e.b, '이') + (e.w === 1 ? ' 돌아왔어요' : ' 나갔어요'), e.w === 1 ? '#8dffad' : '#ffe08a', e.w === 2 ? '남은 사람 수에 맞춰 쉬워져요' : ''); }
+function duoAway(e) { if (e.b === Game.me) return; if (e.w) flashText(palName(e.b, '이') + (e.w === 1 ? ' 돌아왔어요' : ' 나갔어요'), e.w === 1 ? '#8dffad' : '#ffe08a', e.w === 2 ? Game.s.tv ? '봇이 대신 싸워요' : '남은 사람 수에 맞춰 쉬워져요' : ''); }
 // 화면 밖에 있으면 그쪽 가장자리에 표시
 function duoEdge(e, at) {
   if (at) {

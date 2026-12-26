@@ -123,11 +123,12 @@ function snapOf(s) {
     sx: packSx(s),   // 사슬·흡수 줄, 중력 구슬 자리
     z: s.zn.map(z => [z.id, ZK.indexOf(z.k), Math.round(z.x), Math.round(z.y), r2(z.dx), r2(z.dy), r2(z.t), r2(z.t0), z.r, z.w || 0, ELS.indexOf(z.el), z.o, z.ms ? z.src : 0]),   // 끝 칸: 기술을 쓰는 몬스터 (시안 56)
     a: s.mode === 'arena' ? [s.rw[0], s.rw[1], s.rd, Math.round(s.safe), r2(s.hold), r2(s.rt), s.gp || 0, r2(s.gt || 0), s.gw === undefined ? -1 : s.gw, packStar(s)] : 0,   // 아레나: 이긴 판 수, 라운드, 안전한 땅 반지름, 준비 시간, 라운드 시간, 라운드 사이(카메라·스탯 판)
-    vs: (s.p[0].uns ? 1 : 0) | (s.p[1].uns ? 2 : 0),   // 라인전 시야: 상대에게 안 보이는 영웅
+    vs: s.p.reduce((v, p, i) => v | (p.uns ? 1 << i : 0), 0),   // 라인전 시야: 상대에게 안 보이는 영웅
     over: s.over, w: s.winner, why: s.why, rs: s.over ? s.st.map((x, i) => [Math.round(x.d), x.c, x.v].concat(s.bo ? [s.bo.pfn[i], Object.entries(s.bo.rec[i]).flatMap(([k, v]) => [BKEY.indexOf(k), v[0], v[1]]), s.bo.dn[i]] : [])) : 0, u: s.u || 0,   // u: 깜짝 규칙과 판 번호 (sup.js)
     su: s.hot ? [1, s.hot.i, Math.max(0, Math.ceil(s.hot.t))] : s.gift ? [2, s.gift.id, s.gift.x, s.gift.y, Math.max(0, Math.round(s.gift.t * 10) / 10)] : s.sw ? [3, Math.max(0, Math.round(s.sw.t * 10) / 10), s.sw.on] : 0   // 뜨거운 감자 · 선물 상자 · 시계로 도는 규칙
   };
-  if (s.co) st.aw = s.aw.map(Math.ceil);   // 끊긴 친구를 기다리는 초
+  if (s.co || s.tv) st.aw = s.aw.map(Math.ceil);   // 끊긴 친구를 기다리는 초
+  if (s.rs) st.tv = s.rs.map(v => Math.ceil(v));   // 라인전 2대2: 일어날 때까지 남은 초
   if (s.bo) st.bo = packBo(s.bo);   // 보스 협동전만
   if (s.co && s.wp) st.wv = packWv(s);   // 함께 하는 웨이브만
   return st;

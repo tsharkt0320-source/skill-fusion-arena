@@ -136,8 +136,8 @@ const MySk = (() => {
     if (on === 'demo' && !M.hidden) { const v = cameraPortrait ? [0, Math.round(VH * .56 - (VH - M.offsetHeight) * .5)] : [Math.round(M.offsetWidth / 2 + VW * .07), Math.round(-VH * .02)], g = [VW, VH, ...v].join(); if (g !== vw) { vw = g; cam.setViewOffset(VW, VH, v[0], v[1], VW, VH); } }
     else if (vw) { vw = ''; cam.clearViewOffset(); }
     const s = Game.s; if (!s || s.mode !== 'arena' || s.over) { if (!R.hidden) R.hidden = true; said = ''; return; }
-    const x = s.p[1 - Game.me].sk.find(q => isMy(q.id)), k = s.rd + (x ? x.id : '');
-    if (x && !s.gp && k !== said) { said = k; off = now + 5000; const q = SK[x.id].my; R.innerHTML = `${ic(q)}<div><small>상대가 만든 스킬</small><b>${SK[x.id].n}</b><span>${MY_S[q.s].n} · ${myFx(q)}</span></div>`; R.hidden = false; }
+    const L = foeL(s, Game.me).map(j => s.p[j].sk.find(q => isMy(q.id))).filter(Boolean), k = s.rd + L.map(x => x.id).join();
+    if (L.length && !s.gp && k !== said) { said = k; off = now + 5000; R.innerHTML = L.map(x => { const q = SK[x.id].my; return `${ic(q)}<div><small>상대가 만든 스킬</small><b>${SK[x.id].n}</b><span>${MY_S[q.s].n} · ${myFx(q)}</span></div>`; }).join(''); R.hidden = false; }
     if (!R.hidden && (now > off || s.gp)) R.hidden = true;
   }
   $('lbMy').onclick = () => open('');
