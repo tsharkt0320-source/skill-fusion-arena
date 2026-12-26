@@ -97,8 +97,17 @@ function roomWatch() { const now = performance.now(), n = Game.seats.length; Gam
 function joinByLink() {
   const q = new URLSearchParams(location.search), c = q.get('room'); if (c === null) return;
   q.delete('room'); const r = q.toString(); try { history.replaceState(null, '', location.pathname + (r ? '?' + r : '')); } catch (e) {}
-  startJoin(c, 1);
+  startJoin(c);
 }
+// 새 버전 확인: 버전이 다르면 서로 방을 못 찾는다. 로비에 있을 때 새 버전이 올라와 있으면 스스로 새로고침한다 (한 버전에 한 번만)
+async function newVer() { try { const t = await (await fetch(location.pathname + '?t=' + Date.now(), { cache: 'no-store' })).text(), m = /GAMEV = (\d+)/.exec(t); return m && +m[1] > GAMEV ? +m[1] : 0; } catch (e) { return 0; } }
+function goVer(v, room) {
+  try { if (sessionStorage.getItem('sfa-ver') === String(v)) return; sessionStorage.setItem('sfa-ver', v); } catch (e) { return; }
+  $('lobbyMsg').textContent = '새 버전이 나와서 다시 여는 중…'; const q = new URLSearchParams(location.search); q.set('v', v); if (room) q.set('room', room); location.replace(location.pathname + '?' + q);
+}
+const inLobby = () => !$('lobby').hidden && !Game.s && !Game.role && !document.hidden && $('pickRoom').hidden && ![...document.querySelectorAll('[role=dialog]')].some(e => e.getClientRects().length);   // 창을 열어 뭘 하는 중이면 건드리지 않는다
+let verAt = 0; function verLook() { if (!inLobby() || performance.now() - verAt < 20000 && verAt) return; verAt = performance.now(); newVer().then(v => { if (v && inLobby()) goVer(v); }); }
+document.addEventListener('visibilitychange', verLook); setTimeout(verLook, 1500);
 // QR 만들기 (글자를 바이트로, 오류 복구 L, 1~5판 = 106글자까지). 바깥 도구를 쓰지 않는다
 function qrMake(text, fix) {
   const by = [...new TextEncoder().encode(text)], D = [19, 34, 55, 80, 108], E = [7, 10, 15, 20, 26], v = D.findIndex(d => by.length <= d - 2); if (v < 0) return [];

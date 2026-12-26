@@ -23,8 +23,8 @@ function localInput() {
   const k = Game.keys; let mx = 0, my = 0;
   if (k.ArrowLeft) mx -= 1; if (k.ArrowRight) mx += 1; if (k.ArrowUp) my -= 1; if (k.ArrowDown) my += 1;
   if (Game.joy.id !== null) {
-    const dx = Game.joy.x - Game.joy.ox, dy = Game.joy.y - Game.joy.oy, d = Math.hypot(dx, dy), max = 60;
-    if (d > 8) { mx = dx / Math.max(d, max); my = dy / Math.max(d, max); }
+    const dx = Game.joy.x - Game.joy.ox, dy = Game.joy.y - Game.joy.oy, d = Math.hypot(dx, dy);
+    if (d > 8) { mx = dx / d; my = dy / d; }   // 끌면 바로 최고 속도 (2026-12-26 사용자. 전에는 60px을 끌어야 최고였다)
   }
   const m = Math.hypot(mx, my); if (m > 1) { mx /= m; my /= m; }
   const co = Game.s && Game.s.co;   // 협동(보스전·웨이브)은 손님도 같은 쪽에서 본다

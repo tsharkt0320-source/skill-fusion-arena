@@ -634,14 +634,6 @@ function syncHero27(h, p, now, dt) {
     h.chainClock.children[1].rotation.z = -2 * PI * Math.min(1, p.lnkT / SK.chain.stunAt);
   }
 }
-// 스킬 이름 크게 (내 스킬만)
-const BANC = { atk: '#ffb347', sum: '#c9a0ff', move: '#7fd8ff' };
-const fuNm = (o, id, hero) => { const p = Game.s && Game.s.p[o], x = p && p.sk.find(q => q.id === id); return x && x.fu ? slName(x) : skName(id, p && p.cls, hero); };   // 합친 스킬은 합친 이름
-function skillBanner(t, sub, col) {
-  const b = $('ban'); if (!b) return; b.querySelector('b').textContent = t; b.querySelector('b').style.textShadow = '0 4px 0 #2a1450,0 0 18px ' + col;
-  b.querySelector('small').textContent = sub || ''; b.classList.remove('go'); void b.offsetWidth; b.classList.add('go');
-}
-
 // ---- 화면 위 이름표, 떠오르는 숫자 ----
 const landY = (x, z) => LANEM ? laneU(x, z) : 0;   // 라인전 땅 높이 (칸)
 function scr(x, y, z) { v3.set(x, y + landY(x, z), z).project(cam); return [(v3.x + 1) / 2 * VW, (1 - v3.y) / 2 * VH, v3.z < 1 && Math.abs(v3.x) < 1.15 && Math.abs(v3.y) < 1.15]; }
@@ -2044,7 +2036,7 @@ function runFx(e, c, steps) { for (const s of steps) { const f = FX_PIECES[s[0]]
 const FX_PIECES = {
   swing: (e, c, [v]) => { if (c.h) c.h.swing = v; },   // 영웅 휘두르기 자세 (기본 .22)
   shake: (e, c, [v]) => { shake = Math.max(shake, v); },   // 화면 흔들림
-  banner: (e, c) => { if (e.a === Game.me && c.S.cat !== 'aura') skillBanner(fuNm(e.a, SKI[e.id], c.h && c.h.hero) + '!!', '', BANC[c.S.cat] || '#ffb347'); },   // 내 스킬 이름 크게
+  banner: () => {},   // 스킬 이름을 크게 띄우던 자리 (시안 102에서 뺌. 카드의 조각 이름만 남김)
   emit: (e, c, [o, y, ...r]) => { const [px, pz] = fxAt(e, c, o); emit(px, y, pz, ...r); },   // 알갱이 뿌리기
   ring: (e, c, [o, ...r]) => { const [px, pz] = fxAt(e, c, o); ringFx(px, pz, ...r); },   // 바닥 고리
   vring: (e, c, [o, y, ...r]) => { const [px, pz] = fxAt(e, c, o); vring(px, y, pz, c.face, ...r); },   // 앞을 향한 세운 고리 (쏘는 손)
@@ -2066,7 +2058,6 @@ function castFx(e) {
   if (isSkill28(id)) {
     if (id === 'dispel') startDispel34(e);
     else if (id !== 'anti') queue28(e, id, .42);
-    if (e.a === Game.me) skillBanner(SK[id].n, '', hex(COLOR28[id]));
     return;
   }
   if (SIAN27.has(bid(id))) {

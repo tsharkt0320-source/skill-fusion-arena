@@ -1,5 +1,5 @@
 // ---------- 스킬 버튼 배치 (시안 93) + 버튼 자리 바꾸기 (시안 92). 옮긴 자리는 세로와 가로를 따로, 그 기기에만 저장 (sfa-pad) ----------
-// 칸 12개: 0~2 윗줄, 3~5 가운뎃줄, 6~9 아랫줄, 10 디스펠, 11 안티 (아레나는 10·11에 오라). 끌어 쓰는 스킬(카드의 am)은 0~5, 누르면 바로 나가는 스킬은 6~9, 2와 5는 같이 쓴다
+// 칸 8개 (시안 102, v82): 0~2 윗줄, 3~5 아랫줄, 6 디스펠, 7 안티 (아레나는 6·7에 오라). 끌어 쓰는 스킬(카드의 am)은 왼쪽 네 칸(0·3·1·4)부터, 누르면 바로 나가는 스킬은 오른쪽(5·2)부터
 // 스킬 번호(p.sk 순서)는 안 바꾸고 화면 자리와 글쇠만 정한다. 그래서 규칙과 통신은 그대로다. 싸우는 동안 한번 놓인 스킬은 자리가 안 바뀐다
 // 자리 = [오른쪽 끝에서, 아래 끝에서] 버튼 가운데까지의 px
 // 밖에서 부르는 것: PadE.sync(나) 매 장면(ui.js) · reset() 새 판(game.js) · plan·spare·book 스킬 책(lobby.js) · open() 설정 창
@@ -16,32 +16,32 @@ const PadE = (() => {
     return p0;
   }
   // ---- 스킬마다 칸과 글쇠 ----
-  const CELL = { a: [3, 4, 5, 2, 1, 0], n: [6, 7, 8, 9, 2, 5] }, KEY6 = { a: 'QWEDSA', n: 'ASDEWQ' };   // 붙는 순서. 끌어 쓰는 스킬은 Q부터, 바로 나가는 스킬은 A부터 (여섯 개까지라 겹치지 않는다)
+  const CELL = { a: [0, 3, 1, 4, 2, 5], n: [5, 2, 4, 1, 3, 0] }, KEY6 = 'QWEASD';   // 붙는 순서. 둘이 서로 거꾸로라 여섯 개까지 겹치지 않는다. 글쇠는 칸 자리 그대로 (윗줄 QWE, 아랫줄 ASD)
   document.body.classList.toggle('noKey', NOKEY);   // 글쇠 글자는 컴퓨터에서만
   let at = [], sig = '';
   const kindOf = id => id && SK[id] ? aimed(id) ? 'a' : 'n' : '';
   function plan(ids, old = []) {   // 스킬 여섯 개까지 → 칸 c와 글쇠 q. old에 있던 같은 종류는 그 자리 그대로
     const now = ids.slice(0, 6).map(kindOf), L = now.map((t, k) => t && old[k] && old[k].t === t ? old[k] : null);
-    now.forEach((t, k) => { if (t && !L[k]) L[k] = { t, c: CELL[t].find(c => !L.some(o => o && o.c === c)), q: [...KEY6[t]].find(q => !L.some(o => o && o.q === q)) }; });
+    now.forEach((t, k) => { if (t && !L[k]) L[k] = { t, c: CELL[t].find(c => !L.some(o => o && o.c === c)) }; L[k].q = KEY6[L[k].c]; });
     return L;
   }
-  const spare = (L, n) => [3, 4, 5, 6, 7, 8, 2, 9, 1, 0].filter(c => !L.some(o => o && o.c === c)).slice(0, n);   // 스킬 책에서 빈칸을 보여 줄 칸
+  const spare = (L, n) => [0, 3, 1, 4, 2, 5].filter(c => !L.some(o => o && o.c === c)).slice(0, n);   // 스킬 책에서 빈칸을 보여 줄 칸
   function sync(v) {
     const ids = v.sk.slice(0, 6).map(x => x && x.id), g = ids.map(kindOf).join() + v.sk.length; if (g === sig) return; sig = g; at = plan(ids, at);
-    for (const c of KEY6.a) delete KEYMAP['Key' + c];
+    for (const c of KEY6) delete KEYMAP['Key' + c];
     at.forEach((o, k) => { Game.slotSig[k] = ''; if (!o) return; KEYS[k] = o.q; KEYMAP['Key' + o.q] = k; $(SLOTS[k]).setAttribute('aria-keyshortcuts', o.q); }); lay();
   }
   const settle = (L, d) => L.reduce((o, q) => (o.push(free(q, d, o)), o), []);
   const enc = ([x, y]) => { const { W, H } = area(), l = x > W / 2, t = y > H * .62; return [+l, Math.round(l ? W - x : x), +t, Math.round(t ? H - y : y)]; };
   const dec = ([l, x, t, y]) => { const { W, H } = area(); return [l ? W - x : x, t ? H - y : y]; };
   // 처음 자리: 안티와 디스펠을 기준으로 줄을 맞춰 붙인다
-  function preset(d) { const s = d + GAP, x = Math.max(d / 2 + 6, upr() ? 50 : 62), y = d / 2 + 13; return [0, 1, 2, 3, 4, 5].map(k => [x + s * (3 - k % 3), y + s * (k < 3 ? 2 : 1)]).concat([3, 2, 1, 0].map(c => [x + s * c, y]), [[x, y + s * 2], [x, y + s]]); }
+  function preset(d) { const s = d + GAP, x = Math.max(d / 2 + 6, upr() ? 50 : 62), y = d / 2 + 13; return [0, 1, 2, 3, 4, 5].map(k => [x + s * (3 - k % 3), y + s * (k < 3 ? 1 : 0)]).concat([[x, y + s], [x, y]]); }
   const grow = (L, k, d) => settle(L.map(([l, x, t, y]) => dec([l, x * k, t, t ? y : y * k])), d);
   // 53으로 키우기 전(2026-12-26)에 옮겨 둔 자리는 모양 그대로 키운다. PC는 44 그대로
-  function now() { const c = all[upr() ? 'p' : 'l']; if (c && Array.isArray(c.b) && c.b.length === 12) { if (SIZE.includes(c.d) && (c.v || !NOKEY)) return { d: c.d, b: settle(c.b.map(dec), c.d) }; const d = c.d < 53 ? DEF : 60; return { d, b: grow(c.b, d / c.d, d) }; } return { d: DEF, b: settle(preset(DEF), DEF) }; }
+  function now() { const c = all[upr() ? 'p' : 'l']; if (c && Array.isArray(c.b) && c.b.length === 8) { if (SIZE.includes(c.d) && (c.v || !NOKEY)) return { d: c.d, b: settle(c.b.map(dec), c.d) }; const d = c.d < 53 ? DEF : 60; return { d, b: grow(c.b, d / c.d, d) }; } return { d: DEF, b: settle(preset(DEF), DEF) }; }
   // 버튼이 옮겨 오면 레벨업 카드, 취소 버튼, 이동 표시가 비켜 준다
   function others(P) {
-    const { W, H } = area(), D = P.d, side = P.b.slice(0, 10).filter(q => q[0] > W / 2).length > 5, hit = (x0, x1, y0, y1) => P.b.some(([x, y]) => x + D / 2 > x0 && x - D / 2 < x1 && y + D / 2 > y0 && y - D / 2 < y1);
+    const { W, H } = area(), D = P.d, side = P.b.slice(0, 6).filter(q => q[0] > W / 2).length > 3, hit = (x0, x1, y0, y1) => P.b.some(([x, y]) => x + D / 2 > x0 && x - D / 2 < x1 && y + D / 2 > y0 && y - D / 2 < y1);
     const x = free([side ? W - 44 : 44, 240], XB, P.b, (D + XB) / 2 + 8); let t = `#xb{right:calc(var(--safe-right) + ${x[0] - XB / 2}px);bottom:calc(var(--safe-bottom) + ${x[1] - XB / 2}px)}`;
     if (upr()) {
       const spots = [314, 400, 480, 230].flatMap(y => [[0, y], [1, y]]).filter(([, y]) => y + 100 < H - 130), c = spots.find(([r, y]) => r ? !hit(7, 131, y - 95, y + 95) : !hit(W - 131, W - 7, y - 95, y + 95)) || spots[0];
@@ -58,7 +58,7 @@ const PadE = (() => {
   }
   function lay() {
     const P = was0 = now(), put = (b, k) => { b.style.setProperty('--pad-x', P.b[k][0] + 'px'); b.style.setProperty('--pad-y', P.b[k][1] + 'px'); };
-    pad.style.setProperty('--pad-d', P.d + 'px'); SLOTS.forEach((id, k) => put($(id), k > 5 ? k + 4 : at[k] ? at[k].c : k)); baseButtons.forEach((b, i) => put(b, 11 - i)); others(P);
+    pad.style.setProperty('--pad-d', P.d + 'px'); SLOTS.forEach((id, k) => put($(id), k > 5 ? k : at[k] ? at[k].c : k)); baseButtons.forEach((b, i) => put(b, 7 - i)); others(P);
   }
   // ---- 옮기는 화면 ----
   const box = document.createElement('div'); box.id = 'padEd'; box.hidden = true; document.body.append(box);
@@ -76,13 +76,13 @@ const PadE = (() => {
 #padEd .gl{position:absolute;background:#ffd166;opacity:.85;pointer-events:none}
 @media (orientation:landscape){#padEd .pe-bar{width:max-content;max-width:calc(100% - 12px);display:flex;align-items:center;gap:12px;padding:8px 12px}#padEd .pe-bar button{flex:none;padding:2px 12px}}
 @media (orientation:landscape) and (max-width:780px){#padEd .pe-bar p{display:none}}` }));
-  const kind = c => c > 9 ? '' : c > 5 ? 'n' : c === 2 || c === 5 ? 'm' : 'a';
-  const nameOf = c => { const v = Game.s && Game.s.p[Game.me], k = c > 9 ? c - 4 : at.findIndex(o => o && o.c === c), sl = v && v.sk[k]; return c > 9 && !(v && !(v.bs || []).length) ? SK[BASE_SK[11 - c]].n : sl ? slName(sl) : c > 9 ? '오라' : { n: '바로', m: '공용', a: '끌기' }[kind(c)]; };
+  const kind = c => c > 5 ? '' : c % 3 === 2 ? 'm' : 'a';
+  const nameOf = c => { const v = Game.s && Game.s.p[Game.me], k = c > 5 ? c : at.findIndex(o => o && o.c === c), sl = v && v.sk[k]; return c > 5 && !(v && !(v.bs || []).length) ? SK[BASE_SK[7 - c]].n : sl ? slName(sl) : c > 5 ? '오라' : { n: '바로', m: '공용', a: '끌기' }[kind(c)]; };
   function draw() {
     const { W, H } = area(), r = probe.getBoundingClientRect(), P = ed.P, U = upr();
     if (!box.firstChild || ed.U !== U) {
       ed.U = U; box.innerHTML = `<div class="pe-bar"><p>버튼을 끌어서 옮기세요</p><div class="row" data-g="size" role="group" aria-label="버튼 크기">${['작게', '보통', '크게'].map((n, i) => `<button data-d="${SIZE[i]}">${n}</button>`).join('')}</div><div class="row"><button data-p="now">처음 자리</button><button data-x="0">취소</button><button data-x="1" class="go">저장</button></div></div>`;
-      P.b.forEach((_, k) => { const b = document.createElement('button'); b.className = 'pb' + (k === 10 ? ' fix' : k === 11 ? ' anti' : ' ' + kind(k)) + (k < 10 && !at.some(o => o && o.c === k) ? ' nil' : ''); b.dataset.k = k; b.textContent = nameOf(k); b.setAttribute('aria-label', nameOf(k) + ' 버튼. 화살표 키로도 옮길 수 있어요'); box.append(b); });
+      P.b.forEach((_, k) => { const b = document.createElement('button'); b.className = 'pb' + (k === 6 ? ' fix' : k === 7 ? ' anti' : ' ' + kind(k)) + (k < 6 && !at.some(o => o && o.c === k) ? ' nil' : ''); b.dataset.k = k; b.textContent = nameOf(k); b.setAttribute('aria-label', nameOf(k) + ' 버튼. 화살표 키로도 옮길 수 있어요'); box.append(b); });
     }
     box.querySelectorAll('[data-d]').forEach(b => b.setAttribute('aria-pressed', String(+b.dataset.d === P.d)));
     box.querySelectorAll('.pb').forEach(b => { const q = ed.drag && ed.drag.k === +b.dataset.k ? ed.drag.at : P.b[b.dataset.k]; Object.assign(b.style, { width: P.d + 'px', height: P.d + 'px', left: r.left + W - q[0] - P.d / 2 + 'px', top: r.top + H - q[1] - P.d / 2 + 'px' }); b.classList.toggle('on', !!ed.drag && ed.drag.k === +b.dataset.k); b.classList.toggle('swap', !!ed.drag && ed.drag.sw === +b.dataset.k); });
@@ -118,6 +118,6 @@ const PadE = (() => {
   document.head.append(Object.assign(document.createElement('style'), { textContent: '.pad .sk{padding:4px 1px 1px;letter-spacing:-.4px}.pad .base-skill{padding:2px 0 0}#pad .sk-name.sm{font-size:9.5px;letter-spacing:-.7px}body.noKey #pad .sk{font-size:12.5px}body.noKey #pad .sk-name.sm{font-size:11px}#pad .sk em{top:-6px;right:-5px}body.noKey #pad .sk em{display:none}' }));
   // 설정 창의 단추 (sound.js의 창)
   const go = document.createElement('button'); go.className = 'lb-cancel'; go.id = 'padGo'; go.textContent = '버튼 자리 바꾸기'; go.onclick = () => { openSnd(false); open(); }; $('sndMute').before(go);
-  const book = c => { const r = c > 9 ? 12 - c : 2 - Math.min(2, Math.floor(c / 3)), x = c > 9 ? 0 : c > 5 ? 9 - c : 3 - c % 3; return [30 + x * 56, 31 + r * 56]; };   // 스킬 책의 자리 (늘 처음 배치)
+  const book = c => { const r = c > 5 ? 7 - c : c < 3 ? 1 : 0, x = c > 5 ? 0 : 3 - c % 3; return [30 + x * 56, 31 + r * 56]; };   // 스킬 책의 자리 (늘 처음 배치)
   return { open, off, lay, sync, plan, spare, book, reset: () => { at = []; sig = ''; }, sm: n => / /.test(n) && /\S{4}/.test(n) || n.length > 9 ? ' sm' : '', cells: () => at, get on() { return !!ed; }, get P() { return ed ? ed.P : now(); } };
 })();

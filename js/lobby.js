@@ -322,7 +322,7 @@ function bindPadDrag(b, k, id) {
 function drawPickDetail() {
   const box = $('pkDetail'), id = Pick.detail; box.innerHTML = '';
   box.classList.toggle('more', !!Pick.more && !!id); box.disabled = !id;
-  if (!id) { box.innerHTML = '<p>' + (pickBoss() && !loadOk(Pick.sel, 'boss') ? '보스전에는 "이동" 스킬이 하나 꼭 필요해요.' + (Pick.sel.includes(null) ? ICEB ? ' 미끄러운 얼음에서 빠져나올 때 써요.' : ' 보라색 공격은 이동 스킬로만 넘겨요.' : ' 동그란 버튼을 하나 눌러 빼고 넣어 주세요.') : Pick.mode === 'swap' ? '오른쪽 동그란 버튼을 눌러 빼고, 새 스킬을 눌러 넣어요. 쓴 스킬은 이번 경기에서 다시 못 써요.' : /^join[BW]$/.test(Pick.mode) && Game.coHero ? '친구가 ' + heroTitle(Game.myHero) + (Game.myHero === 'hunter' ? '을' : '를') + ' 골랐어요. 이번 판에는 ' + heroTitle(Game.coHero) + ' 모습으로 함께 싸워요.' : '스킬을 누르면 담아요. 끄는 스킬은 위, 바로 나가는 스킬은 아래에 놓여요.') + '</p>'; return; }
+  if (!id) { box.innerHTML = '<p>' + (pickBoss() && !loadOk(Pick.sel, 'boss') ? '보스전에는 "이동" 스킬이 하나 꼭 필요해요.' + (Pick.sel.includes(null) ? ICEB ? ' 미끄러운 얼음에서 빠져나올 때 써요.' : ' 보라색 공격은 이동 스킬로만 넘겨요.' : ' 동그란 버튼을 하나 눌러 빼고 넣어 주세요.') : Pick.mode === 'swap' ? '오른쪽 동그란 버튼을 눌러 빼고, 새 스킬을 눌러 넣어요. 쓴 스킬은 이번 경기에서 다시 못 써요.' : /^join[BW]$/.test(Pick.mode) && Game.coHero ? '친구가 ' + heroTitle(Game.myHero) + (Game.myHero === 'hunter' ? '을' : '를') + ' 골랐어요. 이번 판에는 ' + heroTitle(Game.coHero) + ' 모습으로 함께 싸워요.' : '스킬을 누르면 담아요. 끄는 스킬은 왼쪽부터, 바로 나가는 스킬은 오른쪽부터 놓여요.') + '</p>'; return; }
   const D = SK[id], base = id === 'dispel' || id === 'anti';
   const act = id === 'dispel' ? '앞으로 쏘아 상대의 안티·보호막·강화를 벗긴다' : id === 'anti' ? D.t + '초 동안 스킬과 상태 이상을 막는다' : SKILL_CARDS[id].act + (isGnd(id) ? ' (땅 스킬: 하늘 몬스터에게는 안 맞음)' : '');
   box.innerHTML = '<span class="bk-ic bk-' + (base ? 'fix' : tabOf(id)) + '"' + MySk.css(id) + '>' + icon(id) + MySk.badge(id) + '</span><span class="bk-tx"><b></b>' +
@@ -372,7 +372,7 @@ function drawPick() {
   SLOTS.forEach((_, k) => {
     const base = k >= Pick.n ? BASE_SLOTS.indexOf(k) : -1, id = base >= 0 ? BASE_SK[base] : sel[k], aura = k >= PRESS_N && base < 0;
     const later = !id && k >= Pick.n && k < PRESS_N;   // 라인전: 싸우면서 카드로 채울 칸
-    const b = document.createElement('button'), key = NOKEY || aura ? '' : k >= PRESS_N ? KEYS[k] : cell[k] ? cell[k].q : '', [x, y] = PadE.book(k >= PRESS_N ? k + 4 : cell[k] ? cell[k].c : free.shift());
+    const b = document.createElement('button'), key = NOKEY || aura ? '' : k >= PRESS_N ? KEYS[k] : cell[k] ? cell[k].q : '', [x, y] = PadE.book(k >= PRESS_N ? k : cell[k] ? cell[k].c : free.shift());
     b.type = 'button'; b.className = 'sk ' + (later ? 'empty later' : id ? 'bk-' + (base >= 0 ? 'fix' : tabOf(id)) : 'empty'); b.disabled = !id && !later;
     b.style.setProperty('--pad-x', x + 'px'); b.style.setProperty('--pad-y', y + 'px'); if (key) b.setAttribute('aria-keyshortcuts', key);
     b.innerHTML = (id ? icon(id) + MySk.badge(id) : later ? '' : '<span>+</span>') + (key ? '<em>' + key + '</em>' : '');

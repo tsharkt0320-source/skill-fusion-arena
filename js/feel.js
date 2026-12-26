@@ -111,7 +111,7 @@ function feelHero(i, v, dt) {
 const bars = [], barBox = document.createElement('div'); barBox.id = 'cbars'; document.body.append(barBox);
 function startBar(a, w, name, id) {
   for (const b of bars) if (b.a === a) b.t = b.done = 99;   // 새 준비가 시작되면 앞 것은 소리 없이 지운다
-  const el = document.createElement('div'); el.className = 'cbar' + (mySide(a) || Game.s.co ? '' : ' foe'); el.innerHTML = '<b></b><div class="tk"><i></i></div>'; el.querySelector('b').textContent = name;
+  const el = document.createElement('div'); el.className = 'cbar' + (mySide(a) || Game.s.co ? '' : ' foe'); el.innerHTML = '<b></b><div class="tk"><i></i></div>'; el.querySelector('b').innerHTML = icon(id); el.querySelector('b').title = name;
   barBox.append(el); bars.push({ a, w, id, t: 0, el, fill: el.querySelector('i') });
 }
 function drawBars(dt) {

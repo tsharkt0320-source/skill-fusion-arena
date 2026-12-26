@@ -4,6 +4,14 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <title>스킬 퓨전 아레나</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="img/icon-180.png">
+<link rel="icon" href="img/icon-192.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="스킬 퓨전">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="theme-color" content="#1a2c4c">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Jua&family=Black+Han+Sans&family=Gowun+Batang:wght@700&display=swap" media="print" onload="this.media='all'">
 <meta name="claude:search" content="스킬 퓨전 아레나의 라인전 시험판. 3D 툰 캐릭터가 넓은 길에서 미니언과 함께 1:1로 싸운다. 로비에서 누르는 스킬 6개(아레나는 오라 2개도)를 골라 마나로 쓰고, 숲 몬스터를 잡아 오라를 얻고, 레벨업마다 강화 카드 3장 중 하나를 고르며, Lv5·10·15에 속성 8개 중 하나를 소켓에 넣는다. 혼자 웨이브 모드도 있다. 폰은 세로·가로 모두 되고, PC와 폰을 방 코드로 연결하거나 봇과 연습한다.">
 <style>
@@ -43,12 +51,7 @@ canvas{position:fixed;inset:0;width:100%;height:100%;display:block}
 .dmg.gold{color:var(--gold);font-size:15px}.dmg.mana{color:#8fd0ff;font-size:16px}.dmg.xp{color:#d9e3dc;font-size:13px}.dmg.xp.lh{color:var(--gold)}
 .dmg small{display:block;font-size:11px;text-align:center}
 .dmg{font-weight:900;-webkit-text-stroke:1px #2a1450;text-shadow:0 2px 0 #2a1450}.dmg.hit{font-size:15px}.dmg.cr{color:#ffe14a;font-size:22px;-webkit-text-stroke:1.5px #6a2a00;text-shadow:0 3px 0 #6a2a00,0 0 10px #ff8a1a}
-#ban{position:fixed;left:max(16px,env(safe-area-inset-left));top:30%;pointer-events:none;opacity:0;z-index:6}
-#ban b{display:block;font-size:38px;font-weight:900;font-style:italic;color:#fff;-webkit-text-stroke:2px #2a1450;letter-spacing:1px;white-space:nowrap}
-#ban small{display:block;font-size:14px;font-weight:800;color:#ffe9a8;text-shadow:0 2px 0 #2a1450;margin-top:2px}
-#ban.go{animation:ban 1.1s ease-out}
 @keyframes ban{0%{opacity:0;transform:translateX(-60px) skewX(-12deg) scale(1.3)}12%{opacity:1;transform:translateX(0) skewX(-8deg) scale(1)}80%{opacity:1;transform:translateX(6px) skewX(-8deg)}100%{opacity:0;transform:translateX(30px) skewX(-8deg)}}
-@media (orientation:portrait){#ban{top:22%}#ban b{font-size:28px}}
 .net{position:fixed;top:max(4px,env(safe-area-inset-top));left:max(8px,env(safe-area-inset-left));font-size:11px;line-height:1.4;background:var(--panel);padding:3px 8px;border-radius:8px;pointer-events:none;max-width:34vw}
 .net b{font-weight:700}.ok{color:#7be38f}.warn{color:#ffd166}.bad{color:#ff7b7b}
 .tr{position:fixed;top:max(4px,env(safe-area-inset-top));right:max(8px,env(safe-area-inset-right));display:flex;gap:6px;align-items:center}
@@ -362,7 +365,7 @@ p{margin:6px 0;color:#c8d4cb}
 #kcSc{position:absolute;right:max(14px,env(safe-area-inset-right));top:3vh;font:900 18px sans-serif;color:#fff;opacity:0;white-space:nowrap}
 #kcSc i{font-style:normal;padding:0 6px;font-size:21px}#kcSc .a{color:#7fb6ff}#kcSc .c{color:#ff9aa4}
 #kc.on #kcSc{animation:kccap .4s ease-out .3s forwards}
-body.kcOn #pad,body.kcOn #hud,body.kcOn #topc,body.kcOn #cdown,body.kcOn .tr,body.kcOn #labs,body.kcOn #flash,body.kcOn #ban,body.kcOn #cbars,body.kcOn #net{visibility:hidden}
+body.kcOn #pad,body.kcOn #hud,body.kcOn #topc,body.kcOn #cdown,body.kcOn .tr,body.kcOn #labs,body.kcOn #flash,body.kcOn #cbars,body.kcOn #net{visibility:hidden}
 @media (max-height:430px){#kcKO{font-size:40px;top:13vh}#kcCap b{font-size:17px}}
 
 /* 아레나 스탯 판 */
@@ -414,7 +417,7 @@ body.kcOn #pad,body.kcOn #hud,body.kcOn #topc,body.kcOn #cdown,body.kcOn .tr,bod
 #mprow div{gap:3px}
 #mprow .sl{width:22px;flex:none}
 #mprow b{min-width:0;white-space:nowrap}
-#mprow .hpb,#mprow .mpb{width:clamp(28px,9vw,110px);height:5px}
+#mprow .hpb,#mprow .mpb{width:clamp(44px,15vw,128px);height:6px}
 @media (orientation:landscape){
   .topc .clock{max-width:min(42vw,calc(100vw - 2 * (222px + max(var(--safe-left),var(--safe-right)))));white-space:normal;text-align:center;line-height:1.2;padding-block:2px}
   .tr .small{padding-inline:6px}
@@ -455,7 +458,6 @@ body.kcOn #pad,body.kcOn #hud,body.kcOn #topc,body.kcOn #cdown,body.kcOn .tr,bod
   #cdown b{font-size:32px;margin-right:3px;-webkit-text-stroke:0}
   #cdown.go b{animation-name:portrait-countdown-pop}
   @keyframes portrait-countdown-pop{0%{transform:scale(1.24)}100%{transform:scale(1)}}
-  #ban{top:calc(max(6px,var(--safe-top)) + max(195px,28dvh))}
   #flash{top:calc(max(6px,var(--safe-top)) + max(208px,34dvh))}
   #lvrow{left:var(--hud-left);bottom:var(--hud-bottom);transform:none;padding:2px 6px;font-size:11px}
   #lvrow .xp{width:44px;height:6px}
@@ -608,6 +610,11 @@ body.tuOn .sk.tuHot{animation:tuHot 1s ease-in-out infinite}@keyframes tuHot{50%
 @media (orientation:portrait){.rs-vs{flex-wrap:wrap}.rs-m{order:3;flex:1 1 100%}.rs-h{flex:1 1 40%}}
 @media (orientation:landscape){.rs-h img{height:clamp(100px,36vh,190px)}#resBox h2{font-size:clamp(34px,11vh,46px)}.rs-vs{margin:4px 0 6px}.rs-m{padding:5px 14px 6px}.rs-m table{font-size:18px}.rs-b{margin-top:6px}.rs-b button{height:48px}.lb-who #lbName{font-size:15px}#lobby #lbNick{font-size:18px}}
 @media (orientation:landscape) and (max-height:430px){.rs-vs.many{margin:2px 0 3px}.rs-vs.many .rs-m{padding:3px 12px}.rs-vs.many .rs-m strong{font-size:19px}.rs-vs.many table{font-size:15px}.rs-vs.many td{padding-top:1px;padding-bottom:1px}.rs-vs.many~.rs-b{margin-top:3px}.rs-vs.many~.rs-b button{height:40px}}
+/* 폰 전체화면 (full.js, 시안 100) */
+#btnFull{display:grid;place-items:center;min-width:40px;padding:0;border-color:#ffd166}#btnFull[hidden],#fsSet[hidden],#fsHow[hidden]{display:none}#fsSet{font-size:18px}
+#fsHow{position:fixed;z-index:62;font-family:Jua,"Malgun Gothic",sans-serif;color:#fff}#fsHow .lb-sheet{display:flex;flex-direction:column;align-items:stretch;gap:10px;width:min(350px,100%);padding:16px 18px}#fsHow .lb-sheet>*{flex:none}#fsHow p,#fsHow li{font:400 18px/1.4 Jua,"Malgun Gothic",sans-serif;color:#fff;word-break:keep-all}#fsHow ol{margin:0;padding-left:24px}#fsHow li{margin:5px 0}#fsHow p.s{font-size:15px;color:#cfe0ff}#fsHow li svg{width:22px;height:22px;vertical-align:-4px;fill:none;stroke:#7fc0ff;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}#fsHow button{border:0;height:50px;margin:0;color:#fff;font-family:inherit;font-size:20px;cursor:pointer}#fsHow .lb-gold{width:100%;margin-bottom:4px;color:#5a2c00}
+#fsTip{position:absolute;z-index:5;left:50%;translate:-50% 0;top:calc(max(14px,var(--safe-top)) + 74px);display:flex;align-items:center;gap:8px;width:max-content;padding:5px 5px 5px 15px;border-radius:16px;background:#0a1730f2;box-shadow:0 0 0 2px #ffd166;color:#fff;font:400 16px Jua,"Malgun Gothic",sans-serif}#fsTip button{border:0;min-height:44px;font:inherit;cursor:pointer}#fsTip .y{border-radius:12px;padding:0 13px;background:#ffd166;color:#3a2500}#fsTip .x{width:44px;background:none;color:#fff}
+@media (orientation:landscape){#fsTip{top:max(8px,var(--safe-top));left:max(140px,calc(var(--safe-left) + 140px));translate:none}}
 </style>
 </head>
 <body>
@@ -652,7 +659,6 @@ body.tuOn .sk.tuHot{animation:tuHot 1s ease-in-out infinite}@keyframes tuHot{50%
   <button type="button" class="sk" id="s7" hidden></button>
 </div>
 <div id="flash"></div>
-<div id="ban"><b></b><small></small></div>
 <div id="kc"><i class="lbx t"></i><i class="lbx b"></i><div id="kcKO">KO!</div><div id="kcSc"></div><div id="kcCap"><b id="kcW"></b><small id="kcSub"></small></div></div>
 <div class="overlay" id="stp" hidden><div id="stpIn"></div></div>
 
@@ -726,7 +732,7 @@ try {
   const [a, b, c] = await Promise.all(['EffectComposer', 'RenderPass', 'UnrealBloomPass'].map(n => import('three/addons/postprocessing/' + n + '.js')));
   window.PP = { EffectComposer: a.EffectComposer, RenderPass: b.RenderPass, UnrealBloomPass: c.UnrealBloomPass };
 } catch (e) { window.PP = null; }
-const V = 81, FILES = ['config', 'skills', 'rules', 'num', 'net', 'game', 'input', 'render', 'map89', 'fx40', 'fx44', 'fx46', 'fx52', 'fx56', 'fx64', 'fx65', 'fx67', 'fx68', 'fx69', 'fx76', 'fx78', 'chief', 'fx79', 'fx80', 'fx86', 'monsters', 'hero', 'feel', 'sound', 'aim', 'lion', 'bossmap', 'boss71', 'ice', 'boss', 'round', 'fuse', 'camp', 'sup', 'duo', 'dragon', 'my', 'lobby', 'pow', 'atk', 'hero91', 'past', 'friend', 'tutor', 'ui', 'pad'];
+const V = window.GAMEV = 82, FILES = ['config', 'skills', 'rules', 'num', 'net', 'game', 'input', 'render', 'map89', 'fx40', 'fx44', 'fx46', 'fx52', 'fx56', 'fx64', 'fx65', 'fx67', 'fx68', 'fx69', 'fx76', 'fx78', 'chief', 'fx79', 'fx80', 'fx86', 'monsters', 'hero', 'feel', 'sound', 'aim', 'lion', 'bossmap', 'boss71', 'ice', 'boss', 'round', 'fuse', 'camp', 'sup', 'duo', 'dragon', 'my', 'lobby', 'pow', 'atk', 'hero91', 'past', 'friend', 'chipart', 'chip', 'tutor', 'ui', 'pad', 'full'];
 // 3D 모델 영웅 도구 (hero.js), 효과음 플링크FX (feel.js). 못 불러오면 상자 영웅·소리 없이 그냥 돈다
 try { const [a, b, c] = await Promise.all([import('three/addons/loaders/GLTFLoader.js'), import('three/addons/utils/SkeletonUtils.js'), import('three/addons/utils/BufferGeometryUtils.js')]); window.GLTF = { GLTFLoader: a.GLTFLoader, SkU: b, merge: c.mergeGeometries }; } catch (e) { window.GLTF = null; }
 try { window.SFX = await import('./js/vendor/plinkfx/index.js?v=' + V); } catch (e) { window.SFX = null; }

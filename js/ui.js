@@ -53,7 +53,6 @@ const ELI = { fire: '🔥', ice: '❄️', earth: '🪨', thunder: '⚡', wind: 
 const CATC = { atk: '#ff8a5c', aura: '#ffd166', sum: '#b98cff', move: '#7fd8ff' };
 const PSC = { pThird: '#ffb52e', pRun: '#ffe23a', pMana: '#58b8ff', pHeart: '#4fdc72', pLegacy: '#7fe9ff', pPair: '#ffd166' };   // 패시브 카드 색
 // 패시브의 지금 상태: 몇 번째 · 다 찼음 · 잡은 수 · 방패 수
-const psvNow = (v, id) => id === 'pThird' ? v.t3n ? ' ' + v.t3n + '/3' : '' : id === 'pRun' ? v.rn >= 1 ? ' · 준비됨' : '' : id === 'pHeart' ? ' ' + (v.hN || 0) + '/' + SK.pHeart.max : id === 'pLegacy' ? v.lg.length ? ' · 방패 ' + v.lg.length : '' : '';
 const PSUB = { pThird: '같은 적을 세 번째 때리면 피해 +' + NH(SK.pThird.val), pRun: '12칸 걸으면 다음 공격이 셋에게 +' + NH(SK.pRun.val), pMana: '마나가 많을수록 스킬 피해, 최대 +20%', pHeart: '큰 몬스터를 잡으면 최대 체력 +' + NH(SK.pHeart.val), pLegacy: '소환수가 지면 피해 ' + NH(SK.pLegacy.val) + ' 막는 방패', pPair: '옆 칸을 이어 쓰면 쿨타임 -20%' };   // 카드에 두 줄로 들어가는 짧은 설명
 const pct = v => Math.round(v * 100);   // 비율 → % 숫자 (카드 글자는 config.js 설정 표에서 읽는다)
 const BSTI = ['aHp', 'aPow', 'aSpd', 'aMana'], BSTC = ['#6fdc7c', '#ff8a5c', '#7fd8ff', '#58b8ff'], BSTU = ['그만큼 보스 공격을 더 버텨요', '기본 공격과 모든 스킬', '더 빨리 걸어요', '마나가 더 빨리 차요'];   // 스탯 카드
@@ -77,41 +76,29 @@ function updateUI(v, s, dt) {
   if (s.mode === 'wave') {
     modeLabel = '';
     const n = s.m.filter(m => m.hp > 0 && m.tm === s.mt).length, w = s.wp[Game.me];
-    setText('clock', '웨이브 ' + s.wave + '/' + WAVE_N + (s.wel && s.wel.length ? ' ' + s.wel.map(e => ELI[e]).join('') : ''));
-    setText('wave', w.dead ? (s.n > 1 ? w.rv > .05 ? '친구가 살리는 중 ' + Math.min(99, Math.floor(w.rv / CFG.wave.co.rev * 100)) + '%' : Math.ceil(w.rsp) + '초 뒤 일어나요' : '다시 일어나기 ' + Math.ceil(w.rsp) + '초') : n ? '남은 적 ' + n : s.wave >= WAVE_N ? '' : s.due ? '곧 야영지' : '다음 웨이브 ' + Math.max(0, Math.ceil(s.next - s.time)) + '초');
+    setText('clock', (innerWidth < 380 ? '' : '웨이브 ') + s.wave + '/' + WAVE_N + (s.wel && s.wel.length ? ' ' + s.wel.map(e => ELI[e]).join('') : ''));
+    if (!w.dead) Chip.wave(n ? 'foe' : s.wave >= WAVE_N ? '' : s.due ? 'camp' : 'clock', n ? n : s.wave >= WAVE_N || s.due ? '' : Math.max(0, Math.ceil(s.next - s.time))); else Chip.wave('', w.dead ? (s.n > 1 ? w.rv > .05 ? '친구가 살리는 중 ' + Math.min(99, Math.floor(w.rv / CFG.wave.co.rev * 100)) + '%' : Math.ceil(w.rsp) + '초 뒤 일어나요' : '다시 일어나기 ' + Math.ceil(w.rsp) + '초') : n ? '남은 적 ' + n : s.wave >= WAVE_N ? '' : s.due ? '곧 야영지' : '다음 웨이브 ' + Math.max(0, Math.ceil(s.next - s.time)) + '초');
   } else if (s.mode === 'arena') {   // 아레나: 라운드 시간, 이긴 판 수, 땅이 줄어드는지
     const rt = Math.floor(s.rt || 0);
-    setText('clock', Math.floor(rt / 60) + ':' + String(rt % 60).padStart(2, '0'));
+    
     const rw = rwMine(s); modeLabel = s.rd + '라운드 · ' + rw[0] + ' : ' + rw[1];
     const status = s.hold > 0 ? '준비' : s.rt > ARENA_CLOSE_T ? '용암이 가운데까지 차오르는 중' : s.safe < ARENA_R0 ? '땅이 줄어드는 중' : Math.max(0, Math.ceil(ARENA_SHRINK_T - s.rt)) + '초 뒤 땅이 줄어듦';
-    setText('wave', battlePortrait ? status : modeLabel + ' · ' + status);
+    Chip.wave(s.hold > 0 ? '' : 'lava', (s.hold > 0 || s.rt >= ARENA_SHRINK_T ? '' : Math.max(0, Math.ceil(ARENA_SHRINK_T - s.rt)))); setText('clock', Math.floor(rt / 60) + ':' + String(rt % 60).padStart(2, '0') + ' · ' + rw[0] + ' : ' + rw[1]);
     if (s.rdShown !== s.rd && !s.gp) { s.rdShown = s.rd; flashText(s.rd + '라운드!', '#ffd166', (s.tv ? '우리 편 ' : '') + rw[0] + ' : ' + rw[1] + (s.tv ? ' 상대 편' : '')); }   // 스탯 판이 닫힌 뒤에
   } else if (s.mode === 'boss') {   // 보스 협동전: 걸린 시간 (체력 막대는 boss.js)
     const t = Math.floor(s.time || 0); modeLabel = '보스전';
     setText('clock', Math.floor(t / 60) + ':' + String(t % 60).padStart(2, '0'));
-    setText('wave', s.over ? '' : v.hp <= 0 ? '쓰러졌어요 · 친구가 옆에 서면 일어나요' : s.bo.rest > 0 ? '쉬는 시간 ' + Math.ceil(s.bo.rest) + '초' + (pkCount(v) ? ' · 카드 고르기 ' + pkCount(v) + '번 남음' : ' · 준비 끝') : '');
+    Chip.wave(s.over || v.hp <= 0 || !(s.bo.rest > 0) ? '' : 'clock', s.over ? '' : v.hp <= 0 ? '쓰러졌어요 · 친구가 옆에 서면 일어나요' : s.bo.rest > 0 ? Math.ceil(s.bo.rest) + (pkCount(v) ? ' · 카드 고르기 ' + pkCount(v) + '번 남음' : ' · 준비 끝') : '');
   } else {
     setText('clock', mm + ':' + String(ss).padStart(2, '0'));
-    setText('wave', (s.time || 0) < FIRST_WAVE ? '첫 웨이브 ' + Math.ceil(FIRST_WAVE - s.time) + '초' : '다음 웨이브 ' + Math.ceil(WAVE_T - ((s.time - FIRST_WAVE) % WAVE_T)) + '초');
+    Chip.wave('clock', (s.time || 0) < FIRST_WAVE ? Math.ceil(FIRST_WAVE - s.time) : Math.ceil(WAVE_T - ((s.time - FIRST_WAVE) % WAVE_T)));
   }
   if (battlePortrait) setText('portraitMode', modeLabel);
-  setText('lvT', (battlePortrait ? v.lv + '단계' : 'Lv ' + v.lv) + (s.mode === 'wave' && v.spt + s.wp[Game.me].gem ? ' · 점수 ' + (v.spt + s.wp[Game.me].gem) : '')); $('lvrow').hidden = s.mode === 'arena' || s.mode === 'boss';   // 아레나는 레벨 없음 (라운드 사이 스탯 점수)
+  setText('lvT', ('' + v.lv) + (s.mode === 'wave' && v.spt + s.wp[Game.me].gem ? ' · 점수 ' + (v.spt + s.wp[Game.me].gem) : '')); $('lvrow').hidden = s.mode === 'arena' || s.mode === 'boss';   // 아레나는 레벨 없음 (라운드 사이 스탯 점수)
   const hk = Math.max(0, v.hp) / v.mhp; $('hpB').style.width = (hk * 100).toFixed(1) + '%'; $('hpB').style.background = hk > .5 ? '#4ee06a' : hk > .25 ? '#ffd166' : '#ff5a5a';
-  setText('hpT', Math.min(NH(v.mhp), Math.max(0, Math.ceil(v.hp * CFG.num.hp))) + ' / ' + NH(v.mhp));
-  $('mpB').style.width = (v.mp / v.mmp * 100).toFixed(1) + '%'; setText('mpT', Math.floor(v.mp * CFG.num.mp) + ' / ' + NM(v.mmp));
-  // 왼쪽 위: 오라와 패시브를 아이콘 + 이름 + 단계로 세로로 적고, 그 옆에 속성 아이콘 (넣은 개수만큼). al = [번호, 색, 글]
-  const nm = id => SK[id].n.replace(' 오라', ''), hex = id => '#' + (AURAC[id] || 0xffffff).toString(16).padStart(6, '0'), so = v.so;
-  const al = aurasOf(v).map(x => [x.id, hex(x.id), nm(x.id) + ' ' + (x.pt ? 1 + ptOf(x, 3) : x.lv || 1) + (x.u ? ' · ' + Math.max(0, Math.ceil(x.u - s.time)) + '초' : '')])
-    .concat((v.sh || []).map(x => [x.id, hex(x.id), nm(x.id) + ' · 친구']), psvOf(v).map(id => [id, PSC[id], SK[id].n + psvNow(v, id)]), statList(v), heroPsList(s, v), lpList(s, v), lairList(s, v));
-  const icons = [...new Set(so)].map(e => ELI[e].repeat(soN(v, e))).join(''), at = al.join('|') + '#' + icons + '#' + SUP;
-  if (Game.auraSig !== at) {
-    Game.auraSig = at; const box = $('auras'); box.innerHTML = '';
-    const col = document.createElement('div'); col.className = 'col';
-    for (const [id, c, t] of al) { const e = document.createElement('span'); e.className = 'auc'; e.style.setProperty('--c', c); e.innerHTML = icon(id) + '<b></b>'; e.lastChild.textContent = t; col.append(e); }
-    if (SUP) { const e = document.createElement('span'); e.className = 'supc'; e.style.setProperty('--c', SUPS[SUP].c); e.innerHTML = supSvg(SUP) + SUPS[SUP].n; col.prepend(e); }   // 깜짝 규칙
-    box.append(col);
-    if (icons) { const e = document.createElement('span'); e.className = 'soi'; e.textContent = icons; e.title = [...new Set(so)].map(x => ELN[x] + ' ' + soN(v, x)).join(', '); box.append(e); }
-  }
+  setText('hpT', '' + Math.min(NH(v.mhp), Math.max(0, Math.ceil(v.hp * CFG.num.hp))));
+  $('mpB').style.width = (v.mp / v.mmp * 100).toFixed(1) + '%'; setText('mpT', '' + Math.floor(v.mp * CFG.num.mp));
+  Chip.draw(v, s);   // 왼쪽 위: 오라·패시브 아이콘 (chip.js)
   $('xpB').style.width = (v.lv >= MAX_LV ? 100 : (v.exp || 0) / EXP_NEED(v.lv) * 100).toFixed(1) + '%';
   Game.lvFlash = Math.max(0, Game.lvFlash - dt); $('lvrow').classList.toggle('flash', Game.lvFlash > 0);
   // 스킬 버튼 (묶여 있는 동안 어둡게)
@@ -127,7 +114,7 @@ function updateUI(v, s, dt) {
       b.hidden = !visible;
       if (visible) {
         b.className = aura ? 'sk aura' : spinning && bid(sl.id) === 'whirl' ? 'sk turning' : 'sk'; b.style.borderColor = spinning ? '#ffc343' : CATC[D.cat];
-        b.innerHTML = '<span class="sk-name' + PadE.sm(sl.fu ? slName(sl) : skName(sl.id, v.cls, Game.myHero)) + '">' + (sl.fu ? slName(sl) : skName(sl.id, v.cls, Game.myHero)) + '</span>' + (sl.fu ? '<i class="fu-b" style="background:' + FU[fuE(sl)].c + '">' + (isMy(sl.id) ? MySk.eic(SK[sl.id].my.e) : icon(sl.fu)) + '</i>' : '') + (aura ? '' : '<span class="lv base-mana">' + mana + '</span>') + (aura ? '' : '<em>' + KEYS[k] + '</em>') + '<span class="cdv" hidden></span>';
+        b.innerHTML = '<span class="sk-name' + PadE.sm(sl.fu ? slName(sl) : skName(sl.id, v.cls, Game.myHero)) + '">' + (sl.fu ? slName(sl) : skName(sl.id, v.cls, Game.myHero)) + '</span>' + (sl.fu ? '<i class="fu-b" style="background:' + FU[fuE(sl)].c + '">' + (isMy(sl.id) ? MySk.eic(SK[sl.id].my.e) : icon(sl.fu)) + '</i>' : '') + (aura ? '' : '<span class="lv base-mana">' + mana + '</span>') + (aura ? '' : '<em>' + KEYS[k] + '</em>')  + '<span class="cdv" hidden></span>';
       }
       b.classList.toggle('ev1', visible && evStage(s, sl) === 1); b.classList.toggle('ev2', visible && evStage(s, sl) === 2);   // 스킬 진화: 별 하나·둘
       if (visible && bid(sl.id) === 'whirl') b.setAttribute('aria-pressed', String(!!spinning)); else b.removeAttribute('aria-pressed');
@@ -250,7 +237,7 @@ function arenaCd(s) {
   }
   const el = $('cdown');
   if (!key) { if (!el.hidden) el.hidden = true; cdKey = ''; return; }
-  if (key !== cdKey) { cdKey = key; el.innerHTML = html; el.classList.remove('go'); void el.offsetWidth; el.classList.add('go'); }
+  if (key !== cdKey) { cdKey = key; el.innerHTML = CHIP.ui('lava') + (html.match(/<b>.*<\/b>/) || [''])[0]; el.classList.remove('go'); void el.offsetWidth; el.classList.add('go'); }
   if (el.hidden) el.hidden = false;
 }
 
@@ -289,7 +276,7 @@ const quitBox = document.createElement('div'); quitBox.id = 'quit'; quitBox.clas
 function quitClose() { quitBox.hidden = true; Game.hold = 0; }
 $('btnGiveUp').onclick = () => {
   if (!Game.s || Game.s.over || !quitBox.hidden) return;
-  const bot = Game.role === 'bot', word = $('btnGiveUp').textContent, sh = document.createElement('div'), h = document.createElement('h3'), add = (n, c, f) => { const b = document.createElement('button'); b.textContent = n; b.className = c; b.onclick = () => { quitClose(); f && f(); }; sh.append(b); return b; };
+  const bot = Game.role === 'bot', word = $('btnGiveUp').dataset.t || $('btnGiveUp').textContent, sh = document.createElement('div'), h = document.createElement('h3'), add = (n, c, f) => { const b = document.createElement('button'); b.textContent = n; b.className = c; b.onclick = () => { quitClose(); f && f(); }; sh.append(b); return b; };
   sh.className = 'lb-sheet'; h.textContent = bot ? '잠깐 멈췄어요' : word === '항복' ? '항복할까요?' : '나갈까요?'; quitBox.setAttribute('aria-label', h.textContent); sh.append(h); Game.hold = bot ? 1 : 0; Game.keys = {};
   const back = add('다시 게임으로', 'lb-gold'); if (bot) { add('한 판 더', 'rs-g', restart); add('로비로', 'rs-g', () => showLobby()); } else add(word, 'rs-g', giveUp);
   quitBox.replaceChildren(sh); quitBox.hidden = false; back.focus({ preventScroll: true });

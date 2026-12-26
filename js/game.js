@@ -162,16 +162,21 @@ function joinLoad(load) {
   Game.load = load; $('lobbyMsg').textContent = '연결 중…';
   if (Net.conn && Net.conn.open) sendHello(); else Net.join(Game.code);   // 고르는 사이 끊겼으면 다시 연결
 }
-function startJoin(code, link) {   // link: 친구가 보낸 링크로 들어옴. 방장이 카톡에 가 있으면 잠깐 끊겨 있을 수 있어 30초쯤 기다린다
+// 친구 방에 들어가기 (번호·링크). 방장이 카톡에 가 있으면 방이 잠깐 끊기므로 1분쯤 다시 두드린다 (v82 전에는 번호로 오면 바로 포기했다)
+const JOIN = { gap: 3000, max: 20, wait: 20000 };
+function startJoin(code) {
   if (!/^\d{4}$/.test(code)) { $('lobbyMsg').textContent = '방 번호 4자리를 눌러 주세요'; return; }
   Game.role = 'guest'; Game.me = 1; Game.code = code; Game.load = null; Game.coHero = ''; Game.nw = 0;
-  $('lobbyMsg').textContent = '연결 중…';
+  const me = Game.joinN = (Game.joinN || 0) + 1, mine = () => me === Game.joinN && Game.role === 'guest' && Game.code === code && !Game.s && !Game.load; let n = 0, tm = 0;
+  const watch = () => { clearTimeout(tm); tm = setTimeout(() => { if (mine() && !(Net.conn && Net.conn.open)) showLobby('방은 찾았는데 두 폰의 인터넷이 이어지지 않아요. 둘 다 같은 와이파이를 쓰거나, 한 명이 핫스팟을 켜고 다시 해 보세요'); }, JOIN.wait); };
+  $('lobbyMsg').textContent = '연결 중…'; watch();
   Net.onError = e => {
     if (e.type === 'peer-unavailable') {
-      if (Game.s) return;
-      if (link && link++ < 11) { $('lobbyMsg').textContent = '방장을 기다리는 중… 친구가 게임 화면을 열어 두어야 해요'; setTimeout(() => { if (Game.role === 'guest' && Game.code === code && !Game.s && !Game.load) Net.join(code); }, 3000); return; }
-      if (link) { showLobby('방을 찾을 수 없어요. 친구에게 링크를 다시 받아 주세요'); return; }
-      showLobby('방 ' + code + '을(를) 찾을 수 없어요'); }
+      if (Game.s || !mine()) return; clearTimeout(tm);
+      if (!n) newVer().then(v => { if (v && mine()) goVer(v, code); });
+      if (++n >= JOIN.max) { showLobby('방 ' + code + '을(를) 찾을 수 없어요. 번호가 맞는지 보고, 둘 다 새로고침한 뒤 다시 해 보세요'); return; }
+      $('lobbyMsg').textContent = '방장을 기다리는 중… 친구가 게임 화면을 열어 두어야 해요';
+      setTimeout(() => { if (mine()) { watch(); Net.join(code); } }, JOIN.gap); }
     else if (!Game.s) showLobby('연결 실패: ' + e.type);
   };
   Net.onOpen = () => { Game.lastMsg = performance.now(); if (Game.load || Game.s) sendHello(); else Net.send({ t: 'ask', gid: Game.gid, nm: Game.myName, hero: Game.myHero }); };
