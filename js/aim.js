@@ -102,6 +102,7 @@ addEventListener('contextmenu', e => { if (Game.s && e.target.tagName !== 'INPUT
 // 스킬 글쇠: 누르면 경로원이 마우스를 따라다니고 왼쪽 클릭이나 같은 글쇠에 나간다. Esc면 취소, 다른 스킬이면 그 스킬로 바꾼다. 바로 쓰기를 켰으면 누르는 순간 나간다
 addEventListener('keydown', e => {
   if (e.target.tagName === 'INPUT' || !Game.s) return;
+  if (typeof ItemE !== 'undefined' && ItemE.key(e)) { e.preventDefault(); e.stopImmediatePropagation(); return; }
   if (e.code === 'Escape' && aimD) { aimStop(false); e.stopImmediatePropagation(); return; }
   const k = typeof KEYMAP === 'undefined' ? undefined : KEYMAP[e.code]; if (k === undefined || (baseButtons.length && BASE_SLOTS.includes(k))) return;
   if (!aimCan(k)) { if (!e.repeat) aimStop(false); return; }
@@ -147,7 +148,7 @@ function aimSx(e) {   // 'sx' 알림 aim: 터짐 (r이 0이면 하나를 잡음)
   const u = e.r / U; if (['gravity', 'spread'].includes(id)) return true;
   ringFx(x, z, u, D.am === 'D' ? 0xc9d1d9 : col, .35); if (D.am === 'D') return true;
   ringFx(x, z, u * .65, 0xffffff, .25); burst(x, .5, z, col, u * 1.5, .3); if (D.am !== 'B') snd('blast', { v: .5, gap: 70, x: e.x, y: e.y });
-  const m = new T3.Mesh(aimG('c'), aimMt(col, .5)); m.position.set(x, .1, z); m.scale.set(u, 1, u); scene.add(m); aimFade.push({ m, t: 0 }); return true;
+  const m = new T3.Mesh(aimG('c', () => new T3.CircleGeometry(1, 48)), aimMt(col, .5)); m.position.set(x, .1, z); m.scale.set(u, 1, u); scene.add(m); aimFade.push({ m, t: 0 }); return true;
 }
 const aimFade = [];
 function aimClear() { aimStop(false); Game.goTo = null; pcRun = false; for (const m of aimMarks) aimKill(m.q); aimMarks.length = 0; for (const f of aimFade) { scene.remove(f.m); f.m.material.dispose(); } aimFade.length = 0; if (aimMine) aimMine.g.visible = false; }

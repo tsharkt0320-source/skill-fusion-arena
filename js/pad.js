@@ -35,14 +35,16 @@ const PadE = (() => {
   const enc = ([x, y]) => { const { W, H } = area(), l = x > W / 2, t = y > H * .62; return [+l, Math.round(l ? W - x : x), +t, Math.round(t ? H - y : y)]; };
   const dec = ([l, x, t, y]) => { const { W, H } = area(); return [l ? W - x : x, t ? H - y : y]; };
   // 처음 자리: 안티와 디스펠을 기준으로 줄을 맞춰 붙인다
-  function preset(d) { const s = d + GAP, x = Math.max(d / 2 + 6, upr() ? 50 : 62), y = d / 2 + 13; return [0, 1, 2, 3, 4, 5].map(k => [x + s * (3 - k % 3), y + s * (k < 3 ? 1 : 0)]).concat([[x, y + s], [x, y]]); }
+  function preset(d) { const s = d + GAP, x = Math.max(d / 2 + 6, upr() ? 50 : 62), y = d / 2 + 13; return [0, 1, 2, 3, 4, 5].map(k => [x + s * (3 - k % 3), y + s * (k < 3 ? 1 : 0)]).concat([[x, y + s], [x, y], [x, y + s * 2]]); }
+  const nine = (b, d) => b.length > 8 ? b : b.concat([free([b[6][0], b[6][1] + d + GAP], d, b)]);   // 아홉째 = 아이템 전환 버튼 (웨이브에서만 보임, item.js). 예전에 저장한 자리에는 디스펠 위로 붙인다
+  const vis = P => Game.s && Game.s.mode === 'wave' ? P.b : P.b.slice(0, 8);
   const grow = (L, k, d) => settle(L.map(([l, x, t, y]) => dec([l, x * k, t, t ? y : y * k])), d);
   // 53으로 키우기 전(2026-12-26)에 옮겨 둔 자리는 모양 그대로 키운다. PC는 44 그대로
-  function now() { const c = all[upr() ? 'p' : 'l']; if (c && Array.isArray(c.b) && c.b.length === 8) { if (SIZE.includes(c.d) && (c.v || !NOKEY)) return { d: c.d, b: settle(c.b.map(dec), c.d) }; const d = c.d < 53 ? DEF : 60; return { d, b: grow(c.b, d / c.d, d) }; } return { d: DEF, b: settle(preset(DEF), DEF) }; }
+  function now() { const c = all[upr() ? 'p' : 'l']; if (c && Array.isArray(c.b) && (c.b.length === 8 || c.b.length === 9)) { if (SIZE.includes(c.d) && (c.v || !NOKEY)) return { d: c.d, b: nine(settle(c.b.map(dec), c.d), c.d) }; const d = c.d < 53 ? DEF : 60; return { d, b: nine(grow(c.b, d / c.d, d), d) }; } return { d: DEF, b: settle(preset(DEF), DEF) }; }
   // 버튼이 옮겨 오면 레벨업 카드, 취소 버튼, 이동 표시가 비켜 준다
   function others(P) {
-    const { W, H } = area(), D = P.d, side = P.b.slice(0, 6).filter(q => q[0] > W / 2).length > 3, hit = (x0, x1, y0, y1) => P.b.some(([x, y]) => x + D / 2 > x0 && x - D / 2 < x1 && y + D / 2 > y0 && y - D / 2 < y1);
-    const x = free([side ? W - 44 : 44, 240], XB, P.b, (D + XB) / 2 + 8); let t = `#xb{right:calc(var(--safe-right) + ${x[0] - XB / 2}px);bottom:calc(var(--safe-bottom) + ${x[1] - XB / 2}px)}`;
+    const { W, H } = area(), D = P.d, side = P.b.slice(0, 6).filter(q => q[0] > W / 2).length > 3, hit = (x0, x1, y0, y1) => vis(P).some(([x, y]) => x + D / 2 > x0 && x - D / 2 < x1 && y + D / 2 > y0 && y - D / 2 < y1);
+    const x = free([side ? W - 44 : 44, 240], XB, vis(P), (D + XB) / 2 + 8); let t = `#xb{right:calc(var(--safe-right) + ${x[0] - XB / 2}px);bottom:calc(var(--safe-bottom) + ${x[1] - XB / 2}px)}`;
     if (upr()) {
       const spots = [314, 400, 480, 230].flatMap(y => [[0, y], [1, y]]).filter(([, y]) => y + 100 < H - 130), c = spots.find(([r, y]) => r ? !hit(7, 131, y - 95, y + 95) : !hit(W - 131, W - 7, y - 95, y + 95)) || spots[0];
       if (c) t += `body:not(.bossOn) #cards{left:${c[0] ? 'auto' : 'calc(var(--safe-left) + 7px)'};right:${c[0] ? 'calc(var(--safe-right) + 7px)' : 'auto'};bottom:calc(var(--safe-bottom) + ${c[1]}px)}`;
@@ -53,7 +55,7 @@ const PadE = (() => {
   let was0 = null;
   // 화면의 (x, y)에 놓일 반지름 r짜리 표시가 버튼을 가리면 위나 왼쪽 가운데 가까운 쪽으로 비킨다
   function off(x, y, r) {
-    const P = was0; if (!P) return [x, y]; const hit = (u, v) => P.b.some(([a, b]) => Math.hypot(innerWidth - a - u, innerHeight - b - v) < P.d / 2 + r);
+    const P = was0; if (!P) return [x, y]; const hit = (u, v) => vis(P).some(([a, b]) => Math.hypot(innerWidth - a - u, innerHeight - b - v) < P.d / 2 + r);
     for (let k = 0; k < 400; k += 6) { if (!hit(x, y - k)) return [x, y - k]; if (!hit(x - k, y)) return [x - k, y]; } return [x, y];
   }
   function lay() {
@@ -77,12 +79,12 @@ const PadE = (() => {
 @media (orientation:landscape){#padEd .pe-bar{width:max-content;max-width:calc(100% - 12px);display:flex;align-items:center;gap:12px;padding:8px 12px}#padEd .pe-bar button{flex:none;padding:2px 12px}}
 @media (orientation:landscape) and (max-width:780px){#padEd .pe-bar p{display:none}}` }));
   const kind = c => c > 5 ? '' : c % 3 === 2 ? 'm' : 'a';
-  const nameOf = c => { const v = Game.s && Game.s.p[Game.me], k = c > 5 ? c : at.findIndex(o => o && o.c === c), sl = v && v.sk[k]; return c > 5 && !(v && !(v.bs || []).length) ? SK[BASE_SK[7 - c]].n : sl ? slName(sl) : c > 5 ? '오라' : { n: '바로', m: '공용', a: '끌기' }[kind(c)]; };
+  const nameOf = c => { if (c === 8) return '아이템'; const v = Game.s && Game.s.p[Game.me], k = c > 5 ? c : at.findIndex(o => o && o.c === c), sl = v && v.sk[k]; return c > 5 && !(v && !(v.bs || []).length) ? SK[BASE_SK[7 - c]].n : sl ? slName(sl) : c > 5 ? '오라' : { n: '바로', m: '공용', a: '끌기' }[kind(c)]; };
   function draw() {
     const { W, H } = area(), r = probe.getBoundingClientRect(), P = ed.P, U = upr();
     if (!box.firstChild || ed.U !== U) {
       ed.U = U; box.innerHTML = `<div class="pe-bar"><p>버튼을 끌어서 옮기세요</p><div class="row" data-g="size" role="group" aria-label="버튼 크기">${['작게', '보통', '크게'].map((n, i) => `<button data-d="${SIZE[i]}">${n}</button>`).join('')}</div><div class="row"><button data-p="now">처음 자리</button><button data-x="0">취소</button><button data-x="1" class="go">저장</button></div></div>`;
-      P.b.forEach((_, k) => { const b = document.createElement('button'); b.className = 'pb' + (k === 6 ? ' fix' : k === 7 ? ' anti' : ' ' + kind(k)) + (k < 6 && !at.some(o => o && o.c === k) ? ' nil' : ''); b.dataset.k = k; b.textContent = nameOf(k); b.setAttribute('aria-label', nameOf(k) + ' 버튼. 화살표 키로도 옮길 수 있어요'); box.append(b); });
+      P.b.forEach((_, k) => { const b = document.createElement('button'); b.className = 'pb' + (k === 6 ? ' fix' : k > 6 ? ' anti' : ' ' + kind(k)) + (k < 6 && !at.some(o => o && o.c === k) ? ' nil' : ''); b.dataset.k = k; b.textContent = nameOf(k); b.setAttribute('aria-label', nameOf(k) + ' 버튼. 화살표 키로도 옮길 수 있어요'); box.append(b); });
     }
     box.querySelectorAll('[data-d]').forEach(b => b.setAttribute('aria-pressed', String(+b.dataset.d === P.d)));
     box.querySelectorAll('.pb').forEach(b => { const q = ed.drag && ed.drag.k === +b.dataset.k ? ed.drag.at : P.b[b.dataset.k]; Object.assign(b.style, { width: P.d + 'px', height: P.d + 'px', left: r.left + W - q[0] - P.d / 2 + 'px', top: r.top + H - q[1] - P.d / 2 + 'px' }); b.classList.toggle('on', !!ed.drag && ed.drag.k === +b.dataset.k); b.classList.toggle('swap', !!ed.drag && ed.drag.sw === +b.dataset.k); });

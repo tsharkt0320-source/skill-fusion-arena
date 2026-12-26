@@ -43,7 +43,7 @@ function draw(F, v, dt, now) {
 // 기둥 생성: 솟은 수(F.hp)만큼 돌기둥을 세운다. 끝나면 하나씩 부서진다
 const PV64 = new Map();
 function mPil(i) {
-  const g = new T3.Group(), h = 1.55 + (i % 3) * .16;
+  const h = 1.55 + (i % 3) * .16, m4 = Set104.make('pillar', h); if (m4) { m4.rotation.y = i * 1.1; return m4; } const g = new T3.Group();
   g.add(tn(keep('64pil', () => new T3.CylinderGeometry(.5, .62, 1, 6)), 0x84735f, 0, h / 2, 0, .07, 0x3a2a1c), tn(keep('64cap', () => new T3.CylinderGeometry(.66, .56, .24, 6)), 0xa08c70, 0, h, 0, .07, 0x3a2a1c), tn(keep('64band', () => new T3.CylinderGeometry(.6, .6, .12, 6)), 0xe08a2a, 0, h * .55, 0, .04, 0x5a3408));
   g.children[0].scale.y = h; g.rotation.y = i * 1.1; return g;
 }

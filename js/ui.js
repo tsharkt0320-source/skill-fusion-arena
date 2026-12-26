@@ -73,7 +73,8 @@ function cardInfo(p, c) {
 function updateUI(v, s, dt) {
   const left = Math.max(0, GAME_T - (s.time || 0)), mm = Math.floor(left / 60), ss = Math.floor(left % 60);
   let modeLabel = '라인전';
-  if (s.mode === 'wave') {
+  if (s.mode === 'wave' && (s.dl || s.rf)) { modeLabel = ''; Exped.top(s); }   // 거울 그림자 · 틈 안 결전
+  else if (s.mode === 'wave') {
     modeLabel = '';
     const n = s.m.filter(m => m.hp > 0 && m.tm === s.mt).length, w = s.wp[Game.me];
     setText('clock', (innerWidth < 380 ? '' : '웨이브 ') + s.wave + '/' + WAVE_N + (s.wel && s.wel.length ? ' ' + s.wel.map(e => ELI[e]).join('') : ''));
@@ -203,6 +204,8 @@ function frame(now) {
   duoFrame(s, dt, now);   // 함께 하는 웨이브: 작은 지도·친구 칸·방향 표시·살리기 고리 (duo.js)
   Past81.frame(s, dt);   // 보스전 완벽한 순간 (past.js)
   DragonFx.frame(s, dt, now);   // 웨이브 30 큰 용 (dragon.js)
+  if (typeof ItemE !== 'undefined') ItemE.frame(s, dt, now);   // 보물 상자·전환 버튼 (item.js)
+  Exped.frame(s, dt, now);   // 원정 웨이브: 둥지·틈 안 경기장·귀환 (exped.js)
   Map89.frame(s, dt, now);   // 새 맵: 별똥별·시야·소굴 (map89.js)
   supFrame(s, dt);   // 깜짝 규칙: 뜨거운 감자·선물 상자 (sup.js)
   campFrame(s, dt);   // 웨이브 야영지 정비 (camp.js)

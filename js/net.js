@@ -130,9 +130,11 @@ function snapOf(s) {
   if (s.co || s.tv) st.aw = s.aw.map(Math.ceil);   // 끊긴 친구를 기다리는 초
   if (s.rs) st.tv = s.rs.map(v => Math.ceil(v));   // 라인전 2대2: 일어날 때까지 남은 초
   if (s.bo) st.bo = packBo(s.bo);   // 보스 협동전만
-  if (s.co && s.wp) st.wv = packWv(s);   // 함께 하는 웨이브만
+  if (s.co && s.wp) { st.wv = packWv(s); st.dl = 0; }   // 함께 하는 웨이브만
   return st;
 }
+// 거울 그림자 (웨이브 12·22 뒤): 손님마다 자기 작은 판만 보낸다. dl = [주인, 준비 초, 남은 초, 끝남, 구경 중]
+function snapDuel(s, i) { const k = duelView(s, i), g = s.du.L[k], st = snapOf(g); st.u = s.u || 0; st.dl = [k, r2(Math.max(0, g.dl.hold)), r2(g.dl.t), g.dl.fin, k === i ? 0 : 1]; return st; }
 // 방장 쪽: push(상태, 알림) → 보낼 묶음. ack(n) = 손님이 n번째까지 받음 (0이면 기준을 버리고 통째로)
 class SnapOut {
   constructor() { this.n = 0; this.reset(); }
@@ -166,4 +168,4 @@ class SnapIn {
     return { st, ev };
   }
 }
-if (typeof module !== 'undefined') module.exports = { SnapOut, SnapIn, snapOf };
+if (typeof module !== 'undefined') module.exports = { SnapOut, SnapIn, snapOf, snapDuel };

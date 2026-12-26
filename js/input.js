@@ -41,6 +41,7 @@ function localInput() {
   if (Game.baseBuf >= 0 && now - Game.baseAt < 250) inp.bs = Game.baseBuf; else Game.baseBuf = -1;
   if (Game.pkPress) inp.pk = Game.pkPress;
   if (Game.rrPress) inp.rr = 1;
+  if (Game.itPress) { inp.it = Game.itPress; Game.itPress = 0; }   // 아이템 칸 (item.js)
   if (Game.fuPress) { inp.fu = Game.fuPress; Game.fuPress = null; }   // 융합 화면에서 고른 [앞 칸, 뒤 칸] (fuse.js)
   Game.skPress = -1; Game.pkPress = 0; Game.rrPress = false;
   return inp;
@@ -110,9 +111,10 @@ function teamBots(s, gap, ev) {
 }
 // 한 칸(1/30초)마다: 방장은 판정, 손님은 입력 보내기 + 예측
 function tick() {
-  const s = Game.s; if (!s) return;
+  const s = Game.role === 'guest' ? Game.s : mainS(); if (!s) return;
   if (Game.role === 'host' || Game.role === 'bot') {
     if (Game.role === 'host' && seatWatch(s)) return;   // 끊긴 손님 (game.js)
+    if (s.du && !s.over) return tickDuel(s);
     if (s.over) { sendSnap([]); return; }
     const ev = Game.evx.splice(0);
     const gap = !!s.camp || (s.mode === 'arena' && s.gp > 0);   // 웨이브 야영지 정비, 아레나 라운드 사이 (쓰러뜨림 카메라·스탯 판): 아무도 안 움직인다
@@ -137,18 +139,27 @@ function tick() {
     if (s.over) { Net.sendFast({ t: 'i', l: [], a: Game.in.a }); return; }   // 받은 번호는 계속 알려 준다
     if (s.camp || (s.mode === 'arena' && s.gp > 0)) { localInput(); Net.sendFast({ t: 'i', l: [], a: Game.in.a }); return; }   // 라운드 사이: 누른 것은 버리고 받은 번호만 보낸다
     const inp = localInput(); inp.seq = ++Game.seq;
-    if (Game.pred) { tickTimers(Game.pred, DT); moveMine(Game.pred, inp); }
+    if (Game.pred && !(s.dl && (s.dl.hold > 0 || s.dl.fin))) { tickTimers(Game.pred, DT); moveMine(Game.pred, inp); }
     Game.hist.push(inp); if (Game.hist.length > 120) Game.hist.shift();
     Net.sendFast({ t: 'i', l: Game.hist.slice(-4), a: Game.in.a });
   }
 }
+// 거울 그림자: 본판은 멈추고, 사람마다 자기 작은 판에서 싸운다 (규칙은 rules.js의 stepDuel, 화면 바꾸기는 exped.js의 Duel)
+function tickDuel(s) {
+  const D = s.du, g = D.L[0], mine = localInput(); if (g) { const p = g.p[0]; p.used = undefined; duelIn(s, 0, mine); const sl = p.sk[mine.sk]; if (sl && p.used === mine.sk && SK[sl.id].kind === 'blink') Game.skBuf = -1; }
+  if (Game.role === 'host') for (const q of Game.seats) { let n = 0; while (q.q.length && n < 4) { const i = q.q.shift(); if (!s.aw[q.i]) duelIn(s, q.i, i); s.p[q.i].seq = i.seq; n++; } }
+  const ev = []; stepWorld(s, ev);
+  if (!s.du) { Duel.off(); ev.unshift(...Game.evx.splice(0)); for (const e of ev) onEv(e); return sendSnap(ev); }
+  const E = D.L.map(x => x ? x.ev.splice(0) : []), k = duelView(s, 0); Duel.show(k, D.L[k]); for (const e of E[k]) onEv(e);
+  if (Game.role === 'host') for (const q of Game.seats) if (q.L && q.L.open && !q.left) { const st = snapDuel(s, q.i); q.L.sendFast(q.out.push(st, E[st.dl[0]])); }
+}
 function sendSnap(ev) {
   if (Game.role !== 'host') return; let st = null;
-  for (const q of Game.seats) if (q.L && q.L.open && !q.left) { st = st || JSON.parse(JSON.stringify(snapOf(Game.s))); q.L.sendFast(q.out.push(st, ev, 1)); }   // 바뀐 것만, 손님마다 받은 데까지가 달라 따로 (net.js)
+  for (const q of Game.seats) if (q.L && q.L.open && !q.left) { st = st || JSON.parse(JSON.stringify(snapOf(mainS()))); q.L.sendFast(q.out.push(st, ev, 1)); }   // 바뀐 것만, 손님마다 받은 데까지가 달라 따로 (net.js)
 }
-function endGame(w, why) { const s = Game.s; if (!s || s.over) return; s.over = true; s.winner = w; s.why = why; sendSnap([]); showOver(); }
+function endGame(w, why) { Duel.off(); const s = Game.s; if (!s || s.over) return; s.over = true; s.winner = w; s.why = why; sendSnap([]); showOver(); }
 function restart() {
-  if (Game.role === 'guest') return;
+  if (Game.role === 'guest') return; Duel.off();
   if (Game.role === 'host' && Game.s && Game.s.p.length > 2) { const G = Game.seats.filter(q => !q.left && !q.lost && q.L.open); return G.length ? begin(G) : showLobby('친구가 모두 나갔어요'); }   // 셋부터: 남아 있는 사람끼리 새 판
   const gs = Game.s ? Game.s.p[1].seq : 0;
   const mode = Game.s && Game.s.mode || '', duo = mode === 'wave' && Game.role === 'host', wave = mode === 'wave' && !duo;

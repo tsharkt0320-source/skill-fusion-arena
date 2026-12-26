@@ -7,7 +7,7 @@ const mySide = t => !!Game.s && same(Game.s, t, Game.me);   // 우리 편인가 
 const mate = () => coMode(Game.s ? Game.s.mode : Game.mode) ? '친구' : '상대';   // 보스전·웨이브에서는 상대가 아니라 친구
 // 이름: 여덟 글자까지, 안 보이는 글자는 뺀다. 화면에는 늘 textContent로만 넣는다 (친구가 보낸 글자이므로)
 const nameOk = t => [...String(t || '').replace(/[\u0000-\u001f\u007f\u200b-\u200f\u2028-\u202e\u2060-\u206f\ufeff]/g, '').replace(/\s+/g, ' ').trim()].slice(0, 8).join('').trim();
-const nameOf = i => i === Game.me ? Game.myName || '나' : Game.role === 'bot' ? '봇' : nameOk(Game.names[i]) || mate();
+const nameOf = i => Game.main ? i ? '그림자' : Duel.nm : i === Game.me ? Game.myName || '나' : Game.role === 'bot' ? '봇' : nameOk(Game.names[i]) || mate();
 const SEATS = 4, seats = f => Array.from({ length: SEATS }, (_, i) => f(i));   // 한 판에 네 명까지. seats(f): 영웅마다 하나씩
 const Game = {
   myName: (() => { try { return nameOk(localStorage.getItem('sfa-name')); } catch (er) { return ''; } })(), names: ['', ''],
@@ -23,7 +23,9 @@ const Game = {
   heroes: ['lion', 'star']
 };
 
+const mainS = () => Game.main || Game.s;   // 거울 그림자 동안 Game.s는 내 작은 판이고, 본판은 Game.main (exped.js의 Duel)
 function showLobby(msg) {
+  Duel.off();
   if (typeof quitBox !== 'undefined') quitClose();
   supSet(''); supHide(); if (typeof PowUI !== 'undefined') PowUI.close(); if (botCfgActive) { cfgSet(); botCfgActive = false; }
   Net.stop(); Game.seats = []; Game.waiting = false; Game.role = ''; Game.s = null; MySk.reg(); resetScene();
@@ -40,7 +42,7 @@ function enterGame() {
   $('net').hidden = Game.role === 'bot';   // 혼자 웨이브·봇 연습에서는 연결 상태를 안 보인다
   roomName();
   $('fakeLag').hidden = Game.role !== 'guest'; $('btnGiveUp').hidden = false;
-  PadE.reset(); resetScene();
+  PadE.reset(); resetScene(); Set104.begin();
 }
 
 // ---- 방장 ----
@@ -68,13 +70,13 @@ function startHost(load, mode) {
 }
 // 손님이 스킬을 고르기 전에 방 종류를 묻는다 (라인전 6개 · 아레나 8개). back: 하던 판으로 돌아온 손님이라 다시 고르지 않는다
 function hostAsk(L, d) {
-  let q = seatOf(d.gid); if (Game.s ? !q || q.left : !q && Game.seats.length >= seatMax()) return turnAway(L);
-  if (!Game.s) { if (!q) q = newSeat(d.gid); q.nm = nameOk(d.nm); q.hr = heroFree(heroOk(d.hero), q); seatLink(q, L); drawRoom(); }
-  L.send({ t: 'mode', mode: Game.s ? Game.s.mode || '' : Game.mode, back: Game.s ? 1 : 0, you: q.hr, bk: Game.s && Game.s.bo ? Game.s.bo.ice : ICEB });   // bk: 보스전의 보스
+  let q = seatOf(d.gid); if (mainS() ? !q || q.left : !q && Game.seats.length >= seatMax()) return turnAway(L);
+  if (!mainS()) { if (!q) q = newSeat(d.gid); q.nm = nameOk(d.nm); q.hr = heroFree(heroOk(d.hero), q); seatLink(q, L); drawRoom(); }
+  L.send({ t: 'mode', mode: mainS() ? mainS().mode || '' : Game.mode, back: mainS() ? 1 : 0, you: q.hr, bk: mainS() && mainS().bo ? mainS().bo.ice : ICEB });   // bk: 보스전의 보스
 }
 function hostHello(L, d) {
   let q = seatOf(d.gid);
-  if (Game.s) {   // 끊겼던 손님이 돌아왔다
+  if (mainS()) {   // 끊겼던 손님이 돌아왔다
     if (!q || q.left) return turnAway(L);
     seatLink(q, L); q.out.reset(); seatBack(q); return sendStart(q);
   }
@@ -94,11 +96,11 @@ function begin(G) {   // 자리에 있는 사람들과 새 판
   Game.s = newState(Game.mode, Game.load, L[0], Game.heroes, N, L.slice(1)); G.forEach(q => { Game.s.p[q.i].seq = q.lastQ; }); hideBanner(); enterGame(); if (n < 3) supGo(Game.s);
   G.forEach(sendStart);
 }
-const sendStart = q => q.L.send({ t: 'start', you: q.i, nw: Game.nw, code: Game.code, nm: Game.names, hr: Game.heroes, mode: Game.s.mode || '', bk: Game.s.bo ? Game.s.bo.ice : 0, my: myPack(0, MY_ID.length) });   // 손님은 방장이 고른 모드(라인전·아레나)로 들어간다
+const sendStart = q => q.L.send({ t: 'start', you: q.i, nw: Game.nw, code: Game.code, nm: Duel.keep('names'), hr: Duel.keep('heroes'), mode: mainS().mode || '', bk: mainS().bo ? mainS().bo.ice : 0, my: myPack(0, MY_ID.length) });   // 손님은 방장이 고른 모드(라인전·아레나)로 들어간다
 function hostRecv(d, L) {
   if (Game.role !== 'host') return; Game.recv++;
   if (d.t === 'ask') return hostAsk(L, d); if (d.t === 'hello') return hostHello(L, d);
-  const q = L.seat, s = Game.s; if (!q || q.L !== L) return; q.last = performance.now();
+  const q = L.seat, s = mainS(); if (!q || q.L !== L) return; q.last = performance.now();
   if (d.t === 'ping') return L.send({ t: 'pong', c: d.c });
   if (d.t === 'rtt') { q.rtt = d.v; Game.oppRtt = Math.max(...Game.seats.map(x => x.rtt)); return; }
   if (!s) return;
@@ -113,11 +115,11 @@ function hostRecv(d, L) {
 }
 function hostClose(L) {
   const q = L.seat; Net.links = Net.links.filter(x => x !== L); if (!q || q.L !== L) return;
-  if (!Game.s) { Game.seats = Game.seats.filter(x => x !== q); if (Game.role === 'host') drawRoom(); } else seatLost(q);
+  if (!mainS()) { Game.seats = Game.seats.filter(x => x !== q); if (Game.role === 'host') drawRoom(); } else seatLost(q);
 }
 // 둘이 하는 판은 30초까지 멈추고 기다린다. 셋부터는 나머지가 계속 싸운다 (시안 97 가)
 function seatLost(q) {
-  const s = Game.s; if (!s || q.lost || q.left || Game.role !== 'host') return; if (s.p.length < 3 && (s.over || Game.waiting)) return;
+  const s = mainS(); if (!s || q.lost || q.left || Game.role !== 'host') return; if (s.p.length < 3 && (s.over || Game.waiting)) return;
   q.lost = 1; Game.drops++; if (s.over) return;
   if (s.p.length > 2) return friendAway(s, q.i, Game.evx);
   Game.waiting = true; Game.waitLeft = 30;
@@ -125,10 +127,10 @@ function seatLost(q) {
 }
 function seatBack(q) {
   q.lost = 0; q.last = performance.now(); if (Game.waiting) { Game.waiting = false; hideBanner(); }
-  if (Game.s.aw[q.i]) friendBack(Game.s, q.i, Game.evx);
+  if (mainS().aw[q.i]) friendBack(mainS(), q.i, Game.evx);
 }
 function seatLeft(q) {   // 스스로 나감
-  const s = Game.s; if (q.left) return;
+  const s = mainS(); if (q.left) return;
   if (s.p.length < 3) return s.mode === 'wave' ? friendGone() : s.co ? endGame(1, '친구가 그만뒀어요') : endGame(0, '상대 항복');
   q.left = 1; friendLeft(s, q.i, Game.evx); setTimeout(() => q.L.close(), 400);
 }
@@ -146,11 +148,11 @@ function seatWatch(s) {
 }
 // 함께 하는 웨이브 (시안 51): 한 명이 나가면 남은 사람이 혼자 이어서 한다. 방장은 하던 판 그대로, 손님은 받아 둔 상태로 새 판을 만들어서
 function friendGone() {
-  const s = Game.s; if (!s || s.mode !== 'wave' || Game.role !== 'host') return;
+  Duel.off();   const s = Game.s; if (!s || s.mode !== 'wave' || Game.role !== 'host') return;
   for (let i = 1; i < s.p.length; i++) friendLeft(s, i); Net.stop(); Game.seats = []; Game.role = 'bot'; Game.waiting = false; hideBanner(); aloneNow(s);
 }
 function takeOver() {
-  const g = Game.s; if (!g || g.mode !== 'wave' || Game.role !== 'guest') return;
+  Duel.off();   const g = Game.s; if (!g || g.mode !== 'wave' || Game.role !== 'guest') return;
   clearInterval(Game.reconnTimer); Game.reconnTimer = null; hideBanner(); Net.stop();
   const me = Game.me; Game.heroes = [Game.heroes[me], Game.heroes[0]]; Game.s = soloFrom(g, me); Game.role = 'bot'; Game.me = 0; Game.pred = null; Game.hist = []; Game.snaps = []; Game.offX = Game.offY = 0; Game.load = Game.s.p[0].sk.map(x => x.id);
   enterGame(); aloneNow(Game.s);
@@ -186,7 +188,7 @@ function startJoin(code) {
 }
 function guestRecv(d) {
   if (d.t === 'start') {
-    Game.in.reset();
+    Duel.off(); Game.in.reset();
     clearInterval(Game.reconnTimer); Game.reconnTimer = null; hideBanner();
     Game.me = d.you || 1; Game.heroes = Array.isArray(d.hr) ? d.hr.map(heroOk) : ['lion', Game.myHero]; Game.names = Array.isArray(d.nm) ? d.nm.map(nameOk) : ['', ''];
     myTake(d.my, 0, MY_ID.length);   // 모두가 만든 스킬 (영웅 번호마다 셋)
@@ -202,11 +204,11 @@ function guestRecv(d) {
   else if (d.t === 'pong') { Game.rtt = Math.round(performance.now() - d.c); Net.send({ t: 'rtt', v: Game.rtt }); }
 }
 function guestSnap(raw) {
-  const s = Game.s; if (!s) return;
-  const got = Game.in.take(raw); if (!got) return; const d = got.st;
+  if (!Game.s) return;
+  const got = Game.in.take(raw); if (!got) return; const d = got.st; if (d.dl) Duel.guest(d.dl); else Duel.off(); const s = Game.s;
   supGot(s, d.u || 0);   // 방장이 뽑은 깜짝 규칙 (예측이 어긋나지 않게 상태를 읽기 전에)
   const now = performance.now();
-  const me = Game.me; s.p = d.p.map(unpack); const mine = s.p[me]; for (const q of s.p) q.fn = CFG.fuse.n[s.mode || 'lane'] || 0; if (d.aw) s.aw = d.aw; if (d.tv) s.rs = d.tv;
+  const me = Game.me; s.p = d.p.map(unpack); const mine = s.p[me]; for (const q of s.p) q.fn = CFG.fuse.n[s.mode || 'lane'] || 0; if (d.aw && !s.dl) s.aw = d.aw; if (d.tv) s.rs = d.tv;
   s.pr = d.pr.map(a => ({ id: a[0], o: a[1], x: a[2], y: a[3], vx: a[4], vy: a[5], el: ELS[a[6]], sk: SKI[a[7]], shard: a[8] || 0, autoKind: a[9] || 0, at: now }));
   s.zn = d.z.map(a => ({ id: a[0], k: ZK[a[1]], x: a[2], y: a[3], dx: a[4], dy: a[5], t: a[6], t0: a[7], r: a[8], w: a[9], el: ELS[a[10]], o: a[11], src: a[12] || 0, at: now }));
   const u = d.su || [0]; s.hot = u[0] === 1 ? { i: u[1], t: u[2] } : null; s.gift = u[0] === 2 ? { id: u[1], x: u[2], y: u[3], t: u[4] } : null; s.sw = u[0] === 3 ? { t: u[1], on: u[2] } : null;
@@ -215,7 +217,7 @@ function guestSnap(raw) {
   s.over = d.over; s.winner = d.w; s.why = d.why; s.time = d.tm; s.t = mkTowers(s.mode).map((t, k) => Object.assign(t, { hp: d.t2[k] }));
   s.m = d.m.map(a => ({ id: a[0], tm: a[1], ty: a[2], x: a[3], y: a[4], hp: a[5], mhp: a[6], f: a[7] & 7, psn: a[7] & 8 ? 1 : 0, crs: a[7] & 16 ? 1 : 0, ak: a[7] & 32 ? 1 : 0, dph: a[7] >> 6 & 3, tired: a[7] & 256 ? 1 : 0, evo: a[7] >> 9 & 3, summon: a[8] >= 0 ? 1 : 0, life: a[8], life0: 100, ...unpackMsk(s, a[9]) }));
   if (LANEM) { s.p.forEach((q, i) => { q.uns = d.vs >> i & 1; }); if (sightOn(s)) markUns(s, me); }
-  if (d.wv && s.wp) unpackWv(s, d.wv);
+  if (d.wv && s.wp && !s.dl) unpackWv(s, d.wv); if (s.dl) for (const q of s.p) q.ar = CFG.wave.duel.r;
   unpackSx(s, d.sx); if (d.bo && s.bo) unpackBo(s.bo, d.bo);
   Game.snaps.push({ at: now, p: s.p.map(q => [q.x, q.y]) }); if (Game.snaps.length > 30) Game.snaps.shift();
   for (const e of got.ev) onEv(e);
@@ -230,7 +232,7 @@ function guestSnap(raw) {
     if (e > 120) { Game.offX = 0; Game.offY = 0; } else { Game.offX += ex; Game.offY += ey; }
     Game.corr = Game.corr * 0.9 + e * 0.1;
   }
-  Game.pred = p;
+  Game.pred = s.dl && s.dl.w ? null : p; if (s.dl && s.dl.w) Game.hist = [];   // 구경 중에는 예측하지 않는다
   if (s.over) overSoon(s);
   else if (!$('banner').hidden && $('bannerText').dataset.k === 'over') hideBanner();
 }

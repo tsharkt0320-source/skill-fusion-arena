@@ -155,12 +155,14 @@
     h: ['cham', 1.45, .9, .6, .14],
     // 시안 78: 우두머리 셋과 알·새끼 거미
     Q: ['queen', 2.75, .4, .8, .16], k: ['mole', 2.9, 1.1, .4, .18], w: ['spider', 2.7, .8, .75, .16], x: ['spider', .85, .8, .75, .16], n: ['egg', 1.15, 1.2, 0, .08],
-    // 시안 89 소굴의 주인 넷 (있는 모델에 색을 입힘)과 시안 88 중간 보스 다섯
-    1: ['Boss', 3.1, 1.16, .58, .10], 2: ['e', 2.5, .88, .74, .10], 3: ['q', 2.3, .9, .5, .1], 4: ['spider', 2.5, .8, .75, .16],
+    // 시안 106: 라인전 꼬마 기사 셋(LANE, 라인전에서만 받는다. 빨강 편은 그림의 파랑만 바꾼다)과 소굴의 주인 넷
+    m: ['minm', 1.95, .6, .36, .10], r: ['minr', 1.85, .6, .36, .10], b: ['minb', 2.6, .6, .36, .10],
+    1: ['lord1', 3.1, 1.333, .40, 1.1], 2: ['lord2', 2.5, .867, .68, 1.07], 3: ['lord3', 2.8, 1.133, .41, 1.1], 4: ['lord4', 2.6, .667, .44, 1.03],
+    // 시안 88 중간 보스 다섯
     5: ['dok', 3, 1.067, .4, .73], 6: ['mam', 3.1, 1.2, .4, .7], 7: ['jes', 3.6, 1, .5, .9], 8: ['box', 3.5, 1, .45, .8], 9: ['oct', 3.1, 1, .45, .76]
   };
-  const TINT = { 1: 0xb8dca0, 2: 0xffb090, 3: 0xb0d0ff, 4: 0xe0d0ff }, CHF = '123456789';
-  const LATE = 'dJifsthQkwxn' + CHF, SLIM = 'vyoDuqXF' + LATE;
+  const CHF = '123456789', LANE = 'mrb';
+  const LATE = 'dJifsthQkwxn' + CHF, SLIM = 'vyoDuqXF' + LANE + LATE;
   const assets = Object.create(null);
   const bodyMat = new T.MeshLambertMaterial({ color: 0xd0d0d0, vertexColors: true, side: T.DoubleSide, shadowSide: T.FrontSide });
   const glowMat = new T.MeshBasicMaterial({ vertexColors: true });
@@ -169,13 +171,20 @@
   const teamGeo = new T.RingGeometry(.94, 1, 28).rotateX(-PI / 2);
   const teamMat = TEAM.map(color => basic(color));
   const gltf = window.GLTF;
+  let lane = null;
+  // 빨강 편: 그림에서 파란 천만 빨갛게 (은색 쇠와 금색은 그대로)
+  const redMap = t => {
+    const c = document.createElement('canvas'), w = c.width = t.image.width, h = c.height = t.image.height, x = c.getContext('2d'); x.drawImage(t.image, 0, 0); const d = x.getImageData(0, 0, w, h), p = d.data;
+    for (let i = 0; i < p.length; i += 4) { const r = p[i], g = p[i + 1], b = p[i + 2]; if (b > 50 && b - r > b * .3) { p[i] = Math.min(255, b * 1.02); p[i + 1] = g * .52; p[i + 2] = r * .8 + b * .16; } }
+    x.putImageData(d, 0, 0); const o = new T.CanvasTexture(c); for (const k of ['flipY', 'wrapS', 'wrapT', 'minFilter', 'magFilter', 'anisotropy', 'colorSpace']) o[k] = t[k]; return o;
+  };
   let late = null;   // 웨이브에서만 나오는 몬스터를 받는 함수 (한 번만)
   if (gltf && !/[?&]nomodel/.test(location.search)) {
     const loader = new gltf.GLTFLoader();
     const get = ty => {
       const [file, height, walk, stride, contact] = MODELS[ty];
       const warn = error => console.warn('몬스터 모델을 못 불러왔어요', file, error);
-      loader.load('models/mon/' + file + '.glb?v=' + (ty > '4' && CHF.includes(ty) ? 79 : LATE.includes(ty) && !'123'.includes(ty) ? 60 : 49), result => {
+      loader.load('models/mon/' + file + '.glb?v=' + ((ty > '4' && CHF.includes(ty)) ? 79 : '1234mrb'.includes(ty) ? 83 : LATE.includes(ty) ? 60 : 49), result => {
         const clips = Object.fromEntries(result.animations.map(clip => [clip.name, clip]));
         const body = result.scene.getObjectByName('body'); if (ty === 'n') for (const k of ['walk', 'attack', 'hit', 'death']) clips[k] ||= clips.idle;   // 알은 가만히 있는 동작뿐
         if (!body?.isSkinnedMesh || !clips.idle || !clips.walk || !clips.attack || !clips.hit || !clips.death) {
@@ -188,14 +197,16 @@
         result.scene.traverse(o => {
           if (!o.isMesh) return;
           if (o === body && o.material.map) { const t = o.material.map; t.colorSpace = T.NoColorSpace; t.needsUpdate = true; o.material = new T.MeshLambertMaterial({ color: 0xe4e4e4, map: t, side: T.DoubleSide, shadowSide: T.FrontSide }); }
-          else o.material = o === body && TINT[ty] ? Object.assign(bodyMat.clone(), { color: new T.Color(TINT[ty]).multiplyScalar(.88) }) : o === body ? bodyMat : o.name === 'clear' ? clearMat : glowMat;
+          else o.material = o === body ? bodyMat : o.name === 'clear' ? clearMat : glowMat;
           o.castShadow = o === body && ('eBKGDqQkw' + CHF).includes(ty);
           o.frustumCulled = false;   // 움직이는 뼈를 포함한 범위는 모델 전체로 검사한다
         });
         assets[ty] = { scene: result.scene, clips, height, walk, stride, contact, width: bounds.max.x - bounds.min.x };
+        if (LANE.includes(ty)) { const sc = gltf.SkU.clone(result.scene), q = sc.getObjectByName('body'); q.material = q.material.clone(); q.material.map = redMap(q.material.map); assets[ty + 1] = { ...assets[ty], scene: sc }; }
       }, undefined, warn);
     };
-    for (const ty in MODELS) if (!LATE.includes(ty)) get(ty);
+    for (const ty in MODELS) if (!LATE.includes(ty) && !LANE.includes(ty)) get(ty);
+    lane = () => { lane = null; for (const ty of LANE) get(ty); };
     late = () => { late = null; for (const ty of LATE) get(ty); };
   }
 
@@ -256,8 +267,7 @@
       if (k === 'sleep') return drawPose(g, d.idle, now * .45 % d.idle.getClip().duration);
       if (k === 'roar') { const a = d.more.roar || d.attack, l = a.getClip().duration; return drawPose(g, a, d.more.roar ? Math.min(t * l / 1.1, l - .001) : Math.min(t, l - .001)); }
       if (k === 'tired') return drawPose(g, d.more.tired || d.idle, (t * (d.more.tired ? 1 : .4)) % (d.more.tired || d.idle).getClip().duration);
-      if (A && d.ty > '4') { const a = k === 'attack' ? d.attack : d.more[k] || d.attack, l = a.getClip().duration; return drawPose(g, a, Math.min(t * l / A.t, l - .001)); }
-      if (A) { const l = d.attack.getClip().duration, H = A.H.map(h => h[0]), n = H.find(h => t < h), p = H.filter(h => t >= h).pop(); return drawPose(g, d.attack, p !== undefined && (n === undefined || t - p < .22) ? Math.min(d.contact + t - p, l - .001) : d.contact * .9 * Math.min(1, (t - (p === undefined ? 0 : p + .22)) / .35)); }
+      if (A) { const a = k === 'attack' ? d.attack : d.more[k] || d.attack, l = a.getClip().duration; return drawPose(g, a, Math.min(t * l / A.t, l - .001)); }
     }
     if (ex === 'charge') {   // 힘을 모으는 자세: 때리는 동작을 때리기 직전까지만
       d.once = null; d.at = now; drawPose(g, d.attack, d.contact * .9 * Math.min(1, (now - d.exAt) / .4)); return;
@@ -298,7 +308,7 @@
   }
 
   function startFrame(cam, ms) {
-    now = ms / 1000; if (late && Game.s && Game.s.mode === 'wave') late();
+    now = ms / 1000; if (late && Game.s && Game.s.mode === 'wave') late(); if (lane && Game.s && !['wave', 'boss', 'arena'].includes(Game.s.mode)) lane();
     // syncMinions는 카메라가 움직이기 전에 호출되므로 여유 있는 구로 검사한다.
     viewMatrix.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse);
     frustum.setFromProjectionMatrix(viewMatrix, cam.coordinateSystem);
@@ -312,7 +322,7 @@
   }
 
   function mkToonMon(m) {
-    const asset = assets[m.ty];
+    const asset = LANE.includes(m.ty) && (m.tm === 1 || m.tm === 3) && assets[m.ty + 1] || assets[m.ty];
     if (asset) return makeModel(m, asset);
     const f = DEF[m.ty]; if (!f) return null;
     const key = m.ty + (/[mrb]/.test(m.ty) ? m.tm : '');

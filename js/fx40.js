@@ -38,14 +38,14 @@ function mkField40(F) {
   } else if (F.k === 'wall') {
     v.c = []; const n = 7, w = F.r * 2 / U;
     if (!geo40.ice) { const a = new T3.CylinderGeometry(.2, .27, 1, 6).translate(0, .5, 0), b = new T3.ConeGeometry(.2, .45, 6).translate(0, 1.22, 0); const M = window.GLTF && GLTF.merge; geo40.ice = M ? M([a, b]) : a; }
-    v.m = new T3.MeshStandardMaterial({ color: ICE40, emissive: 0x2a7fb0, emissiveIntensity: .55, roughness: .15, flatShading: true, transparent: true, opacity: .9 }); v.m.userData.own = 1;
-    for (let i = 0; i < n; i++) { const m = new T3.Mesh(geo40.ice, v.m), k = i / (n - 1) - .5; m.position.set(k * w * .94, 0, (i % 2 - .5) * .16); m.rotation.set((i % 3 - 1) * .06, i * .7, -k * .22); m.userData.h = 1.05 + .45 * Math.cos(k * 2.4) + (i % 2) * .28; m.castShadow = true; m.scale.set(1.25, .01, 1.25); g.add(m); v.c.push(m); }
+    const i4 = Set104.geo('ice'); v.m = new T3.MeshStandardMaterial({ color: i4 ? 0xe8f6ff : ICE40, vertexColors: !!i4, side: T3.DoubleSide, emissive: i4 ? 0x1c5c8c : 0x2a7fb0, emissiveIntensity: .55, roughness: .15, flatShading: true, transparent: true, opacity: .9 }); v.m.userData.own = 1;
+    for (let i = 0; i < n; i++) { const m = new T3.Mesh(i4 || geo40.ice, v.m), k = i / (n - 1) - .5; m.position.set(k * w * .94, 0, (i % 2 - .5) * .16); m.rotation.set((i % 3 - 1) * .06, i * .7, -k * .22); m.userData.h = 1.05 + .45 * Math.cos(k * 2.4) + (i % 2) * .28; m.castShadow = true; m.scale.set(1.25, .01, 1.25); g.add(m); v.c.push(m); }
     const base = new T3.Mesh(G.disc, fmat(0xdff6ff, .5)); base.rotation.x = -PI / 2; base.position.y = .05; base.scale.set(w * .56, .62, 1); g.add(base);
     g.rotation.y = Math.atan2(F.dx, F.dy);
   } else {   // 덫: 상대에게는 흐릿하게
-    const mine = F.o === Game.me || (Game.s && Game.s.co) || mySide(F.o), op = mine ? 1 : .2; v.mine = mine; v.c = []; v.m = new T3.MeshStandardMaterial({ color: mine ? 0x6d7a88 : 0x59636e, roughness: .5, flatShading: true, transparent: true, opacity: op }); v.m.userData.own = 1;
+    const mine = F.o === Game.me || (Game.s && Game.s.co) || mySide(F.o), op = mine ? 1 : .2; v.mine = mine; v.c = []; const j4 = Set104.geo('jaw'); v.m = new T3.MeshStandardMaterial({ vertexColors: !!j4, side: T3.DoubleSide, color: j4 ? mine ? 0xffffff : 0x9aa4ae : mine ? 0x6d7a88 : 0x59636e, roughness: .5, flatShading: true, transparent: true, opacity: op }); v.m.userData.own = 1;
     if (!geo40.jaw) { const a = [new T3.TorusGeometry(.5, .07, 5, 14, PI).rotateX(PI / 2)]; for (let i = 0; i < 6; i++) { const t = (i + .5) / 6 * PI; a.push(new T3.ConeGeometry(.075, .3, 4).translate(Math.cos(t) * .5, .1, Math.sin(t) * .5)); } const M = window.GLTF && GLTF.merge; geo40.jaw = M ? M(a.map(q => q.toNonIndexed())) : a[0]; }
-    for (const s of [0, 1]) { const m = new T3.Mesh(geo40.jaw, v.m); m.rotation.y = s * PI; m.position.y = .06; m.scale.setScalar(1.35); g.add(m); v.c.push(m); }
+    for (const s of [0, 1]) { const m = new T3.Mesh(j4 || geo40.jaw, v.m); m.rotation.y = s * PI; m.position.y = .06; m.scale.setScalar(1.35); g.add(m); v.c.push(m); }
     const p = new T3.Mesh(G.disc, fmat(0xff9a3a, mine ? .75 : .12)); p.rotation.x = -PI / 2; p.scale.setScalar(.26); p.position.y = .07; g.add(p);
     if (mine) { const r = new T3.Mesh(G.thin, fmat(0xffd79a, .45)); r.rotation.x = -PI / 2; r.position.y = .05; r.scale.setScalar(F.r / U); g.add(r); }
   }
@@ -114,7 +114,7 @@ function syncBody40(s, now, dt) {
   }
 }
 function jaws40() { mkJaw40(); const g = new T3.Group(), m = mat(0xc4cfd9, { emissive: 0x2a3038 }); for (const s of [0, 1]) { const j = new T3.Mesh(geo40.jaw, m); j.rotation.order = 'YXZ'; j.rotation.y = s * PI; j.rotation.x = -.85; j.scale.setScalar(1.05); g.add(j); } const r = new T3.Mesh(G.ring, light27(0xffa04a, .7)); r.rotation.x = -PI / 2; r.scale.setScalar(.8); r.position.y = .04; g.add(r); return g; }
-function mkJaw40() { if (!geo40.jaw) release27(mkField40({ id: 0, k: 'trap', o: Game.me, x: -9e4, y: 0, r: 30 }).g); }
+function mkJaw40() { const j4 = Set104.geo('jaw'); if (j4) { geo40.jaw = j4; return; } if (!geo40.jaw) release27(mkField40({ id: 0, k: 'trap', o: Game.me, x: -9e4, y: 0, r: 30 }).g); }
 // 미니언·몬스터 높이: 하늘 몬스터는 떠 있고, 띄워지면 올라간다 (syncMinions가 부른다)
 function monHeight40(m, v, dt, now) {
   let y = 0; const base = SKYH[m.ty];

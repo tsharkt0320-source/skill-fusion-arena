@@ -34,8 +34,8 @@ function mCloud() {   // 심술 난 먹구름
   for (const s of [-1, 1]) { const e = tn(SP(.1), 0xfff4b0, s * .2, .06, .68, 0, 0x887000), b = tn(BX(.26, .06, .06), 0x23283a, s * .2, .2, .7, 0); b.rotation.z = s * .45; g.add(e, b); } return g;
 }
 function mBall(c) {   // 풍선: 줄과 추가 달려 둥실둥실
-  const g = new T3.Group(), h = new T3.Group(), b = tn(SP(.46), c, 0, 0, 0, .09, new T3.Color(c).multiplyScalar(.22).getHex()), k = tn(CO(.11, .16, 8), c, 0, -.52, 0, .05), hi = new T3.Mesh(SP(.1), fmat(0xffffff, .8)); b.scale.y = 1.14; hi.position.set(-.17, .24, .34); hi.scale.set(1, 1.5, .6);
-  const st = tn(starG(), 0xfff2b0, 0, .02, .43, .04, 0x4a3a00); st.scale.setScalar(.55); h.add(b, k, hi, st); h.position.y = 1.35; g.add(h, tn(CY(.09, .13, .14, 10), 0x7a8496, 0, .07, 0, .05)); const l = new T3.Mesh(G.seg, fmat(0xfff6e0, .9)); g.add(l); g.userData = { h, l }; return g;
+  const g = new T3.Group(), h = new T3.Group(), b = tn(SP(.46), c, 0, 0, 0, .09, new T3.Color(c).multiplyScalar(.22).getHex()), k = tn(CO(.11, .16, 8), c, 0, -.52, 0, .05), hi = new T3.Mesh(SP(.1), fmat(0xffffff, .8)); b.scale.y = 1.14; hi.position.set(-.17, .24, .34); hi.scale.set(1, 1.5, .6); const m4 = Set104.make('balloon', c);
+  const st = tn(starG(), 0xfff2b0, 0, .02, .43, .04, 0x4a3a00); st.scale.setScalar(.55); m4 ? h.add(m4) : h.add(b, k, hi, st); h.position.y = 1.35; g.add(h, tn(CY(.09, .13, .14, 10), 0x7a8496, 0, .07, 0, .05)); const l = new T3.Mesh(G.seg, fmat(0xfff6e0, .9)); g.add(l); g.userData = { h, l }; return g;
 }
 function mk(F) {
   const v = { k: F.k, o: F.o, x: F.x, y: F.y, born: 0 }, g = v.g = new T3.Group(), c = teamCol(F.o), foe = !mySide(F.o);

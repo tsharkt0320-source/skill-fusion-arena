@@ -840,7 +840,7 @@ function syncMinions(s, dt) {
   const now = performance.now(), stunTurn = now / 145, me = Game.me, mon = window.mkToonMon;
   mon?.startFrame?.(cam, now);
   for (let m of s.m) {
-    if (m.ty === 'l' || m.ty === 'L' || (m.ty === 'Y' && DragonFx.ok())) continue;   // 보스는 boss.js, 큰 용은 dragon.js
+    if (m.ty === 'l' || m.ty === 'L' || m.ty === 'C' || (m.ty === 'Y' && DragonFx.ok())) continue;   // 보스는 boss.js, 큰 용은 dragon.js
     if (m.ty === 'Y') m = Object.assign({}, m, { ty: 'D', big: 1, gnd: m.dph > 1 || m.tired > 0 ? 1 : 0 });   // 큰 용 모델이 없으면 꼬마용을 크게
     const ak = m.ak | 0;
     let v = MV.get(m.id);
@@ -877,7 +877,7 @@ function syncMinions(s, dt) {
     v.g.rotation.y = v.face;
     const alt = monHeight40(m, v, dt, now); v.g.position.y += alt; if (v.g.monModel) v.g.monModel.ground.position.y = -alt; if (v.elRing) v.elRing.position.y = .06 - alt; if (m.big) v.g.scale.setScalar(1.4); if (m.evo) Fx86.body(m, v);
     v.ak = ak; v.hp = m.hp;
-    if (LANEM) { const no = !same(s, m.tm, me) && m.uns >> (me & 1) & 1 && !s.over; v.g.visible = !no; v.lab.style.visibility = no ? 'hidden' : ''; }   // 시야 밖의 적
+    if (LANEM) { const no = !same(s, m.tm, me) && m.uns >> (me & 1) & 1 && !s.over; if (no || !v.g.monModel) v.g.visible = !no; v.lab.style.visibility = no ? 'hidden' : ''; }   // 시야 밖의 적
     v.bar.style.width = (Math.max(0, m.hp) / m.mhp * 100).toFixed(0) + '%';
     if (m.hp > 0 && (m.psn || 0) > 0 && rnd() < dt * (2 + m.psn)) emit(wx, .9, wz, 'poison', 1, .5, 1.2);   // 중독
     if (m.hp > 0 && (m.crs || 0) > 0 && rnd() < dt * 5) emit(wx, 1.2, wz, 'dark', 1, .6, .5);   // 저주
@@ -918,7 +918,7 @@ function syncTowers(s, mv) {
     const hp = Math.max(0, s && s.t[k] ? s.t[k].hp : t.mhp), mhp = s && s.t[k] ? s.t[k].mhp : t.mhp;   // 최대 체력은 야영지에서 늘어난다
     t.alive.visible = hp > 0; t.ruin.visible = hp <= 0; t.cr.rotation.y += .02;
     const txt = String(Math.ceil(hp * CFG.num.hp)); if (txt !== t.last) { t.n.textContent = txt; t.bar.style.width = (hp / mhp * 100).toFixed(1) + '%'; t.last = txt; }
-    t.show = hp > 0;
+    t.show = hp > 0; Set104.tower(t, s, k);
     t.ring.visible = !!(s && mv && !mySide(t.tm) && !s.co && hp > 0 && dist(mv, t) < TOWER_RANGE + 90);
   });
 }
@@ -930,13 +930,14 @@ function tetherTip(id) {
     const m = mesh(linkGeo27(), mat(STEEL27), false);
     m.scale.set(1.1, 1.3, 1.8); return m;
   }
+  const h4 = Set104.make('hook'); if (h4) return h4;
   if (!G.hook27) {
     const path = [[0,0,-.35], [0,0,.12], [.09,0,.29], [.29,0,.29], [.38,0,.13], [.28,0,-.03]].map(p => new T3.Vector3(...p));
     G.hook27 = new T3.TubeGeometry(new T3.CatmullRomCurve3(path), 15, .064, 6, false);
   }
   return mesh(G.hook27, mat(STEEL27), false);
 }
-const linkGeo27 = () => G.link27 || (G.link27 = new T3.TorusGeometry(.14, .031, 5, 12).rotateY(PI / 2));
+const linkGeo27 = () => G.link27 || (Set104.geo('link') && (G.link27 = Set104.geo('link').clone().scale(.72, .72, .72))) || (Set104.load ? new T3.TorusGeometry(.14, .031, 5, 12).rotateY(PI / 2) : G.link27 = new T3.TorusGeometry(.14, .031, 5, 12).rotateY(PI / 2));
 function makeTether() {
   const m = new T3.InstancedMesh(linkGeo27(), mat(STEEL27), 20); m.frustumCulled = false; return m;
 }
@@ -954,7 +955,8 @@ function drawTether(m, x, y, z, tx, ty, tz, now) {
   m.count = n; m.instanceMatrix.needsUpdate = true;
 }
 function projMesh(q) {
-  const o = new T3.Group(), c = pcol(q.sk) || 0xffffff;
+  const o = new T3.Group(), c = pcol(q.sk) || 0xffffff, m4 = q.sk === 'magma' ? Set104.make('magma') : q.sk === 'freeze' ? Set104.make('shard') : null;
+  if (m4) { m4.scale.setScalar(q.sk === 'magma' ? .52 : 1); o.add(m4); o.scale.setScalar(q.sk === 'magma' ? 2 : 1.15); return o; }
   o.add(mesh(G.orb, glow(c), false)); o.add(mesh(G.core, glow(0xffffff), false));
   if (q.sk === 'freeze' || q.sk === 'silence') { const sp = mesh(G.spike, glow(c), false); sp.rotation.x = PI / 2; sp.scale.setScalar(.7); o.add(sp); }
   o.scale.setScalar(bid(q.sk) === 'magma' ? 2 : q.shard ? .55 : q.sk === 'gravity' ? 1.5 : 1.15); return o;
@@ -1737,8 +1739,8 @@ function syncZones(s, now, dt) {
     if (z.k === 'line') { v.fill.scale.set(v.len * k, z.w / U, 1); v.fill.position.x = v.len * k / 2; }
     else { v.fill.scale.setScalar(Math.max(.01, v.r * k)); if (v.edge) v.edge.material.opacity = .5 + .4 * Math.sin(now / 50); }
     if (z.k === 'met' && left < .5) {
-      if (!v.met) { v.met = mesh(G.meteor, mat(0x5a3020, { emissive: 0xff5a2a, emissiveIntensity: .8 })); scene.add(v.met); }
-      const h = Math.max(0, left) / .5; v.met.position.set(X(z.x) - h * 3, .6 + h * 11, Z(z.y)); v.met.rotation.x += dt * 6;
+      if (!v.met) { v.met = Set104.make('meteor') || mesh(G.meteor, mat(0x5a3020, { emissive: 0xff5a2a, emissiveIntensity: .8 })); scene.add(v.met); }
+      const h = Math.max(0, left) / .5; v.met.position.set(X(z.x) - h * 3, .6 + h * 11, Z(z.y)); (v.met.userData.rock || v.met).rotation.x += dt * 6;
       if (rnd() < .8) emit(v.met.position.x, v.met.position.y, v.met.position.z, 'fire', 1, .5, 0);
     }
   }
@@ -1750,7 +1752,7 @@ function syncZones(s, now, dt) {
 function onEv(e) {
   const sh0 = shake, nf = floats.length;
   onEvFx(e);
-  if (Game.s && rd) { faceEv(e); heroAnimEv(e); feelEv(e, sh0, nf); roundEv(e); supEv(e); Map89.ev(e); Chief.ev(e); BossFx.ev(e); DragonFx.ev(e); }   // roundEv: 아레나 금 간 땅 (round.js)
+  if (Game.s && rd) { faceEv(e); heroAnimEv(e); feelEv(e, sh0, nf); roundEv(e); supEv(e); Map89.ev(e); Chief.ev(e); Exped.ev(e); ItemE.ev(e); BossFx.ev(e); DragonFx.ev(e); }   // roundEv: 아레나 금 간 땅 (round.js)
 }
 function onEvFx(e) {
   const s = Game.s; if (!s || !rd) return;

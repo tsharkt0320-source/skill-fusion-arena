@@ -16,12 +16,14 @@ function tn(geo, c, x = 0, y = 0, z = 0, e = .07, em = 0) {
 const GC = {}, keep = (k, f) => GC[k] || (GC[k] = f());   // 모양은 한 번 만들어 같이 쓴다 (폰에서 가볍게)
 const BX = (w, h, d) => keep('b' + [w, h, d], () => new T3.BoxGeometry(w, h, d)), CY = (a, b, h, n = 14) => keep('c' + [a, b, h, n], () => new T3.CylinderGeometry(a, b, h, n)), SP = r => keep('s' + r, () => new T3.SphereGeometry(r, 18, 14)), TR = (...a) => keep('t' + a, () => new T3.TorusGeometry(...a)), GR = (...a) => { const g = new T3.Group(); if (a.length) g.add(...a); return g; };
 function mBomb() {
+  const m4 = Set104.make('bomb'); if (m4) { m4.userData.hot = new T3.Mesh(SP(.5), light27(0xff3b20, 0)); m4.add(m4.userData.hot); return m4; }
   const g = GR(tn(SP(.46), 0x3a3f63, 0, 0, 0, .09), tn(CY(.17, .2, .18), 0xd9a441, 0, .47, 0)), f = tn(keep('fuse', () => new T3.TubeGeometry(new T3.CatmullRomCurve3([new V3(0, .5, 0), new V3(.06, .72, .02), new V3(.24, .84, 0)]), 10, .045, 6)), 0xe9d9b0, 0, 0, 0, .05);
   const hi = new T3.Mesh(SP(.1), fmat(0xffffff, .75)); hi.position.set(-.2, .2, .36); hi.scale.set(1.3, .8, .5); g.add(f, hi);
   const st = new T3.Mesh(CY(.62, .62, .07, 6), toon(0x7fe07a)); st.rotation.x = PI / 2; st.position.z = -.4; g.add(st);   // 끈끈이
   g.userData.hot = new T3.Mesh(SP(.5), light27(0xff3b20, 0)); g.add(g.userData.hot); return g;
 }
 function mMaul() {
+  const m4 = Set104.make('maul'); if (m4) return m4;
   const h = new T3.Group(), cy = (a, b, l, c, z, e = .06, em = 0) => { const m = tn(CY(a, b, l, 18), c, 0, 0, z, e, em); m.rotation.x = PI / 2; return m; };
   h.add(cy(.3, .3, .72, 0x9fb0c8, 0, .08), cy(.36, .36, .15, 0xffc24a, .4), cy(.36, .36, .15, 0xffc24a, -.4), cy(.24, .24, .06, 0xfff0c0, .5, .03, 0x553300), cy(.315, .315, .1, 0xffe08a, 0, .03, 0x442800)); h.position.y = 1.3;
   return GR(tn(CY(.065, .075, 1.45, 8), 0x9a6238, 0, .5, 0, .06), tn(SP(.11), 0xffc24a, 0, -.25, 0, .06), h);
@@ -30,6 +32,7 @@ function mMagnet() {
   const g = GR(tn(TR(.42, .16, 10, 20, PI), 0xe8404c, 0, 0, 0, .08)); for (const s of [-1, 1]) { g.add(tn(CY(.16, .16, .3), 0xe8404c, s * .42, -.15, 0, .08), tn(CY(.165, .165, .24), 0xf1f4fa, s * .42, -.41, 0, .08)); } return g;
 }
 function mTank(tm) {
+  const m4 = Set104.make('tank', teamCol(tm)); if (m4) return m4;
   const g = new T3.Group(), W = 0xa8703f, D = 0x6d4526, B = teamCol(tm);
   g.add(tn(BX(1.05, .28, 1.7), D, 0, .48, 0), tn(BX(.95, .5, 1.35), W, 0, .85, -.05)); for (const s of [-1, 1]) { const r = tn(BX(.74, .1, 1.72), B, s * .29, 1.38, -.05); r.rotation.z = -s * .62; g.add(r); }
   const ram = GR(tn(CY(.2, .2, 1.7), W, 0, 0, 0), tn(SP(.34), 0xffc24a, 0, .95, 0, .09)); for (const s of [-1, 1]) { const k = tn(TR(.19, .075, 8, 14, PI * 1.5), 0xfff0c8, s * .36, .9, 0, .05); k.rotation.set(0, PI / 2, s * .4); ram.add(k); } ram.rotation.x = PI / 2; ram.position.set(0, .86, .55); g.add(ram); g.userData.ram = ram;
@@ -46,7 +49,7 @@ function mWave() {   // 말린 물결: 앞(+z)으로 넘어가는 단면을 넓�
   const f = new T3.InstancedMesh(SP(.24), toon(0xdcefff, 0x223344), 44); f.frustumCulled = false; g.add(f); g.userData.f = f; g.userData.w = w; return g;
 }
 const mBrick = () => GR(tn(BX(.46, .24, .28), [0xb9c4d6, 0xa9b4c8, 0xd0d8e6][rnd() * 3 | 0], 0, 0, 0, .06));
-function mMini(tm) {   // 지금 맵의 그 팀 본진을 작게 줄인 모양 + 비계
+function mMini(tm) { const m4 = Set104.make('mini', teamCol(tm)); if (m4) return m4;   // 지금 맵의 그 팀 본진을 작게 줄인 모양 + 비계
   const t = TV.find(q => q.tm === tm) || TV[0], g = new T3.Group(), w = new T3.Group(); if (t) { const m = t.alive.clone(true); m.visible = true; w.add(m); } g.userData.k = .6 * (t ? t.g.scale.x : 1); g.userData.top = (t ? t.top : 4) * .6; w.scale.setScalar(g.userData.k); g.add(w); g.userData.body = w;
   const c = new T3.Group(); for (const [x, z] of [[-1.2, -1.2], [1.2, -1.2], [-1.2, 1.2], [1.2, 1.2]]) c.add(tn(CY(.05, .05, 2, 6), 0xb98046, x, 1, z, .05)); for (const y of [.75, 1.6]) for (const r of [0, 1]) for (const s of [-1, 1]) { const b = tn(BX(2.55, .08, .08), 0xd29a58, r ? s * 1.2 : 0, y, r ? 0 : s * 1.2, .05); b.rotation.y = r ? PI / 2 : 0; c.add(b); } g.add(c); g.userData.cage = c; return g;
 }
