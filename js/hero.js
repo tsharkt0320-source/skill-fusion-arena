@@ -158,55 +158,66 @@
     return { g: h.g, legs: [h.legL, h.legR], arms: [h.shL, h.shR], hips: h.hips, torso: h.torso, head: h.head, hipY0: h.hips.position.y, top: def.top, kn: null };
   };
 
-  // ---- 3D 모델 영웅 (시안 18 → v39) ----
-  // 모델: KayKit Adventurers Character Pack 1.0 (Kay Lousberg, CC0). 사자 기사 = Knight, 별빛 마녀 = Mage, 숲 사냥꾼 = Rogue_Hooded
-  // 파일은 쓰는 동작·무기만 남겨 줄였다 (tools/glb-trim.js). 다 불러오기 전에는 위의 상자 영웅. ?nomodel 이면 상자 영웅만
-  // head = 머리 뼈 크기 (시안 22: 마녀는 머리+모자를 0.8배로 → 모자 모양 그대로 작게, 챙이 발밑 고리 안), hgt = 모델 키 (상자 영웅 키 1.7~2.1에 맞춘 값: 모델이 더 홀쭉해 키만 조금 크게), tall = 발~머리(모자) 끝 실제 높이 (안티 보호막 크기), top = 이름표 높이, keep = 보이게 둘 무기, sw = 기본 공격 동작, shot = 탄 쏘기 동작
+  // ---- 3D 모델 영웅 (시안 96, v81: 여섯 모두 블렌더로 만든 모델. 갈리온·세라·키트는 로비 그림과 같은 모습) ----
+  // models/hero/<이름>.glb 하나에 네 단계가 들어 있다. 조각 이름 앞이 단계: all_ 늘, s0_~s3_ 그 단계만, s01_·s23_ 두 단계. 웨이브에서만 레벨 6·12·18에 바뀐다 (dress)
+  // 기사 동작 22개는 moves.glb 하나를 여섯이 같이 쓴다. 자기 파일에는 own_ 동작, 18레벨 자세 g3_idle, 덧붙는 줄(목도리·지팡이·망토)만 있다. 만드는 법: 시안공유/시안96-영웅자라는모습/만들기/slim96.js
+  // sc = 크기, tall = 발~머리 높이 (안티 보호막 크기), top = 이름표 높이, sw = 기본 공격 동작, ts = 그 빠르기, shot = 탄 쏘기 동작, by = 스킬 종류에 따라 쓰는 자기 동작. 다 불러오기 전에는 위의 상자 영웅. ?nomodel 이면 상자 영웅만
   const MODELS = {
-    lion: { f: 'Knight', keep: ['1H_Sword', 'Round_Shield'], hgt: 1.85, tall: 1.85, top: 2.85, sw: '1H_Melee_Attack_Slice_Horizontal', shot: 'Spellcast_Shoot' },
-    star: { f: 'Mage', keep: ['2H_Staff'], hgt: 2.45, tall: 1.98, top: 3.1, head: .8, sw: 'Spellcast_Shoot', shot: 'Spellcast_Shoot' },
-    hunter: { f: 'Rogue_Hooded', keep: ['2H_Crossbow'], hgt: 1.95, tall: 1.95, top: 2.6, sw: '2H_Ranged_Shoot', shot: '2H_Ranged_Shoot' },
-    // own: 직접 만든 모델. sc = 크기(모델 키 2.3 기준), ts = 기본 공격 동작 빠르기, by = 스킬 종류에 따라 자기 동작을 쓴다. 기사의 동작 22개를 같이 쓰고 목도리 같은 덧뼈만 자기 파일에서 더한다
-    nea: { own: 1, sc: 1.9 / 2.3, tall: 1.9, top: 2.75, sw: 'own_attack', ts: 2.1, shot: 'Spellcast_Shoot', by: {} },
-    tor: { own: 1, sc: 1.8 / 2.3, tall: 1.75, top: 2.6, sw: 'own_attack', ts: 2, shot: 'Spellcast_Shoot', by: { shield: 'own_skill', barrier: 'own_skill', ring: 'own_skill' } },
-    ori: { own: 1, sc: 2.15 / 2.3, tall: 2.1, top: 3.2, sw: 'own_attack', ts: 2, shot: 'Spellcast_Shoot', by: { summon: 'own_skill', turret: 'own_skill' } }
+    lion: { sc: .81, tall: 1.85, top: 2.85, sw: '1H_Melee_Attack_Slice_Horizontal', shot: 'Spellcast_Shoot' },
+    star: { sc: .81, tall: 2.1, top: 3.1, sw: 'Spellcast_Shoot', shot: 'Spellcast_Shoot' },
+    hunter: { sc: .81, tall: 1.95, top: 2.75, sw: '2H_Ranged_Shoot', shot: '2H_Ranged_Shoot' },
+    nea: { sc: 1.9 / 2.3, tall: 1.9, top: 2.75, sw: 'own_attack', ts: 2.1, shot: 'Spellcast_Shoot', by: {} },
+    tor: { sc: 1.8 / 2.3, tall: 1.75, top: 2.6, sw: 'own_attack', ts: 2, shot: 'Spellcast_Shoot', by: { shield: 'own_skill', barrier: 'own_skill', ring: 'own_skill' } },
+    ori: { sc: 2.15 / 2.3, tall: 2.1, top: 3.2, sw: 'own_attack', ts: 2, shot: 'Spellcast_Shoot', by: { summon: 'own_skill', turret: 'own_skill' } }
   };
-  const WPN = /Sword|Shield|Spellbook|Wand|Staff|Crossbow|Knife|Throwable/, KN = {};
-  const USE = window.GLTF && !/[?&]nomodel/.test(location.search), GOT = {};
+  const KN = {}, USE = window.GLTF && !/[?&]nomodel/.test(location.search), GOT = {}, HVN = '?v=81';
   const swapIn = id => { if (typeof HV !== 'undefined') for (const h of HV) if (h && h.hero === id) h.hero = ''; };   // 이미 상자 영웅이면 모델로 다시 만든다
-  // 새 영웅은 고르거나 만났을 때 받는다 (한 명 0.45MB)
+  const load = f => new Promise((ok, no) => new GLTF.GLTFLoader().load('models/hero/' + f + '.glb' + HVN, ok, undefined, no));
+  let moves = null;
+  // 고르거나 만났을 때 받는다 (한 명 0.5~0.9MB, 압축해서 0.2~0.3MB)
   function needOwn(id) {
-    if (!USE || GOT[id] || !MODELS[id] || !MODELS[id].own) return; GOT[id] = 1;
-    new GLTF.GLTFLoader().load('models/hero/' + id + '.glb?v=79', g => {
-      const put = () => { if (!KN.lion) { setTimeout(put, 200); return; }
-        const own = Object.fromEntries(g.animations.map(c => [c.name, c])), clips = g.animations.filter(c => c.name.startsWith('own_')).concat(KN.lion.clips.map(c => new T.AnimationClip(c.name, c.duration, own[c.name] ? c.tracks.concat(own[c.name].tracks) : c.tracks)));
-        KN[id] = { scene: g.scene, clips, scale: MODELS[id].sc, keep: new Set() }; swapIn(id); }; put();
-    }, undefined, e => { GOT[id] = 0; console.warn('모델을 못 불러왔어요', id, e); });
+    if (!USE || GOT[id] || !MODELS[id]) return; GOT[id] = 1; if (!moves) { moves = load('moves'); moves.catch(() => { moves = null; }); }
+    Promise.all([load(id), moves]).then(([g, m]) => {
+      const own = Object.fromEntries(g.animations.map(c => [c.name, c]));
+      KN[id] = { scene: g.scene, scale: MODELS[id].sc, clips: g.animations.filter(c => /^(own|g3)_/.test(c.name)).concat(m.animations.map(c => own[c.name] ? new T.AnimationClip(c.name, c.duration, c.tracks.concat(own[c.name].tracks)) : c)) }; swapIn(id);
+    }).catch(e => { setTimeout(() => { GOT[id] = 0; }, 5000); console.warn('모델을 못 불러왔어요', id, e); });
   }
   window.heroNeed = needOwn;
-  if (USE) for (const id in MODELS) if (!MODELS[id].own) new GLTF.GLTFLoader().load('models/kaykit/' + MODELS[id].f + '.glb?v=39', g => {
-    const box = new T.Box3().setFromObject(g.scene);
-    KN[id] = { scene: g.scene, clips: g.animations, scale: MODELS[id].hgt / (box.max.y - box.min.y), keep: new Set(MODELS[id].keep) };
-    if (MODELS[id].head) for (const c of g.animations) c.tracks = c.tracks.filter(t => t.name !== 'head.scale');   // 동작이 머리 크기를 1로 되돌리지 않게 (값은 늘 1)
-    swapIn(id);
-  }, undefined, e => console.warn('모델을 못 불러왔어요', MODELS[id].f, e));
+  for (const id of ['lion', 'star', 'hunter']) needOwn(id);   // 셋은 미리, 나머지는 필요할 때
+  // ---- 웨이브에서 자라는 모습: 무기(6) → 어깨·망토(12) → 완성(18). 맞는 크기와 세기는 그대로 ----
+  const GROW = [6, 12, 18], UPN = 40, UPT = 1.9; let upG = null, upM = null; const m4 = new T.Matrix4(), q4 = new T.Quaternion(), v3 = new T.Vector3(), s3 = new T.Vector3();
+  const stageOf = lv => typeof Game !== 'undefined' && Game.s && Game.s.mode === 'wave' ? GROW.filter(x => lv >= x).length : 0;
+  function dress(kn, st) { kn.st = st; for (const [o, k] of kn.parts) o.visible = k.includes(String(st)); kn.acts.Idle = st === 3 && kn.acts.g3_idle || kn.idle0; }
+  function grow(h, lv, live, dt) {
+    const kn = h.kn, st = stageOf(lv || 1);
+    if (kn.st !== st && !kn.up && !h.phaseBase) {   // 유령이 된 동안은 기다린다 (보이는 조각을 render.js가 적어 두었다)
+      if (kn.st === undefined || st < kn.st || !live) dress(kn, st);
+      else {   // 금빛 알갱이가 발밑에서 천천히 올라오고 그 사이 장비가 바뀐다 (번쩍임 없음)
+        upG = upG || new T.OctahedronGeometry(.05); upM = upM || new T.MeshBasicMaterial({ color: 0xffd060, transparent: true, opacity: .95 });
+        const m = new T.InstancedMesh(upG, upM, UPN); m.frustumCulled = false; h.g.add(m); kn.up = { t: 0, m, st };
+        if (kn.base === 'Idle' && !kn.once) play(kn, 'Cheer', .15, true, 1.3);
+      }
+    }
+    const u = kn.up; if (!u) return; u.t += dt; if (kn.st !== u.st && u.t > .7 && !h.phaseBase) dress(kn, u.st);
+    for (let i = 0; i < UPN; i++) { const d = (i * .618) % 1 * .7, k = Math.max(0, Math.min(1, (u.t - d) / 1.1)), a = i * 2.4 + k * 2.2, r = .6 + .25 * Math.sin(i * 1.7) + k * .15; v3.set(Math.cos(a) * r, k * 2.3, Math.sin(a) * r); u.m.setMatrixAt(i, m4.compose(v3, q4, s3.setScalar(Math.max(1e-4, Math.sin(PI * k))))); } u.m.instanceMatrix.needsUpdate = true;
+    if (u.t > UPT && kn.st === u.st) { h.g.remove(u.m); u.m.dispose(); kn.up = null; }
+  }
   window.mkHero = (id, team, ec) => {
     const K = KN[id]; if (!K) { needOwn(id); return mkBox(id, team, ec); }
-    const g = new T.Group(), m = GLTF.SkU.clone(K.scene);
+    const g = new T.Group(), m = GLTF.SkU.clone(K.scene), parts = [];
     m.scale.setScalar(K.scale);
     m.traverse(o => {
       if (o.isMesh) { o.castShadow = true; o.receiveShadow = false; o.frustumCulled = false; }
-      if (o.isMesh && !K.keep.has(o.name) && WPN.test(o.name)) o.visible = false;   // 모자·두건·망토는 그대로
+      const st = o.isMesh && /^s(\d+)_/.exec(o.name); if (st) parts.push([o, st[1]]);
     });
     g.add(m);
-    if (MODELS[id].head) { const hd = m.getObjectByName('head'); if (hd && hd.isBone) hd.scale.setScalar(MODELS[id].head); }
     const ring = new T.Mesh(new T.RingGeometry(.55, .72, 32), new T.MeshBasicMaterial({ color: team, transparent: true, opacity: .75, depthWrite: false }));
     ring.rotation.x = -PI / 2; ring.position.y = .04; g.add(ring);   // 팀 색: 발밑 고리
     const dummy = () => new T.Object3D(), mixer = new T.AnimationMixer(m), acts = {};
     for (const c of K.clips) acts[c.name] = mixer.clipAction(c); if (acts.own_idle) acts.Idle = acts.own_idle;
-    const kn = { mixer, acts, cur: null, base: '', once: null, onceEnd: 0, M: MODELS[id],
+    const kn = { mixer, acts, cur: null, base: '', once: null, onceEnd: 0, M: MODELS[id], parts, idle0: acts.Idle, up: null,
       thigh: m.getObjectByName('upperleg.r'), shin: m.getObjectByName('lowerleg.r'), hips: m.getObjectByName('hips') };
-    play(kn, 'Idle', 0);
+    dress(kn, 0); kn.st = undefined; play(kn, 'Idle', 0);
     return { g, legs: [dummy(), dummy()], arms: [dummy(), dummy()], hips: null, torso: null, head: dummy(), hipY0: 0, top: MODELS[id].top, tall: MODELS[id].tall, kn };
   };
   // ---- 동작 고르기 ----
@@ -243,6 +254,7 @@
   window.heroAnim = (i, v, dt) => {
     const h = typeof i === 'object' ? i : HV[i]; if (!h || !h.kn) return;
     h.g.rotation.z = 0; h.g.position.y = 0;   // 상자 영웅의 "옆으로 쓰러지기" 대신 쓰러짐 동작
+    grow(h, typeof i === 'object' ? (Game.s.p[v.tm] || {}).lv : v.lv, v.hp > 0, dt);   // 분신은 주인의 레벨을 따른다
     const kn = h.kn, sp = h.kpx === undefined ? 0 : Math.hypot(h.x - h.kpx, h.y - h.kpy) / Math.max(dt, 1e-3) / 40; h.kpx = h.x; h.kpy = h.y;
     if (kn.stompRest) { for (const [bone, q] of kn.stompRest) bone.quaternion.copy(q); kn.stompRest = null; }
     kn.sp = (kn.sp || 0) + (sp - (kn.sp || 0)) * Math.min(1, dt * 10);
