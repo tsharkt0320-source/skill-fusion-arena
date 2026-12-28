@@ -148,7 +148,7 @@ function bindSwipe(el, go) {
   bindSwipe($('lbStage'), hero); bindSwipe($('lbCar'), map);
   $('lbStory').onclick = () => openSheet('story'); $('lbJoin').onclick = () => { Lobby.code = ''; $('lobbyMsg').textContent = ''; openSheet('join'); };
   $('lbSnd').onclick = () => openSnd(true);
-  $('lbRoom').onclick = () => { const M = LB_MODES[Lobby.m]; if (!M.off) { bossKind(M.ice); openPick(M.solo || M.room); } };
+  $('lbRoom').onclick = () => { const M = LB_MODES[Lobby.m]; if (!M.off) { bossKind(M.ice); openSheet(''); startHost(null, { hostA: 'arena', hostB: 'boss', hostW: 'wave' }[M.room] || ''); } };   // 방부터 만들고 스킬은 모두 모인 뒤에 함께 고른다 (시안 107)
   $('lbBot').onclick = () => { const M = LB_MODES[Lobby.m]; if (M.bot) { bossKind(M.ice); openPick(M.bot); } };
   $('lbSheet').onclick = e => { if (e.target === $('lbSheet')) openSheet(''); };
 })();
@@ -245,7 +245,7 @@ try {
 } catch (er) {}
 for (const bk of ['', '-far']) for (const n of [2, 6, 8]) if (!Pick.books[bk][n].some(a => a.some(Boolean))) Pick.books[bk][n][0] = (bk ? ['mbolt', 'arrows', 'strike', 'split', 'tele', 'barrier', 'aPow', 'aHp'] : n === 2 ? ['smash', 'mbolt'] : ['smash', 'whirl', 'mbolt', 'strike', 'tele', 'barrier', 'aPow', 'aHp']).slice(0, n);
 function savePick() {
-  if (Pick.mode === 'swap') return stDo(['load', Pick.sw]);   // 바꾸기 판: 고를 때마다 방장에게 알린다 (시간이 끝나면 여기까지 고른 것으로)
+  if (Pick.mode === 'swap') return stDo(['load', Pick.sw]); if (Game.ph) pickSay();   // 바꾸기 판: 고를 때마다 방장에게 알린다 (시간이 끝나면 여기까지 고른 것으로)
   try { const bk = bookOf(); localStorage.setItem('sfa-loads2' + bk, JSON.stringify(Pick.all[2])); localStorage.setItem('sfa-loads' + bk, JSON.stringify(Pick.all[8])); localStorage.setItem('sfa-loads6' + bk, JSON.stringify(Pick.all[6])); localStorage.setItem('sfa-loadi', String(Pick.cur)); } catch (er) {}
 }
 
@@ -264,13 +264,7 @@ function openPick(mode) {
 const NOKEY = !matchMedia('(any-hover:hover) and (any-pointer:fine)').matches;   // 폰에서는 글쇠를 안 보인다
 const PKTABS = [['atk', '공격', 'smash'], ['def', '방어', 'aDef'], ['sum', '소환', 'skel'], ['uti', '유틸', 'sprint'], ['pas', '오라', 'aThorn']];
 const tabOf = id => SKILL_CARDS[id].tab;
-$('bReset').onclick = () => {
-  const b = $('bReset'), armed = b.classList.contains('cf');
-  const disarm = () => { b.classList.remove('cf'); b.setAttribute('aria-label', '모두 빼기'); };
-  clearTimeout(b._t);
-  if (!armed) { b.classList.add('cf'); b.setAttribute('aria-label', '정말 다 뺄까요?'); b._t = setTimeout(disarm, 2500); return; }   // 두 번 눌러야 빠진다
-  disarm(); Pick.sel.fill(null); Pick.detail = null; savePick(); drawPick();
-};
+$('bReset').onclick = () => { Pick.sel.fill(null); Pick.detail = null; savePick(); drawPick(); };   // 한 번 누르면 모두 빠진다 (2026-12-28 사용자)
 $('bRandom').onclick = () => {
   const sel = Pick.sel, pool = shuffle(poolOf(pickMode(), pickCls()).filter(id => !sel.includes(id) && !isUsed(id)));
   if (pickBoss() && !loadOk(sel, 'boss')) { const k = sel.indexOf(null), j = pool.findIndex(isMove); if (k >= 0 && j >= 0) [sel[k]] = pool.splice(j, 1); }   // 보스전: 이동 스킬부터 하나
@@ -336,9 +330,9 @@ function drawPick() {
   const sel = Pick.sel, swap = Pick.mode === 'swap', box = $('loads'), arena = Pick.n > PRESS_N, solo = /^(wave|hostW|joinW)$/.test(Pick.mode); box.innerHTML = '';
   const M = LB_MODES.find(x => x.id === (arena ? 'arena' : solo ? 'wave' : pickBoss() ? ICEB ? 'ice' : 'boss' : 'lane'));
   $('pickRoom').classList.toggle('swap', swap); $('pickRoom').classList.toggle('few', Pick.n < PRESS_N); $('pkTip').hidden = Pick.n >= PRESS_N; $('bBack').hidden = swap;   // few = 라인전: 처음에는 2개만 고른다
+  const tog = !!Game.ph && !swap; if (tog) $('pkTip').hidden = true; $('pickRoom').classList.toggle('few', Pick.n < PRESS_N && !tog); $('pickRoom').classList.toggle('mt', tog);   // 함께 고르기: 안내 자리에 친구들 줄이 온다 (friend.js의 mateRow)
   $('pkMode').innerHTML = swap ? Game.s.rd + '라운드 스킬' : sym(M.ice ? 'boss' : M.id) + M.n; $('pkHero').src = heroImg(/^join[BW]$/.test(Pick.mode) && Game.coHero || Game.myHero);
-  if (swap) box.innerHTML = '<span class="bk-clk" id="pkClk" role="timer"></span>';
-  else Pick.loads.forEach((a, k) => {
+  $('pkClk').hidden = !swap; if (!swap) Pick.loads.forEach((a, k) => {
     const b = document.createElement('button'); b.textContent = k + 1; b.setAttribute('aria-label', '묶음 ' + (k + 1) + ', ' + a.filter(Boolean).length + '개');
     b.setAttribute('aria-pressed', String(k === Pick.cur));
     b.onclick = () => { Pick.cur = k; Pick.detail = null; savePick(); drawPick(); }; box.append(b);
@@ -358,11 +352,13 @@ function drawPick() {
     const b = document.createElement('button'); b.className = 'bk-ln mk'; b.innerHTML = '<span class="bk-ic">+</span><span><b>스킬 만들기</b><small>내 스킬 ' + myList().length + ' / 3</small></span>';
     b.onclick = () => MySk.open(Pick.mode); g.append(b);
   }
-  for (const id of [...myList(), ...poolOf(pickMode(), pickCls())]) {
-    if (tabOf(id) !== cur) continue;
+  // 끌어 쓰는 스킬은 위, 누르면 바로 나가는 스킬은 아래 (시안 108 다)
+  const inTab = [...myList(), ...poolOf(pickMode(), pickCls())].filter(id => tabOf(id) === cur); let kind = null;
+  for (const id of [...inTab.filter(aimed), ...inTab.filter(id => !aimed(id))]) {
+    if (cur !== 'pas' && kind !== aimed(id)) { kind = aimed(id); const h = document.createElement('div'); h.className = 'bk-kind'; h.innerHTML = kind ? '<i class="aimk"></i>끌어서 쓰는 스킬' : '누르면 바로 나가는 스킬'; g.append(h); }
     const D = SK[id], on = sel.includes(id), us = isUsed(id), b = document.createElement('button');
     b.disabled = us; b.className = 'bk-ln' + (us ? ' used' : on ? ' on' : full[+isAura(id)] && !(isMy(id) && sel.some(isMy)) ? ' full' : ''); b.setAttribute('aria-pressed', String(on));
-    b.innerHTML = '<span class="bk-ic bk-' + cur + '"' + MySk.css(id) + '>' + icon(id) + MySk.badge(id) + '</span><span><b></b>' + (us ? '<small>사용함</small>' : D.cat === 'aura' ? D.psv ? '<small>패시브</small>' : '' : '<small>' + (pickBoss() && isMove(id) ? '이동 · ' : '마나 ') + NM(D.mana) + '</small>') + '</span>' + (on ? '<em>' + keyOf(sel.indexOf(id)) + '</em>' : '');
+    b.innerHTML = '<span class="bk-ic bk-' + cur + (aimed(id) ? ' aimk' : '') + '"' + MySk.css(id) + '>' + icon(id) + MySk.badge(id) + '</span><span><b></b>' + (us ? '<small>사용함</small>' : D.cat === 'aura' ? D.psv ? '<small>패시브</small>' : '' : '<small>' + (pickBoss() && isMove(id) ? '이동 · ' : '마나 ') + NM(D.mana) + '</small>') + '</span>' + (on ? '<em>' + keyOf(sel.indexOf(id)) + '</em>' : '') + mateTag(id);
     b.querySelector('b').textContent = skName(id, HERO_CLS[Game.myHero], Game.myHero);
     b.onclick = () => pickSel(id); g.append(b);
   }
@@ -373,22 +369,24 @@ function drawPick() {
     const base = k >= Pick.n ? BASE_SLOTS.indexOf(k) : -1, id = base >= 0 ? BASE_SK[base] : sel[k], aura = k >= PRESS_N && base < 0;
     const later = !id && k >= Pick.n && k < PRESS_N;   // 라인전: 싸우면서 카드로 채울 칸
     const b = document.createElement('button'), key = NOKEY || aura ? '' : k >= PRESS_N ? KEYS[k] : cell[k] ? cell[k].q : '', [x, y] = PadE.book(k >= PRESS_N ? k : cell[k] ? cell[k].c : free.shift());
-    b.type = 'button'; b.className = 'sk ' + (later ? 'empty later' : id ? 'bk-' + (base >= 0 ? 'fix' : tabOf(id)) : 'empty'); b.disabled = !id && !later;
+    b.type = 'button'; b.className = 'sk ' + (later ? 'empty later' : id ? 'bk-' + (base >= 0 ? 'fix' : tabOf(id)) + (base < 0 && aimed(id) ? ' aimk' : '') : 'empty'); b.disabled = !id && !later;
     b.style.setProperty('--pad-x', x + 'px'); b.style.setProperty('--pad-y', y + 'px'); if (key) b.setAttribute('aria-keyshortcuts', key);
     b.innerHTML = (id ? icon(id) + MySk.badge(id) : later ? '' : '<span>+</span>') + (key ? '<em>' + key + '</em>' : '');
     b.setAttribute('aria-label', (key || (aura ? '오라' : '')) + ' ' + (id ? SK[id].n : aura ? '오라 빈칸' : later ? '지금은 못 골라요. 레벨업 카드로 채우는 칸' : '빈칸') + (base >= 0 ? ' 고정' : ''));
     if (base >= 0) b.onclick = () => { Pick.detail = id; drawPickDetail(); };
     else if (id) bindPadDrag(b, k, id);
-    else if (later) b.onclick = () => { const t = $('pkTip'); t.classList.remove('hey'); void t.offsetWidth; t.classList.add('hey'); };   // 자물쇠 칸(img/lock.svg, 시안 53 나)을 누르면 안내가 톡 튄다
+    else if (later) b.onclick = () => { if (Game.ph) { const h = $('pkDetail'); h.classList.remove('more'); h.innerHTML = '<p>처음엔 스킬 2개만 골라요. 나머지는 레벨업 카드로 채워요.</p>'; return; } const t = $('pkTip'); t.classList.remove('hey'); void t.offsetWidth; t.classList.add('hey'); };   // 자물쇠 칸(img/lock.svg, 시안 53 나)을 누르면 안내가 톡 튄다
     pd.append(b);
   });
-  $('bRandom').disabled = !remaining; $('bReset').hidden = remaining === sel.length;
-  const lock = swap && Game.s && Game.s.p[Game.me].rdy; $('pickRoom').classList.toggle('lock', !!lock);
+  $('bRandom').disabled = !remaining; $('bReset').disabled = remaining === sel.length;
+  const lock = swap && Game.s && Game.s.p[Game.me].rdy || !!Game.ph && !!Game.load; $('pickRoom').classList.toggle('lock', !!lock);
   const go = $('bGo'), host = /^host/.test(Pick.mode), join = /^join/.test(Pick.mode);
   go.innerHTML = remaining ? sel.length - remaining + ' / ' + sel.length : host ? '방 만들기' : sym(join ? 'door' : 'rt') + (join ? '입장' : '시작');
   if (!remaining && pickBoss() && !loadOk(sel, 'boss')) go.textContent = '이동 필요';   // 누르면 이동 스킬이 있는 쪽을 펼친다
   if (swap && !remaining) go.innerHTML = lock ? '기다리는 중' : '준비 끝';
   go.disabled = !!remaining || !!lock;
+  if (Game.ph && !swap) { if (lock) go.innerHTML = '레디 취소'; else if (!remaining && !/필요/.test(go.textContent)) go.innerHTML = '레디'; go.classList.toggle('un', lock); if (lock) go.disabled = false; } else go.classList.remove('un');
+  mateRow();
 }
 // ---- 아레나 라운드 사이: 스킬 모두 바꾸기 (시안 40 나). round.js가 s.gp === 3 동안 매 장면 부른다 ----
 function swapFrame(s) {
@@ -400,16 +398,17 @@ function swapFrame(s) {
   }
   if (Pick.rdy !== p.rdy) { Pick.rdy = p.rdy; drawPick(); Pick.sec = -1; }
   const sec = Math.max(0, Math.ceil(s.gt || 0)), c = $('pkClk');
-  if (c && (Pick.sec !== sec || !c.textContent)) { Pick.sec = sec; c.textContent = sec; c.classList.toggle('hot', sec <= 10); }
+  if (Pick.sec !== sec) { Pick.sec = sec; c.textContent = sec; c.classList.toggle('hot', sec <= 10); }
 }
 function swapClose() { if (Pick.mode !== 'swap') return; Pick.mode = ''; $('pickRoom').hidden = true; $('pickRoom').classList.remove('swap', 'lock'); $('bBack').hidden = false; }
 $('bGo').onclick = () => {
   const sel = Pick.sel; if (sel.includes(null)) return;
   if (pickBoss() && !loadOk(sel, 'boss')) { Pick.tab = 'uti'; Pick.detail = null; drawPick(); $('skgrid').scrollTop = 0; return; }
   if (Pick.mode === 'swap') { stDo(['load', sel]); stDo(['go']); return; }
+  if (Game.ph) return pickReady(sel.slice());
   $('pickRoom').hidden = true; const l = sel.slice(), m = Pick.mode || 'wave', host = /^host/;
   if (m === 'wave') startWave(l); else if (m === 'boss') startBoss(l); else if (m === 'bot' || m === 'botA') startBot(l, m === 'botA' ? 'arena' : ''); else if (host.test(m)) startHost(l, m === 'hostA' ? 'arena' : m === 'hostB' ? 'boss' : m === 'hostW' ? 'wave' : ''); else { $('lobby').hidden = false; joinLoad(l); }
 };
-$('bBack').onclick = () => { if (/^join/.test(Pick.mode)) return showLobby(); $('pickRoom').hidden = true; $('lobby').hidden = false; drawLobby(); };
+$('bBack').onclick = () => { if (/^join/.test(Pick.mode)) return showLobby(); if (Game.ph) return roomBack(); $('pickRoom').hidden = true; $('lobby').hidden = false; drawLobby(); };
 $('lobbyMsg').textContent = '';   // '불러오는 중…' 지우기
 drawLobby();

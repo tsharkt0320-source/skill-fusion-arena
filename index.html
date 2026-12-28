@@ -100,6 +100,9 @@ canvas{position:fixed;inset:0;width:100%;height:100%;display:block}
 .pad .sk.aura{border-color:transparent!important;padding:2px;background:radial-gradient(#5a4a1c,#1b2417 72%);cursor:default}.pad .sk.aura:after{content:'';position:absolute;inset:-3px;border-radius:50%;border:3px dashed #fff;filter:drop-shadow(0 0 3px #ffd166);animation:auSpin 9s linear infinite;pointer-events:none}@keyframes auSpin{to{transform:rotate(1turn)}}
 /* 회전베기: 도는 동안 점선 테두리가 빙글 돈다. 다시 누르면 실선 */
 .pad .sk.turning{border-color:transparent!important;box-shadow:0 0 12px 2px #ffc34399}.pad .sk.turning:after{content:'';position:absolute;inset:-3px;border-radius:50%;border:3px dashed #ffc343;animation:auSpin 2.4s linear infinite;pointer-events:none}
+/* 끌어 쓰는 스킬의 노란 화살표 (시안 108 다). 스킬 책은 끌기 묶음이 위, 바로 나가는 묶음이 아래 */
+.aimk:before{content:'';position:absolute;z-index:2;left:-2px;top:-2px;width:14px;height:14px;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Ccircle cx='12' cy='12' r='11' fill='%23ffe27a' stroke='%234a2c00' stroke-width='2'/%3E%3Cpath d='M7 17 16 8M9 7.4h7.6V15' fill='none' stroke='%234a2c00' stroke-width='3.2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") 50%/100% no-repeat;pointer-events:none}.bk-ln .aimk:before{left:-4px;top:-4px;width:15px;height:15px}
+.bk-kind{grid-column:1/-1;display:flex;align-items:center;gap:6px;color:#7a3d10;font-size:15px;line-height:1.2;padding:1px 2px 3px;border-bottom:2px solid #c9a05c}.bk-kind+.bk-kind{margin-top:4px}.bk-kind .aimk{position:relative;width:15px;height:15px;flex:none}.bk-kind .aimk:before{left:0;top:0;width:15px;height:15px}
 #pkPad .sk{touch-action:none}
 #pkPad .sk.drag{z-index:5;scale:1.12;box-shadow:0 6px 16px #000a;opacity:.92}
 #pkPad .sk.drop{box-shadow:0 0 0 3px #fff,0 0 16px 5px #ffd166;opacity:1}
@@ -185,7 +188,8 @@ canvas{position:fixed;inset:0;width:100%;height:100%;display:block}
 .bk-bar h1{margin:0;font-size:24px;display:flex;gap:7px;align-items:center;white-space:nowrap;text-shadow:0 2px 4px #0008}
 #pickRoom .bk-b,#pickRoom .loads button{width:46px;height:46px;flex:none;border-radius:15px;background:linear-gradient(#fff3d0,#e5c589);color:#5a3208;box-shadow:0 4px 0 #6b431b;display:grid;place-items:center;font-size:25px}
 #pickRoom .bk-b:disabled{opacity:.5;cursor:default}
-.loads{display:flex;gap:5px;margin-left:auto}#pickRoom .loads button{width:40px;font-size:20px}#pickRoom .loads button[aria-pressed="true"]{background:#a5301a;color:#fff2cf}
+/* 묶음 1·2·3과 주사위는 QWE 위, 휴지통은 디스펠 위에 한 묶음으로 (2026-12-28 사용자). 칸 자리는 pad.js의 book */
+.pk-set{position:absolute;right:calc(var(--safe-right) + 5px);bottom:calc(var(--safe-bottom) + 121px);display:flex;gap:3px;padding:3px 4px 6px;border-radius:17px;background:#1e0f0580}.loads{display:flex;gap:3px}#pickRoom .loads button,#pickRoom .pk-set .bk-b{width:38px;height:42px;border-radius:13px;font-size:20px}#pickRoom .pk-set .bk-b{font-size:23px}#pickRoom #bReset{width:44px;margin-left:6px}#pickRoom .loads button[aria-pressed="true"]{background:#a5301a;color:#fff2cf}
 .bk-book{position:absolute;left:max(12px,var(--safe-left));right:calc(max(0px,var(--safe-right)) + 56px);top:calc(max(12px,var(--safe-top)) + 60px);bottom:calc(var(--bot) + 14px);border-radius:8px 14px 14px 8px;background:radial-gradient(120% 90% at 40% 30%,#fff8e4,#f2dfb4 75%,#d9b97c);box-shadow:0 0 0 5px #8c5524,0 0 0 7px #e0b057,5px 7px 0 8px #ecd6a4,7px 14px 24px 8px #000a;color:#4a2b12;padding:14px 16px;display:flex;flex-direction:column}
 .bk-book:before{content:'';position:absolute;inset:7px;border:2px solid #c0914a;border-radius:6px;pointer-events:none}
 .skgrid{flex:1;min-height:0;overflow:auto;scrollbar-width:none;overscroll-behavior:contain;touch-action:pan-y;display:grid;grid-template-columns:repeat(auto-fill,minmax(116px,1fr));gap:9px 8px;align-content:start;padding:3px}
@@ -205,18 +209,23 @@ canvas{position:fixed;inset:0;width:100%;height:100%;display:block}
 .bk-hero{position:absolute;left:calc(max(14px,var(--safe-left)) + 4px);bottom:calc(max(16px,var(--safe-bottom)) + 76px);width:112px;height:100px;object-fit:contain;object-position:50% 100%;filter:drop-shadow(0 6px 6px #0009);pointer-events:none}
 #pickRoom .bk-go{position:absolute;left:max(14px,var(--safe-left));bottom:max(16px,var(--safe-bottom));width:min(146px,calc(100vw - 242px));height:50px;border-radius:18px;background:radial-gradient(circle at 35% 25%,#e2573b,#9c2412);color:#fff2cf;box-shadow:inset 0 0 0 3px #ffb69466,0 5px 0 #5c1206;display:flex;align-items:center;justify-content:center;gap:8px;font-size:26px;font-weight:700;white-space:nowrap}
 #pickRoom .bk-go:disabled{background:linear-gradient(#a98d6c,#7d6244);box-shadow:0 5px 0 #4b361f;cursor:default}
-#pickRoom #bReset{position:absolute;right:calc(var(--safe-right) + 227px);bottom:calc(var(--safe-bottom) + 84px);width:44px;height:44px;font-size:22px}#pickRoom #bReset.cf{background:#a5301a;color:#fff2cf}
+
 #pkPad .sk{--pad-d:50px;font-size:27px;padding:0;color:#fff;background:linear-gradient(var(--a),var(--b));border:0;box-shadow:inset 0 2px 0 #ffffff66,0 0 0 2px #ffe3a0,0 5px 8px #0008}
 #pickRoom #pkPad .sk{touch-action:none}#pkPad .sk em{font:400 13px/1.35 Jua,sans-serif;padding:0 5px;border-radius:7px}
 #pkPad .sk.empty{opacity:1;background:#2a150899;box-shadow:inset 0 0 0 3px #e0b057a0;color:#e0b057}
 #pkPad .sk.later{opacity:1;pointer-events:auto;cursor:default;background:url(img/lock.svg) 50%/100% no-repeat;box-shadow:0 4px 7px #0008;color:#e0b057}#pkPad .sk.later em{opacity:.75}
 .bk-tip{position:absolute;left:max(12px,var(--safe-left));right:max(12px,var(--safe-right));top:calc(max(12px,var(--safe-top)) + 54px);height:46px;border-radius:14px;background:linear-gradient(#ffe9a8,#f3c45c);color:#5a3208;box-shadow:0 3px 0 #8c5524;display:flex;align-items:center;gap:11px;padding:0 12px;font-size:15.5px;line-height:1.2;letter-spacing:-.4px;white-space:nowrap}.bk-tip[hidden]{display:none}
 .bk-tip b{display:block;color:#a5301a;font-size:16.5px}.bk-tip i{position:relative;flex:none;width:42px;height:32px}.bk-tip i u{position:absolute;left:11px;top:2px;width:20px;height:28px;border-radius:4px;background:#a5301a;color:#fff2cf;box-shadow:0 0 0 1.5px #fff2cf,0 2px 3px #0006;font:400 16px/28px Jua,sans-serif;text-align:center;text-decoration:none}.bk-tip i u:nth-child(1){transform:translateX(-10px) rotate(-14deg);background:#1f6fcb}.bk-tip i u:nth-child(2){transform:translateX(10px) rotate(14deg);background:#13895f}
+.pk-mt{position:absolute;left:max(12px,var(--safe-left));right:max(12px,var(--safe-right));top:calc(max(12px,var(--safe-top)) + 54px);height:46px;display:flex;gap:6px}.pk-mt[hidden]{display:none}
+.pk-mt .m{flex:1 1 0;min-width:0;max-width:250px;display:flex;align-items:center;gap:7px;border-radius:14px;padding:3px 8px 3px 4px;background:#20304fe6;box-shadow:inset 0 0 0 2px #ffffff30;font:400 16px/1.15 Jua,"Noto Sans KR",sans-serif}.pk-mt .m.foe{background:#6b2430e6}.pk-mt .m.al{background:#1f5a3ae6}.pk-mt .m.ok{box-shadow:inset 0 0 0 3px #6ee08a}
+.pk-mt img{width:38px;height:38px;border-radius:50%;background:#0c1a34;object-fit:cover;object-position:50% 12%;flex:none}.pk-mt span{min-width:0}.pk-mt b,.pk-mt small{display:block;font-weight:400;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.pk-mt small{font-size:14px;color:#d6e2f6}.pk-mt .ok small{color:#8df5a5}
+.pk-mt .m:nth-last-child(n+3),.pk-mt .m:nth-last-child(n+3)~.m{gap:4px;padding-right:4px;font-size:14px}.pk-mt .m:nth-last-child(n+3) img,.pk-mt .m:nth-last-child(n+3)~.m img{width:32px;height:32px}.pk-mt .m:nth-last-child(n+3) small,.pk-mt .m:nth-last-child(n+3)~.m small{font-size:12.5px;letter-spacing:-.4px}
+.bk-ln .mt{position:absolute;right:3px;bottom:3px;display:flex;text-decoration:none}.bk-ln .mt img{width:20px;height:20px;border-radius:50%;background:#20304f;object-fit:cover;object-position:50% 12%;box-shadow:0 0 0 2px #6ee08a;margin-left:-6px}.bk-ln .mt img:nth-child(n+2):nth-last-child(n){margin-left:-12px}#pickRoom .bk-go.un{background:linear-gradient(#5cc97a,#23803f);box-shadow:inset 0 0 0 3px #c9ffd666,0 5px 0 #10491f;font-size:23px}
 .bk-tip.hey{animation:tipHey .45s}@keyframes tipHey{30%{transform:scale(1.05)}60%{transform:scale(.98)}}
-#pickRoom.few .bk-book{top:calc(max(12px,var(--safe-top)) + 114px)}#pickRoom.few .bk-tabs{top:calc(max(12px,var(--safe-top)) + 128px)}
-#pickRoom.swap{z-index:70}#pickRoom.lock .bk-book,#pickRoom.lock #pkPad,#pickRoom.lock .bk-tabs,#pickRoom.lock .bk-b{pointer-events:none;opacity:.6}
+#pickRoom.few .bk-book,#pickRoom.mt .bk-book{top:calc(max(12px,var(--safe-top)) + 114px)}#pickRoom.few .bk-tabs,#pickRoom.mt .bk-tabs{top:calc(max(12px,var(--safe-top)) + 128px)}
+#pickRoom.swap{z-index:70}#pickRoom.lock .bk-book,#pickRoom.lock #pkPad,#pickRoom.lock .bk-tabs,#pickRoom.lock .pk-set{pointer-events:none;opacity:.6}
 #pickRoom .bk-ln.used{opacity:.42;filter:grayscale(1);cursor:default}
-.bk-clk{min-width:58px;height:46px;border-radius:15px;background:#2a1508;color:#ffe08a;font:400 26px/46px Jua,sans-serif;text-align:center;box-shadow:inset 0 0 0 2px #e0b057}.bk-clk.hot{background:#a5301a;color:#fff}
+.bk-clk{margin-left:auto;min-width:58px;height:46px;border-radius:15px;background:#2a1508;color:#ffe08a;font:400 26px/46px Jua,sans-serif;text-align:center;box-shadow:inset 0 0 0 2px #e0b057}.bk-clk.hot{background:#a5301a;color:#fff}
 #pkPad .sk.drag{z-index:5;scale:1.15}
 #pkPad .sk.drop{box-shadow:0 0 0 4px #fff,0 0 16px 6px #ffd166}
 @media (orientation:landscape){
@@ -233,13 +242,13 @@ canvas{position:fixed;inset:0;width:100%;height:100%;display:block}
   .bk-bar{right:calc(max(0px,var(--safe-right)) + 228px)}
   .bk-book{right:calc(max(0px,var(--safe-right)) + 350px);bottom:calc(max(6px,var(--safe-bottom)) + 14px)}
   .bk-tip{right:calc(max(0px,var(--safe-right)) + 228px)}@media (min-width:780px){.bk-tip span{display:flex;gap:9px;align-items:baseline}}@media (max-width:779px){.bk-tip{font-size:13.5px;line-height:1.15}.bk-tip b{font-size:14.5px}}
-  #pickRoom.few .bk-tip{height:38px}#pickRoom.few .bk-book{top:calc(max(12px,var(--safe-top)) + 104px)}#pickRoom.few .bk-tabs{top:calc(max(12px,var(--safe-top)) + 106px)}
+  .pk-mt{left:calc(max(12px,var(--safe-left)) + 190px);right:calc(max(0px,var(--safe-right)) + 236px);top:max(12px,var(--safe-top))}#pickRoom.mt .bk-book{top:calc(max(12px,var(--safe-top)) + 60px)}#pickRoom.mt .bk-tabs{top:calc(max(12px,var(--safe-top)) + 66px)}   /* 가로는 친구들이 제목 옆 */
+#pickRoom.few .bk-tip{height:38px}#pickRoom.few .bk-book{top:calc(max(12px,var(--safe-top)) + 104px)}#pickRoom.few .bk-tabs{top:calc(max(12px,var(--safe-top)) + 106px)}
   .bk-tabs{right:calc(max(0px,var(--safe-right)) + 288px);bottom:calc(max(6px,var(--safe-bottom)) + 14px);top:calc(max(12px,var(--safe-top)) + 66px);gap:6px}
   .bk-tabs button,.bk-tabs button[aria-pressed="true"]{padding-right:0!important;border-radius:0 13px 13px 0;flex-basis:60px;font-size:14px;gap:3px}.bk-tabs button{width:54px}.bk-tabs button[aria-pressed="true"]{width:64px}#pickRoom .bk-tabs svg{font-size:21px}
   #pickRoom .bk-dt{height:62px;margin-top:4px}#pickRoom .bk-dt.more{min-height:62px}
   .bk-hero{left:auto;right:calc(var(--safe-right) + 54px);bottom:calc(max(6px,var(--safe-bottom)) + 264px);height:min(170px,calc(100vh - 274px))}
   #pickRoom .bk-go{left:auto;right:calc(var(--safe-right) + 16px);bottom:calc(var(--safe-bottom) + 204px);width:190px;height:58px}
-  #pickRoom #bReset{left:auto;right:calc(var(--safe-right) + 170px);bottom:calc(var(--safe-bottom) + 270px)}
 }
 @media (max-height:700px) and (orientation:portrait){.lb-main{padding-top:74px}.lb-who b{font-size:24px}.lb-car{height:128px}.lb-map{height:110px}.lb-go{height:74px}}
 /* 웨이브 야영지 정비 (js/camp.js, 시안 49 다) */
@@ -266,7 +275,7 @@ canvas{position:fixed;inset:0;width:100%;height:100%;display:block}
 .cp-pan nav{display:grid;grid-template-columns:1fr 1.55fr 1fr 1fr 58px;gap:6px}#camp nav button{height:46px;border-radius:13px;background:#0a1730a6;font-size:18px}#camp nav button[aria-pressed=true]{background:#fff;color:#1c3a6b}#camp nav button i{display:inline-block;width:11px;height:11px;border-radius:50%;background:#ff5a4a;margin-left:6px}.cp-pan nav span{display:flex;align-items:center;justify-content:center;gap:4px;border-radius:13px;background:#ffd24a;color:#3a2600;font-size:14px}.cp-pan nav span b{font-weight:400;font-size:22px}
 .cp-bd{flex:1;min-height:0;overflow:auto;scrollbar-width:none;display:grid;gap:8px;align-content:start}.cp-sk{grid-template-columns:1fr 1fr}.cp-sk>div{background:#0a173099;border-radius:14px;padding:7px 8px;display:grid;grid-template-columns:1fr 1fr;gap:5px 6px;position:relative;min-width:0}
 .pad .sk.ev1{box-shadow:0 0 0 3px #10203f,0 0 0 6px #7fd4ff}.pad .sk.ev2{box-shadow:0 0 0 3px #10203f,0 0 0 7px #ffc93a}
-.pad .sk.ev1:after,.pad .sk.ev2:after{content:"★";position:absolute;left:0;top:-7px;font-size:16px;line-height:1;letter-spacing:-3px;white-space:nowrap;color:#a9e3ff;-webkit-text-stroke:3px #10203f;paint-order:stroke fill;pointer-events:none}.pad .sk.ev2:after{content:"★★";color:#ffd75a}
+.pad .sk.ev1:after,.pad .sk.ev2:after{content:"★";position:absolute;left:0;top:-7px;font-size:16px;line-height:1;letter-spacing:-3px;white-space:nowrap;color:#a9e3ff;-webkit-text-stroke:3px #10203f;paint-order:stroke fill;pointer-events:none}.pad .sk.ev2:after{content:"★★";color:#ffd75a}.pad .sk.aimk.ev1:after,.pad .sk.aimk.ev2:after{left:14px}
 .cp-ev em{font-style:normal}.cp-ev{grid-column:1/3;font-size:13.5px;line-height:1.25;color:#c3d5fa;word-break:keep-all}.cp-ev i{font-style:normal;color:#7d93bd}.cp-ev .y{color:#a9e3ff}.cp-ev .y2{color:#ffd75a}
 #evo{position:fixed;inset:0;z-index:55;pointer-events:none;display:grid;justify-items:center;align-content:start;padding-top:max(14vh,60px);color:#fff;line-height:1.3;word-break:keep-all}#evo[hidden]{display:none}#evo>div{background:#0b1a3af0;border-radius:22px;padding:14px 22px;margin:0 12px;display:flex;gap:16px;align-items:center;animation:evo .3s ease-out}#evo .i{width:64px;height:64px;flex:none;border-radius:50%;display:grid;place-items:center;font-size:38px;background:linear-gradient(var(--a),var(--b));box-shadow:0 0 0 3px #10203f,0 0 0 7px var(--g)}#evo svg{width:1em;height:1em;fill:currentColor}#evo b{display:block;font-weight:400;font-size:23px;color:var(--g)}#evo span{font-size:16px}@keyframes evo{from{translate:0 -24px;opacity:0}}@media(orientation:landscape){#evo{right:52%}}.cp-sk>div{align-content:start}
 .cp-sk b{grid-column:1/3;font-weight:400;font-size:16px;line-height:32px;padding-left:40px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.cp-sk b small{color:#ffe08a;font-size:13.5px}.cp-ic{position:absolute;left:8px;top:7px;width:32px;height:32px;border-radius:50%;display:grid;place-items:center;background:linear-gradient(var(--a),var(--b));box-shadow:inset 0 2px 0 #fff6,0 0 0 2px #ffe3a0}.cp-ic svg{width:62%;height:62%;fill:currentColor}
@@ -705,12 +714,13 @@ body.tuOn .sk.tuHot{animation:tuHot 1s ease-in-out infinite}@keyframes tuHot{50%
 </div>
 
 <div class="overlay" id="pickRoom" hidden>
-  <div class="bk-bar"><button class="bk-b" id="bBack" aria-label="뒤로"><svg aria-hidden="true"><use href="#i-lt"/></svg></button><h1 id="pkMode"></h1><div class="loads" id="loads"></div><button class="bk-b" id="bRandom" aria-label="빈칸을 아무거나 채우기"><svg aria-hidden="true"><use href="#i-dice"/></svg></button></div>
+  <div class="bk-bar"><button class="bk-b" id="bBack" aria-label="뒤로"><svg aria-hidden="true"><use href="#i-lt"/></svg></button><h1 id="pkMode"></h1><span class="bk-clk" id="pkClk" role="timer" hidden></span></div>
   <div class="bk-tip" id="pkTip" hidden><i aria-hidden="true"><u></u><u></u><u>?</u></i><span><b>처음엔 스킬 2개만 골라요</b>레벨업하면 랜덤 스킬 카드가 떠요</span></div>
+  <div class="pk-mt" id="pkMates" role="status" hidden></div>
   <div class="bk-book"><div class="skgrid" id="skgrid"></div><button class="bk-dt" id="pkDetail"></button></div>
   <div class="bk-tabs" id="pkTabs"></div>
   <img class="bk-hero" id="pkHero" alt="" draggable="false">
-  <button class="bk-b" id="bReset" aria-label="모두 빼기"><svg aria-hidden="true"><use href="#i-trash"/></svg></button>
+  <div class="pk-set"><div class="loads" id="loads"></div><button class="bk-b" id="bRandom" aria-label="빈칸을 아무거나 채우기"><svg aria-hidden="true"><use href="#i-dice"/></svg></button><button class="bk-b" id="bReset" aria-label="모두 빼기"><svg aria-hidden="true"><use href="#i-trash"/></svg></button></div>
   <button class="bk-go" id="bGo">시작</button>
   <div class="pad" id="pkPad" aria-label="내 스킬 자리"></div>
 </div>
@@ -732,7 +742,7 @@ try {
   const [a, b, c] = await Promise.all(['EffectComposer', 'RenderPass', 'UnrealBloomPass'].map(n => import('three/addons/postprocessing/' + n + '.js')));
   window.PP = { EffectComposer: a.EffectComposer, RenderPass: b.RenderPass, UnrealBloomPass: c.UnrealBloomPass };
 } catch (e) { window.PP = null; }
-const V = window.GAMEV = 84, FILES = ['config', 'skills', 'rules', 'num', 'net', 'game', 'input', 'render', 'map89', 'set104', 'exped', 'fx40', 'fx44', 'fx46', 'fx52', 'fx56', 'fx64', 'fx65', 'fx67', 'fx68', 'fx69', 'fx76', 'fx78', 'chief', 'fx79', 'fx80', 'fx86', 'monsters', 'hero', 'feel', 'sound', 'aim', 'lion', 'bossmap', 'boss71', 'ice', 'boss', 'round', 'fuse', 'camp', 'sup', 'duo', 'dragon', 'my', 'lobby', 'pow', 'atk', 'hero91', 'past', 'friend', 'chipart', 'chip', 'tutor', 'ui', 'pad', 'item', 'shop', 'full'];
+const V = window.GAMEV = 85, FILES = ['config', 'skills', 'rules', 'num', 'net', 'game', 'input', 'render', 'map89', 'set104', 'exped', 'fx40', 'fx44', 'fx46', 'fx52', 'fx56', 'fx64', 'fx65', 'fx67', 'fx68', 'fx69', 'fx76', 'fx78', 'chief', 'fx79', 'fx80', 'fx86', 'monsters', 'hero', 'feel', 'sound', 'aim', 'lion', 'bossmap', 'boss71', 'ice', 'boss', 'round', 'fuse', 'camp', 'sup', 'duo', 'dragon', 'my', 'lobby', 'pow', 'atk', 'hero91', 'past', 'friend', 'chipart', 'chip', 'tutor', 'ui', 'pad', 'item', 'shop', 'full'];
 // 3D 모델 영웅 도구 (hero.js), 효과음 플링크FX (feel.js). 못 불러오면 상자 영웅·소리 없이 그냥 돈다
 try { const [a, b, c] = await Promise.all([import('three/addons/loaders/GLTFLoader.js'), import('three/addons/utils/SkeletonUtils.js'), import('three/addons/utils/BufferGeometryUtils.js')]); window.GLTF = { GLTFLoader: a.GLTFLoader, SkU: b, merge: c.mergeGeometries }; } catch (e) { window.GLTF = null; }
 try { window.SFX = await import('./js/vendor/plinkfx/index.js?v=' + V); } catch (e) { window.SFX = null; }

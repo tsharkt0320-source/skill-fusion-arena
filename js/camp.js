@@ -10,7 +10,7 @@ const CP_MON = { z: ['집게 졸개', '파란 원으로 발을 물어요. 원 �
 const CP_BIG = { 5: 'e', 10: 'B', 15: 'Q', 20: 'k', 25: 'w', 30: 'Y', ...CFG.wave.mid };   // rules.js spawnMonsters의 정예·보스 웨이브
 const CP_IMG = { d: 'drum', J: 'jelly', f: 'jfish', s: 'snail', t: 'toad', h: 'cham', Q: 'bossQ', k: 'bossK', w: 'bossW', 5: 'mid5', 6: 'mid6', 7: 'mid7', 8: 'mid8', 9: 'mid9' };   // 새 몬스터 그림은 낱말 이름
 const cpImg = t => 'img/mon/' + (t === 'B' ? 'bossB' : t === 'D' ? 'bossD' : t === 'Y' ? 'bossY' : CP_IMG[t] || t) + '.webp', cpNum = n => Math.round(n).toLocaleString('ko');
-const CP = { on: false, tab: 'sk', k: 0, view: '', tip: 0 };
+const CP = { on: false, tab: 'sk', k: 0, view: '', tip: 0, up: 0, w: 0, h: 0 }, UP2 = 110;   // up: 폰 세로에서 영웅이 보이는 자리를 올린 px, UP2 = 스킬 버튼 두 칸
 const cpBox = document.createElement('div'); cpBox.id = 'camp'; cpBox.hidden = true; document.body.append(cpBox);
 
 // 다음 정비까지 나올 수 있는 몬스터: 정예·보스 → 새로 나오는 것 → 나머지, 다섯 가지까지
@@ -83,8 +83,11 @@ function campFrame(s, dt) {
     const e = cpBox.querySelector('.cp-wt'), t = duoWait(s) || (s.p[Game.me].rdy ? '친구를 기다려요' : (s.p.length > 2 ? '모두' : '둘 다') + ' 누르면 웨이브 ' + (s.wave + 1) + ' 시작'), u = t + (s.p[Game.me].rdy ? ' · 누르면 취소' : ''); if (e && e.textContent !== u) e.textContent = u;
   }
   CP.k = on ? Math.min(1, CP.k + dt * 3) : Math.max(0, CP.k - dt * 4);
-  if (!CP.k) { if (CP.view) { CP.view = ''; cam.clearViewOffset(); } return; }
+  if (document.body.classList.contains('myDemo')) { CP.view = ''; return; }   // 내 스킬 보여 주기는 화면 자리를 스스로 정한다 (my.js)
+  // 폰 세로: 버튼이 한 칸 올라온 만큼 영웅이 보이는 자리를 두 칸 올린다 (2026-12-28 사용자). 쓰러뜨림 카메라 동안은 가운데. 보스전은 보스 머리가 체력 막대에 가리지 않게 한 칸까지만, 스킬 연습은 짧은 폰에서 상대가 안내 카드에 가리지 않게 덜 올린다
+  const up = s && NOKEY && VW < VH && !KC.on ? s.bo ? Math.max(0, Math.min(55, (VH - 560) * .2)) : document.body.classList.contains('tuOn') ? Math.max(0, Math.min(UP2, (VH - 600) * .5)) : UP2 : 0; CP.up = Math.abs(up - CP.up) < 1 ? up : CP.up + (up - CP.up) * Math.min(1, dt * 6);
+  if (!CP.k && !CP.up) { if (CP.view) { CP.view = ''; cam.clearViewOffset(); } return; }
   const pan = cpBox.querySelector('.cp-pan'), k = CP.k * CP.k * (3 - 2 * CP.k); if (pan) { CP.w = pan.offsetWidth; CP.h = pan.offsetHeight; }
-  const tall = VW < VH, ox = tall ? 0 : k * (CP.w / 2 - VW * .06), oy = tall ? k * (VH * .66 - (VH - CP.h) * .5) : -k * 48, key = [VW, VH, ox | 0, oy | 0].join();
+  const tall = VW < VH, ox = tall ? 0 : k * (CP.w / 2 - VW * .06), oy = (tall ? k * (VH * .66 - (VH - CP.h) * .5) : -k * 48) + (1 - k) * CP.up, key = [VW, VH, ox | 0, oy | 0].join();
   if (key !== CP.view) { CP.view = key; cam.setViewOffset(VW, VH, ox | 0, oy | 0, VW, VH); }
 }

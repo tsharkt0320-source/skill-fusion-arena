@@ -22,7 +22,7 @@ const PadE = (() => {
   const kindOf = id => id && SK[id] ? aimed(id) ? 'a' : 'n' : '';
   function plan(ids, old = []) {   // 스킬 여섯 개까지 → 칸 c와 글쇠 q. old에 있던 같은 종류는 그 자리 그대로
     const now = ids.slice(0, 6).map(kindOf), L = now.map((t, k) => t && old[k] && old[k].t === t ? old[k] : null);
-    now.forEach((t, k) => { if (t && !L[k]) L[k] = { t, c: CELL[t].find(c => !L.some(o => o && o.c === c)) }; L[k].q = KEY6[L[k].c]; });
+    now.forEach((t, k) => { if (!t) return; if (!L[k]) L[k] = { t, c: CELL[t].find(c => !L.some(o => o && o.c === c)) }; L[k].q = KEY6[L[k].c]; });   // 빈칸은 null 그대로 (스킬 책에서 뺀 칸)
     return L;
   }
   const spare = (L, n) => [0, 3, 1, 4, 2, 5].filter(c => !L.some(o => o && o.c === c)).slice(0, n);   // 스킬 책에서 빈칸을 보여 줄 칸
@@ -34,8 +34,8 @@ const PadE = (() => {
   const settle = (L, d) => L.reduce((o, q) => (o.push(free(q, d, o)), o), []);
   const enc = ([x, y]) => { const { W, H } = area(), l = x > W / 2, t = y > H * .62; return [+l, Math.round(l ? W - x : x), +t, Math.round(t ? H - y : y)]; };
   const dec = ([l, x, t, y]) => { const { W, H } = area(); return [l ? W - x : x, t ? H - y : y]; };
-  // 처음 자리: 안티와 디스펠을 기준으로 줄을 맞춰 붙인다
-  function preset(d) { const s = d + GAP, x = Math.max(d / 2 + 6, upr() ? 50 : 62), y = d / 2 + 13; return [0, 1, 2, 3, 4, 5].map(k => [x + s * (3 - k % 3), y + s * (k < 3 ? 1 : 0)]).concat([[x, y + s], [x, y], [x, y + s * 2]]); }
+  // 처음 자리: 안티와 디스펠을 기준으로 줄을 맞춰 붙인다. 폰은 맨 아래 한 칸을 비운다 (2026-12-28 사용자)
+  function preset(d) { const s = d + GAP, x = Math.max(d / 2 + 6, upr() ? 50 : 62), y = d / 2 + 13 + (NOKEY ? s : 0); return [0, 1, 2, 3, 4, 5].map(k => [x + s * (3 - k % 3), y + s * (k < 3 ? 1 : 0)]).concat([[x, y + s], [x, y], [x, y + s * 2]]); }
   const nine = (b, d) => b.length > 8 ? b : b.concat([free([b[6][0], b[6][1] + d + GAP], d, b)]);   // 아홉째 = 아이템 전환 버튼 (웨이브에서만 보임, item.js). 예전에 저장한 자리에는 디스펠 위로 붙인다
   const vis = P => Game.s && Game.s.mode === 'wave' ? P.b : P.b.slice(0, 8);
   const grow = (L, k, d) => settle(L.map(([l, x, t, y]) => dec([l, x * k, t, t ? y : y * k])), d);
@@ -48,7 +48,8 @@ const PadE = (() => {
     if (upr()) {
       const spots = [314, 400, 480, 230].flatMap(y => [[0, y], [1, y]]).filter(([, y]) => y + 100 < H - 130), c = spots.find(([r, y]) => r ? !hit(7, 131, y - 95, y + 95) : !hit(W - 131, W - 7, y - 95, y + 95)) || spots[0];
       if (c) t += `body:not(.bossOn) #cards{left:${c[0] ? 'auto' : 'calc(var(--safe-left) + 7px)'};right:${c[0] ? 'calc(var(--safe-right) + 7px)' : 'auto'};bottom:calc(var(--safe-bottom) + ${c[1]}px)}`;
-      if (hit(W - 118, W - 58, 63, 123)) t += '#portraitMove{visibility:hidden}';
+      const jy = NOKEY ? 148 : 93; if (NOKEY) t += `#portraitMove{bottom:calc(var(--safe-bottom) + ${jy}px - var(--pad-d)/2)!important}body:not(.bossOn) #flash{top:calc(max(6px,var(--safe-top)) + max(165px,21dvh))!important}`;   // 폰은 조이스틱 표시도 한 칸 위, 알림 글자도 영웅 위로
+      if (hit(W - 118, W - 58, jy - 30, jy + 30)) t += '#portraitMove{visibility:hidden}';
     }
     css.textContent = t;
   }

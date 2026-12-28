@@ -162,15 +162,12 @@ function sendSnap(ev) {
 function endGame(w, why) { Duel.off(); const s = Game.s; if (!s || s.over) return; s.over = true; s.winner = w; s.why = why; sendSnap([]); showOver(); }
 function restart() {
   if (Game.role === 'guest') return; Duel.off();
-  if (Game.role === 'host' && Game.s && Game.s.p.length > 2) { const G = Game.seats.filter(q => !q.left && !q.lost && q.L.open); return G.length ? begin(G) : showLobby('친구가 모두 나갔어요'); }   // 셋부터: 남아 있는 사람끼리 새 판
+  if (Game.role === 'host') return roomAgain();   // 친구와 하던 판은 다시 함께 스킬을 고른다 (friend.js)
   const gs = Game.s ? Game.s.p[1].seq : 0;
-  const mode = Game.s && Game.s.mode || '', duo = mode === 'wave' && Game.role === 'host', wave = mode === 'wave' && !duo;
-  if (Game.role === 'bot') {
-    loadBotCfg();
-    if (!wave) Game.load1 = randLoad(mode);
-  }
+  const mode = Game.s && Game.s.mode || '', wave = mode === 'wave';
+  loadBotCfg(); if (!wave) Game.load1 = randLoad(mode);
   supPick(mode);
-  Game.s = newState(mode, Game.load, wave ? null : Game.role === 'bot' ? Game.load1 : Game.seats[0].load, Game.heroes, duo); Game.s.p[1].seq = gs; for (const q of Game.seats) q.q = []; hideBanner(); resetScene(); supGo(Game.s);
+  Game.s = newState(mode, Game.load, wave ? null : Game.load1, Game.heroes, false); Game.s.p[1].seq = gs; hideBanner(); resetScene(); supGo(Game.s);
 }
 // 보스전은 쓰러지는 모습을 1.5초 보고 나서 결과를 띄운다 (손님은 끝난 상태를 계속 받으니 한 번만 예약)
 function overSoon(s) {

@@ -38,7 +38,7 @@ function showResult(s) {
   const cmp = s.bo ? Past81.card(s) : null;   // 지난번의 나와 비교 (past.js)
   const bt = el72('div', 'rs-b'), add = (n, c, f) => { const b = el72('button', c, n); b.onclick = f; bt.append(b); };
   if (!guest) add('한 판 더', 'lb-gold', restart); add('로비로', 'rs-g', () => showLobby());
-  box.append(el72('h2', win ? '' : 'lose', title)); if (cmp) box.append(Past81.stars98(s)); box.append(el72('p', 'rs-s', sub), vs); box.classList.toggle('cmp', !!cmp); if (cmp) box.append(cmp); if (guest) box.append(el72('p', 'rs-s', '방장이 다시 시작하면 이어져요')); box.lastChild.id = guest ? 'rsNote' : ''; box.append(bt);
+  box.append(el72('h2', win ? '' : 'lose', title)); if (cmp) box.append(Past81.stars98(s)); box.append(el72('p', 'rs-s', sub), vs); box.classList.toggle('cmp', !!cmp); if (cmp) box.append(cmp); if (guest) box.append(el72('p', 'rs-s', '방장이 한 판 더를 누르면 함께 스킬을 골라요')); box.lastChild.id = guest ? 'rsNote' : ''; box.append(bt);
   $('banner').classList.add('res');
 }
 // 결과를 보는 동안 방장이 나가면 결과는 두고 아래 글만 바꾼다
@@ -71,28 +71,63 @@ function roomMove(k) {
 function drawRoom(d) {
   const co = coMode(Game.mode), host = Game.role === 'host';
   if (host) {
-    const l = [[Game.myName, Game.myHero, 1, 0], ...Game.seats.map((q, k) => [q.nm, q.hr, q.rdy, co ? k + 1 : q.pos])]; d = { l };
-    for (const q of Game.seats) if (q.rdy) q.L.send({ t: 'room', l });
+    const np = a => (a || []).filter(Boolean).length, l = [[Game.myName, Game.myHero, Game.load ? 1 : 0, 0, np(Game.ph ? Pick.sel : 0), co && Game.ph ? Pick.sel : 0], ...Game.seats.map((q, k) => [q.nm, q.hr, q.rdy, co ? k + 1 : q.pos, np(q.pk), co ? q.pk || 0 : 0])]; d = { l };   // [이름, 영웅, 레디, 자리, 고른 개수, 고른 스킬(협동만)]
+    for (const q of Game.seats) if (q.L) q.L.send({ t: 'room', l, ph: Game.ph, me: l.length > 1 ? co ? Game.seats.indexOf(q) + 1 : q.pos : 0 });
+    Game.rl = l; Game.rme = 0; if (Game.ph) { mateRow(); return; }
   } else { $('lobby').hidden = true; $('lobbyMsg').textContent = ''; $('waitRoom').hidden = false; }
-  const box = $('coRoom'), L = (Array.isArray(d.l) ? d.l : []).slice(0, SEATS), n = L.length, wait = L.filter(q => !q[2]).length, at = k => L.find(q => q[3] === k), free = seats(k => k).find(k => !at(k)); box.innerHTML = ''; if (!at(roomSel)) roomSel = 0;
+  const box = $('coRoom'), L = (Array.isArray(d.l) ? d.l : []).slice(0, SEATS), n = L.length, at = k => L.find(q => q[3] === k), free = seats(k => k).find(k => !at(k)); box.innerHTML = ''; if (!at(roomSel)) roomSel = 0;
   const top = el72('div', 'wr-t'), back = el72('button', '', '✕'), cards = el72('div', 'wr-c' + (co ? '' : ' tm')), bt = el72('div', 'wr-b'), msg = el72('p', 'wr-m', roomMsg || (host && !co && n > 1 ? '카드를 누르고 옮길 자리를 누르면 편이 바뀌어요' : '')); back.setAttribute('aria-label', '방에서 나가기'); back.onclick = () => showLobby(); msg.setAttribute('role', 'status');
   top.append(back, el72('span', '', { boss: '보스전', wave: '웨이브', arena: '아레나' }[Game.mode] || '라인전'), el72('small', '', !co && n > 2 ? '2대2' : n + '명'), el72('em', '', !host || Game.up ? Game.code : '····'));
   const card = k => {
-    const q = at(k), mv = host && !co && k > 0 && (q || roomSel), c = el72(mv ? 'button' : 'div', 'wr-cd' + (q ? q[2] ? ' ok' : '' : ' em') + (roomSel && k === roomSel ? ' on' : '')); if (mv) { c.onclick = () => roomMove(k); if (q) c.setAttribute('aria-pressed', k === roomSel); }
-    if (q) { const im = el72('img'); im.src = heroImg(heroOk(q[1])); im.alt = ''; im.draggable = false; c.append(im, el72('b', '', (nameOk(q[0]) || '친구') + (k ? '' : ' (방장)')), el72('i', '', q[2] ? '준비 끝' : '스킬 고르는 중')); return c; }
+    const q = at(k), mv = host && !co && k > 0 && (q || roomSel), c = el72(mv ? 'button' : 'div', 'wr-cd' + (q ? ' ok' : ' em') + (roomSel && k === roomSel ? ' on' : '')); if (mv) { c.onclick = () => roomMove(k); if (q) c.setAttribute('aria-pressed', k === roomSel); }
+    if (q) { const im = el72('img'); im.src = heroImg(heroOk(q[1])); im.alt = ''; im.draggable = false; c.append(im, el72('b', '', (nameOk(q[0]) || '친구') + (k ? '' : ' (방장)')), el72('i', '', k === (host ? 0 : Game.rme) ? '나' : '들어왔어요')); return c; }
     if (host && k === free && Game.up && !roomSel) c.innerHTML = qrSvg(Game.code); else c.append(el72('u', '', '+'));
     c.append(el72('span', '', roomSel ? '여기로 옮기기' : !co && n === 3 ? '봇이 들어가요' : '친구를 기다리는 중')); return c;
   };
   if (co) for (let k = 0; k < SEATS; k++) cards.append(card(k));
   else [['b', '파랑 편', 0, 2], ['d', '빨강 편', 1, 3]].forEach(([c, t, a, b], k) => { const e = el72('div', 'wr-tm ' + c), two = el72('div', 'wr-2'); two.append(card(a), card(b)); e.append(el72('strong', '', t), two); if (k) cards.append(el72('div', 'wr-vs', 'VS')); cards.append(e); });
   if (host) {
-    const iv = el72('button', '', '링크 보내기'), go = el72('button', 'go', n < 2 ? '친구를 기다려요' : co ? n + '명이서 시작' : n < 3 ? '1대1 시작' : '2대2 시작'); iv.disabled = !Game.up; iv.onclick = () => invite(t => { roomMsg = t; msg.textContent = t; });
-    if (n > 1) go.append(el72('small', '', wait ? '모두 준비하면 누를 수 있어요' : n >= SEATS ? '모두 모였어요' : co ? '친구가 더 와도 돼요' : n < 3 ? '친구가 더 오면 2대2로 해요' : '빈자리는 봇이 맡아요')); go.disabled = n < 2 || wait > 0; go.onclick = () => { if (!Game.s && Game.seats.length && Game.seats.every(q => q.rdy && q.L.open)) begin(Game.seats.slice()); }; bt.append(iv, go);
-  } else { bt.style.gridTemplateColumns = '1fr'; const go = el72('button', 'go', '방장이 시작하면 함께 들어가요'); go.disabled = true; bt.append(go); }
+    const iv = el72('button', '', '링크 보내기'), go = el72('button', 'go', n < 2 ? '친구를 기다려요' : '스킬 고르러 가기'); iv.disabled = !Game.up; iv.onclick = () => invite(t => { roomMsg = t; msg.textContent = t; });
+    if (n > 1) go.append(el72('small', '', n >= SEATS ? '모두 모였어요' : co ? n + '명 · 친구가 더 와도 돼요' : n < 3 ? '친구가 더 오면 2대2로 해요' : '빈자리는 봇이 맡아요')); go.disabled = n < 2; go.onclick = roomPick; bt.append(iv, go);
+  } else { bt.style.gridTemplateColumns = '1fr'; const go = el72('button', 'go', '방장이 누르면 함께 스킬을 골라요'); go.disabled = true; bt.append(go); }
   box.append(top, cards, msg, bt);
 }
 // 시작 전에 8초 동안 소식이 없는 손님은 자리를 비운다 (돌아오면 다시 앉는다). 그래야 한 명 때문에 시작을 못 하는 일이 없다
-function roomWatch() { const now = performance.now(), n = Game.seats.length; Game.seats = Game.seats.filter(q => { if (now - q.last < 8000) return true; Net.links = Net.links.filter(L => L !== q.L); q.L.close(); return false; }); if (Game.seats.length !== n) drawRoom(); }
+function roomWatch() { const now = performance.now(), n = Game.seats.length; Game.seats = Game.seats.filter(q => { if (now - q.last < 8000) return true; Net.links = Net.links.filter(L => L !== q.L); q.L.close(); return false; }); if (Game.seats.length !== n) roomLeft(); }
+// ---------- 함께 스킬 고르기 (시안 107): 방 → 방장이 "스킬 고르러 가기" → 저마다 고르고 레디 → 모두 레디면 바로 시작 ----------
+// Game.ph 1 = 고르는 중 (두 폰 모두). Game.load가 있으면 나는 레디. 고른 스킬은 협동(웨이브·보스전)에서만 친구에게 보인다
+const PKM = { '': '', arena: 'A', boss: 'B', wave: 'W' };
+function roomPick() { if (Game.role !== 'host' || Game.s || !Game.seats.length || Game.ph) return; Game.ph = 1; Game.load = null; for (const q of Game.seats) { q.rdy = 0; q.raw = null; q.pk = null; } $('waitRoom').hidden = true; openPick('host' + PKM[Game.mode || '']); drawRoom(); }
+function roomAgain() {   // 한 판 더 (시안 107 나): 방은 그대로 두고 남아 있는 사람끼리 다시 함께 고른다
+  const G = Game.seats.filter(q => !q.left && !q.lost && q.L && q.L.open); if (!G.length) return showLobby('친구가 모두 나갔어요');
+  leaveGame(); Game.seats = G; Net.links = G.map(q => q.L); for (const q of G) { q.q = []; q.last = performance.now(); } roomPick();
+}
+function roomBack(t) { Game.ph = 0; Game.load = null; for (const q of Game.seats) q.rdy = 0; roomMsg = t || ''; $('pickRoom').hidden = true; $('waitRoom').hidden = false; drawRoom(); }   // 방장이 방으로 되돌린다
+function roomLeft() { if (Game.ph) Game.load = null; drawRoom(); if (Game.ph) drawPick(); }   // 고르는 중에 친구가 끊기면 그대로 기다리고, 방장의 레디를 풀어 한 명을 두고 시작하지 않게 한다
+function goIfReady() { if (Game.role === 'host' && Game.ph && !Game.s && Game.load && Game.seats.length && Game.seats.every(q => q.rdy && q.L && q.L.open)) begin(Game.seats.slice()); }
+function pickSay() { if (Game.role === 'host') { if (Game.ph) drawRoom(); } else Net.send({ t: 'pk', l: Pick.sel }); }   // 고를 때마다 친구에게
+function pickReady(l) {
+  if (Game.load) { Game.load = null; pickSay(); return drawPick(); }   // 레디 취소
+  Game.load = l; if (Game.role === 'host') { drawRoom(); drawPick(); goIfReady(); } else { drawPick(); joinLoad(l); }
+}
+function roomGot(d) {   // 손님: 방장이 보낸 방 소식
+  if (!Array.isArray(d.l)) return; if (Game.s) { clearInterval(Game.reconnTimer); Game.reconnTimer = null; Game.pred = null; Game.hist = []; Game.snaps = []; leaveGame(); }   // 방장이 "한 판 더": 끝난 판을 치우고 함께 고르러 간다
+  Game.room = 1; Game.rl = d.l; Game.rme = d.me | 0; const ph = d.ph ? 1 : 0;
+  if (ph && !Game.ph) { Game.ph = 1; Game.load = null; $('waitRoom').hidden = true; openPick('join' + PKM[Game.mode || '']); pickSay(); }
+  else if (!ph) { if (Game.ph) { Game.ph = 0; Game.load = null; $('pickRoom').hidden = true; } drawRoom(d); }
+  else mateRow();
+}
+const pkMates = () => Game.ph && Game.rl ? Game.rl.filter(q => q[3] !== Game.rme) : [];
+const mateTag = id => { const L = pkMates().filter(q => Array.isArray(q[5]) && q[5].includes(id)); return L.length ? '<s class="mt">' + L.map(q => `<img src="${heroImg(heroOk(q[1]))}" alt="">`).join('') + '</s>' : ''; };   // 친구도 고른 스킬
+let mateSig = '';
+function mateRow() {
+  const b = $('pkMates'), on = !!Game.ph && Pick.mode !== 'swap'; b.hidden = !on; if (!on) { mateSig = ''; return; }
+  const co = coMode(Game.mode), M = pkMates(), sg = JSON.stringify(M.map(q => q[5])); b.innerHTML = '';
+  for (const q of M) { const e = el72('div', 'm' + (q[2] ? ' ok' : '') + (co ? '' : (q[3] & 1) === (Game.rme & 1) ? ' al' : ' foe')), im = el72('img'), t = el72('span'); im.src = heroImg(heroOk(q[1])); im.alt = ''; t.append(el72('b', '', nameOk(q[0]) || '친구'), el72('small', '', q[2] ? '레디' : (M.length > 2 && innerWidth < 900 ? '' : '고르는 중 ') + (q[4] | 0) + ' / ' + Pick.n)); e.append(im, t); b.append(e); }
+  if (!M.length) b.append(el72('div', 'm', Game.role === 'host' ? '친구를 기다리는 중…' : '방장과 다시 연결하는 중…'));
+  if (mateSig !== sg) { const f = mateSig; mateSig = sg; if (f && co) drawPick(); }   // 친구가 고른 스킬 표시를 고친다
+}
+
 // 친구가 보낸 링크(?room=1234)로 열었으면 바로 그 방으로 (ui.js가 다 불러온 뒤에 부른다)
 function joinByLink() {
   const q = new URLSearchParams(location.search), c = q.get('room'); if (c === null) return;

@@ -114,7 +114,7 @@ function updateUI(v, s, dt) {
       Game.slotSig[k] = sig;
       b.hidden = !visible;
       if (visible) {
-        b.className = aura ? 'sk aura' : spinning && bid(sl.id) === 'whirl' ? 'sk turning' : 'sk'; b.style.borderColor = spinning ? '#ffc343' : CATC[D.cat];
+        b.className = aura ? 'sk aura' : spinning && bid(sl.id) === 'whirl' ? 'sk turning' : 'sk'; if (!spinning && aimed(sl.id)) b.classList.add('aimk'); b.style.borderColor = spinning ? '#ffc343' : CATC[D.cat];
         b.innerHTML = '<span class="sk-name' + PadE.sm(sl.fu ? slName(sl) : skName(sl.id, v.cls, Game.myHero)) + '">' + (sl.fu ? slName(sl) : skName(sl.id, v.cls, Game.myHero)) + '</span>' + (sl.fu ? '<i class="fu-b" style="background:' + FU[fuE(sl)].c + '">' + (isMy(sl.id) ? MySk.eic(SK[sl.id].my.e) : icon(sl.fu)) + '</i>' : '') + (aura ? '' : '<span class="lv base-mana">' + mana + '</span>') + (aura ? '' : '<em>' + KEYS[k] + '</em>')  + '<span class="cdv" hidden></span>';
       }
       b.classList.toggle('ev1', visible && evStage(s, sl) === 1); b.classList.toggle('ev2', visible && evStage(s, sl) === 2);   // 스킬 진화: 별 하나·둘

@@ -423,7 +423,7 @@ const BossFx = (() => {
 
   // ---- 카메라: 세로·가로 모두 아래쪽에서 보스를 바라본다 (손님도 같은 방향) ----
   function camera(s, dt) {
-    const h = HV[Game.me], por = VW < VH, d = por ? 29 : 21, k = fresh ? 1 : Math.min(1, dt * 5); fresh = false;
+    const h = HV[Game.me], por = VW < VH, d = por ? NOKEY ? 31 : 29 : 21, k = fresh ? 1 : Math.min(1, dt * 5); fresh = false;
     cx += (X(h.x) * (por ? .62 : .45) - cx) * k; cz += (Z(h.y) * (por ? .5 : .3) + Math.max(0, Z(h.y) - 8.5) * (por ? .8 : 1.15) - cz) * k; camX = cx; camZ = cz;
     const q = shake * .7, j = () => (rnd() - .5) * q;
     cam.position.set(cx + j(), d * .8 + j(), cz + d * .62 + (por ? 1.2 : .6)); cam.lookAt(cx, 0, cz + (por ? 1.6 : -1.1));
