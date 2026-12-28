@@ -1,5 +1,5 @@
 // 스킬 융합 화면 (시안 80 "가 두 칸에 놓기", 2026-12-25 사용자): 앞 칸(쏘는 모양)과 뒤 칸(맞는 순간의 효과)에 3레벨 스킬을 하나씩 놓고 결과를 보며 합친다.
-// 라인전은 레벨 카드의 "스킬 융합"(ui.js choosePick), 웨이브는 야영지 스킬 탭(camp.js)에서 연다. 판정은 rules.js의 fuse·fuPairs, 고른 둘은 라인전 inp.fu · 웨이브 campAct ['u', 앞, 뒤]로 간다. 이펙트는 fx80.js
+// 라인전은 레벨 카드의 "스킬 융합"(ui.js choosePick)에서 창으로 열고, 웨이브는 강화 타임의 "융합" 탭(camp.js, 2026-12-28 사용자)에 같은 것을 그린다(tab·put·tap). 판정은 rules.js의 fuse·fuPairs, 고른 둘은 라인전 inp.fu · 웨이브 campAct ['u', 앞, 뒤]로 간다. 이펙트는 fx80.js
 const FUSVG = '<svg viewBox="0 0 24 24" aria-hidden="true" style="fill:none;stroke:currentColor;stroke-width:2.6"><circle cx="8.5" cy="12" r="6"/><circle cx="15.5" cy="12" r="6"/></svg>';   // 겹친 원 둘
 const FuseUI = (() => {
   const box = document.createElement('div'); box.id = 'fuse'; box.hidden = true; document.body.append(box);
@@ -14,15 +14,28 @@ const FuseUI = (() => {
     const T = Object.assign({}, x, y.lv > x.lv ? { lv: y.lv, pw: y.pw, ef: y.ef } : {}, { fu: y.id });   // 합친 뒤의 칸 (rules.js fuse와 같게)
     return '<div class="fz-r">' + ic(x.id, y.id) + '<div><b>' + fuName(x.id, y.id) + '</b><span>' + fuTxt(y.id) + '</span><i>Lv' + T.lv + ' · 마나 ' + NM(manaOf(p, T)) + ' · 쿨타임 ' + +skCd(p, T).toFixed(1) + '초</i></div></div>';
   }
-  function draw() {
-    const p = me(), old = box.querySelector('.fz-g'), top = old ? old.scrollTop : 0, can = (k, back) => fuCan(p.sk[k], back);
+  const why = (x, k) => x.fu ? '이미 합쳤어요' : x.lv < CFG.fuse.lv ? CFG.fuse.lv + '레벨부터' : act ? (fuCan(x, 1) ? eff(x.id).n : '뒤에 못 놓아요') : fuCan(x) ? '앞에 놓기' : fuCan(x, 1) ? '뒤에만' : '못 합쳐요';
+  const okK = (p, k) => act ? fuCan(p.sk[k], 1) && k !== A : fuCan(p.sk[k]) && k !== B;
+  function parts(p) {   // 두 칸과 스킬 줄 (창과 강화 타임 탭이 같이 쓴다)
+    const can = (k, back) => fuCan(p.sk[k], back);
     const slot = (k, n) => '<button class="fz-s' + (act === n ? ' on' : '') + '" data-s="' + n + '">' + (p.sk[k] ? ic(p.sk[k].id) : '<span class="q">?</span>') + '<div><small>' + (n ? '뒤 · 맞는 순간' : '앞 · 쏘는 모양') + '</small><b>' + (p.sk[k] ? nm(p.sk[k].id) : '비었어요') + '</b></div></button>';
     const L = p.sk.map((x, k) => {
-      const ok = act ? can(k, 1) && k !== A : can(k) && k !== B, why = x.fu ? '이미 합쳤어요' : x.lv < CFG.fuse.lv ? CFG.fuse.lv + '레벨부터' : act ? (can(k, 1) ? eff(x.id).n : '뒤에 못 놓아요') : can(k) ? '앞에 놓기' : can(k, 1) ? '뒤에만' : '못 합쳐요';
-      return '<button data-i="' + k + '" class="' + (k === A || k === B ? 'sel' : '') + '"' + (ok ? '' : ' disabled') + '>' + ic(x.id, x.fu) + '<div>' + (x.fu ? fuName(x.id, x.fu) : nm(x.id)) + '<small>Lv' + x.lv + ' · ' + why + '</small></div></button>';
+      return '<button data-i="' + k + '" class="' + (k === A || k === B ? 'sel' : '') + '"' + (okK(p, k) || k === A || k === B ? '' : ' disabled') + '>' + ic(x.id, x.fu) + '<div>' + (x.fu ? fuName(x.id, x.fu) : nm(x.id)) + '<small>Lv' + x.lv + ' · ' + why(x, k) + '</small></div></button>';
     }).join('');
-    box.className = camp() ? '' : 'fight';
-    box.innerHTML = '<div class="fz-p" role="dialog" aria-label="스킬 융합"><div class="fz-t"><h3>어떤 둘을 합칠까요?</h3><button class="fz-x" data-x>닫기</button></div>' + (camp() ? '<p>앞 스킬이 맞으면 뒤 스킬의 효과가 함께 터져요. 빈 칸에는 새 스킬을 넣어요. (강화 1번)</p>' : '') + '<div class="fz-2">' + slot(A, 0) + '<button class="fz-w" data-r aria-label="앞뒤 바꾸기"' + (A >= 0 && B >= 0 && can(B) && can(A, 1) ? '' : ' disabled') + '>⇄</button>' + slot(B, 1) + '</div><div class="fz-g">' + L + '</div><div class="fz-l">' + res(p) + '<button class="fz-ok"' + (A >= 0 && B >= 0 ? '' : ' disabled') + '>합치기</button></div></div>';
+    return ['<div class="fz-2">' + slot(A, 0) + '<button class="fz-w" data-r aria-label="앞뒤 바꾸기"' + (A >= 0 && B >= 0 && can(B) && can(A, 1) ? '' : ' disabled') + '>⇄</button>' + slot(B, 1) + '</div>', '<div class="fz-g">' + L + '</div>'];
+  }
+  // 강화 타임의 탭: tab 그리기 · put 아래 스킬 버튼으로 놓기(못 놓으면 까닭을 돌려준다) · tap 탭 안의 단추 (합칠 둘이 정해지면 그 둘을 돌려준다)
+  function tab(p, no) {
+    if (A >= 0 && !fuCan(p.sk[A])) A = -1; if (B >= 0 && (B === A || !fuCan(p.sk[B], 1))) B = -1;
+    const [S2, L] = parts(p); return S2 + '<div class="fz-l">' + res(p) + '<button class="fz-ok" data-ok' + (A >= 0 && B >= 0 && !no ? '' : ' disabled') + '>합치기</button></div>' + L;
+  }
+  function put(p, k) { if (k === A) { A = -1; act = 0; return ''; } if (k === B) { B = -1; act = 1; return ''; } if (!okK(p, k)) return why(p.sk[k], k); if (act) B = k; else { A = k; if (B < 0) act = 1; } return ''; }
+  function tap(p, d) { if (d.s !== undefined) act = +d.s; else if (d.r !== undefined) [A, B] = [B, A]; else if (d.i !== undefined) put(p, +d.i); else if (d.ok !== undefined) { const q = [A, B]; A = B = -1; act = 0; return q; } return null; }
+  const clear = () => { A = B = -1; act = 0; };
+  function draw() {
+    const p = me(), old = box.querySelector('.fz-g'), top = old ? old.scrollTop : 0, [S2, L] = parts(p);
+    box.className = 'fight';
+    box.innerHTML = '<div class="fz-p" role="dialog" aria-label="스킬 융합"><div class="fz-t"><h3>어떤 둘을 합칠까요?</h3><button class="fz-x" data-x>닫기</button></div>' + S2 + L + '<div class="fz-l">' + res(p) + '<button class="fz-ok"' + (A >= 0 && B >= 0 ? '' : ' disabled') + '>합치기</button></div></div>';
     box.hidden = false; box.querySelector('.fz-g').scrollTop = top;
   }
   // 웨이브: 합친 뒤 빈 칸에 넣을 새 스킬 (s.wp[나].fn = [칸, 스킬, 스킬, 스킬])
@@ -39,8 +52,8 @@ const FuseUI = (() => {
     if (d.n) return campDo(['nw', d.n]);
     if (d.s !== undefined) act = +d.s;
     else if (d.r !== undefined) [A, B] = [B, A];
-    else if (d.i !== undefined) { if (act) B = +d.i; else { A = +d.i; if (B < 0) act = 1; } }
-    else if (b.className === 'fz-ok') { const a = A, c = B; close(); if (camp()) return campDo(['u', a, c]); const v = me(), g = pickBusy(v); if (!g) return; Game.fuPress = [a, c]; Game.pickSig = g; Game.pickAt = performance.now(); return; }
+    else if (d.i !== undefined) put(me(), +d.i);
+    else if (b.className === 'fz-ok') { const a = A, c = B; close(); const v = me(), g = pickBusy(v); if (!g) return; Game.fuPress = [a, c]; Game.pickSig = g; Game.pickAt = performance.now(); return; }
     snd('btn'); draw();
   });
   addEventListener('keydown', e => { if (e.key === 'Escape' && kind === 'two') close(); });
@@ -50,5 +63,5 @@ const FuseUI = (() => {
     if (!fuPairs(p).length || (!s.camp && !(p.pk.of && p.pk.of[0] && p.pk.of[0][0] === 'u'))) return close();
     const g = p.sk.map(x => x.id + x.lv + x.pw + x.ef + (x.fu || '')).join(); if (g !== sig) { sig = g; draw(); }
   }
-  return { open, close, fresh, frame, get on() { return !box.hidden; } };
+  return { open, close, fresh, frame, tab, put, tap, clear, get on() { return !box.hidden; } };
 })();

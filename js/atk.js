@@ -11,10 +11,10 @@ const BA_IC = {
   wide: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4C6.500 4 2 8 1 14c3-4 7-6 11-6s8 2 11 6C22 8 17.500 4 12 4zm0 8c-2.800 0-5 1.500-6.500 4.500 2-1.500 4-2.200 6.500-2.200s4.500.7 6.500 2.200C17 13.500 14.800 12 12 12z"/></svg>' };
 function baBody(p, up) {   // 강화 화면의 "영웅" 칸 (camp.js). up(누를 것, 막을지, 글자) = UP 단추
   const C = CFG.wave.ba, S = buSt(p); if (!S) return '';
-  const N = BA_NM[p.cls], t = buN(p), lv = buBig(p), [A, B] = C.big.at, [E, F] = C.big.every, dmg = Math.round(NH(CFG.hero.atkDmg * lvScale(p.lv) * buAtk(p))), ps = (1 / buCd(p)).toFixed(2);
-  const row = (j, k, name, now) => cpRow('atk', BA_IC[k], name + ' <small>' + (p.bu[j] || 0) + '/' + C.cap + '</small>', now, up('b,' + j, p.bu[j] >= C.cap, p.bu[j] >= C.cap ? '최고' : 'UP'));
-  return '<div class="ba-big' + (lv ? ' on' : '') + '"><b>' + heroTitle(Game.myHero) + '의 특기 · ' + N[2] + '</b><span>' + (lv < 1 ? '힘·빠르기·넓이를 합쳐 ' + A + '번 올리면 ' + E + '번째 공격마다 ' + N[3] : (lv > 1 ? F : E) + '번째 공격마다 ' + N[3] + (lv < 2 ? '. ' + B + '번이면 ' + F + '번째마다, 더 넓게' : '')) + ' (지금 ' + t + '번)</span><i style="--v:' + Math.min(100, t / B * 100) + '%;--m:' + A / B * 100 + '%"></i></div>' +
-    row(0, 'pow', '힘', '한 방 피해 ' + dmg + ' (+' + pct(C.pow) + '%)') + row(1, 'spd', '빠르기', '1초에 ' + ps + '번 (+' + pct(C.spd) + '%)') + row(2, 'wide', '넓이', N[1] + ' (+' + pct(C.wide) + '%)') + row(3, 'ev', '회피', '기본 공격을 ' + pct(evOf(p)) + '% 피해요 (+' + pct(C.ev) + '%)') + row(4, 'cr', '크리티컬', pct(crOf(p)) + '% 확률로 ' + CFG.hero.crK + '배 (+' + pct(C.cr) + '%)');
+  const N = BA_NM[p.cls], t = buN(p), lv = buBig(p), [A, B] = C.big.at, [E, F] = C.big.every, q = Object.assign({}, p, { bu: p.bu.map((v, j) => v + (j ? 0 : 1)) }), hit1 = x => Math.round(NH(CFG.hero.atkDmg * lvScale(p.lv) * buAtk(x)));   // 줄마다 UP을 누르면 달라지는 것만 적는다 (2026-12-28 사용자)
+  const row = (j, k, name, now) => cpRow('atk', BA_IC[k], name + ' <small>' + (p.bu[j] || 0) + '/' + C.cap + '</small>', p.bu[j] >= C.cap ? '끝까지 올렸어요' : now, up('b,' + j, p.bu[j] >= C.cap, p.bu[j] >= C.cap ? '최고' : 'UP'));
+  return '<div class="ba-big' + (lv ? ' on' : '') + '"><b>' + heroTitle(Game.myHero) + '의 특기 · ' + N[2] + '</b><span>' + (lv < 1 ? '영웅 스탯을 ' + A + '번 찍으면 ' + E + '번째 공격마다 ' + N[3] : (lv > 1 ? F : E) + '번째 공격마다 ' + N[3] + (lv < 2 ? '. ' + B + '번 찍으면 ' + F + '번째마다, 더 넓게' : '')) + ' (지금 ' + t + '번)</span><i style="--v:' + Math.min(100, t / B * 100) + '%;--m:' + A / B * 100 + '%"></i></div>' +
+    row(0, 'pow', '힘', '한 방 피해 +' + (hit1(q) - hit1(p))) + row(1, 'spd', '빠르기', '공격 속도 +' + pct(C.spd) + '%') + row(2, 'wide', '넓이', '때리는 넓이 +' + pct(C.wide) + '%') + row(3, 'ev', '회피', '기본 공격을 피할 확률 +' + pct(C.ev) + '%') + row(4, 'cr', '크리티컬', CFG.hero.crK + '배로 때릴 확률 +' + pct(C.cr) + '%');
 }
 
 const sxBa = (() => {

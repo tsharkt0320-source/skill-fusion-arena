@@ -92,10 +92,10 @@ let seed = 7; const srnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483
 const TV = [];
 function canvasTex(w, h, fn, rx, ry) { const c = document.createElement('canvas'); c.width = w; c.height = h; fn(c.getContext('2d'), w, h); const t = new T3.CanvasTexture(c); t.wrapS = t.wrapT = T3.RepeatWrapping; t.repeat.set(rx, ry); return t; }
 // 싸움터: 대전 = 넓은 한 길(가운데 길 + 위아래 숲 캠프 + 팀마다 타워 2개와 본진), 웨이브 = 가운데 타워 + 동서남북 몬스터 문
-let world = null, worldMode = null, worldW = 0, worldH = 0;   // worldW·worldH: 지을 때의 맵 크기 (다르면 다시 짓는다)
+let world = null, worldMap = '', worldMode = null, worldW = 0, worldH = 0;   // worldW·worldH: 지을 때의 맵 크기 (다르면 다시 짓는다)
 const TREE = {};
 // 햇살 성채 맵 (시안 32): 맵마다 GLB 하나. 받는 중이면 나무 없는 간단한 땅, 못 받으면 예전 숲 맵이 나온다
-const MAPG = {}, mapKey = mode => mode || 'lane';   // undefined = 받는 중, null = 못 받음
+const MAPG = {}, mapKey = mode => mode === 'arena' && AMAP ? 'lake' : mode || 'lane';   // undefined = 받는 중, null = 못 받음
 const ARS = { safeRadius: { value: 99 }, seconds: { value: 0 } };   // 아레나 바닥 셰이더: 안전한 반지름(칸), 시간
 const mapGot = {};
 function needMap(k) {   // 고른 모드의 맵만 한 번 받는다 (load.js)
@@ -106,13 +106,30 @@ function needMap(k) {   // 고른 모드의 맵만 한 번 받는다 (load.js)
     MAPG[k] = v;
     if (mapKey(worldMode) === k) buildWorld(worldMode);
   };
-  const old = k => loader.load('models/map/' + k + '.glb?v=53', g => {
+  const old = k => loader.load('models/map/' + (k === 'lake' ? 'arena' : k) + '.glb?v=53', g => {
     try { done(k, readMap(k, g.scene)); } catch (e) { console.warn('맵 모델이 이상해요', k, e); done(k, null); }
   }, undefined, e => { console.warn('맵 모델을 못 불러왔어요', k, e); done(k, null); });
   Map89.load(k).then(M => done(k, M)).catch(e => { console.warn('새 맵을 못 불러와 예전 맵을 써요', k, e); old(k); });   // 새 맵 (시안 89, map89.js)
 }
-const NEW89 = ['arena', 'lane', 'wave'];
+const NEW89 = ['arena', 'lake', 'lane', 'wave'];
 // 땅이 줄면 안전한 반지름 바깥 바닥을 용암으로 칠한다 (그리기 횟수는 그대로). up: 바닥 판이 XY로 누워 있는 새 맵
+const waterFloor = sh => {   // 얼음 호수: 안전한 얼음 밖은 짙은 물과 떠다니는 얼음 조각, 끝은 부서진 얼음 턱
+  Object.assign(sh.uniforms, ARS); sh.vertexShader = 'varying vec2 vFl;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvFl = position.xy;');
+  sh.fragmentShader = `varying vec2 vFl; uniform float safeRadius; uniform float seconds;
+vec2 h11(vec2 p) { return fract(sin(vec2(dot(p, vec2(127.1, 311.7)), dot(p, vec2(269.5, 183.3)))) * 43758.5453); }
+` + sh.fragmentShader.replace('#include <opaque_fragment>', `
+    { float R1 = min(safeRadius, ${(ARENA_R0 / U).toFixed(1)}), l = length(vFl), an = atan(vFl.y, vFl.x);
+    if (l >= R1) {
+      vec2 q = vFl * 1.15 + vec2(sin(seconds * .13), cos(seconds * .11)) * .35, c = floor(q); float best = 9., sz = 0., tn = 0.;
+      for (int i = -1; i <= 1; i++) for (int j = -1; j <= 1; j++) { vec2 g = c + vec2(i, j), k = h11(g); vec2 d = q - g - .2 - .6 * k; float a = atan(d.y, d.x), r = length(d) * (1. + .16 * sin(a * 3. + k.x * 6.) + .1 * sin(a * 5. + k.y * 9.)); float s = k.x > .42 ? .16 + .2 * k.y : 0.; if (r - s < best) { best = r - s; sz = s; tn = k.y; } }
+      float w = sin(vFl.x * 2.2 + sin(vFl.y * 2.6 + seconds * .7)) + cos(vFl.y * 2.4 + sin(vFl.x * 2. - seconds * .6));
+      vec3 col = mix(vec3(.045, .17, .33), vec3(.10, .33, .50), smoothstep(-.4, 1.7, w)); col = mix(col, vec3(.55, .83, .92), (1. - smoothstep(.0, .07, abs(w - .9))) * .35);
+      if (best < 0. && l > R1 + .3) col = mix(vec3(.78, .93, .97), vec3(.93, .98, 1.), tn) * (best > -.05 ? .86 : 1.); else if (best < .06 && l > R1 + .3) col *= .72;
+      float e = l - R1, jag = .13 + .05 * sin(an * 41.) + .04 * sin(an * 67. + 1.); if (e < jag) col = mix(vec3(.93, .99, 1.), vec3(.42, .74, .86), smoothstep(0., jag, e)); else col *= 1. - .45 * (1. - smoothstep(jag, jag + .5, e));
+      outgoingLight = col;
+    } else if (R1 < 98.) { float e = R1 - l; outgoingLight = mix(outgoingLight, vec3(.94, .99, 1.), (1. - smoothstep(0., .5, e)) * .5); } }
+    #include <opaque_fragment>`);
+};
 const lavaFloor = up => sh => {
   Object.assign(sh.uniforms, ARS);
   sh.vertexShader = 'varying vec2 vFl;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvFl = position.' + (up ? 'xy' : 'xz') + ';');
@@ -193,7 +210,7 @@ function buildMapGlb(M, mode, bw) {
 function buildWorld(mode) {
   mode = mode || '';
   if (world) { scene.remove(world); for (const t of TV) t.lab.remove(); TV.length = 0; }
-  world = new T3.Group(); scene.add(world); worldMode = mode; worldW = W; worldH = H; seed = 7;
+  world = new T3.Group(); scene.add(world); worldMode = mode; worldMap = mapKey(mode); worldW = W; worldH = H; seed = 7;
   BossFx.world(mode === 'boss', world);   // 화산 투기장 (boss.js)
   if (mode === 'boss') return;
   const wave = mode === 'wave', add = o => (world.add(o), o), M = MAPG[mapKey(mode)];
@@ -913,7 +930,7 @@ function syncMinions(s, dt) {
 }
 function syncTowers(s, mv) {
   const mode = s ? s.mode || '' : worldMode;   // 로비에서는 방금 하던 맵을 그대로 둔다 (맵 크기 값도 그때 것이라, 바꾸면 자리가 어긋난다)
-  if (s) needMap(mapKey(mode)); if (mode !== worldMode || W !== worldW || H !== worldH) buildWorld(mode);   // 대전 ↔ 웨이브 ↔ 아레나: 싸움터를 새로 짓는다
+  if (s) needMap(mapKey(mode)); if (mode !== worldMode || s && mapKey(mode) !== worldMap || W !== worldW || H !== worldH) buildWorld(mode);   // 대전 ↔ 웨이브 ↔ 아레나: 싸움터를 새로 짓는다
   syncArena(s);
   TV.forEach((t, k) => {
     const hp = Math.max(0, s && s.t[k] ? s.t[k].hp : t.mhp), mhp = s && s.t[k] ? s.t[k].mhp : t.mhp;   // 최대 체력은 야영지에서 늘어난다
@@ -1753,7 +1770,7 @@ function syncZones(s, now, dt) {
 function onEv(e) {
   const sh0 = shake, nf = floats.length;
   onEvFx(e);
-  if (Game.s && rd) { faceEv(e); heroAnimEv(e); feelEv(e, sh0, nf); roundEv(e); supEv(e); Map89.ev(e); Chief.ev(e); Exped.ev(e); ItemE.ev(e); ShopE.ev(e); BossFx.ev(e); DragonFx.ev(e); }   // roundEv: 아레나 금 간 땅 (round.js)
+  if (Game.s && rd) { faceEv(e); heroAnimEv(e); feelEv(e, sh0, nf); roundEv(e); supEv(e); Map89.ev(e); Lake111.ev(e); Chief.ev(e); Exped.ev(e); ItemE.ev(e); ShopE.ev(e); BossFx.ev(e); DragonFx.ev(e); }   // roundEv: 아레나 금 간 땅 (round.js)
 }
 function onEvFx(e) {
   const s = Game.s; if (!s || !rd) return;

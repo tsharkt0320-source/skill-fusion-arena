@@ -1,5 +1,5 @@
 // ---------- 폰 전체화면 (시안 100 가가, v82). 규칙과 통신은 모른다 ----------
-// 안드로이드: 방 만들기·방 입장·봇 연습·스킬 연습·시작을 누르는 순간 저절로 꽉 찬다. 뒤로 밀어 풀리면 위쪽 ⛶ 단추로 다시 켠다. 설정에서 끄면 그 기기는 저절로 안 켠다 (sfa-full '0')
+// 안드로이드: 꽉 찬 화면이 기본이다. 어디든 처음 누르는 순간 저절로 꽉 차고, 풀렸으면 방 만들기·방 입장·봇 연습·스킬 연습·시작을 누를 때 다시 찬다 (브라우저가 누르기 전에는 못 하게 한다). 뒤로 밀어 풀리면 위쪽 ⛶ 단추로 다시 켠다. 설정에서 끄면 그 기기는 저절로 안 켠다 (sfa-full '0')
 // 아이폰·아이패드: 사파리가 막아 두었거나(아이폰) 아래로 끌면 풀려서(아이패드) 홈 화면 아이콘(manifest.webmanifest)으로 열게 알려 준다. 안내는 한 번만 (sfa-full-tip)
 // 카카오톡 같은 앱 안의 화면에서 전체화면이 안 되면 브라우저로 여는 방법을 한 번 알려 준다
 const FullE = (() => {
@@ -12,12 +12,13 @@ const FullE = (() => {
   let auto = get('sfa-full') !== '0';
   function go() { if (mode !== 'api' || on()) return; try { const r = req.call(de, { navigationUI: 'hide' }); if (r && r.catch) r.catch(() => {}); } catch (e) {} }
   function off() { const f = document.exitFullscreen || document.webkitExitFullscreen; if (on() && f) { const r = f.call(document); if (r && r.catch) r.catch(() => {}); } }
-  if (mode === 'api') document.addEventListener('click', e => { if (auto && e.target.closest && e.target.closest('#lbRoom,#lbBot,#lbJoin,#lbTu,#bGo,#coRoom .go')) go(); }, true);
+  let fresh = true;
+  if (mode === 'api') document.addEventListener('click', e => { const t = e.target; if (!auto || !t.closest || t.closest('input,textarea')) return; if (fresh || t.closest('#lbRoom,#lbBot,#lbJoin,#lbTu,#bGo,#coRoom .go')) { fresh = false; go(); } }, true);
 
   // 위쪽 ⛶ 단추 (싸우는 중에 풀렸을 때)와 설정 창 단추
   const b = document.createElement('button'), st = document.createElement('button'); b.id = 'btnFull'; b.className = 'small'; b.type = 'button'; b.setAttribute('aria-label', '꽉 찬 화면');
   b.innerHTML = '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/></svg>';
-  st.id = 'fsSet'; st.className = 'lb-cancel'; st.type = 'button'; $('btnSnd').before(b); $('sndMute').before(st);
+  st.id = 'fsSet'; st.type = 'button'; $('btnSnd').before(b); $('sndBtns').append(st);
   function draw() { b.hidden = mode !== 'api' || on(); st.hidden = !mode; st.textContent = mode === 'api' ? on() ? '꽉 찬 화면 끄기' : '꽉 찬 화면 켜기' : '주소창 없이 하는 방법'; }
   b.onclick = go;
   st.onclick = () => { if (mode !== 'api') { openSnd(false); return how(); } auto = !on(); put('sfa-full', auto ? '1' : '0'); if (auto) go(); else off(); };

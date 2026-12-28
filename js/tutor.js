@@ -9,8 +9,8 @@ const Tutor = (() => {
   addEventListener('pointerdown', e => { const t = e.pointerType !== 'mouse'; if (t !== touch) { touch = t; if (on) card(); } }, true);
   // use: 이 단계에서 쓰는 버튼 (0 마력탄 · 1 구르기 · a 안티 · d 디스펠), n: 몇 번 하면 통과, bot: 상대가 하는 일, hand: 손 모양
   const STEPS = [
-    { k: '끌어서 쏘기', n: 2, use: ['0'], bot: 'stand', hand: 'drag', t: () => touch ? '마력탄을 누른 채 상대 쪽으로 끌어요. 파란 길이 상대에게 닿으면 손을 떼세요.' : AIMSET.quick ? '마우스로 상대를 가리키고 마력탄(Q)을 누르세요.' : '마력탄(Q)을 누르고, 마우스로 상대를 가리킨 뒤 왼쪽 클릭하거나 Q를 한 번 더 누르세요.' },
-    { k: '쏘려다 멈추기', n: 1, use: ['0'], bot: 'stand', hand: 'cancel', t: () => touch ? '마력탄을 누른 채 빨간 취소 단추까지 끌고 가서 떼세요. 스킬이 안 나가요.' : '마력탄(Q)을 누른 뒤 Esc를 누르세요. 스킬이 안 나가요.' },
+    { k: '끌어서 쏘기', n: 2, use: ['0'], bot: 'stand', hand: 'drag', t: () => touch ? '마력탄을 누른 채 상대 쪽으로 끌어요. 파란 길이 상대에게 닿으면 손을 떼세요.' : AIMSET.cast ? '마력탄(Q)을 누른 채 마우스로 상대를 가리키고, 키를 떼세요.' : '마력탄(Q)을 누르고, 마우스로 상대를 가리켜 클릭하세요.' },
+    { k: '쏘려다 멈추기', n: 1, use: ['0'], bot: 'stand', hand: 'cancel', t: () => touch ? '마력탄을 누른 채 빨간 취소 단추까지 끌고 가서 떼세요. 스킬이 안 나가요.' : (AIMSET.cast ? '마력탄(Q)을 누른 채' : '마력탄(Q)을 누르고') + ' Esc를 누르세요. 스킬이 안 나가요.' },
     { k: '움직이는 상대 맞히기', n: 2, use: ['0'], bot: 'walk', t: () => '탄이 날아가는 동안 상대도 걸어요. 상대가 가는 쪽 조금 앞을 노리세요.' },
     { k: '구르기로 피하기', n: 2, use: ['1'], bot: 'shoot', hand: '1', t: () => touch ? '상대가 빨간 길로 쏴요. 왼쪽 화면을 끌어 옆으로 걸으면서 구르기를 누르세요.' : '상대가 빨간 길로 쏴요. 마우스를 옆으로 두고 구르기(' + KEYS[1] + ')를 누르세요.' },
     { k: '안티로 막기', n: 1, use: ['a'], bot: 'stun', hand: 'a', t: () => '쇠사슬은 끝까지 따라와서 걸어서는 못 피해요. 닿기 전에 ' + (touch ? '안티를' : '안티(F)를') + ' 누르세요.' },
@@ -55,7 +55,7 @@ const Tutor = (() => {
     Game.heroes = [Game.myHero, otherHero(Game.myHero)]; Game.role = 'bot'; Game.me = 0; Game.code = ''; Game.load = ['mbolt', 'roll']; Game.load1 = ['mbolt', 'tStun'];
     const s = Game.s = newState('', Game.load, Game.load1, Game.heroes); Game.botT = 0; s.cp = []; s.next = 1e9; s.lit = 1; s.p[0].sk = Game.load.map(newSlot); s.p[1].sk = Game.load1.map(newSlot);
     enterGame(); on = true; document.body.classList.add('tuOn'); $('tu').hidden = false; got = 0; busy = false; step = -1; free = toFree ? 'stand' : '';
-    steps = STEPS.filter(S => S.hand !== 'cancel' || touch || !AIMSET.quick);   // 바로 쓰기를 켠 컴퓨터는 취소할 틈이 없다
+    steps = STEPS.slice();
     if (toFree) { fresh(); card(); } else next();
   }
   function fresh() {   // 단계마다 자리와 상태를 새로

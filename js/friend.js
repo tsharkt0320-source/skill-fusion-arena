@@ -35,10 +35,11 @@ function showResult(s) {
     for (const [n, f] of T) { const r = el72('tr'); r.append(el72('td', 'n', n)); for (const i of P) r.append(el72('td', side(i), f(i))); tb.append(r); }
     vs.classList.add('many'); vs.append(m);
   } else { vs.append(hero(me), m); if (!solo) vs.append(hero(foe)); }
+  const op = s.bo ? Stage.card(s) : null;   // 새 단계가 열렸는지: 별을 저장하기 전에 본다 (stage.js)
   const cmp = s.bo ? Past81.card(s) : null;   // 지난번의 나와 비교 (past.js)
   const bt = el72('div', 'rs-b'), add = (n, c, f) => { const b = el72('button', c, n); b.onclick = f; bt.append(b); };
   if (!guest) add('한 판 더', 'lb-gold', restart); add('로비로', 'rs-g', () => showLobby());
-  box.append(el72('h2', win ? '' : 'lose', title)); if (cmp) box.append(Past81.stars98(s)); box.append(el72('p', 'rs-s', sub), vs); box.classList.toggle('cmp', !!cmp); if (cmp) box.append(cmp); if (guest) box.append(el72('p', 'rs-s', '방장이 한 판 더를 누르면 함께 스킬을 골라요')); box.lastChild.id = guest ? 'rsNote' : ''; box.append(bt);
+  box.append(el72('h2', win ? '' : 'lose', title)); if (cmp) box.append(Past81.stars98(s)); if (op) box.append(op); box.append(el72('p', 'rs-s', sub), vs); box.classList.toggle('cmp', !!cmp); if (cmp) box.append(cmp); if (guest) box.append(el72('p', 'rs-s', '방장이 한 판 더를 누르면 함께 스킬을 골라요')); box.lastChild.id = guest ? 'rsNote' : ''; box.append(bt);
   const rv = MySk.reveal(s); if (rv) vs.after(rv);   // 상대가 만든 스킬은 끝난 뒤에 공개 (my.js)
   $('banner').classList.add('res');
 }
@@ -63,6 +64,7 @@ async function invite(say) {
 // 라인전·아레나는 파랑 편과 빨강 편 두 칸씩 (시안 99 가): 방장이 카드를 누르고 옮길 자리를 누르면 편이 바뀐다. 둘뿐이면 1대1
 // 방장은 Game.seats로, 손님은 방장이 보낸 room = { l: [[이름, 영웅, 준비, 자리]] }로 그린다. 자리 = 영웅 번호 (0·2 파랑, 1·3 빨강)
 let roomMsg = '', roomSel = 0;
+function roomSay(t) { roomMsg = t; if (Game.ph) flashText(t, '#ffd166'); }   // 방 안내 한 줄. 고르는 중이면 화면 가운데에 잠깐
 function roomReset() { roomMsg = ''; roomSel = 0; }
 function roomMove(k) {
   const at = p => Game.seats.find(q => q.pos === p), a = at(roomSel), b = at(k);
@@ -73,7 +75,7 @@ function drawRoom(d) {
   const co = coMode(Game.mode), host = Game.role === 'host';
   if (host) {
     const np = a => (a || []).filter(Boolean).length, l = [[Game.myName, Game.myHero, Game.load ? 1 : 0, 0, np(Game.ph ? Pick.sel : 0), co && Game.ph ? Pick.sel : 0], ...Game.seats.map((q, k) => [q.nm, q.hr, q.rdy, co ? k + 1 : q.pos, np(q.pk), co ? q.pk || 0 : 0])]; d = { l };   // [이름, 영웅, 레디, 자리, 고른 개수, 고른 스킬(협동만)]
-    for (const q of Game.seats) if (q.L) q.L.send({ t: 'room', l, ph: Game.ph, me: l.length > 1 ? co ? Game.seats.indexOf(q) + 1 : q.pos : 0 });
+    for (const q of Game.seats) if (q.L) q.L.send({ t: 'room', l, ph: Game.ph, bk: mapNo(Game.mode), me: l.length > 1 ? co ? Game.seats.indexOf(q) + 1 : q.pos : 0 });
     Game.rl = l; Game.rme = 0; if (Game.ph) { mateRow(); return; }
   } else { $('lobby').hidden = true; $('lobbyMsg').textContent = ''; $('waitRoom').hidden = false; }
   const box = $('coRoom'), L = (Array.isArray(d.l) ? d.l : []).slice(0, SEATS), n = L.length, at = k => L.find(q => q[3] === k), free = seats(k => k).find(k => !at(k)); box.innerHTML = ''; if (!at(roomSel)) roomSel = 0;
@@ -91,7 +93,8 @@ function drawRoom(d) {
     const iv = el72('button', '', '링크 보내기'), go = el72('button', 'go', n < 2 ? '친구를 기다려요' : '스킬 고르러 가기'); iv.disabled = !Game.up; iv.onclick = () => invite(t => { roomMsg = t; msg.textContent = t; });
     if (n > 1) go.append(el72('small', '', n >= SEATS ? '모두 모였어요' : co ? n + '명 · 친구가 더 와도 돼요' : n < 3 ? '친구가 더 오면 2대2로 해요' : '빈자리는 봇이 맡아요')); go.disabled = n < 2; go.onclick = roomPick; bt.append(iv, go);
   } else { bt.style.gridTemplateColumns = '1fr'; const go = el72('button', 'go', '방장이 누르면 함께 스킬을 골라요'); go.disabled = true; bt.append(go); }
-  box.append(top, cards, msg, bt);
+  const st = Stage.row(Game.mode, host ? () => Stage.open(Game.mode, roomMap, mapNo(Game.mode), roomLim()) : null);   // 고른 단계·맵 (시안 111)
+  box.append(top, ...(st ? [st] : []), cards, msg, bt);
 }
 // 시작 전에 8초 동안 소식이 없는 손님은 자리를 비운다 (돌아오면 다시 앉는다). 그래야 한 명 때문에 시작을 못 하는 일이 없다
 function roomWatch() { const now = performance.now(), n = Game.seats.length; Game.seats = Game.seats.filter(q => { if (now - q.last < 8000) return true; Net.links = Net.links.filter(L => L !== q.L); q.L.close(); return false; }); if (Game.seats.length !== n) roomLeft(); }
@@ -114,13 +117,13 @@ function pickReady(l) {
 }
 function roomGot(d) {   // 손님: 방장이 보낸 방 소식
   if (!Array.isArray(d.l)) return; if (Game.s) { clearInterval(Game.reconnTimer); Game.reconnTimer = null; Game.pred = null; Game.hist = []; Game.snaps = []; leaveGame(); }   // 방장이 "한 판 더": 끝난 판을 치우고 함께 고르러 간다
-  Game.room = 1; Game.rl = d.l; Game.rme = d.me | 0; const ph = d.ph ? 1 : 0;
+  Game.room = 1; if (mapNo(Game.mode) !== (d.bk | 0)) { mapSet(Game.mode, d.bk | 0); Load.want(Game.mode, [Game.myHero]); if (Game.ph) drawPick(); } Game.rl = d.l; Game.rme = d.me | 0; const ph = d.ph ? 1 : 0;
   if (ph && !Game.ph) { Game.ph = 1; Game.load = null; $('waitRoom').hidden = true; openPick('join' + PKM[Game.mode || '']); pickSay(); }
   else if (!ph) { if (Game.ph) { Game.ph = 0; Game.load = null; $('pickRoom').hidden = true; } drawRoom(d); }
   else mateRow();
 }
 const pkMates = () => Game.ph && Game.rl ? Game.rl.filter(q => q[3] !== Game.rme) : [];
-const mateTag = id => { const L = pkMates().filter(q => Array.isArray(q[5]) && q[5].includes(id)); return L.length ? '<s class="mt">' + L.map(q => `<img src="${heroImg(heroOk(q[1]))}" alt="">`).join('') + '</s>' : ''; };   // 친구도 고른 스킬
+const mateTag = id => { if (isMy(id)) return ''; const L = pkMates().filter(q => Array.isArray(q[5]) && q[5].includes(id)); return L.length ? '<s class="mt">' + L.map(q => `<img src="${heroImg(heroOk(q[1]))}" alt="">`).join('') + '</s>' : ''; };   // 친구도 고른 스킬
 let mateSig = '';
 function mateRow() {
   const b = $('pkMates'), on = !!Game.ph && Pick.mode !== 'swap'; b.hidden = !on; if (!on) { mateSig = ''; return; }

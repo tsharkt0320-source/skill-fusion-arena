@@ -1,10 +1,10 @@
 // 경로선·경로원 조준 화면 (시안 60·61, 사용자 결정 2026-12-24). 판정은 rules.js의 "경로선·경로원 조준"
 // 버튼을 누르고 있으면 나만 보이는 경로선과 경로원이 나와 상대와 나 사이에서 시작하고, 끌거나 걸으면 원이 따라 움직인다. 손을 떼면 나간다
-// 컴퓨터(마우스): 오른쪽 클릭 = 그 자리로 걷기, 스킬 글쇠(또는 버튼 클릭) = 경로선·경로원이 마우스를 따라다님, 왼쪽 클릭이나 같은 글쇠 한 번 더 = 발사, Esc = 취소
-// 설정 "누르면 바로 쓰기"(AIMSET.quick)를 켜면 스킬 글쇠를 누르는 순간 마우스 자리로 바로 나간다
+// 컴퓨터(마우스): 오른쪽 클릭 = 그 자리로 걷기, 스킬 글쇠(또는 버튼 클릭) = 경로선·경로원이 마우스를 따라다님, 글쇠를 떼면(또는 왼쪽 클릭) 발사, Esc = 취소 (떼면 나가는 것이 기본: 2026-12-28 사용자)
+// 설정 "스킬 즉시시전"(AIMSET.cast, 처음에는 켜짐): 켜면 스킬 글쇠를 떼는 순간 마우스 자리로 나가고, 끄면 글쇠를 누른 뒤 클릭해야 나간다
 // 쏜 순간부터는 둘 다 본다 ('cs' 알림의 tx·ty). 카드에 am이 없는 스킬은 예전처럼 누르면 바로 나간다
-const AIMSET = { sens: 100, zoom: 125, quick: 0 };   // 끌기 민감도 %, 화면 확대 %, 컴퓨터 글쇠를 누르면 바로 쓰기
-try { const o = JSON.parse(localStorage.getItem('sfa-aim') || '{}'); if (o.sens >= 50 && o.sens <= 200) AIMSET.sens = o.sens; if (o.zoom >= 100 && o.zoom <= 150) AIMSET.zoom = o.zoom; AIMSET.quick = o.quick ? 1 : 0; } catch (e) {}
+const AIMSET = { sens: 100, zoom: 125, cast: 1 };   // 끌기 민감도 %, 화면 확대 %, 컴퓨터 스킬 즉시시전
+try { const o = JSON.parse(localStorage.getItem('sfa-aim') || '{}'); if (o.sens >= 50 && o.sens <= 200) AIMSET.sens = o.sens; if (o.zoom >= 100 && o.zoom <= 150) AIMSET.zoom = o.zoom; AIMSET.cast = o.cast === 0 ? 0 : 1; } catch (e) {}
 const AIMC = { me: 0x0a7dff, ally: 0x1fae54, foe: 0xf0142d, off: 0x7b8494 }, AIM_DEAD = 9, AIM_PULL = 3.1;
 let aimD = null, aimMouse = null, aimMine = null; const aimMarks = [];
 const xb = document.createElement('div'); xb.id = 'xb'; xb.hidden = true; xb.textContent = '취소'; document.body.append(xb);
@@ -99,7 +99,7 @@ addEventListener('pointermove', e => {
 }, true);
 addEventListener('pointerup', e => { if (e.pointerType === 'mouse') pcRun = false; }, true);
 addEventListener('contextmenu', e => { if (Game.s && e.target.tagName !== 'INPUT') e.preventDefault(); });
-// 스킬 글쇠: 누르면 경로원이 마우스를 따라다니고 왼쪽 클릭이나 같은 글쇠에 나간다. Esc면 취소, 다른 스킬이면 그 스킬로 바꾼다. 바로 쓰기를 켰으면 누르는 순간 나간다
+// 스킬 글쇠: 누르면 경로원이 마우스를 따라다닌다. 즉시시전을 켰으면 떼는 순간 나가고, 껐으면 떼도 그대로 있다가 왼쪽 클릭(또는 같은 글쇠 한 번 더)에 나간다. Esc면 취소, 다른 스킬이면 그 스킬로 바꾼다
 addEventListener('keydown', e => {
   if (e.target.tagName === 'INPUT' || !Game.s) return;
   if (typeof ItemE !== 'undefined' && (ItemE.key(e) || (typeof ShopE !== 'undefined' && ShopE.key(e)))) { e.preventDefault(); e.stopImmediatePropagation(); return; }
@@ -107,8 +107,9 @@ addEventListener('keydown', e => {
   const k = typeof KEYMAP === 'undefined' ? undefined : KEYMAP[e.code]; if (k === undefined || (baseButtons.length && BASE_SLOTS.includes(k))) return;
   if (!aimCan(k)) { if (!e.repeat) aimStop(false); return; }
   e.stopImmediatePropagation(); if (e.repeat) return; if (aimD && aimD.k === k) { aimStop(true); return; }
-  aimStop(false); aimBegin({ k, key: e.code }); if (AIMSET.quick) aimStop(true);
+  aimStop(false); aimBegin({ k, key: e.code });
 }, true);
+addEventListener('keyup', e => { if (AIMSET.cast && aimD && aimD.key === e.code) aimStop(true); }, true);
 
 // ---- 바닥 그림: 경로선(띠) + 경로원(고리). 내 것은 파랑, 친구는 초록, 상대는 빨강 ----
 const aimMt = (c, o) => new T3.MeshBasicMaterial({ color: c, transparent: true, opacity: o, depthWrite: false, side: T3.DoubleSide });
@@ -174,8 +175,9 @@ function aimMana(e) { if (e.b !== Game.me) return; const b = $('mpB'); if (!b) r
 {
   const mk = (k, n, a, b) => { const l = document.createElement('label'); l.className = 'aim-set'; l.innerHTML = n + '<input type="range" min="' + a + '" max="' + b + '" step="5" data-a="' + k + '"><b></b>'; return l; };
   const save = () => { try { localStorage.setItem('sfa-aim', JSON.stringify(AIMSET)); } catch (er) {} };
-  const q = document.createElement('label'); q.className = 'aim-q'; q.innerHTML = '<span>누르면 바로 쓰기<small>스킬 키를 누르는 순간 마우스 쪽으로 나가요</small></span><input type="checkbox" id="aimQ">';   // 컴퓨터에서만 보인다 (index.html)
-  const at = $('sndMute'); at.after(mk('sens', '끌기 민감도', 50, 200), mk('zoom', '화면 확대', 100, 150), q); $('aimQ').checked = !!AIMSET.quick; $('aimQ').onchange = e => { AIMSET.quick = e.target.checked ? 1 : 0; e.target.blur(); save(); };
+  const q = document.createElement('div'); q.className = 'aim-q'; q.innerHTML = '<span>스킬 즉시시전<small></small></span><div id="aimQ" role="group" aria-label="스킬 즉시시전"><button data-c="1">켜기</button><button data-c="0">끄기</button></div>';   // 컴퓨터에서만 보인다 (index.html)
+  const at = $('sndBtns'); at.after(mk('sens', '끌기 민감도', 50, 200), mk('zoom', '화면 확대', 100, 150), q); const cast = () => { q.querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', String(+b.dataset.c === AIMSET.cast))); q.querySelector('small').textContent = AIMSET.cast ? '키를 눌러 조준하고, 떼면 바로 나가요' : '키를 누른 뒤 마우스를 클릭하면 나가요'; }; cast();
+  $('aimQ').onclick = e => { const b = e.target.closest('button'); if (!b) return; AIMSET.cast = +b.dataset.c; b.blur(); cast(); save(); };
   const show = () => sndBox.querySelectorAll('input[data-a]').forEach(i => { i.value = AIMSET[i.dataset.a]; i.nextElementSibling.textContent = AIMSET[i.dataset.a]; }); show();
   sndBox.addEventListener('input', e => { const k = e.target.dataset.a; if (!k) return; AIMSET[k] = +e.target.value; show(); save(); });
 }

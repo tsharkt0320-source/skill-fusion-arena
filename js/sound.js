@@ -39,6 +39,7 @@ const SNDS = {
   move: [['dash', .4], ['whoosh', .4]],                                                      // 질주·구르기
   earth: [['rock-crumble', .8], ['step-heavy', .5], ['debris', .3, .04]],                     // 땅 가르기·흔들기
   blast: [['explosion', .6], ['debris', .7, .04], ['crate-break', .4, .04]],                  // 유성·폭탄이 터질 때
+  splash111: [['splash', .7], ['water-drop', .3, .05]], step111: [['step-stone', .3]],         // 차가운 물에 빠짐 · 이어 피하기 발소리 (시안 111)
   ready: [['charge-up', .35]]                                                                // 힘을 모으는 동안
 };
 const SND_BIG = new Set(['hit2', 'maul', 'tdie', 'die', 'win', 'blast']);   // 이 소리가 나면 배경음이 잠깐 작아진다
@@ -64,16 +65,19 @@ const skRate = id => { let h = 0; for (const c of id) h = (h * 31 + c.charCodeAt
 const SND_OLD = { explosion: 'blast', 'hit-heavy': 'hit2', 'sword-hit': 'blk' };   // boss.js가 예전 이름으로 부르는 소리
 
 // ---------- 크기 (기기에 저장) ----------
-const Vol = { m: 80, s: 100 };   // 배경음·효과음 0~100
-try { const v = JSON.parse(localStorage.getItem('sfa-vol')); for (const k of ['m', 's']) if (v && v[k] >= 0 && v[k] <= 100) Vol[k] = +v[k]; } catch (e) {}
-const volOf = k => (Vol[k] / 100) ** 2;   // 귀에는 제곱이 고르게 들린다
-function setVol(k, v) { Vol[k] = Math.max(0, Math.min(100, Math.round(v))); try { localStorage.setItem('sfa-vol', JSON.stringify(Vol)); } catch (e) {} if (window.SFX) SFX.volume(FEEL.vol * volOf('s')); }
+const Vol = { m: 80, s: 100 }, Mute = { m: false, s: false };   // 배경음·효과음 0~100, 스피커 아이콘으로 끈 것 (크기는 그대로 기억한다)
+try { const v = JSON.parse(localStorage.getItem('sfa-vol')); for (const k of ['m', 's']) if (v && v[k] >= 0 && v[k] <= 100) Vol[k] = +v[k]; if (v && v.off) for (const k of ['m', 's']) Mute[k] = !!v.off[k];
+  if (localStorage.getItem('sfa-sound') === '0') { Mute.m = Mute.s = true; saveVol(); } localStorage.removeItem('sfa-sound');   // 예전 "소리 끄기"(v86까지)를 켜 둔 기기
+} catch (e) {}
+function saveVol() { try { localStorage.setItem('sfa-vol', JSON.stringify({ ...Vol, off: Mute })); } catch (e) {} }
+const quiet = k => Mute[k] || !Vol[k], volOf = k => Mute[k] ? 0 : (Vol[k] / 100) ** 2;   // 귀에는 제곱이 고르게 들린다
+function setVol(k, v) { Vol[k] = Math.max(0, Math.min(100, Math.round(v))); saveVol(); if (window.SFX) SFX.volume(FEEL.vol * volOf('s')); }
 
 // ---------- 효과음 ----------
 const sndLast = {};
 // o: v 세기, gap 이 시간(ms) 안에는 다시 안 냄, x·y 싸움터 자리(왼쪽·오른쪽, 멀면 작게), rate 음 높이
 function snd(id, o = {}) {
-  const L = SNDS[id]; if (!L || !sndOn || !Vol.s || !window.SFX) return;
+  const L = SNDS[id]; if (!L || quiet('s') || !window.SFX) return;
   const n = performance.now(); if (o.gap && n - (sndLast[id] || -1e9) < o.gap) return; sndLast[id] = n;
   let v = o.v ?? 1, pan = 0;
   if (o.x !== undefined && Game.s) {
@@ -112,7 +116,7 @@ const Bgm = (() => {
     // 매 장면: 지금 나와야 할 곡(없으면 '')·위급·작게
     want(id, hotNow, low) {
       if (!open() || C.state !== 'running') return;
-      if (!sndOn || !Vol.m) id = '';
+      if (quiet('m')) id = '';
       if (id !== want && performance.now() > retry) { stop(id ? .5 : 1.2); want = id; if (id) start(id); }
       if (hotNow !== hot) { hot = hotNow; if (cur) cur.h.gain.setTargetAtTime(hot ? 1 : 0, C.currentTime, .4); }
       const v = volOf('m') * MAX * (low ? .45 : 1); if (Math.abs(v - (out.v ?? -1)) > .001) { out.v = v; out.gain.setTargetAtTime(v, C.currentTime, .12); }
@@ -150,13 +154,14 @@ function tense(s) {
 // ---------- 소리 창 (로비의 소리 단추, 싸움 중 소리 단추) ----------
 const sndBox = document.createElement('div'); sndBox.id = 'sndBox'; sndBox.className = 'lb-dim'; sndBox.hidden = true;
 sndBox.innerHTML = '<div class="lb-sheet" role="dialog" aria-label="설정"><h3>설정</h3><button class="lb-x" aria-label="닫기">✕</button>' +
-  [['m', '배경음'], ['s', '효과음']].map(([k, n]) => '<label>' + n + '<input type="range" min="0" max="100" step="5" data-v="' + k + '"><b></b></label>').join('') + '<button class="lb-cancel" id="sndMute"></button></div>';
+  [['m', '배경음'], ['s', '효과음']].map(([k, n]) => '<div class="vol"><label>' + n + '<input type="range" min="0" max="100" step="5" data-v="' + k + '"><b></b></label><button type="button" data-q="' + k + '"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.500 9.500h3.500L12 5v14l-5-4.500H3.500z" fill="currentColor"/><path class="w" d="M15.500 9.200a4 4 0 0 1 0 5.600M18.200 6.600a7.600 7.600 0 0 1 0 10.800"/><path class="x" d="M16 9.500l5 5M21 9.500l-5 5"/></svg></button></div>').join('') + '<div id="sndBtns"></div></div>';   // #sndBtns: pad.js와 full.js의 단추가 들어간다
 document.body.append(sndBox);
-function drawSndBox() { sndBox.querySelectorAll('input[data-v]').forEach(i => { i.value = Vol[i.dataset.v]; i.nextElementSibling.textContent = Vol[i.dataset.v]; }); $('sndMute').textContent = sndOn ? '소리 끄기' : '소리 켜기'; sndBox.classList.toggle('off', !sndOn); }
+function drawSndBox() { sndBox.querySelectorAll('input[data-v]').forEach(i => { i.value = Vol[i.dataset.v]; i.nextElementSibling.textContent = Vol[i.dataset.v]; }); sndBox.querySelectorAll('[data-q]').forEach(b => { const k = b.dataset.q, q = quiet(k); b.classList.toggle('no', q); b.setAttribute('aria-label', (k === 'm' ? '배경음' : '효과음') + (q ? ' 켜기' : ' 끄기')); }); }
+function flipSnd(k) { if (quiet(k)) { Mute[k] = false; setVol(k, Vol[k] || (k === 'm' ? 80 : 100)); if (k === 's') snd('hit2'); } else { Mute[k] = true; setVol(k, Vol[k]); } drawSndBox(); }   // 막대가 0이던 것은 처음 크기로 켠다
 function openSnd(on) { sndBox.hidden = !on; if (on) drawSndBox(); }
-sndBox.addEventListener('input', e => { const k = e.target.dataset.v; if (!k) return; if (!sndOn) setSnd(true); setVol(k, +e.target.value); drawSndBox(); });
+sndBox.addEventListener('input', e => { const k = e.target.dataset.v; if (!k) return; Mute[k] = false; setVol(k, +e.target.value); drawSndBox(); });
 sndBox.addEventListener('change', e => { if (e.target.dataset.v === 's') snd('hit2'); });   // 손을 떼면 그 크기로 한 번 들려준다
-sndBox.addEventListener('click', e => { if (e.target === sndBox || e.target.closest('.lb-x')) openSnd(false); else if (e.target.id === 'sndMute') { setSnd(!sndOn); drawSndBox(); } });
+sndBox.addEventListener('click', e => { if (e.target === sndBox || e.target.closest('.lb-x')) openSnd(false); else { const b = e.target.closest('[data-q]'); if (b) flipSnd(b.dataset.q); } });
 addEventListener('keydown', e => { if (e.key === 'Escape' && !sndBox.hidden) openSnd(false); });
 // 버튼 소리: 창을 여는 단추는 open, 나머지는 btn. 싸움 중의 스킬·카드 단추는 자기 소리가 따로 있다
 const SND_OPEN = new Set(['lbStory', 'lbJoin', 'lbRoom', 'lbBot', 'lbSnd', 'btnSnd']);

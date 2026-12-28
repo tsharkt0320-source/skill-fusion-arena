@@ -27,7 +27,7 @@ const MySk = (() => {
   }
   // ---- 저장 칸 ----
   function drawHome() {
-    HM.innerHTML = `<div class="w"><div class="st"><span>내가 만드는 스킬</span><button class="x" data-x="1" aria-label="닫기">✕</button></div><p>모양과 끝 효과를 고르고 점수 ${CFG.my.pt}점을 나눠요. 아레나에서 여덟 칸 중 한 칸에 넣어 써요. 상대에게는 저절로 전해지고, 무슨 스킬인지는 경기가 끝나면 알려 줘요.</p>
+    HM.innerHTML = `<div class="w"><div class="st"><span>융합 스킬 만들기</span><button class="x" data-x="1" aria-label="닫기">✕</button></div><p>모양과 끝 효과를 고르고 점수 ${CFG.my.pt}점을 나눠요. 아레나와 보스전 스킬 책의 "융합"에서 골라 한 칸에 넣어요. 친구에게는 저절로 전해지고, 아레나 상대는 경기가 끝나면 무슨 스킬인지 알게 돼요.</p>
     <div class="o">${SV.map((x, i) => x ? `<button data-v="${i}">${ic(x)}<div><b>${myName(x)}</b><span>${sub(x)}</span></div></button>` : `<button data-v="${i}" class="em"><i>+</i><div><b>새로 만들기</b><span>${i + 1}번 칸이 비었어요</span></div></button>`).join('')}</div>
     </div>`; HM.hidden = false;
   }
@@ -142,15 +142,15 @@ const MySk = (() => {
     else if (vw) { vw = ''; cam.clearViewOffset(); }
     const s = Game.s; if (!s || s.mode !== 'arena' || s.over) { if (!R.hidden) R.hidden = true; said = ''; return; }
     const L = foeL(s, Game.me).map(j => s.p[j].sk.find(q => isMy(q.id))).filter(Boolean), k = s.rd + L.map(x => x.id).join();
-    if (L.length && !s.gp && k !== said) { said = k; off = now + 5000; R.innerHTML = `<i class="q">?</i><div><small>${L.length > 1 ? '상대 두 명이' : '상대가'}</small><b>스킬을 만들어 왔어요</b><span>무슨 스킬인지는 경기가 끝나면 알려 줘요</span></div>`; R.hidden = false; }   // 경기 중에는 있다는 것만 (2026-12-28 사용자)
+    if (L.length && !s.gp && k !== said) { said = k; off = now + 5000; R.innerHTML = `<i class="q">?</i><div><small>${L.length > 1 ? '상대 두 명이' : '상대가'}</small><b>융합 스킬을 가져왔어요</b><span>무슨 스킬인지는 경기가 끝나면 알려 줘요</span></div>`; R.hidden = false; }   // 경기 중에는 있다는 것만 (2026-12-28 사용자)
     if (!R.hidden && (now > off || s.gp)) R.hidden = true;
   }
   // 결과 화면(friend.js): 이번 경기에 가져온 내 스킬을 모두에게 공개한다. 앞 라운드에 쓴 것은 p.usd에 남아 있다
   function reveal(s) {
-    if (s.mode !== 'arena') return null; const box = el72('div', 'rs-my');
-    for (const i of [...foeL(s, Game.me), ...s.p.map((_, j) => j).filter(j => j !== Game.me && same(s, j, Game.me))])
+    if (!myMd(s.mode)) return null; const box = el72('div', 'rs-my');
+    for (const i of s.bo ? palsOf(s) : [...foeL(s, Game.me), ...s.p.map((_, j) => j).filter(j => j !== Game.me && same(s, j, Game.me))])
       for (const id of [...new Set([...(s.p[i].usd || []), ...s.p[i].sk.map(x => x.id)])].filter(isMy)) {
-        const q = SK[id].my, d = el72('div'), w = el72('div'); d.innerHTML = ic(q); w.append(el72('small', '', (s.p.length > 2 ? nameOf(i) + '의' : '상대가 만든') + ' 스킬'), el72('b', '', SK[id].n), el72('span', '', MY_S[q.s].n + ' · ' + myFx(q))); d.append(w); box.append(d);
+        const q = SK[id].my, d = el72('div'), w = el72('div'); d.innerHTML = ic(q); w.append(el72('small', '', (s.p.length > 2 ? nameOf(i) + '의' : s.bo ? '친구의' : '상대의') + ' 융합 스킬'), el72('b', '', SK[id].n), el72('span', '', MY_S[q.s].n + ' · ' + myFx(q))); d.append(w); box.append(d);
       }
     return box.childNodes.length ? box : null;
   }

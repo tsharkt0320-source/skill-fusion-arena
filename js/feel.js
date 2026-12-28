@@ -27,17 +27,15 @@ const FEEL = {
 };
 
 // ---------- 소리 켬·끔 (효과음 짝 표, 배경음, 크기는 sound.js) ----------
-let sndOn = (() => { try { return localStorage.getItem('sfa-sound') !== '0'; } catch (e) { return true; } })();
 const sndAt = {};
 function sfx(name, vol, gap) {   // 소리 이름을 바로 부르는 예전 방식 (boss.js). 새 짝이 있으면 그쪽으로
   if (SND_OLD[name]) return snd(SND_OLD[name], { v: vol, gap });
-  if (!sndOn || !window.SFX) return;
+  if (quiet('s') || !window.SFX) return;
   const n = performance.now(); if (gap && n - (sndAt[name] || 0) < gap) return; sndAt[name] = n;
   try { SFX.play(name, { volume: vol || 1, rate: 1 + (Math.random() - 0.5) * FEEL.pitch }); } catch (e) {}
 }
 function drawSnd() { const b = $('btnSnd'); if (b) b.textContent = '⚙ 설정'; }
-function setSnd(on) { sndOn = on; try { localStorage.setItem('sfa-sound', on ? '1' : '0'); } catch (e) {} if (window.SFX) SFX.muted(!on); drawSnd(); if (window.Lobby || typeof Lobby !== 'undefined') drawLobby(); }
-if (window.SFX) { SFX.muted(!sndOn); SFX.unlockAudio(); }   // 첫 터치·키를 누르면 소리가 열린다 (폰 브라우저 규칙)
+if (window.SFX) SFX.unlockAudio();   // 첫 터치·키를 누르면 소리가 열린다 (폰 브라우저 규칙)
 $('btnSnd').onclick = () => openSnd(true);
 drawSnd();
 
@@ -237,7 +235,7 @@ function feelEv(e, sh0, nf) {
   switch (e.k) {
     case 'atk':
       if (!e.burn) hitFx(e, nf);
-      else if (s.mode === 'arena') { const p = s.p[e.b]; if (p && Math.hypot(p.x - W / 2, p.y - H / 2) > s.safe) sfx('fire-crackle', 0.9, 220); }
+      else if (s.mode === 'arena' && !LAKEM) { const p = s.p[e.b]; if (p && Math.hypot(p.x - W / 2, p.y - H / 2) > s.safe) sfx('fire-crackle', 0.9, 220); }
       break;
     case 'sw': {
       const h = HV[e.a], at = h ? { x: h.x, y: h.y } : {};   // 기본 공격은 자주 나니 스킬보다 작게

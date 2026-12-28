@@ -84,8 +84,8 @@ function updateUI(v, s, dt) {
     const rt = Math.floor(s.rt || 0);
     
     const rw = rwMine(s); modeLabel = s.rd + '라운드 · ' + rw[0] + ' : ' + rw[1];
-    const status = s.hold > 0 ? '준비' : s.rt > ARENA_CLOSE_T ? '용암이 가운데까지 차오르는 중' : s.safe < ARENA_R0 ? '땅이 줄어드는 중' : Math.max(0, Math.ceil(ARENA_SHRINK_T - s.rt)) + '초 뒤 땅이 줄어듦';
-    Chip.wave(s.hold > 0 ? '' : 'lava', (s.hold > 0 || s.rt >= ARENA_SHRINK_T ? '' : Math.max(0, Math.ceil(ARENA_SHRINK_T - s.rt)))); setText('clock', Math.floor(rt / 60) + ':' + String(rt % 60).padStart(2, '0') + ' · ' + rw[0] + ' : ' + rw[1]);
+    const status = s.hold > 0 ? '준비' : s.rt > ARENA_CLOSE_T ? LAKEM ? '얼음이 다 녹는 중' : '용암이 가운데까지 차오르는 중' : s.safe < ARENA_R0 ? '땅이 줄어드는 중' : Math.max(0, Math.ceil(ARENA_SHRINK_T - s.rt)) + '초 뒤 땅이 줄어듦';
+    Chip.wave(s.hold > 0 ? '' : LAKEM ? 'melt' : 'lava', (s.hold > 0 || s.rt >= ARENA_SHRINK_T ? '' : Math.max(0, Math.ceil(ARENA_SHRINK_T - s.rt)))); setText('clock', Math.floor(rt / 60) + ':' + String(rt % 60).padStart(2, '0') + ' · ' + rw[0] + ' : ' + rw[1]);
     if (s.rdShown !== s.rd && !s.gp) { s.rdShown = s.rd; flashText(s.rd + '라운드!', '#ffd166', (s.tv ? '우리 편 ' : '') + rw[0] + ' : ' + rw[1] + (s.tv ? ' 상대 편' : '')); }   // 스탯 판이 닫힌 뒤에
   } else if (s.mode === 'boss') {   // 보스 협동전: 걸린 시간 (체력 막대는 boss.js)
     const t = Math.floor(s.time || 0); modeLabel = '보스전';
@@ -203,7 +203,7 @@ function frame(now) {
   BossFx.frame(s, dt, now);   // 보스 협동전: 용암괴수·예고·카메라 (boss.js)
   roundFrame(s, dt, side);   // 아레나 라운드 사이: 쓰러뜨림 카메라(게임 카메라를 덮어씀)·금 간 땅·스탯 판 (round.js)
   duoFrame(s, dt, now);   // 함께 하는 웨이브: 작은 지도·친구 칸·방향 표시·살리기 고리 (duo.js)
-  Past81.frame(s, dt);   // 보스전 완벽한 순간 (past.js)
+  Past81.frame(s, dt); Run111.frame(s, dt); Lake111.frame(s, dt);   // 보스전 완벽한 순간 (past.js)
   DragonFx.frame(s, dt, now);   // 웨이브 30 큰 용 (dragon.js)
   if (typeof ItemE !== 'undefined') ItemE.frame(s, dt, now);   // 보물 상자·전환 버튼 (item.js)
   if (typeof ShopE !== 'undefined') ShopE.frame(s, dt);   // 라인전 돈·상점 (shop.js)
@@ -237,12 +237,12 @@ function arenaCd(s) {
     if (left > 0 && left <= CD_LEAD) { const k = Math.ceil(left); key = 'n' + k; html = '<b>' + k + '</b>초 뒤 땅이 줄어요'; }
     else if (left <= 0 && left > -2) { key = 'm'; html = '땅이 줄어들어요!'; }
     const cl = ARENA_CLOSE_T - (s.rt || 0);   // 긴 라운드: 용암이 가운데까지
-    if (cl > 0 && cl <= CD_LEAD) { const k = Math.ceil(cl); key = 'c' + k; html = '<b>' + k + '</b>초 뒤 용암이 다 덮어요'; }
-    else if (cl <= 0 && cl > -2) { key = 'cm'; html = '용암이 가운데까지 차올라요!'; }
+    if (cl > 0 && cl <= CD_LEAD) { const k = Math.ceil(cl); key = 'c' + k; html = '<b>' + k + '</b>초 뒤 ' + (LAKEM ? '얼음이 다 녹아요' : '용암이 다 덮어요'); }
+    else if (cl <= 0 && cl > -2) { key = 'cm'; html = LAKEM ? '얼음이 가운데까지 녹아요!' : '용암이 가운데까지 차올라요!'; }
   }
   const el = $('cdown');
   if (!key) { if (!el.hidden) el.hidden = true; cdKey = ''; return; }
-  if (key !== cdKey) { cdKey = key; el.innerHTML = CHIP.ui('lava') + (html.match(/<b>.*<\/b>/) || [''])[0]; el.classList.remove('go'); void el.offsetWidth; el.classList.add('go'); }
+  if (key !== cdKey) { cdKey = key; el.innerHTML = CHIP.ui(LAKEM ? 'melt' : 'lava') + (html.match(/<b>.*<\/b>/) || [''])[0]; el.classList.remove('go'); void el.offsetWidth; el.classList.add('go'); }
   if (el.hidden) el.hidden = false;
 }
 

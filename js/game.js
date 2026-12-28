@@ -74,10 +74,16 @@ function startHost(load, mode) {
   Net.onIncoming = L => { L.onData = (d, l) => MySk.room(() => hostRecv(d, l)); L.onClose = l => MySk.room(() => hostClose(l)); };   // room: 방 안에서 스킬을 만드는 중에도 받는다 (my.js)
 }
 // 손님이 스킬을 고르기 전에 방 종류를 묻는다 (라인전 6개 · 아레나 8개). back: 하던 판으로 돌아온 손님이라 다시 고르지 않는다
+const opOk = v => Stage.clamp(v), sMap = s => s.bo ? s.bo.ice : s.mp || 0;
+// 보스전은 방에 있는 모두가 연 단계만 (시안 111 나). 아직 못 연 친구가 들어오면 그 친구에게 맞춰 내린다
+function roomLim() { let k = Stage.opened(), who = ''; for (const q of Game.seats) { const n = q.op || 1; if (n < k) { k = n; who = q.nm; } } return { k, who }; }
+function roomFit() { if (Game.mode !== 'boss' || mainS()) return; const L = roomLim(); if (ICEB < L.k) return; bossKind(L.k - 1); Load.want(Game.mode, [Game.myHero]); roomSay((L.who || '친구') + '님이 아직 못 연 단계라 ' + Stage.now('boss').t + '로 바꿨어요'); if (Game.ph) drawPick(); }
+function roomMap(k) { if (mainS() || Game.role !== 'host') return; mapSet(Game.mode, k); roomFit(); Load.want(Game.mode, [Game.myHero]); drawRoom(); }   // 방장이 방에서 단계나 맵을 바꿨다
 function hostAsk(L, d) {
   let q = seatOf(d.gid); if (mainS() ? !q || q.left : !q && Game.seats.length >= seatMax()) return turnAway(L);
   if (!mainS()) { if (!q) q = newSeat(d.gid); q.nm = nameOk(d.nm); q.hr = heroFree(heroOk(d.hero), q); seatLink(q, L); }
-  L.send({ t: 'mode', mode: mainS() ? mainS().mode || '' : Game.mode, back: mainS() ? 1 : 0, you: q.hr, bk: mainS() && mainS().bo ? mainS().bo.ice : ICEB }); if (!mainS()) drawRoom();   // bk: 보스전의 보스
+  if (!mainS()) { q.op = opOk(d.st); roomFit(); }
+  L.send({ t: 'mode', mode: mainS() ? mainS().mode || '' : Game.mode, back: mainS() ? 1 : 0, you: q.hr, bk: mainS() ? sMap(mainS()) : mapNo(Game.mode) }); if (!mainS()) drawRoom();   // bk: 보스전의 단계 · 아레나의 맵 (rules.js의 mapSet)
 }
 function hostHello(L, d) {
   let q = seatOf(d.gid);
@@ -86,14 +92,14 @@ function hostHello(L, d) {
     seatLink(q, L); q.out.reset(); seatBack(q); return sendStart(q);
   }
   if (!q) { if (Game.seats.length >= seatMax()) return turnAway(L); q = newSeat(d.gid); }
-  seatLink(q, L); q.nm = nameOk(d.nm); q.hr = heroFree(heroOk(d.hero), q); q.raw = d.load; q.my = d.my; q.rdy = 1; if (Array.isArray(d.load)) q.pk = d.load.slice(0, 8); drawRoom(); goIfReady();
+  seatLink(q, L); q.nm = nameOk(d.nm); q.hr = heroFree(heroOk(d.hero), q); q.raw = d.load; q.my = d.my; q.rdy = 1; if (d.st) q.op = opOk(d.st); roomFit(); if (Array.isArray(d.load)) q.pk = d.load.slice(0, 8); drawRoom(); goIfReady();
 }
 function begin(G) {   // 자리에 있는 사람들과 새 판
   const n = G.length + 1; for (const q of Game.seats) if (!G.includes(q) && q.L) turnAway(q.L);
   const tv = !coMode(Game.mode) && n > 2, N = tv ? SEATS : n;   // 2대2는 방에서 정한 자리가 영웅 번호(짝수 파랑, 홀수 빨강), 빈자리는 봇
   Game.seats = G; Net.links = G.map(q => q.L); G.forEach((q, k) => {
     q.i = tv ? q.pos : k + 1; q.q = []; q.out.reset(); q.lost = 0;
-    if (!coMode(Game.mode)) myTake(q.my, q.i * 3, 3); q.load = cleanLoad(myMove(q.raw, q.i * 3), Game.mode, q.i);
+    if (myMd(Game.mode)) myTake(q.my, q.i * 3, 3); q.load = cleanLoad(myMove(q.raw, q.i * 3), Game.mode, q.i);
   });
   const P = Array.from({ length: N - 1 }, (_, k) => G.find(q => q.i === k + 1)), used = [Game.myHero, ...G.map(q => q.hr)], L = P.map(q => q ? q.load : randLoad(Game.mode));
   Game.heroes = [Game.myHero, ...P.map(q => q ? q.hr : pickOf(HEROS.filter(h => !used.includes(h))))]; Game.names = [Game.myName, ...P.map(q => q ? q.nm : '봇')]; Game.waiting = false; Game.evx = []; Game.nw = (Game.nw || 0) + 1;
@@ -101,7 +107,7 @@ function begin(G) {   // 자리에 있는 사람들과 새 판
   Game.s = newState(Game.mode, Game.load, L[0], Game.heroes, N, L.slice(1)); G.forEach(q => { Game.s.p[q.i].seq = q.lastQ; }); hideBanner(); enterGame(); if (n < 3) supGo(Game.s);
   G.forEach(sendStart);
 }
-const sendStart = q => q.L.send({ t: 'start', you: q.i, nw: Game.nw, code: Game.code, nm: Duel.keep('names'), hr: Duel.keep('heroes'), mode: mainS().mode || '', bk: mainS().bo ? mainS().bo.ice : 0, my: myPack(0, MY_ID.length) });   // 손님은 방장이 고른 모드(라인전·아레나)로 들어간다
+const sendStart = q => q.L.send({ t: 'start', you: q.i, nw: Game.nw, code: Game.code, nm: Duel.keep('names'), hr: Duel.keep('heroes'), mode: mainS().mode || '', bk: sMap(mainS()), my: myPack(0, MY_ID.length) });   // 손님은 방장이 고른 모드(라인전·아레나)로 들어간다
 function hostRecv(d, L) {
   if (Game.role !== 'host') return; Game.recv++;
   if (d.t === 'ask') return hostAsk(L, d); if (d.t === 'hello') return hostHello(L, d);
@@ -166,7 +172,7 @@ function takeOver() {
 }
 function aloneNow(s) { roomName(); $('net').hidden = true; if (s.over) return; flashText('친구가 나갔어요', '#ffd166', '혼자 이어서 해요' + (s.wave < WAVE_N ? ' · 다음 웨이브부터 몬스터도 1인분' : '')); }
 // 방 들어가기: 연결 → 방 종류 묻기(ask) → 스킬 고르기 → joinLoad로 들어가기(hello)
-function sendHello() { Net.send({ t: 'hello', gid: Game.gid, load: Game.load, hero: Game.coHero || Game.myHero, nm: Game.myName, my: MySk.pack() }); }
+function sendHello() { Net.send({ t: 'hello', gid: Game.gid, load: Game.load, hero: Game.coHero || Game.myHero, nm: Game.myName, my: MySk.pack(), st: Stage.opened() }); }
 function joinLoad(load) {
   Game.load = load; $('lobbyMsg').textContent = '연결 중…';
   if (Net.conn && Net.conn.open) sendHello(); else Net.join(Game.code);   // 고르는 사이 끊겼으면 다시 연결
@@ -188,7 +194,7 @@ function startJoin(code) {
       setTimeout(() => MySk.room(() => { if (mine()) { watch(); Net.join(code); } }), JOIN.gap); }
     else if (!Game.s) showLobby('연결 실패: ' + e.type);
   });
-  Net.onOpen = () => MySk.room(() => { n = 0; clearTimeout(tm); Game.lastMsg = performance.now(); if (Game.load || Game.s) sendHello(); else Net.send({ t: 'ask', gid: Game.gid, nm: Game.myName, hero: Game.myHero }); });
+  Net.onOpen = () => MySk.room(() => { n = 0; clearTimeout(tm); Game.lastMsg = performance.now(); if (Game.load || Game.s) sendHello(); else Net.send({ t: 'ask', gid: Game.gid, nm: Game.myName, hero: Game.myHero, st: Stage.opened() }); });
   Net.onData = d => { Game.lastMsg = performance.now(); Game.recv++; MySk.room(() => guestRecv(d)); };
   Net.onClose = () => MySk.room(guestLost);
   Net.join(code);
@@ -199,11 +205,11 @@ function guestRecv(d) {
     clearInterval(Game.reconnTimer); Game.reconnTimer = null; hideBanner();
     Game.me = d.you || 1; Game.heroes = Array.isArray(d.hr) ? d.hr.map(heroOk) : ['lion', Game.myHero]; Game.names = Array.isArray(d.nm) ? d.nm.map(nameOk) : ['', ''];
     myTake(d.my, 0, MY_ID.length);   // 모두가 만든 스킬 (영웅 번호마다 셋)
-    if (d.mode === 'boss') bossKind(d.bk);
+    mapSet(d.mode, d.bk);
     if (!Game.s || Game.nw !== d.nw) { Game.nw = d.nw; Game.s = newState(modeOk(d.mode), null, null, Game.heroes, Game.heroes.length); Game.offX = Game.offY = 0; Game.pred = null; Game.hist = []; Game.snaps = []; enterGame(); }
   } else if (d.t === 'mode') {
     if (Game.s || Game.load) return;
-    if (d.back) sendHello(); else { Game.mode = modeOk(d.mode); bossKind(d.bk); Load.want(Game.mode, [Game.myHero]); if (coMode(Game.mode)) Game.coHero = heroOk(d.you) === Game.myHero ? '' : heroOk(d.you); if (Game.ph) pickSay(); }
+    if (d.back) sendHello(); else { Game.mode = modeOk(d.mode); mapSet(d.mode, d.bk); Load.want(Game.mode, [Game.myHero]); if (coMode(Game.mode)) Game.coHero = heroOk(d.you) === Game.myHero ? '' : heroOk(d.you); if (Game.ph) pickSay(); }
   } else if (d.t === 'lds') Gate.lds(d.l, d.go);   // 모두 몇 % 받았는지
   else if (d.t === 'room') roomGot(d);   // 방장이 시작하기를 기다리는 방
   else if (d.t === 'full') { showLobby('이미 시작했거나 자리가 찬 방이에요'); }
@@ -220,8 +226,8 @@ function guestSnap(raw) {
   s.pr = d.pr.map(a => ({ id: a[0], o: a[1], x: a[2], y: a[3], vx: a[4], vy: a[5], el: ELS[a[6]], sk: SKI[a[7]], shard: a[8] || 0, autoKind: a[9] || 0, at: now }));
   s.zn = d.z.map(a => ({ id: a[0], k: ZK[a[1]], x: a[2], y: a[3], dx: a[4], dy: a[5], t: a[6], t0: a[7], r: a[8], w: a[9], el: ELS[a[10]], o: a[11], src: a[12] || 0, at: now }));
   const u = d.su || [0]; s.hot = u[0] === 1 ? { i: u[1], t: u[2] } : null; s.gift = u[0] === 2 ? { id: u[1], x: u[2], y: u[3], t: u[4] } : null; s.sw = u[0] === 3 ? { t: u[1], on: u[2] } : null;
-  if (d.a) { s.rw = [d.a[0], d.a[1]]; s.rd = d.a[2]; s.safe = d.a[3]; s.hold = d.a[4]; s.rt = d.a[5]; s.gp = d.a[6] || 0; s.gt = d.a[7] || 0; s.gw = d.a[8]; s.str = unpackStar(d.a[9]); }   // gp: 라운드 사이 (1 카메라 · 2 스탯 판), gt: 남은 시간, gw: 이긴 쪽
-  if (d.rs) s.st = d.rs.map(a => ({ d: a[0], c: a[1], v: a[2], b: 0, pf: a[3] || 0, rec: a[4] || [], dn: a[5] || 0 }));   // 결과 화면 기록
+  if (d.a) { s.rw = [d.a[0], d.a[1]]; s.rd = d.a[2]; s.safe = d.a[3]; s.hold = d.a[4]; s.rt = d.a[5]; s.gp = d.a[6] || 0; s.gt = d.a[7] || 0; s.gw = d.a[8]; s.str = unpackStar(d.a[9]); s.ik = unpackIce(d.a[10]); }   // gp: 라운드 사이 (1 카메라 · 2 스탯 판), gt: 남은 시간, gw: 이긴 쪽
+  if (d.rs) s.st = d.rs.map(a => ({ d: a[0], c: a[1], v: a[2], b: 0, pf: a[3] || 0, rec: a[4] || [], dn: a[5] || 0, dv: a[6] || 0 }));   // 결과 화면 기록
   s.over = d.over; s.winner = d.w; s.why = d.why; s.time = d.tm; s.t = mkTowers(s.mode).map((t, k) => Object.assign(t, { hp: d.t2[k] }));
   s.m = d.m.map(a => ({ id: a[0], tm: a[1], ty: a[2], x: a[3], y: a[4], hp: a[5], mhp: a[6], f: a[7] & 7, psn: a[7] & 8 ? 1 : 0, crs: a[7] & 16 ? 1 : 0, ak: a[7] & 32 ? 1 : 0, dph: a[7] >> 6 & 3, tired: a[7] & 256 ? 1 : 0, evo: a[7] >> 9 & 3, summon: a[8] >= 0 ? 1 : 0, life: a[8], life0: 100, ...unpackMsk(s, a[9]) }));
   if (LANEM) { s.p.forEach((q, i) => { q.uns = d.vs >> i & 1; }); if (sightOn(s)) markUns(s, me); }

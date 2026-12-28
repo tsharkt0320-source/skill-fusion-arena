@@ -120,7 +120,7 @@ const PadE = (() => {
   new MutationObserver(lay).observe(pad, { childList: true }); lay();
   document.head.append(Object.assign(document.createElement('style'), { textContent: '.pad .sk{padding:4px 1px 1px;letter-spacing:-.4px}.pad .base-skill{padding:2px 0 0}#pad .sk-name.sm{font-size:9.5px;letter-spacing:-.7px}body.noKey #pad .sk{font-size:12.5px}body.noKey #pad .sk-name.sm{font-size:11px}#pad .sk em{top:-6px;right:-5px}body.noKey #pad .sk em{display:none}' }));
   // 설정 창의 단추 (sound.js의 창)
-  const go = document.createElement('button'); go.className = 'lb-cancel'; go.id = 'padGo'; go.textContent = '버튼 자리 바꾸기'; go.onclick = () => { openSnd(false); open(); }; $('sndMute').before(go);
+  const go = document.createElement('button'); go.id = 'padGo'; go.textContent = '버튼 자리 바꾸기'; go.onclick = () => { openSnd(false); open(); }; $('sndBtns').append(go);
   const book = c => { const r = c > 5 ? 7 - c : c < 3 ? 1 : 0, x = c > 5 ? 0 : 3 - c % 3; return [30 + x * 56, 31 + r * 56]; };   // 스킬 책의 자리 (늘 처음 배치)
   return { open, off, lay, sync, plan, spare, book, reset: () => { at = []; sig = ''; }, sm: n => / /.test(n) && /\S{4}/.test(n) || n.length > 9 ? ' sm' : '', cells: () => at, get on() { return !!ed; }, get P() { return ed ? ed.P : now(); } };
 })();

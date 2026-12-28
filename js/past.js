@@ -46,7 +46,7 @@ window.Past81 = (() => {
     else { pf = s.bo.pfn[i]; for (const k in s.bo.rec[i]) r[k] = s.bo.rec[i][k].slice(); }
     const a = Object.keys(r).filter(k => !/^(claw|ball|shard)$/.test(k)).reduce((v, k) => [v[0] + r[k][0], v[1] + r[k][1]], [0, 0]);   // 자주 나오는 기본 공격은 모두 합친 비율에서 뺀다
     const dn = s.p.map((p, j) => Game.role === 'guest' ? (s.st[j] || {}).dn || 0 : s.bo.dn[j]).reduce((v, n, j) => v + (Game.role === 'bot' && j !== i ? 0 : n), 0);   // 봇 친구가 쓰러진 것은 안 센다
-    return { r, a, pf, dn };
+    return { r, a, pf, dn, dv: Game.role === 'guest' ? (s.st[i] || {}).dv || 0 : s.bo.dvb[i] };
   }
   const pct = a => a[0] ? Math.round((a[0] - a[1]) / a[0] * 100) : 0, rate = a => a[1] / a[0];
   // 이번 판 → 화면에 보일 것. old: 지난 기록 (없으면 첫 판)
@@ -55,14 +55,14 @@ window.Past81 = (() => {
     for (const x of L) x.up = x.o ? rate(x.o) - rate(x.n) : 0;
     return { L, best: L.filter(x => x.up > .001).sort((a, b) => b.up * Math.min(4, b.n[0]) - a.up * Math.min(4, a.n[0])).slice(0, 3), aim: L.filter(x => x.n[1] > 0 && !/^(claw|ball|shard)$/.test(x.k)).sort((a, b) => rate(b.n) * Math.min(3, b.n[0]) - rate(a.n) * Math.min(3, a.n[0]))[0] || null };
   }
-  function keep(now, old) { if (now.a[0] < 8) return; save({ v: 1, r: { ...(old && old.r || {}), ...now.r }, a: now.a, pf: now.pf }); }   // 바로 나간 판은 안 남긴다. 이번에 안 나온 공격은 예전 기록을 그대로 둔다
+  function keep(now, old) { if (now.a[0] < 8) return; save({ v: 1, r: { ...(old && old.r || {}), ...now.r }, a: now.a, pf: now.pf, dv: now.dv }); }   // 바로 나간 판은 안 남긴다. 이번에 안 나온 공격은 예전 기록을 그대로 둔다
   const F = a => `${a[0]}번 중 ${a[1]}번`;
   const li = x => { const e = el72('li'), r = el72('span'); r.append(x.o ? '지난번 ' + F(x.o) + ' → ' : '', el72('em', x.up > .001 ? 'up' : '', x.o ? '이번 ' + F(x.n) : F(x.n))); e.append(el72('div', '', NAME[x.k]), r); return e; };
   function card(s) {
     if (s.my81 === undefined) { const now = mine(s), old = load(); s.my81 = now.a[0] ? { now, old } : null; if (s.my81) keep(now, old); }   // 한 판에 한 번만 저장한다
     if (!s.my81) return null; const { now, old } = s.my81, goal = goals(s), W = weigh(now, old), c = el72('div', 'p81'), big = el72('div', 'p8b'), ul = el72('ul');
     const box = (n, v, o, u) => { const d = el72('div'); d.append(n, el72('b', o !== null && v > o ? 'up' : '', v + u), o === null ? '' : '지난번 ' + o + u); return d; };
-    big.append(box('넘긴 공격', pct(now.a), old ? pct(old.a) : null, '%'), box('완벽한 순간', now.pf, old ? old.pf : null, '번'));
+    big.append(box('넘긴 공격', pct(now.a), old ? pct(old.a) : null, '%'), box('완벽한 순간', now.pf, old ? old.pf : null, '번'), box('이어 피하기', now.dv, old && old.dv !== undefined ? old.dv : null, '번'));
     c.append(goal, el72('h3', '', old ? '지난번의 나와 비교' : '이번 기록'), big);
     if (old) { if (W.best.length) { c.append(el72('p', 'none', '맞은 횟수가 줄었어요'), ul); W.best.forEach(x => ul.append(li(x))); } else c.append(el72('p', 'none', '이번에는 맞은 횟수가 줄어든 공격이 없어요')); }
     else c.append(el72('p', 'none', '다음 판부터 지난번과 비교해 드려요'));
@@ -94,7 +94,8 @@ window.Past81 = (() => {
     const d = el72('div'); d.append(el72('h3', '', '별 조건'), u); return d;
   }
   function lobby() {   // 로비의 보스전 칸: 지금까지의 별
-    LB_MODES.forEach((M, k) => { if (M.id !== 'boss' && M.id !== 'ice') return; const b = $('lbMaps').children[k]; if (!b) return; const n = sLoad(M.ice), r = row(i => i < n ? 'on' : '', 'l98'); r.setAttribute('role', 'img'); r.setAttribute('aria-label', '별 다섯 개 중 ' + n + '개'); b.querySelector('.s98')?.remove(); b.append(r); });
+    LB_MODES.forEach((M, k) => { if (M.id !== 'boss') return; const b = $('lbMaps').children[k]; if (!b) return; const n = sLoad(Stage.last('boss')), r = row(i => i < n ? 'on' : '', 'l98'); r.setAttribute('role', 'img'); r.setAttribute('aria-label', '별 다섯 개 중 ' + n + '개'); b.querySelector('.s98')?.remove(); b.append(r); });
   }
-  return { stars98, lobby, perf, use, frame, words, card, clear, load, save, weigh, mine, NAME };
+  const starRow = n => { const r = row(i => i < n ? 'on' : ''); r.setAttribute('role', 'img'); r.setAttribute('aria-label', '별 다섯 개 중 ' + n + '개'); return r; };
+  return { stars98, lobby, sLoad, starRow, perf, use, frame, words, card, clear, load, save, weigh, mine, NAME };
 })();
