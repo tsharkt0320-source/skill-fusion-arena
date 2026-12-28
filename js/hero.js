@@ -176,14 +176,13 @@
   let moves = null;
   // 고르거나 만났을 때 받는다 (한 명 0.5~0.9MB, 압축해서 0.2~0.3MB)
   function needOwn(id) {
-    if (!USE || GOT[id] || !MODELS[id]) return; GOT[id] = 1; if (!moves) { moves = load('moves'); moves.catch(() => { moves = null; }); }
+    if (!USE) return; if (!moves) { moves = load('moves'); moves.catch(() => { moves = null; }); } if (GOT[id] || !MODELS[id]) return; GOT[id] = 1;
     Promise.all([load(id), moves]).then(([g, m]) => {
       const own = Object.fromEntries(g.animations.map(c => [c.name, c]));
       KN[id] = { scene: g.scene, scale: MODELS[id].sc, clips: g.animations.filter(c => /^(own|g3)_/.test(c.name)).concat(m.animations.map(c => own[c.name] ? new T.AnimationClip(c.name, c.duration, c.tracks.concat(own[c.name].tracks)) : c)) }; swapIn(id);
     }).catch(e => { setTimeout(() => { GOT[id] = 0; }, 5000); console.warn('모델을 못 불러왔어요', id, e); });
   }
   window.heroNeed = needOwn;
-  for (const id of ['lion', 'star', 'hunter']) needOwn(id);   // 셋은 미리, 나머지는 필요할 때
   // ---- 웨이브에서 자라는 모습: 무기(6) → 어깨·망토(12) → 완성(18). 맞는 크기와 세기는 그대로 ----
   const GROW = [6, 12, 18], UPN = 40, UPT = 1.9; let upG = null, upM = null; const m4 = new T.Matrix4(), q4 = new T.Quaternion(), v3 = new T.Vector3(), s3 = new T.Vector3();
   const stageOf = lv => typeof Game !== 'undefined' && Game.s && Game.s.mode === 'wave' ? GROW.filter(x => lv >= x).length : 0;

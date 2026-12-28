@@ -1,7 +1,7 @@
-// 내가 만드는 스킬 (시안 82 나 "차례대로 만들기", 2026-12-25 사용자): 저장 세 칸 · 모양 → 끝 효과 → 점수 → 이름 네 장 · 뒤에서 영웅이 바로 쏘는 자리 · 쏴 보기 · 친구 코드 · 라운드 시작에 상대의 스킬 알리기
+// 내가 만드는 스킬 (시안 82 나 "차례대로 만들기", 2026-12-25 사용자): 저장 세 칸 · 모양 → 끝 효과 → 점수 → 이름 네 장 · 뒤에서 영웅이 바로 쏘는 자리 · 쏴 보기 · 라운드 시작에 상대의 스킬 알리기
 // 규칙과 수치는 rules.js의 "내가 만드는 스킬"(mySet·myRead·myTake)과 CFG.my. 불리는 곳: input.js tick(bot·world), ui.js frame, lobby.js(로비 단추·스킬 책), game.js(hello·start). 저장은 이 기기에만(sfa-my)
 const MySk = (() => {
-  const KEY = 'sfa-my', DEMO = 'myB1';   // DEMO: 만드는 동안 잠깐 쓰는 번호 (방에 있을 때는 만들 수 없다)
+  const KEY = 'sfa-my', DEMO = 'myB1';   // DEMO: 만드는 동안 잠깐 쓰는 번호. 친구 방에서 함께 고르는 중에도 만들 수 있다 (아래 room)
   let SV = [null, null, null]; try { const v = JSON.parse(localStorage.getItem(KEY) || 'null'); if (Array.isArray(v)) SV = [0, 1, 2].map(i => Array.isArray(v[i]) ? myRead(v[i][0], v[i][1], 1) : null); } catch (e) {}
   const reg = () => MY_ID.forEach((id, i) => mySet(id, SV[i] || null));
   function store() { try { localStorage.setItem(KEY, JSON.stringify(SV.map(m => m && [myCode(m), m.n]))); } catch (e) {} reg(); dropMy(); }
@@ -13,24 +13,29 @@ const MySk = (() => {
   const ic = m => `<span class="my-i" style="--c:${m.c}">${icon(MY_S[m.s].b)}<u style="background:${FU[m.e].c}">${eic(m.e)}</u></span>`;
   const sub = m => MY_S[m.s].n + ' + ' + FU[m.e].n;
   // on: '' · 'demo' 뒤에서 저절로 쏘기 · 'play' 내가 쏘기. back: 다 하면 돌아갈 곳 ('' 로비 · 스킬 책의 시작 종류)
-  let m = nw(), slot = 0, step = 0, on = '', back = '', load0 = null, tabs = ['', ''], home = [], walk = 0, p0 = 0, dir = 1, t = 0, vw = '', msg = '';
+  let m = nw(), slot = 0, step = 0, on = '', back = '', load0 = null, tabs = ['', ''], home = [], walk = 0, p0 = 0, dir = 1, t = 0, vw = '';
 
+  // ---- 친구 방 안에서 만들기 (2026-12-28 사용자) ----
+  // busy: 방에 있는 채로 만드는 중. held: 뒤에서 쏘는 동안(Game이 혼자 연습 판) 맡아 둔 방의 상태. 그동안 온 소식은 room()이 방의 상태로 바꿔 놓고 처리한 뒤 되돌린다
+  const RK = ['role', 'me', 'code', 'load', 'load1', 'heroes', 'ph', 'rl', 'rme', 'room', 's'], grab = () => Object.fromEntries(RK.map(k => [k, Game[k]])); let busy = 0, held = null;
+  const off3 = () => { for (const id of ['pickRoom', 'waitRoom']) $(id).hidden = true; };
+  function drop() { busy = 0; held = null; if (on) { on = ''; vw = ''; cam.clearViewOffset(); document.body.classList.remove('myOn', 'myDemo'); if (!Game.s || Game.role === 'bot') mySet(DEMO, null); load0 = null; } for (const q of [HM, M, B, E]) q.hidden = true; }   // 방이 닫혔거나 판이 시작됐다: 만들던 것을 치운다
+  function room(f) {
+    if (!busy) return f();
+    if (!held) { f(); if (busy) Game.s || !Game.role ? drop() : off3(); return; }
+    const now = grab(); Object.assign(Game, held); try { f(); } finally { if (busy && held) { if (Game.s || !Game.role) drop(); else { held = grab(); Object.assign(Game, now); off3(); } } }
+  }
   // ---- 저장 칸 ----
   function drawHome() {
-    HM.innerHTML = `<div class="w"><div class="st"><span>내가 만드는 스킬</span><button class="x" data-x="1" aria-label="닫기">✕</button></div><p>모양과 끝 효과를 고르고 점수 ${CFG.my.pt}점을 나눠요. 아레나에서 여덟 칸 중 한 칸에 넣어 써요.</p>
+    HM.innerHTML = `<div class="w"><div class="st"><span>내가 만드는 스킬</span><button class="x" data-x="1" aria-label="닫기">✕</button></div><p>모양과 끝 효과를 고르고 점수 ${CFG.my.pt}점을 나눠요. 아레나에서 여덟 칸 중 한 칸에 넣어 써요. 상대에게는 저절로 전해지고, 무슨 스킬인지는 경기가 끝나면 알려 줘요.</p>
     <div class="o">${SV.map((x, i) => x ? `<button data-v="${i}">${ic(x)}<div><b>${myName(x)}</b><span>${sub(x)}</span></div></button>` : `<button data-v="${i}" class="em"><i>+</i><div><b>새로 만들기</b><span>${i + 1}번 칸이 비었어요</span></div></button>`).join('')}</div>
-    <h3>친구 코드로 받기</h3><div class="cd"><input id="myC" maxlength="9" placeholder="8글자 코드" aria-label="친구의 스킬 코드" autocomplete="off"><button data-c="1">받기</button></div><p class="ms" role="status">${msg}</p></div>`; HM.hidden = false; msg = '';
+    </div>`; HM.hidden = false;
   }
-  function open(from) { if (Lobby.noGame) return; back = from || ''; $('pickRoom').hidden = true; openSheet(''); msg = ''; drawHome(); }
-  function shut() { HM.hidden = true; if (back) openPick(back); else { $('lobby').hidden = false; drawLobby(); } }
+  function open(from) { if (Lobby.noGame) return; back = from || ''; busy = Game.ph && Game.role && /^(host|join)/.test(back) ? 1 : 0; if (busy && Game.load) { Game.load = null; pickSay(); } $('pickRoom').hidden = true; openSheet(''); drawHome(); }
+  function shut() { HM.hidden = true; if (busy) { busy = 0; if (!Game.ph) { roomBackIn(); return; } } if (back) openPick(back); else { $('lobby').hidden = false; drawLobby(); } }
   HM.onclick = e => {
     const b = e.target.closest('button'); if (!b) return; const d = b.dataset; snd('btn');
     if (d.x) shut(); else if (d.v) { slot = +d.v; if (SV[slot]) { m = cp(SV[slot]); HM.hidden = true; card(); } else edit(nw()); }
-    else if (d.c) {
-      const x = myRead($('myC').value, '', 1), k = SV.indexOf(null);
-      msg = !x ? '맞지 않는 코드예요. 여덟 글자를 다시 확인해 주세요.' : k < 0 ? '세 칸이 모두 찼어요. 한 칸을 먼저 비워 주세요.' : '';
-      if (!msg) { SV[k] = x; store(); msg = myName(x) + '을(를) ' + (k + 1) + '번 칸에 넣었어요.'; } const v = $('myC').value; drawHome(); if (!x) $('myC').value = v;
-    }
   };
   // ---- 차례대로 네 장 ----
   const STEP = ['어떤 모양으로 쏠까요?', '맞으면 어떻게 될까요?', '점수를 나눠 주세요', '이름과 색을 정해요'];
@@ -64,7 +69,7 @@ const MySk = (() => {
   };
   // ---- 만든 스킬 카드 ----
   function card(done) {
-    const left = myLeft(m); E.innerHTML = `<div class="s"><h3>${done ? '완성했어요!' : slot + 1 + '번 칸'}</h3><div class="r">${ic(m)}<div><b>${myName(m)}</b></div></div>${nums(m)}${left ? `<p>점수가 ${left}점 남았어요. 고치기에서 더 넣을 수 있어요.</p>` : ''}<p>이 코드를 친구에게 보내면 똑같은 스킬을 받을 수 있어요.</p><code>${myCode(m)}</code><div class="cs"><button data-k="del">비우기</button><button data-k="edit">고치기</button><button data-k="play">쏴 보기</button></div><div class="cs"><button class="go" data-k="ok">좋아요</button></div></div>`; E.hidden = false;
+    const left = myLeft(m); E.innerHTML = `<div class="s"><h3>${done ? '완성했어요!' : slot + 1 + '번 칸'}</h3><div class="r">${ic(m)}<div><b>${myName(m)}</b></div></div>${nums(m)}${left ? `<p>점수가 ${left}점 남았어요. 고치기에서 더 넣을 수 있어요.</p>` : ''}<div class="cs"><button data-k="del">비우기</button><button data-k="edit">고치기</button><button data-k="play">쏴 보기</button></div><div class="cs"><button class="go" data-k="ok">좋아요</button></div></div>`; E.hidden = false;
   }
   E.onclick = e => {
     const b = e.target.closest('button'), k = b ? b.dataset.k : ''; if (!k) return; snd('btn');
@@ -75,14 +80,14 @@ const MySk = (() => {
   const AT = { ball: 210, tri: 150, back: 200, cut: 80, line: 190, drop: 220, dash: 150, wave: 80, three: 200, homing: 220, burst: 190, orb: 190, rock: 180, stab: 85, spin: 75, kick: 150, jump: 230, pil: 190, tide: 190, twist: 190, rain: 200, cloud: 190, loon: 190, tri3: 150 };
   const LS = { orb: 3.6, spin: 3.6, rain: 4.4, cloud: 5, tri3: 4, tide: 3.2 }, LE = { minion: 5.2, fire: 4.4, weak: 3.4, psn: 5, seal: 4.2, rev: 3, lift: 3.2, bomb: 4, echo: 3.2, hide: 4.4, post: 4.4, load: 2.6, dark: 3.4 };   // 상대와의 거리
   function start(kind) {
-    if (!load0) load0 = [Game.load, Game.load1]; loadBotCfg(); supSet(''); hideBanner(); mySet(DEMO, m);
+    if (busy && !held) held = grab(); if (!load0) load0 = [Game.load, Game.load1]; loadBotCfg(); supSet(''); hideBanner(); mySet(DEMO, m);
     Game.heroes = [Game.myHero, otherHero(Game.myHero)]; Game.role = 'bot'; Game.me = 0; Game.code = ''; Game.load = Game.load1 = ['mbolt', 'roll'];
-    const s = Game.s = newState('', Game.load, Game.load1, Game.heroes); Game.botT = 0; s.cp = []; s.next = 1e9; s.p[0].sk = kind === 'play' ? [newSlot(DEMO), newSlot('roll')] : [newSlot(DEMO)]; on = kind; enterGame(); t = 0;
+    const s = Game.s = newState('', Game.load, Game.load1, Game.heroes); Game.botT = 0; s.cp = []; s.next = 1e9; s.lit = 1; s.p[0].sk = kind === 'play' ? [newSlot(DEMO), newSlot('roll')] : [newSlot(DEMO)]; on = kind; enterGame(); t = 0;
     document.body.classList.toggle('myDemo', kind === 'demo'); document.body.classList.add('myOn');
     for (const ty of ['m', 'm', 'r']) s.m.push({ id: s.nid++, tm: 1, ty, x: 0, y: 0, hp: 400, mhp: 400, dmg: 0, exp: 0, cd: 1e9, slow: 0, slowK: 0, stun: 0, burn: 0, burnD: 0, burnBy: -1, kt: 0, kx: 0, ky: 0 });
     p0 = 0; home = [s.p[1], ...s.m].map(o => ({ o, x: 0, y: 0, w: 0 })); place(); if (kind === 'play') bar(); else B.hidden = true;
   }
-  function stop() { on = ''; vw = ''; cam.clearViewOffset(); document.body.classList.remove('myOn', 'myDemo'); M.hidden = B.hidden = true; mySet(DEMO, null); if (load0) [Game.load, Game.load1] = load0; load0 = null; showLobby(); $('lobby').hidden = !!back; }
+  function stop() { on = ''; vw = ''; cam.clearViewOffset(); document.body.classList.remove('myOn', 'myDemo'); M.hidden = B.hidden = true; mySet(DEMO, null); if (held) { const h = held; held = null; load0 = null; leaveGame(); Object.assign(Game, h); return; } if (load0) [Game.load, Game.load1] = load0; load0 = null; showLobby(); $('lobby').hidden = !!back; }
   function place() {
     const s = Game.s, p = s.p[0], demo = on === 'demo', a = demo ? AT[m.s] : 190, near = demo && a < 100, cx = W / 2 - 40, cy = H / 2, L = [[a / 2, 0], [a / 2 + (near ? 18 : 62), near ? 62 : -62], [a / 2 + (near ? 18 : 70), near ? -62 : 66], [a / 2 + 120, near ? 0 : 6]];
     Object.assign(p, { x: cx - a / 2, y: cy, fx: 1, fy: 0, kt: 0, dashT: 0, lock: 0, pend: null, mp: p.mmp, bar: 0, fuH: 0, hide: 0, spin: 0, ioN: 0, stN: 0, rev: 0, sil: 0, dk: 0 }); s.fo = []; s.fl = []; s.cq = []; s.tt = []; if (demo) p.hp = p.mhp * .6;
@@ -137,11 +142,20 @@ const MySk = (() => {
     else if (vw) { vw = ''; cam.clearViewOffset(); }
     const s = Game.s; if (!s || s.mode !== 'arena' || s.over) { if (!R.hidden) R.hidden = true; said = ''; return; }
     const L = foeL(s, Game.me).map(j => s.p[j].sk.find(q => isMy(q.id))).filter(Boolean), k = s.rd + L.map(x => x.id).join();
-    if (L.length && !s.gp && k !== said) { said = k; off = now + 5000; R.innerHTML = L.map(x => { const q = SK[x.id].my; return `${ic(q)}<div><small>상대가 만든 스킬</small><b>${SK[x.id].n}</b><span>${MY_S[q.s].n} · ${myFx(q)}</span></div>`; }).join(''); R.hidden = false; }
+    if (L.length && !s.gp && k !== said) { said = k; off = now + 5000; R.innerHTML = `<i class="q">?</i><div><small>${L.length > 1 ? '상대 두 명이' : '상대가'}</small><b>스킬을 만들어 왔어요</b><span>무슨 스킬인지는 경기가 끝나면 알려 줘요</span></div>`; R.hidden = false; }   // 경기 중에는 있다는 것만 (2026-12-28 사용자)
     if (!R.hidden && (now > off || s.gp)) R.hidden = true;
+  }
+  // 결과 화면(friend.js): 이번 경기에 가져온 내 스킬을 모두에게 공개한다. 앞 라운드에 쓴 것은 p.usd에 남아 있다
+  function reveal(s) {
+    if (s.mode !== 'arena') return null; const box = el72('div', 'rs-my');
+    for (const i of [...foeL(s, Game.me), ...s.p.map((_, j) => j).filter(j => j !== Game.me && same(s, j, Game.me))])
+      for (const id of [...new Set([...(s.p[i].usd || []), ...s.p[i].sk.map(x => x.id)])].filter(isMy)) {
+        const q = SK[id].my, d = el72('div'), w = el72('div'); d.innerHTML = ic(q); w.append(el72('small', '', (s.p.length > 2 ? nameOf(i) + '의' : '상대가 만든') + ' 스킬'), el72('b', '', SK[id].n), el72('span', '', MY_S[q.s].n + ' · ' + myFx(q))); d.append(w); box.append(d);
+      }
+    return box.childNodes.length ? box : null;
   }
   $('lbMy').onclick = () => open('');
   // 스킬 책과 버튼에 붙이는 것: 고른 색과 끝 효과 배지
   const css = id => isMy(id) ? ` style="--a:${SK[id].my.c};--b:${SK[id].my.c}"` : '', badge = id => isMy(id) ? `<i class="fu-b" style="background:${FU[SK[id].my.e].c}">${eic(SK[id].my.e)}</i>` : '';
-  return { open, css, badge, eic, bot, world, frame, reg, get on() { return on; }, get sv() { return SV; }, pack: () => SV.map(x => x && [myCode(x), x.n]) };
+  return { open, room, drop, reveal, css, badge, eic, bot, world, frame, reg, get on() { return on; }, get busy() { return busy; }, get sv() { return SV; }, pack: () => SV.map(x => x && [myCode(x), x.n]) };
 })();

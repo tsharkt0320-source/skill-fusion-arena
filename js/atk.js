@@ -1,4 +1,4 @@
-// ---------- 시안 87: 기본 공격 키우기 화면 (여럿 때리기 이펙트 · 야영지 "기본 공격" 칸) ----------
+// ---------- 시안 87: 기본 공격 키우기 화면 (여럿 때리기 이펙트 · 야영지 "영웅" 칸) ----------
 // 판정과 수치는 rules.js "기본 공격 키우기"(buSpread·buAtk·buCd)와 CFG.wave.ba. 여기는 그리기만 한다
 // 밖에서 부르는 것: sxBa(render.js) · baBody(camp.js). ba0 보통, ba1·ba2 큰 한 방(첫째·둘째 단계)
 const BA_NM = { war: ['기사', '앞을 넓게 베어요', '회오리 베기', '내 둘레를 한 바퀴 크게 베어요'], mage: ['마녀', '구슬이 터져 둘레까지 맞아요', '큰 별 터짐', '별이 훨씬 크게 터져요'], arch: ['사냥꾼', '화살이 뒤까지 뚫고 가요', '세 갈래 화살', '화살 세 발이 부채처럼 뚫고 가요'],
@@ -6,18 +6,16 @@ const BA_NM = { war: ['기사', '앞을 넓게 베어요', '회오리 베기', '
 const BA_IC = {
   pow: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 2l-1 5-9 9-3-3 9-9zM6.500 12.500l5 5-1.800 1.800-1.700-1.700L5 20.600 3.400 19l3-3-1.700-1.700z"/></svg>',
   spd: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M13 1L4 14h6l-1 9 10-14h-7z"/></svg>',
+  cr: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 1l2.600 6.200L21 4.500l-2.700 6.200L24 13l-5.700 1.900 2.200 6-6-2.600L12 24l-2.500-5.700-6 2.600 2.200-6L0 13l5.700-2.300L3 4.500l6.400 2.700z"/></svg>',
+  ev: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 2.500a2.600 2.600 0 1 1 0 5.200 2.600 2.600 0 0 1 0-5.200zM9 9l5-.6 3 3.600 4 .6v2.200l-5-.6-1.600-1.600-1.400 3.600 3 3V23h-2.400v-3.200L10 16.600 7.500 21H4.600L8.500 13l.5-1.800-2 .8-1 2.500-2-.8L5.500 10zM1 6h6v1.600H1zM0 17h4v1.600H0z"/></svg>',
   wide: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4C6.500 4 2 8 1 14c3-4 7-6 11-6s8 2 11 6C22 8 17.500 4 12 4zm0 8c-2.800 0-5 1.500-6.500 4.500 2-1.500 4-2.200 6.500-2.200s4.500.7 6.500 2.200C17 13.500 14.800 12 12 12z"/></svg>' };
-function baBody(p, n, off) {
-  const C = CFG.wave.ba, S = buSt(p); if (!S) return '<div class="cp-bd"></div>';
-  const N = BA_NM[p.cls], t = buN(p), lv = buBig(p), next = C.big.at[lv], pc = v => Math.round(v * 100), dmg = Math.round(NH(CFG.hero.atkDmg * lvScale(p.lv) * buAtk(p))), ps = (1 / buCd(p)).toFixed(2);
-  const row = (j, k, name, now, add) => '<div class="cp-row"><i>' + BA_IC[k] + '</i><div><b>' + name + ' <em>' + p.bu[j] + '/' + C.cap + '</em></b><span>' + now + '</span></div><button data-a="b,' + j + '"' + off(n < 1 || p.bu[j] >= C.cap) + '>' + (p.bu[j] >= C.cap ? '최고' : add) + '</button></div>';
-  return '<div class="cp-bd cp-ba"><div class="ba-big' + (lv ? ' on' : '') + '"><b>' + N[2] + (lv === 2 ? ' 2단계' : '') + '</b><span>' + (lv ? C.big.every[lv - 1] + '번째 공격마다 ' + N[3] : t + '/' + C.big.at[0] + '점을 모으면 ' + C.big.every[0] + '번째 공격마다 ' + N[3]) + (lv === 1 ? '. ' + C.big.at[1] + '점이면 ' + C.big.every[1] + '번째마다, 더 넓게' : '') + '</span><i style="--v:' + Math.min(100, t / C.big.at[1] * 100) + '%;--m:' + C.big.at[0] / C.big.at[1] * 100 + '%"></i></div>' +
-    row(0, 'pow', '힘', '한 방 피해 ' + dmg, '+' + pc(C.pow) + '%') + row(1, 'spd', '빠르기', '1초에 ' + ps + '번', '+' + pc(C.spd) + '%') + row(2, 'wide', '넓이', N[1], '+' + pc(C.wide) + '%') + '</div>';
+function baBody(p, up) {   // 강화 화면의 "영웅" 칸 (camp.js). up(누를 것, 막을지, 글자) = UP 단추
+  const C = CFG.wave.ba, S = buSt(p); if (!S) return '';
+  const N = BA_NM[p.cls], t = buN(p), lv = buBig(p), [A, B] = C.big.at, [E, F] = C.big.every, dmg = Math.round(NH(CFG.hero.atkDmg * lvScale(p.lv) * buAtk(p))), ps = (1 / buCd(p)).toFixed(2);
+  const row = (j, k, name, now) => cpRow('atk', BA_IC[k], name + ' <small>' + (p.bu[j] || 0) + '/' + C.cap + '</small>', now, up('b,' + j, p.bu[j] >= C.cap, p.bu[j] >= C.cap ? '최고' : 'UP'));
+  return '<div class="ba-big' + (lv ? ' on' : '') + '"><b>' + heroTitle(Game.myHero) + '의 특기 · ' + N[2] + '</b><span>' + (lv < 1 ? '힘·빠르기·넓이를 합쳐 ' + A + '번 올리면 ' + E + '번째 공격마다 ' + N[3] : (lv > 1 ? F : E) + '번째 공격마다 ' + N[3] + (lv < 2 ? '. ' + B + '번이면 ' + F + '번째마다, 더 넓게' : '')) + ' (지금 ' + t + '번)</span><i style="--v:' + Math.min(100, t / B * 100) + '%;--m:' + A / B * 100 + '%"></i></div>' +
+    row(0, 'pow', '힘', '한 방 피해 ' + dmg + ' (+' + pct(C.pow) + '%)') + row(1, 'spd', '빠르기', '1초에 ' + ps + '번 (+' + pct(C.spd) + '%)') + row(2, 'wide', '넓이', N[1] + ' (+' + pct(C.wide) + '%)') + row(3, 'ev', '회피', '기본 공격을 ' + pct(evOf(p)) + '% 피해요 (+' + pct(C.ev) + '%)') + row(4, 'cr', '크리티컬', pct(crOf(p)) + '% 확률로 ' + CFG.hero.crK + '배 (+' + pct(C.cr) + '%)');
 }
-{ const css = document.createElement('style'); css.textContent = `.cp-ba .cp-row em{font-style:normal;color:#ffe08a;font-size:14px;margin-left:4px}#camp nav button{white-space:nowrap}
-  .ba-big{background:#0a173099;border-radius:16px;padding:9px 14px 12px;display:grid;gap:3px}.ba-big b{font-weight:400;font-size:18px;color:#cfe0ff}.ba-big.on b{color:#ffd166}.ba-big span{font-size:14.5px;line-height:1.35;color:#dbe7ff;word-break:keep-all}
-  .ba-big i{height:9px;margin-top:5px;border-radius:5px;background:linear-gradient(#ffd166,#ffd166) 0/var(--v) 100% no-repeat,#0a1730;position:relative}.ba-big i:after{content:"";position:absolute;left:var(--m);top:-3px;width:3px;height:15px;border-radius:2px;background:#fff}
-  @media (max-width:380px){#camp nav button{font-size:16px}}@media (orientation:landscape) and (max-height:520px){.ba-big{padding:6px 12px 8px}.ba-big span{font-size:13.5px}}`; document.head.append(css); }
 
 const sxBa = (() => {
   if (!T3) return () => false;

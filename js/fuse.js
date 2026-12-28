@@ -22,7 +22,7 @@ const FuseUI = (() => {
       return '<button data-i="' + k + '" class="' + (k === A || k === B ? 'sel' : '') + '"' + (ok ? '' : ' disabled') + '>' + ic(x.id, x.fu) + '<div>' + (x.fu ? fuName(x.id, x.fu) : nm(x.id)) + '<small>Lv' + x.lv + ' · ' + why + '</small></div></button>';
     }).join('');
     box.className = camp() ? '' : 'fight';
-    box.innerHTML = '<div class="fz-p" role="dialog" aria-label="스킬 융합"><div class="fz-t"><h3>어떤 둘을 합칠까요?</h3><button class="fz-x" data-x>닫기</button></div><div class="fz-2">' + slot(A, 0) + '<button class="fz-w" data-r aria-label="앞뒤 바꾸기"' + (A >= 0 && B >= 0 && can(B) && can(A, 1) ? '' : ' disabled') + '>⇄</button>' + slot(B, 1) + '</div><div class="fz-g">' + L + '</div><div class="fz-l">' + res(p) + '<button class="fz-ok"' + (A >= 0 && B >= 0 ? '' : ' disabled') + '>합치기</button></div></div>';
+    box.innerHTML = '<div class="fz-p" role="dialog" aria-label="스킬 융합"><div class="fz-t"><h3>어떤 둘을 합칠까요?</h3><button class="fz-x" data-x>닫기</button></div>' + (camp() ? '<p>앞 스킬이 맞으면 뒤 스킬의 효과가 함께 터져요. 빈 칸에는 새 스킬을 넣어요. (강화 1번)</p>' : '') + '<div class="fz-2">' + slot(A, 0) + '<button class="fz-w" data-r aria-label="앞뒤 바꾸기"' + (A >= 0 && B >= 0 && can(B) && can(A, 1) ? '' : ' disabled') + '>⇄</button>' + slot(B, 1) + '</div><div class="fz-g">' + L + '</div><div class="fz-l">' + res(p) + '<button class="fz-ok"' + (A >= 0 && B >= 0 ? '' : ' disabled') + '>합치기</button></div></div>';
     box.hidden = false; box.querySelector('.fz-g').scrollTop = top;
   }
   // 웨이브: 합친 뒤 빈 칸에 넣을 새 스킬 (s.wp[나].fn = [칸, 스킬, 스킬, 스킬])

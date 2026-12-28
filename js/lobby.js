@@ -112,7 +112,7 @@ function setMode(k) {
   drawLobby();
 }
 function setHero(k) {
-  Game.myHero = HEROS[wrapIdx(k, HEROS.length)]; if (window.heroNeed) heroNeed(Game.myHero);
+  Game.myHero = HEROS[wrapIdx(k, HEROS.length)];
   try { localStorage.setItem('sfa-hero', Game.myHero); } catch (er) {}
   drawLobby();
 }
@@ -188,7 +188,7 @@ function openSheet(kind) {
   const head = (ic, t) => { p.innerHTML = '<h3>' + sym(ic) + t + '</h3><button class="lb-x" aria-label="닫기">✕</button>'; p.querySelector('.lb-x').onclick = () => openSheet(''); };
   if (kind === 'story') {
     const h = LB_HERO[Game.myHero]; head('book', h.who + ' 이야기');
-    p.insertAdjacentHTML('beforeend', '<div class="lb-pic"><img src="' + heroImg(Game.myHero) + '" alt=""></div><p>' + h.story + '</p>' + '<p class="lb-tr"><b>패시브</b>' + heroPsTxt(Game.myHero) + '</p>');
+    p.insertAdjacentHTML('beforeend', '<div class="lb-pic"><img src="' + heroImg(Game.myHero) + '" alt=""></div><p>' + h.story + '</p>' + '<p class="lb-tr"><b>패시브</b>' + heroPsTxt(Game.myHero) + '</p>' + (st => '<p class="lb-tr"><b>기본 공격</b>회피 ' + Math.round((st.ev || 0) * 100) + '% · 크리티컬 ' + Math.round((st.cr || 0) * 100) + '% (' + CFG.hero.crK + '배)</p>')(CFG.hero.st[HERO_CLS[Game.myHero]] || {}));
   } else if (kind === 'name') { head('two', '이름 바꾸기'); nameSheet(p);
   } else {
     head('door', '친구 방 번호');
@@ -255,7 +255,7 @@ function dropMy() {
 }
 const myList = () => Pick.n === LOAD_N ? [0, 1, 2].map(i => MY_ID[(Pick.mode === 'swap' ? Game.me * 3 : 0) + i]).filter(isMy) : [];   // 책에 보이는 내 스킬. 싸우는 중의 손님은 뒤 세 번호
 function openPick(mode) {
-  if (/^(boss|hostB|joinB)$/.test(mode)) { if (ICEB) IceFx.load(); else { Lion.load(); BossMap.load(); } Boss71.load(); }   // 고른 보스의 모델 미리 받기
+  Load.want(/A$/.test(mode) ? 'arena' : /B$/.test(mode) || mode === 'boss' ? 'boss' : /W$/.test(mode) || mode === 'wave' ? 'wave' : '', [Game.myHero]);   // 스킬을 고르는 동안 이 모드에 필요한 것을 미리 받는다 (load.js)
   Pick.mode = mode; Pick.n = loadN(/A$/.test(mode) ? 'arena' : /B$/.test(mode) ? 'boss' : /W$/.test(mode) ? 'wave' : mode === 'wave' || mode === 'boss' ? mode : ''); Pick.detail = null; Pick.more = false;
   openSheet(''); $('lobbyMsg').textContent = '';
   $('lobby').hidden = true; $('pickRoom').hidden = false; drawPick();
@@ -348,7 +348,7 @@ function drawPick() {
   }
   const cell = PadE.plan(sel), free = PadE.spare(cell, PRESS_N - cell.filter(Boolean).length), keyOf = k => k < PRESS_N ? cell[k] && !NOKEY ? cell[k].q : '✓' : '✓';   // 싸움 화면과 같은 배치 (pad.js)
   const g = $('skgrid'), scroll = g.scrollTop; g.innerHTML = '';
-  if (arena && cur === 'atk' && /^(botA|hostA)$/.test(Pick.mode)) {
+  if (arena && cur === 'atk' && /^(botA|hostA|joinA)$/.test(Pick.mode)) {
     const b = document.createElement('button'); b.className = 'bk-ln mk'; b.innerHTML = '<span class="bk-ic">+</span><span><b>스킬 만들기</b><small>내 스킬 ' + myList().length + ' / 3</small></span>';
     b.onclick = () => MySk.open(Pick.mode); g.append(b);
   }

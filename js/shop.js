@@ -69,5 +69,5 @@ const ShopE = (() => {
     else if (e.w === 'buy') { wait = 0; const x = X(e.x), z = Z(e.y), c = parseInt(COL[e.i].slice(1), 16); if (rd) { pillar(x, z, c, .9, .6); stars(x, 1, z, 18, [0xffd166, 0xffffff, c], 4, 6, .7); } snd('card', { x: e.x, y: e.y }); buzz(15); }
     else if (e.w === 'no') { wait = 0; snd('no'); }
   }
-  return { frame, ev, key, set, get on() { return !!on; } };
+  return { load, frame, ev, key, set, get on() { return !!on; } };
 })();

@@ -63,6 +63,7 @@ function cardInfo(p, c) {
   if (c[0] === 'n') { const D = SK[c[1]], t = PKTABS.find(x => x[0] === tabOf(c[1])); return { ty: (c[2] !== undefined ? '빈 칸에 · ' : '새 ') + (t ? t[1] : '스킬') + (isGnd(c[1]) ? ' · 땅' : ''), n: skName(c[1], p.cls, Game.myHero), sub: SKILL_CARDS[c[1]].act, col: CATC[D.cat], ic: c[1] }; }
   if (c[0] === 'p' || c[0] === 'f') {
     const sl = p.sk[c[1]]; if (!sl) return { ty: '강화', n: '?', sub: '', col: '#888' }; const D = SK[sl.id], aura = D.cat === 'aura';
+    if (Game.s.mode === 'wave' && !aura) return { ty: '강화', n: slName(sl), sub: 'Lv' + sl.lv + ' → ' + (sl.lv + 1) + ' · ' + upTxt(), col: '#7be38f' };
     return { ty: c[0] === 'p' ? '강화 · 위력' : '강화 · 효율', n: slName(sl), sub: 'Lv' + sl.lv + ' → ' + (sl.lv + 1) + ' · ' + (c[0] === 'f' ? '마나 -' + pct(1 - CFG.level.efMana) + '% · 쿨 -' + pct(1 - CFG.level.efCd) + '%' : aura ? '효과 +' + pct(CFG.level.aura) + '%' : (lvT(sl.id) ? PWN[pwType(sl.id)] || '효과 +' : '피해·효과 +') + pct(CFG.level.pw) + '%'), col: c[0] === 'p' ? '#ffb347' : '#7fd8ff' };
   }
   if (c[0] === 's') { const k = c[1], n = p.bc ? p.bc[k] : 0, u = pct(CFG.boss.stat[BST[k]]); return { ty: '스탯' + (n ? ' · ' + (n + 1) + '번째' : ''), n: BSTN[k] + ' +' + u + '%', sub: BSTU[k], col: BSTC[k], ic: BSTI[k] }; }   // 보스전 쉬는 시간
@@ -78,7 +79,7 @@ function updateUI(v, s, dt) {
     modeLabel = '';
     const n = s.m.filter(m => m.hp > 0 && m.tm === s.mt).length, w = s.wp[Game.me];
     setText('clock', (innerWidth < 380 ? '' : '웨이브 ') + s.wave + '/' + WAVE_N + (s.wel && s.wel.length ? ' ' + s.wel.map(e => ELI[e]).join('') : ''));
-    if (!w.dead) Chip.wave(n ? 'foe' : s.wave >= WAVE_N ? '' : s.due ? 'camp' : 'clock', n ? n : s.wave >= WAVE_N || s.due ? '' : Math.max(0, Math.ceil(s.next - s.time))); else Chip.wave('', w.dead ? (s.n > 1 ? w.rv > .05 ? '친구가 살리는 중 ' + Math.min(99, Math.floor(w.rv / CFG.wave.co.rev * 100)) + '%' : Math.ceil(w.rsp) + '초 뒤 일어나요' : '다시 일어나기 ' + Math.ceil(w.rsp) + '초') : n ? '남은 적 ' + n : s.wave >= WAVE_N ? '' : s.due ? '곧 야영지' : '다음 웨이브 ' + Math.max(0, Math.ceil(s.next - s.time)) + '초');
+    if (!w.dead) Chip.wave(n ? 'foe' : s.wave >= WAVE_N ? '' : s.due ? 'camp' : 'clock', n ? n : s.wave >= WAVE_N || s.due ? '' : Math.max(0, Math.ceil(s.next - s.time))); else Chip.wave('', w.dead ? (s.n > 1 ? w.rv > .05 ? '친구가 살리는 중 ' + Math.min(99, Math.floor(w.rv / CFG.wave.co.rev * 100)) + '%' : Math.ceil(w.rsp) + '초 뒤 일어나요' : '다시 일어나기 ' + Math.ceil(w.rsp) + '초') : n ? '남은 적 ' + n : s.wave >= WAVE_N ? '' : s.due ? '곧 강화 타임' : '다음 웨이브 ' + Math.max(0, Math.ceil(s.next - s.time)) + '초');
   } else if (s.mode === 'arena') {   // 아레나: 라운드 시간, 이긴 판 수, 땅이 줄어드는지
     const rt = Math.floor(s.rt || 0);
     
@@ -95,7 +96,7 @@ function updateUI(v, s, dt) {
     Chip.wave('clock', (s.time || 0) < FIRST_WAVE ? Math.ceil(FIRST_WAVE - s.time) : Math.ceil(WAVE_T - ((s.time - FIRST_WAVE) % WAVE_T)));
   }
   if (battlePortrait) setText('portraitMode', modeLabel);
-  setText('lvT', ('' + v.lv) + (s.mode === 'wave' && v.spt + s.wp[Game.me].gem ? ' · 점수 ' + (v.spt + s.wp[Game.me].gem) : '')); $('lvrow').hidden = s.mode === 'arena' || s.mode === 'boss';   // 아레나는 레벨 없음 (라운드 사이 스탯 점수)
+  setText('lvT', ('' + v.lv) + (s.mode === 'wave' && v.spt ? ' · 강화 ' + v.spt : '')); $('lvrow').hidden = s.mode === 'arena' || s.mode === 'boss';   // 아레나는 레벨 없음 (라운드 사이 스탯 점수)
   const hk = Math.max(0, v.hp) / v.mhp; $('hpB').style.width = (hk * 100).toFixed(1) + '%'; $('hpB').style.background = hk > .5 ? '#4ee06a' : hk > .25 ? '#ffd166' : '#ff5a5a';
   setText('hpT', '' + Math.min(NH(v.mhp), Math.max(0, Math.ceil(v.hp * CFG.num.hp))));
   $('mpB').style.width = (v.mp / v.mmp * 100).toFixed(1) + '%'; setText('mpT', '' + Math.floor(v.mp * CFG.num.mp));
@@ -212,7 +213,7 @@ function frame(now) {
   campFrame(s, dt);   // 웨이브 야영지 정비 (camp.js)
   sun.position.set(camX + 8, 22, camZ + 10); sun.target.position.set(camX, 0, camZ);
   const fdt = dt * feelFx(); stepFx(fdt); partStep(fdt); starStep(fdt); flashL.intensity *= Math.pow(0.02, dt);
-  drawFrame(); feelPost(); feelFrame(dt);
+  drawFrame(); Gate.frame(); feelPost(); feelFrame(dt);
   // 이름표 자리 (카메라를 옮긴 뒤 계산)
   if (s) {
     for (const h of HV) if (h) place(h.lab, X(h.x), h.labY, Z(h.y));

@@ -102,5 +102,5 @@ body.itOn #s0,body.itOn #s1,body.itOn #s2,body.itOn #s3,body.itOn #s4,body.itOn 
     }
   }
   const map = (c, s, cn) => { for (const b of s.bx || []) { const [x, y] = cn(b.x, b.y); c.fillStyle = '#0e1a33'; c.fillRect(x - 9, y - 8, 18, 16); c.fillStyle = '#ffd24a'; c.fillRect(x - 7, y - 6, 14, 12); c.fillStyle = '#7a4a12'; c.fillRect(x - 7, y - 1, 14, 2); } (s.br || []).forEach((v, k) => { if (!(v > 0)) return; const d = [[1, 0], [-1, 0], [0, -1], [0, 1]][k], a = barAt(k), [x, y] = cn(W / 2 + d[0] * a, H / 2 + d[1] * a); c.fillStyle = '#ffb35a'; k < 2 ? c.fillRect(x - 3, y - 18, 6, 36) : c.fillRect(x - 18, y - 3, 36, 6); }); };
-  return { frame, ev, key, map, set, get on() { return !!on; } };
+  return { load, frame, ev, key, map, set, get on() { return !!on; } };
 })();

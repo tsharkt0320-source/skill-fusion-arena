@@ -39,6 +39,7 @@ function showResult(s) {
   const bt = el72('div', 'rs-b'), add = (n, c, f) => { const b = el72('button', c, n); b.onclick = f; bt.append(b); };
   if (!guest) add('한 판 더', 'lb-gold', restart); add('로비로', 'rs-g', () => showLobby());
   box.append(el72('h2', win ? '' : 'lose', title)); if (cmp) box.append(Past81.stars98(s)); box.append(el72('p', 'rs-s', sub), vs); box.classList.toggle('cmp', !!cmp); if (cmp) box.append(cmp); if (guest) box.append(el72('p', 'rs-s', '방장이 한 판 더를 누르면 함께 스킬을 골라요')); box.lastChild.id = guest ? 'rsNote' : ''; box.append(bt);
+  const rv = MySk.reveal(s); if (rv) vs.after(rv);   // 상대가 만든 스킬은 끝난 뒤에 공개 (my.js)
   $('banner').classList.add('res');
 }
 // 결과를 보는 동안 방장이 나가면 결과는 두고 아래 글만 바꾼다
@@ -103,6 +104,7 @@ function roomAgain() {   // 한 판 더 (시안 107 나): 방은 그대로 두�
   leaveGame(); Game.seats = G; Net.links = G.map(q => q.L); for (const q of G) { q.q = []; q.last = performance.now(); } roomPick();
 }
 function roomBack(t) { Game.ph = 0; Game.load = null; for (const q of Game.seats) q.rdy = 0; roomMsg = t || ''; $('pickRoom').hidden = true; $('waitRoom').hidden = false; drawRoom(); }   // 방장이 방으로 되돌린다
+const roomBackIn = () => { if (Game.role === 'guest') drawRoom({ l: Game.rl }); else drawRoom(); };   // 스킬을 만들고 나왔더니 방장이 방으로 되돌려 놓았을 때 (my.js)
 function roomLeft() { if (Game.ph) Game.load = null; drawRoom(); if (Game.ph) drawPick(); }   // 고르는 중에 친구가 끊기면 그대로 기다리고, 방장의 레디를 풀어 한 명을 두고 시작하지 않게 한다
 function goIfReady() { if (Game.role === 'host' && Game.ph && !Game.s && Game.load && Game.seats.length && Game.seats.every(q => q.rdy && q.L && q.L.open)) begin(Game.seats.slice()); }
 function pickSay() { if (Game.role === 'host') { if (Game.ph) drawRoom(); } else Net.send({ t: 'pk', l: Pick.sel }); }   // 고를 때마다 친구에게

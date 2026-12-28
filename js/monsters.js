@@ -171,7 +171,7 @@
   const teamGeo = new T.RingGeometry(.94, 1, 28).rotateX(-PI / 2);
   const teamMat = TEAM.map(color => basic(color));
   const gltf = window.GLTF;
-  let lane = null;
+  let lane = null, common = null;
   // 빨강 편: 그림에서 파란 천만 빨갛게 (은색 쇠와 금색은 그대로)
   const redMap = t => {
     const c = document.createElement('canvas'), w = c.width = t.image.width, h = c.height = t.image.height, x = c.getContext('2d'); x.drawImage(t.image, 0, 0); const d = x.getImageData(0, 0, w, h), p = d.data;
@@ -205,7 +205,7 @@
         if (LANE.includes(ty)) { const sc = gltf.SkU.clone(result.scene), q = sc.getObjectByName('body'); q.material = q.material.clone(); q.material.map = redMap(q.material.map); assets[ty + 1] = { ...assets[ty], scene: sc }; }
       }, undefined, warn);
     };
-    for (const ty in MODELS) if (!LATE.includes(ty) && !LANE.includes(ty)) get(ty);
+    common = () => { common = null; for (const ty in MODELS) if (!LATE.includes(ty) && !LANE.includes(ty)) get(ty); };   // 어느 모드에서나 쓰는 것 (소환수·숲 몬스터). 판에 들어갈 때 받는다
     lane = () => { lane = null; for (const ty of LANE) get(ty); };
     late = () => { late = null; for (const ty of LATE) get(ty); };
   }
@@ -294,7 +294,7 @@
 
   function dispose(g) {
     const d = g.monModel;
-    if (d) { d.mixer.stopAllAction(); d.mixer.uncacheRoot(d.model); }
+    if (d) { d.mixer.stopAllAction(); d.mixer.uncacheRoot(d.model); d.model.traverse(o => { if (o.isSkinnedMesh) o.skeleton.dispose(); }); }   // 뼈 자료(boneTexture)는 마리마다 따로라 바로 지운다
     g.removeFromParent();
   }
 
@@ -308,7 +308,7 @@
   }
 
   function startFrame(cam, ms) {
-    now = ms / 1000; if (late && Game.s && Game.s.mode === 'wave') late(); if (lane && Game.s && !['wave', 'boss', 'arena'].includes(Game.s.mode)) lane();
+    now = ms / 1000; if (common && Game.s) common(); if (late && Game.s && Game.s.mode === 'wave') late(); if (lane && Game.s && !['wave', 'boss', 'arena'].includes(Game.s.mode)) lane();
     // syncMinions는 카메라가 움직이기 전에 호출되므로 여유 있는 구로 검사한다.
     viewMatrix.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse);
     frustum.setFromProjectionMatrix(viewMatrix, cam.coordinateSystem);
@@ -335,5 +335,6 @@
   mkToonMon.despawn = despawn;
   mkToonMon.dispose = dispose;
   mkToonMon.clearDeaths = () => { while (corpses.length) dispose(corpses.pop()); };
+  mkToonMon.need = k => { const f = k === 'wave' ? late : k === 'lane' ? lane : k ? null : common; if (f) f(); };   // 시작 전에 받기 (load.js)
   window.mkToonMon = mkToonMon;
 })();

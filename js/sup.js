@@ -23,7 +23,7 @@ const SUP_ICON = {
 const supSvg = k => '<svg viewBox="0 0 48 48" fill="currentColor" aria-hidden="true">' + SUP_ICON[k] + '</svg>';
 let supN = Math.floor(Math.random() * 1000), supTm = 0;
 function supPick(mode) { const q = /[?&]debug/.test(location.search) && /[?&]sup=(\w*)/.exec(location.search); supSet(''); supSet(q && (supOf(mode).includes(q[1]) || q[1] === 'none') ? q[1] : supRoll(mode)); }   // ?debug&sup=giant → 그 규칙으로 (시험용), sup=none → 평범한 판
-function supGo(s) { if (s.mode === 'boss') return; s.u = ++supN * 32 + SUPN.indexOf(SUP) + 1; if (s.mode === 'arena') s.hold += 1; supShow(SUP); }   // 아레나 첫 라운드는 카드를 볼 시간 1초를 더 준다
+function supGo(s) { if (s.mode === 'boss') return; s.u = ++supN * 32 + SUPN.indexOf(SUP) + 1; if (s.mode === 'arena') s.hold += 1; Gate.then(() => supShow(SUP)); }   // 아레나 첫 라운드는 카드를 볼 시간 1초를 더 준다
 function supGot(s, u) { if (u === s.u) return; s.u = u; supSet(SUPN[u % 32 - 1] || ''); if (u) supShow(SUP); }
 function supHide() { clearTimeout(supTm); $('supCard').hidden = true; }
 function supShow(k) {

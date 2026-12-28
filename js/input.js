@@ -114,6 +114,11 @@ function teamBots(s, gap, ev) {
 // 한 칸(1/30초)마다: 방장은 판정, 손님은 입력 보내기 + 예측
 function tick() {
   const s = Game.role === 'guest' ? Game.s : mainS(); if (!s) return;
+  if (Gate.on && !s.over) {   // 함께 준비 (load.js): 모두 다 받을 때까지 규칙은 멈춘다
+    if (Game.role === 'host' && seatWatch(s)) return;
+    if (Game.role === 'guest') { if (performance.now() - Game.lastMsg > 10000 && !Game.reconnTimer) guestLost(); if (Game.reconnTimer) return; }
+    return Gate.step(s);
+  }
   if (Game.role === 'host' || Game.role === 'bot') {
     if (Game.role === 'host' && seatWatch(s)) return;   // 끊긴 손님 (game.js)
     if (s.du && !s.over) return tickDuel(s);
@@ -159,7 +164,7 @@ function sendSnap(ev) {
   if (Game.role !== 'host') return; let st = null;
   for (const q of Game.seats) if (q.L && q.L.open && !q.left) { st = st || JSON.parse(JSON.stringify(snapOf(mainS()))); q.L.sendFast(q.out.push(st, ev, 1)); }   // 바뀐 것만, 손님마다 받은 데까지가 달라 따로 (net.js)
 }
-function endGame(w, why) { Duel.off(); const s = Game.s; if (!s || s.over) return; s.over = true; s.winner = w; s.why = why; sendSnap([]); showOver(); }
+function endGame(w, why) { Duel.off(); const s = Game.s; if (!s || s.over) return; s.over = true; s.winner = w; s.why = why; Gate.drop(); sendSnap([]); showOver(); }
 function restart() {
   if (Game.role === 'guest') return; Duel.off();
   if (Game.role === 'host') return roomAgain();   // 친구와 하던 판은 다시 함께 스킬을 고른다 (friend.js)
@@ -198,8 +203,8 @@ let worker;
 try { worker = new Worker(URL.createObjectURL(new Blob(['setInterval(()=>postMessage(0),' + Math.round(DT * 1000) + ')'], { type: 'text/javascript' }))); worker.onmessage = clockTick; worker.onerror = () => { worker.terminate(); setInterval(clockTick, DT * 1000); }; }
 catch (e) { setInterval(clockTick, DT * 1000); }
 setInterval(() => {
-  if (Game.role === 'guest' && Net.conn && Net.conn.open) Net.send({ t: 'ping', c: performance.now() });
-  if (Game.role === 'host' && !Game.s) roomWatch();
+  MySk.room(() => { if (Game.role === 'guest' && Net.conn && Net.conn.open) Net.send({ t: 'ping', c: performance.now() });
+  if (Game.role === 'host' && !Game.s) roomWatch(); });
   Game.recvRate = Game.recv; Game.recv = 0;
   if (Game.role === 'host' || Game.role === 'guest') Net.linkType().then(t => Game.link = t);
   updateNet();

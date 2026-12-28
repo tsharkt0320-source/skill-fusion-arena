@@ -22,7 +22,7 @@ const Net = {
     if (this.conn && this.conn !== c) { try { this.conn.close(); } catch (e) {} }
     this.conn = c; this.fast = null;
     c.on('open', () => { this.fast = fastChan(c, d => { if (c === this.conn) this.onData(d); }); this.onOpen && this.onOpen(); });
-    c.on('data', d => { if (c === this.conn) lagged(() => this.onData(d)); });
+    c.on('data', d => { if (c === this.conn) lagged(() => this.onData(wash(d))); });
     c.on('close', () => { if (c === this.conn) this.onClose && this.onClose(); });
     c.on('error', () => {});
   },
@@ -44,6 +44,16 @@ const Net = {
   },
   stop() { for (const L of this.links) L.close(); this.links = []; try { this.conn && this.conn.close(); } catch (e) {} try { this.peer && this.peer.destroy(); } catch (e) {} this.conn = null; this.peer = null; this.fast = null; }
 };
+// 받은 것 거르기 (2026-12-28): 상대가 화면 코드(HTML)를 넣어 보내도 그냥 글자로만 보이게, 문 앞에서 한 번에 모든 글자의 여섯 기호를 닮은 큰 글자로 바꾼다. 게임이 보내는 값에는 이 기호가 없다. 시험은 node tools/inject-test.js
+const WASH = { '<': '＜', '>': '＞', '&': '＆', '"': '＂', "'": '＇', '`': '｀' }, washT = t => t.slice(0, 2000).replace(/[<>&"'`]/g, c => WASH[c]);
+function washV(v) {
+  if (typeof v === 'string') return washT(v);
+  if (!v || typeof v !== 'object') return v;
+  if (Array.isArray(v)) { for (let i = 0; i < v.length; i++) v[i] = washV(v[i]); return v; }
+  const o = {}; for (const k of Object.keys(v)) if (k !== '__proto__') o[washT(k)] = washV(v[k]);
+  return o;
+}
+const wash = d => d && typeof d === 'object' ? washV(d) : {};
 const lagged = f => Net.lag ? setTimeout(f, Net.lag / 2) : f();   // 시험용 가짜 늦음
 function sendOn(c, d) { if (c && c.open) lagged(() => { if (c.open) c.send(d); }); }
 // 빠른 통로: 위치·입력처럼 늦게 오면 필요 없는 것. 순서를 안 지키고 잃어버린 것은 다시 보내지 않는다
@@ -51,7 +61,7 @@ function fastChan(c, on) {
   const pc = c.peerConnection; if (!pc) return null;
   try {
     const ch = pc.createDataChannel('fast', { negotiated: true, id: 101, ordered: false, maxRetransmits: 0 });
-    ch.onmessage = e => { let d; try { d = JSON.parse(e.data); } catch (er) { return; } lagged(() => on(d)); };
+    ch.onmessage = e => { let d; try { d = wash(JSON.parse(e.data)); } catch (er) { return; } lagged(() => on(d)); };
     return ch;
   } catch (e) { return null; }
 }
@@ -64,7 +74,7 @@ class Link {
   constructor(c) {
     this.c = c; this.fast = null; this.seat = null; this.off = false; this.onData = null; this.onClose = null;
     const got = d => { if (!this.off && this.onData) this.onData(d, this); }, ready = () => { if (!this.fast && !this.off) this.fast = fastChan(c, got); };
-    c.on('open', ready); c.on('data', d => { ready(); lagged(() => got(d)); });
+    c.on('open', ready); c.on('data', d => { ready(); lagged(() => got(wash(d))); });
     c.on('close', () => { if (!this.off) { this.off = true; this.onClose && this.onClose(this); } }); c.on('error', () => {});
   }
   get open() { return !this.off && this.c.open; }
@@ -168,4 +178,4 @@ class SnapIn {
     return { st, ev };
   }
 }
-if (typeof module !== 'undefined') module.exports = { SnapOut, SnapIn, snapOf, snapDuel };
+if (typeof module !== 'undefined') module.exports = { SnapOut, SnapIn, snapOf, snapDuel, wash };

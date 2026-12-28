@@ -28,9 +28,10 @@ function leaveGame() {   // 하던 판의 화면을 치운다 (로비로 갈 때
   Duel.off();
   if (typeof quitBox !== 'undefined') quitClose();
   supSet(''); supHide(); if (typeof PowUI !== 'undefined') PowUI.close(); if (botCfgActive) { cfgSet(); botCfgActive = false; }
-  Game.waiting = false; Game.s = null; MySk.reg(); resetScene(); Game.ph = 0; Game.load = null; for (const id of ['net', 'tr', 'topc', 'pad', 'hud']) $(id).hidden = true; hideBanner();
+  Gate.drop(); Game.waiting = false; Game.s = null; MySk.reg(); resetScene(); Game.ph = 0; Game.load = null; for (const id of ['net', 'tr', 'topc', 'pad', 'hud']) $(id).hidden = true; hideBanner();
 }
 function showLobby(msg) {
+  MySk.drop(); clearInterval(Game.reconnTimer); Game.reconnTimer = null;
   Duel.off(); const ld = Game.load; Net.stop(); Game.seats = []; Game.role = ''; leaveGame(); Game.load = ld;
   Game.rl = null; Game.room = 0; $('lobby').hidden = false; $('waitRoom').hidden = true; $('pickRoom').hidden = true;
   $('lobbyMsg').textContent = msg || ''; drawLobby();
@@ -45,7 +46,7 @@ function enterGame() {
   $('net').hidden = Game.role === 'bot';   // 혼자 웨이브·봇 연습에서는 연결 상태를 안 보인다
   roomName();
   $('fakeLag').hidden = Game.role !== 'guest'; $('btnGiveUp').hidden = false;
-  PadE.reset(); resetScene(); Set104.begin();
+  PadE.reset(); resetScene(); Set104.begin(); Gate.open();   // 덜 받은 것이 있으면 다 받을 때까지 기다린다 (load.js)
 }
 
 // ---- 방장 ----
@@ -60,6 +61,7 @@ function heroFree(h, me) {   // 보스전·웨이브는 같은 영웅이 겹치�
 }
 function startHost(load, mode) {
   Game.load = load; Game.ph = 0;   // 스킬은 방에 모인 뒤에 고른다
+  setTimeout(() => { if (Game.role === 'host' && !Game.s) Load.want(Game.mode, [Game.myHero]); }, 0);   // 친구를 기다리는 동안 미리 받는다
   if (mode !== undefined) Game.mode = modeOk(mode);   // 방장이 고른 모드 (다시 연결할 때는 그대로)
   Game.role = 'host'; Game.me = 0; Game.seats = []; Game.evx = [];
   const code = String(1000 + Math.floor(Math.random() * 9000)); Game.code = code;
@@ -69,7 +71,7 @@ function startHost(load, mode) {
     if (err) return;
     up = Game.up = true; if (!Game.s) drawRoom();
   });
-  Net.onIncoming = L => { L.onData = hostRecv; L.onClose = hostClose; };
+  Net.onIncoming = L => { L.onData = (d, l) => MySk.room(() => hostRecv(d, l)); L.onClose = l => MySk.room(() => hostClose(l)); };   // room: 방 안에서 스킬을 만드는 중에도 받는다 (my.js)
 }
 // 손님이 스킬을 고르기 전에 방 종류를 묻는다 (라인전 6개 · 아레나 8개). back: 하던 판으로 돌아온 손님이라 다시 고르지 않는다
 function hostAsk(L, d) {
@@ -105,6 +107,7 @@ function hostRecv(d, L) {
   if (d.t === 'ask') return hostAsk(L, d); if (d.t === 'hello') return hostHello(L, d);
   const q = L.seat, s = mainS(); if (!q || q.L !== L) return; q.last = performance.now();
   if (d.t === 'ping') return L.send({ t: 'pong', c: d.c });
+  if (d.t === 'ld') return Gate.got(q.i, d.v);   // 손님이 몇 % 받았는지 (load.js)
   if (d.t === 'pk') { if (!mainS() && Array.isArray(d.l)) { q.pk = d.l.slice(0, 8).map(x => typeof x === 'string' ? x : null); q.rdy = 0; q.raw = null; drawRoom(); } return; }   // 고르는 중인 스킬 (바꾸면 레디가 풀린다)
   if (d.t === 'rtt') { q.rtt = d.v; Game.oppRtt = Math.max(...Game.seats.map(x => x.rtt)); return; }
   if (!s) return;
@@ -141,7 +144,7 @@ function seatLeft(q) {   // 스스로 나감
 // 매 칸: 소식이 끊긴 손님, 모두 나간 방. 기다리느라 멈춰야 하면 true
 function seatWatch(s) {
   const now = performance.now();
-  if (!Game.waiting) for (const q of Game.seats) if (!q.lost && !q.left && now - q.last > 3000) seatLost(q);
+  if (!Game.waiting) for (const q of Game.seats) if (!q.lost && !q.left && now - q.last > (Gate.on ? 10000 : 3000)) seatLost(q);
   if (Game.waiting) {
     Game.waitLeft -= DT; $('bannerText').textContent = mate() + ' 연결 끊김 · ' + Math.max(0, Math.ceil(Game.waitLeft)) + '초 기다리는 중';
     if (Game.waitLeft <= 0) { Game.waiting = false; s.mode === 'wave' ? friendGone() : s.co ? endGame(1, '친구 연결이 끊겼어요') : endGame(0, '상대 연결 끊김'); }
@@ -174,20 +177,20 @@ function startJoin(code) {
   if (!/^\d{4}$/.test(code)) { $('lobbyMsg').textContent = '방 번호 4자리를 눌러 주세요'; return; }
   Game.role = 'guest'; Game.me = 1; Game.code = code; Game.load = null; Game.coHero = ''; Game.nw = 0;
   const me = Game.joinN = (Game.joinN || 0) + 1, mine = () => me === Game.joinN && Game.role === 'guest' && Game.code === code && !Game.s; let n = 0, tm = 0;
-  const watch = () => { clearTimeout(tm); tm = setTimeout(() => { if (mine() && !(Net.conn && Net.conn.open)) showLobby('방은 찾았는데 두 폰의 인터넷이 이어지지 않아요. 둘 다 같은 와이파이를 쓰거나, 한 명이 핫스팟을 켜고 다시 해 보세요'); }, JOIN.wait); };
+  const watch = () => { clearTimeout(tm); tm = setTimeout(() => { if (!MySk.busy && mine() && !(Net.conn && Net.conn.open)) showLobby('방은 찾았는데 두 폰의 인터넷이 이어지지 않아요. 둘 다 같은 와이파이를 쓰거나, 한 명이 핫스팟을 켜고 다시 해 보세요'); }, JOIN.wait); };
   $('lobbyMsg').textContent = '연결 중…'; watch();
-  Net.onError = e => {
+  Net.onError = e => MySk.room(() => {
     if (e.type === 'peer-unavailable') {
       if (Game.s || !mine()) return; clearTimeout(tm);
       if (!n) newVer().then(v => { if (v && mine()) goVer(v, code); });
       if (++n >= JOIN.max) { showLobby('방 ' + code + '을(를) 찾을 수 없어요. 번호가 맞는지 보고, 둘 다 새로고침한 뒤 다시 해 보세요'); return; }
       $('lobbyMsg').textContent = '방장을 기다리는 중… 친구가 게임 화면을 열어 두어야 해요';
-      setTimeout(() => { if (mine()) { watch(); Net.join(code); } }, JOIN.gap); }
+      setTimeout(() => MySk.room(() => { if (mine()) { watch(); Net.join(code); } }), JOIN.gap); }
     else if (!Game.s) showLobby('연결 실패: ' + e.type);
-  };
-  Net.onOpen = () => { n = 0; clearTimeout(tm); Game.lastMsg = performance.now(); if (Game.load || Game.s) sendHello(); else Net.send({ t: 'ask', gid: Game.gid, nm: Game.myName, hero: Game.myHero }); };
-  Net.onData = d => { Game.lastMsg = performance.now(); Game.recv++; guestRecv(d); };
-  Net.onClose = () => guestLost();
+  });
+  Net.onOpen = () => MySk.room(() => { n = 0; clearTimeout(tm); Game.lastMsg = performance.now(); if (Game.load || Game.s) sendHello(); else Net.send({ t: 'ask', gid: Game.gid, nm: Game.myName, hero: Game.myHero }); });
+  Net.onData = d => { Game.lastMsg = performance.now(); Game.recv++; MySk.room(() => guestRecv(d)); };
+  Net.onClose = () => MySk.room(guestLost);
   Net.join(code);
 }
 function guestRecv(d) {
@@ -200,8 +203,9 @@ function guestRecv(d) {
     if (!Game.s || Game.nw !== d.nw) { Game.nw = d.nw; Game.s = newState(modeOk(d.mode), null, null, Game.heroes, Game.heroes.length); Game.offX = Game.offY = 0; Game.pred = null; Game.hist = []; Game.snaps = []; enterGame(); }
   } else if (d.t === 'mode') {
     if (Game.s || Game.load) return;
-    if (d.back) sendHello(); else { Game.mode = modeOk(d.mode); bossKind(d.bk); if (coMode(Game.mode)) Game.coHero = heroOk(d.you) === Game.myHero ? '' : heroOk(d.you); if (Game.ph) pickSay(); }
-  } else if (d.t === 'room') roomGot(d);   // 방장이 시작하기를 기다리는 방
+    if (d.back) sendHello(); else { Game.mode = modeOk(d.mode); bossKind(d.bk); Load.want(Game.mode, [Game.myHero]); if (coMode(Game.mode)) Game.coHero = heroOk(d.you) === Game.myHero ? '' : heroOk(d.you); if (Game.ph) pickSay(); }
+  } else if (d.t === 'lds') Gate.lds(d.l, d.go);   // 모두 몇 % 받았는지
+  else if (d.t === 'room') roomGot(d);   // 방장이 시작하기를 기다리는 방
   else if (d.t === 'full') { showLobby('이미 시작했거나 자리가 찬 방이에요'); }
   else if (d.t === 'bye') { if (Game.s && !Game.s.over) takeOver(); }   // 웨이브: 방장이 나감
   else if (d.t === 's') guestSnap(d);
@@ -209,7 +213,7 @@ function guestRecv(d) {
 }
 function guestSnap(raw) {
   if (!Game.s) return;
-  const got = Game.in.take(raw); if (!got) return; const d = got.st; if (d.dl) Duel.guest(d.dl); else Duel.off(); const s = Game.s;
+  const got = Game.in.take(raw); if (!got) return; Gate.close(); const d = got.st; if (d.dl) Duel.guest(d.dl); else Duel.off(); const s = Game.s;
   supGot(s, d.u || 0);   // 방장이 뽑은 깜짝 규칙 (예측이 어긋나지 않게 상태를 읽기 전에)
   const now = performance.now();
   const me = Game.me; s.p = d.p.map(unpack); const mine = s.p[me]; for (const q of s.p) q.fn = CFG.fuse.n[s.mode || 'lane'] || 0; if (d.aw && !s.dl) s.aw = d.aw; if (d.tv) s.rs = d.tv;
@@ -241,7 +245,7 @@ function guestSnap(raw) {
   else if (!$('banner').hidden && $('bannerText').dataset.k === 'over') hideBanner();
 }
 function guestLost() {
-  if (!Game.s && Game.room && Game.role === 'guest') { const e = $('coRoom').querySelector('.wr-m'); if (e) e.textContent = '방장과 다시 연결하는 중…'; Game.rl = []; mateRow(); setTimeout(() => { if (Game.role === 'guest' && !Game.s && !(Net.conn && Net.conn.open)) Net.join(Game.code); }, 1200); return; }   // 시작을 기다리다 끊김
+  if (!Game.s && Game.room && Game.role === 'guest') { const e = $('coRoom').querySelector('.wr-m'); if (e) e.textContent = '방장과 다시 연결하는 중…'; Game.rl = []; mateRow(); setTimeout(() => MySk.room(() => { if (Game.role === 'guest' && !Game.s && !(Net.conn && Net.conn.open)) Net.join(Game.code); }), 1200); return; }   // 시작을 기다리다 끊김
   if (!Game.s || Game.reconnTimer) return;
   if (Game.s.over) { if (resNote('방장이 나갔어요')) return; banner('방장과 연결이 끊겼어요', [['로비로', () => showLobby()]]); return; }
   let left = 30; const wave = Game.s.mode === 'wave';
@@ -249,7 +253,7 @@ function guestLost() {
   Game.reconnTimer = setInterval(() => {
     left -= 2;
     if (left <= 0 && wave) return takeOver();
-    if (left <= 0) { clearInterval(Game.reconnTimer); Game.reconnTimer = null; banner('다시 연결하지 못했어요', [['로비로', () => showLobby()]]); return; }
+    if (left <= 0) { clearInterval(Game.reconnTimer); Game.reconnTimer = -1; banner('다시 연결하지 못했어요', [['로비로', () => showLobby()]]); return; }   // -1: 그만 센다 (null이면 tick이 곧바로 30초를 다시 센다)
     $('bannerText').textContent = '연결 끊김 · 다시 연결 중 (' + left + '초)';
     try { Net.join(Game.code); } catch (e) {}
   }, 2000);

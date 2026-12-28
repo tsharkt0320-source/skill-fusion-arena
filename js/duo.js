@@ -73,12 +73,13 @@ function duoAway(e) { if (e.b === Game.me) return; if (e.w) flashText(palName(e.
 // 화면 밖에 있으면 그쪽 가장자리에 표시
 function duoEdge(e, at) {
   if (at) {
-    let [x, y, ok] = scr(at[0], .8, at[1]); if (!ok) { x = VW - x; y = VH - y; }
+    const [x, y, ok] = scr(at[0], .8, at[1]);
     if (ok && x > 0 && x < VW && y > 0 && y < VH) at = null;
-    else {
-      const cx = VW / 2, cy = VH / 2, a = Math.atan2(y - cy, x - cx), b = VW < VH ? [38, VW - 38, 214, VH - 232] : [156, VW - 64, 58, VH - 72], tw = e.className === 'tw';
-      const k = Math.min(Math.abs(cx / (Math.cos(a) || 1e-6)), Math.abs(cy / (Math.sin(a) || 1e-6)));
-      let px = Math.max(b[0], Math.min(b[1], cx + Math.cos(a) * k)) + (tw ? x > cx ? -62 : 62 : 0), py = Math.max(b[2], Math.min(b[3], cy + Math.sin(a) * k));
+    else {   // 방향은 내 영웅에서 상대 쪽으로 조금 간 자리를 화면에 비춰서 정한다. 멀거나 카메라 뒤에 있어도 뒤집히지 않는다 (걸어갈 방향과 같다)
+      const h = HV[Game.me], o = h ? [X(h.x), Z(h.y)] : [0, 0], d = Math.hypot(at[0] - o[0], at[1] - o[1]) || 1, p = scr(o[0], .8, o[1]), q = scr(o[0] + (at[0] - o[0]) / d, .8, o[1] + (at[1] - o[1]) / d);
+      const see = p[2] && p[0] > 0 && p[0] < VW && p[1] > 0 && p[1] < VH, cx = see ? p[0] : VW / 2, cy = see ? p[1] : VH / 2, a = Math.atan2(q[1] - p[1], q[0] - p[0]), C = Math.cos(a) || 1e-6, S = Math.sin(a) || 1e-6;
+      const b = VW < VH ? [38, VW - 38, 214, VH - 232] : [156, VW - 64, 58, VH - 72], tw = e.className === 'tw', k = Math.max(0, Math.min(((C > 0 ? b[1] : b[0]) - cx) / C, ((S > 0 ? b[3] : b[2]) - cy) / S));
+      let px = Math.max(b[0], Math.min(b[1], cx + C * k)) + (tw ? C > 0 ? -62 : 62 : 0), py = Math.max(b[2], Math.min(b[3], cy + S * k));
       [px, py] = PadE.off(px, py, 24);   // 스킬 버튼을 가리지 않게
       e.style.transform = 'translate(' + px.toFixed(1) + 'px,' + py.toFixed(1) + 'px)'; e.firstChild.style.transform = 'rotate(' + a.toFixed(2) + 'rad)';
     }
@@ -112,13 +113,14 @@ function duoRing(s) {
     if (k !== q.k) { q.k = k; q.arc.geometry.dispose(); q.arc.geometry = new T3.RingGeometry(r - .4, r, 40, 1, PI / 2, -PI * 2 * Math.max(k, .01) / 40); }
   }
 }
-// 야영지의 친구 줄 (camp.js cpDraw): 남은 점수, 방금 한 일, 준비했는지
+// 강화 시간의 친구 줄 (camp.js cpDraw): 남은 강화 횟수, 방금 한 일, 준비했는지. 모양은 스킬 고르기의 친구 줄(.pk-mt)과 같다
 function duoCamp(s) {
   if (!s.co || s.n < 2) return '';
-  return '<div class="cp-frs">' + palsOf(s).filter(fi => s.aw[fi] >= 0 && (s.aw[fi] || !s.wp[fi].gone)).map(fi => {
-    const f = s.p[fi], a = String(s.wp[fi].act || '').split(','), sl = f.sk[+a[1]], n = sl ? skName(sl.id, f.cls, Game.heroes[fi]) : '', off = s.aw[fi] > 0;
-    const t = off ? '연결을 기다려요' : f.rdy ? '준비를 마쳤어요' : { fix: '타워를 고쳤어요', wall: '타워 벽을 올렸어요', gun: '타워 대포를 올렸어요', p: n + ' 위력을 올렸어요', f: n + ' 효율을 올렸어요', h: '튼튼한 몸을 올렸어요', e: (ELN[a[1]] || '') + ' 속성을 골랐어요', un: '하나 되돌렸어요' }[a[0]] || '무엇을 올릴까 보는 중';
-    return '<div class="cp-fr"><img src="' + heroImg(Game.heroes[fi]) + '" alt=""><span><b>' + palName(fi) + ' ' + f.spt + '점</b>' + t + '</span><em class="' + (f.rdy ? 'ok' : '') + '">' + (off ? '끊김' : f.rdy ? '준비 끝' : '고르는 중') + '</em></div>';
+  const L = palsOf(s).filter(fi => s.aw[fi] >= 0 && (s.aw[fi] || !s.wp[fi].gone));
+  return '<div class="pk-mt cp-frs">' + L.map(fi => {
+    const f = s.p[fi], a = String(s.wp[fi].act || '').split(','), sl = f.sk[+a[1]], n = sl ? skName(sl.id, f.cls, Game.heroes[fi]) : '', left = f.spt ? '강화 ' + f.spt + '번 남음' : '고르는 중';
+    const did = L.length < 2 && { fix: '타워를 고쳤어요', wall: '타워 벽을 올렸어요', gun: '타워 대포를 올렸어요', p: n + ' UP', f: n + ' UP', b: '기본 공격 UP', h: '튼튼한 몸 UP', e: (ELN[a[1]] || '') + ' 속성을 골랐어요', u: '스킬을 합쳤어요', un: '하나 되돌렸어요' }[a[0]];
+    return '<div class="m al' + (f.rdy ? ' ok' : '') + '"><img src="' + heroImg(Game.heroes[fi]) + '" alt=""><span><b>' + palName(fi) + '</b><small>' + (s.aw[fi] > 0 ? '끊김' : f.rdy ? '준비 끝' : left + (did ? ' · ' + did : '')) + '</small></span></div>';
   }).join('') + '</div>';
 }
-const duoWait = s => s.cgo > 0 ? Math.ceil(s.cgo) + '초 뒤 시작해요' : '';
+const duoWait = s => s.cgo > 0 ? Math.ceil(s.cgo) + '초 뒤 시작' : '';

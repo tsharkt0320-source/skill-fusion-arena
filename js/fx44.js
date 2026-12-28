@@ -165,7 +165,7 @@ function sx(e) {
       later(() => { const c = heroAt(e.a), tx = e.tw ? x + Math.sign(X(c.x) - x) * 1.45 : x, tz = e.tw ? Z(c.y) : z; decal(tx, tz, .75, 0x4a3520, .5, 2.2); for (let i = 0; i < 18; i++) { const a = (i % 6) * 1.05 + .3 + (i > 5 ? .12 : 0), d = .55 + (i / 6 | 0) * .3; decal(tx + Math.cos(a) * d, tz + Math.sin(a) * d, .15 - (i / 6 | 0) * .03, 0x3a2410, .7, 1.8); } emit(tx, .15, tz, 'earth', 10, 3.5, 3); shock(tx, tz, 1.35, 0xffb03a, .35); scatter27(G.oct, tx, .2, tz, 10, 0xe9c07a, 1.5, .5); shake = Math.max(shake, .3); if (typeof snd === 'function') snd('maul', { x: e.x, y: e.y }); }, SK.maul.hitT); return true; }
     case 'hamUp': { if (v) { v.np = .5; v.show = 1.4; } const c = heroAt(e.a), k = camS(); float(c.x - (cameraPortrait ? 0 : 50) * k, c.y - (cameraPortrait ? 50 : 0) * k, '+1', 'gold', '', 2.6, false); return true; }
     case 'hop': { const a = new V3(x, 1.2, z), t = e.big && towerAt(e.tx, e.ty), b = new V3(X(e.tx) + (t ? Math.sign(x - X(e.tx)) * 1.35 : 0), t ? .8 : .4, Z(e.ty)), o = GR(new T3.Mesh(SP(.2), surface27(0xffe88a, 1)), new T3.Mesh(SP(.32), light27(0xff6a1a, .55))); addFx(o, .4, (f, k, dt) => { arc(o, a, b, k, 1.7); emit(o.position.x, o.position.y, o.position.z, 'fire', 1, .8, 1); }); return true; }
-    case 'brk': if (v) v.from = new V3(x, 0, z); burst(x, 1.8, z, 0xd8e4ff, 2.6, .3); emit(x, 2, z, 'earth', 16, 4, 3); shake = Math.max(shake, .2); hurtNum(e.x, e.y, '-' + NH(e.d), ''); return true;
+    case 'brk': if (v) v.from = new V3(x, 0, z); burst(x, 1.8, z, 0xd8e4ff, 2.6, .3); emit(x, 2, z, 'earth', 16, 4, 3); shake = Math.max(shake, .2); hurtNum(e.x, e.y, NH(e.d), ''); return true;
     case 'bld': if (v) v.site = new V3(x, 0, z); { const r = new T3.Mesh(G.thin, fmat(teamCol(e.a), .5)); r.rotation.x = -PI / 2; r.position.set(x, .07, z); addFx(r, 2.2, (f, k) => { r.scale.setScalar(MT.M.rng / U * eo(k * 5)); r.material.opacity = .5 * (1 - k); }); } later(() => { shock(x, z, 2, 0xbcd6ff, .5); emit(x, .3, z, 'earth', 14, 4, 2); stars(x, 2.2, z, 12, [0xbcd6ff, 0xffffff], 5, 4, .5); }, 1.35); return true;
     case 'mini': { const t = MV.get(e.b), y = t ? t.g.userData.top || 2 : 2; beam(x, y, z, X(e.tx), .8, Z(e.ty), teamCol(e.a), .12, .24); burst(x, y, z, 0x9fc8ff, 1.2, .18); emit(X(e.tx), .8, Z(e.ty), 'plain', 5, 2, 2, teamCol(e.a)); return true; }
     case 'bump': burst(x, .8, z, 0xffe0a0, 1.6, .2); shake = Math.max(shake, .12); return true;
@@ -181,7 +181,7 @@ function hurtNum(gx, gy, txt, cls) { const c = camS(), t = towerAt(gx, gy); if (
 function clear() { for (const v of FV44.values()) { if (v.ro) release27(v.ro); release27(v.g); } FV44.clear(); MACH44.clear(); for (const v of HX44) if (v) { if (v.h) release27(v.h); v.b.forEach(b => release27(b.g)); } HX44[0] = HX44[1] = null; for (const t of TG44) t.d.remove(); TG44.clear(); }
 return { syncField, syncBody, sx, mach, hurtNum, clear, kit: { tn, toon, BX, CY, SP, TR, GR, heroPos, camS, arc, eo, bk, cl, keep, flameG } };
 })();
-const syncField44 = Fx44.syncField, syncBody44 = Fx44.syncBody, sxFx44 = Fx44.sx, mkMach44 = Fx44.mach, reset44 = Fx44.clear, towerHurt44 = e => Fx44.hurtNum(e.x, e.y, '-' + NH(e.d), e.s && e.d >= 40 ? 'cr' : '');
+const syncField44 = Fx44.syncField, syncBody44 = Fx44.syncBody, sxFx44 = Fx44.sx, mkMach44 = Fx44.mach, reset44 = Fx44.clear, towerHurt44 = e => Fx44.hurtNum(e.x, e.y, NH(e.d), e.s && e.d >= 40 ? 'cr' : '');
 const place44 = () => { for (const t of TG44) place(t.d, t.x, t.y, t.z, -50); };
 // 눌렀는데 쓸 대상이 없을 때 까닭 (feel.js tryPress)
 function askMsg44(s, v, id) {

@@ -50,7 +50,7 @@ function init3D() {
     horn: new T3.ConeGeometry(.08, .3, 6)
   });
   blobM = new T3.MeshBasicMaterial({ color: 0, transparent: true, opacity: 0.22, depthWrite: false });
-  loadMaps(); buildWorld(''); initBloom(); initParticles(); initStars(); resize();
+  buildWorld(''); initBloom(); initParticles(); initStars(); resize();
 }
 
 // ---------- 빛 번짐 (시안 10 "다") ----------
@@ -97,9 +97,10 @@ const TREE = {};
 // 햇살 성채 맵 (시안 32): 맵마다 GLB 하나. 받는 중이면 나무 없는 간단한 땅, 못 받으면 예전 숲 맵이 나온다
 const MAPG = {}, mapKey = mode => mode || 'lane';   // undefined = 받는 중, null = 못 받음
 const ARS = { safeRadius: { value: 99 }, seconds: { value: 0 } };   // 아레나 바닥 셰이더: 안전한 반지름(칸), 시간
-function loadMaps() {
-  const keys = ['lane', 'arena', 'wave'];
-  if (!window.GLTF || /[?&]nomodel/.test(location.search)) { for (const k of keys) MAPG[k] = null; return; }
+const mapGot = {};
+function needMap(k) {   // 고른 모드의 맵만 한 번 받는다 (load.js)
+  if (mapGot[k] || !NEW89.includes(k)) return; mapGot[k] = 1;
+  if (!window.GLTF || /[?&]nomodel/.test(location.search)) { MAPG[k] = null; if (mapKey(worldMode) === k) buildWorld(worldMode); return; }
   const loader = new GLTF.GLTFLoader();
   const done = (k, v) => {
     MAPG[k] = v;
@@ -108,7 +109,7 @@ function loadMaps() {
   const old = k => loader.load('models/map/' + k + '.glb?v=53', g => {
     try { done(k, readMap(k, g.scene)); } catch (e) { console.warn('맵 모델이 이상해요', k, e); done(k, null); }
   }, undefined, e => { console.warn('맵 모델을 못 불러왔어요', k, e); done(k, null); });
-  for (const k of keys) NEW89.includes(k) ? Map89.load(k).then(M => done(k, M)).catch(e => { console.warn('새 맵을 못 불러와 예전 맵을 써요', k, e); old(k); }) : old(k);   // 새 맵 (시안 89, map89.js)
+  Map89.load(k).then(M => done(k, M)).catch(e => { console.warn('새 맵을 못 불러와 예전 맵을 써요', k, e); old(k); });   // 새 맵 (시안 89, map89.js)
 }
 const NEW89 = ['arena', 'lane', 'wave'];
 // 땅이 줄면 안전한 반지름 바깥 바닥을 용암으로 칠한다 (그리기 횟수는 그대로). up: 바닥 판이 XY로 누워 있는 새 맵
@@ -912,7 +913,7 @@ function syncMinions(s, dt) {
 }
 function syncTowers(s, mv) {
   const mode = s ? s.mode || '' : worldMode;   // 로비에서는 방금 하던 맵을 그대로 둔다 (맵 크기 값도 그때 것이라, 바꾸면 자리가 어긋난다)
-  if (mode !== worldMode || W !== worldW || H !== worldH) buildWorld(mode);   // 대전 ↔ 웨이브 ↔ 아레나: 싸움터를 새로 짓는다
+  if (s) needMap(mapKey(mode)); if (mode !== worldMode || W !== worldW || H !== worldH) buildWorld(mode);   // 대전 ↔ 웨이브 ↔ 아레나: 싸움터를 새로 짓는다
   syncArena(s);
   TV.forEach((t, k) => {
     const hp = Math.max(0, s && s.t[k] ? s.t[k].hp : t.mhp), mhp = s && s.t[k] ? s.t[k].mhp : t.mhp;   // 최대 체력은 야영지에서 늘어난다
@@ -1760,11 +1761,12 @@ function onEvFx(e) {
   switch (e.k) {
     case 'atk': {
       const h = heroAt(e.b), el = ELS[e.el];
-      if (e.burn) float(h.x, h.y, '-' + NH(e.d), 'burn');
-      else if (e.mb) { if (e.d > 1) float(h.x, h.y, '-' + NH(e.d), 'burn'); }   // 떼가 문 것을 모은 값
-      else if (e.e === 1) float(h.x, h.y, '-' + NH(e.d), 'eff', '효과적!');
-      else if (e.e === -1) float(h.x, h.y, '-' + NH(e.d), 'res', '저항');
-      else if (!(s.mode === 'wave' && e.d <= 2)) float(h.x, h.y, '-' + NH(e.d), e.b === me ? 'hurt' : '');   // 떼가 살짝 문 것은 숫자를 띄우지 않는다
+      if (e.c) float(h.x, h.y, NH(e.d) + '!', 'cr crit' + (e.b === me ? ' me' : ''), '', 2.8);   // 크리티컬
+      else if (e.burn) float(h.x, h.y, NH(e.d), 'burn');
+      else if (e.mb) { if (e.d > 1) float(h.x, h.y, NH(e.d), 'burn'); }   // 떼가 문 것을 모은 값
+      else if (e.e === 1) float(h.x, h.y, NH(e.d), 'eff', '효과적!');
+      else if (e.e === -1) float(h.x, h.y, NH(e.d), 'res', '저항');
+      else if (!(s.mode === 'wave' && e.d <= 2)) float(h.x, h.y, NH(e.d), e.b === me ? 'hurt' : '');   // 떼가 살짝 문 것은 숫자를 띄우지 않는다
       if (!e.burn && !e.skillFx) { if (el) emit(X(h.x), 1, Z(h.y), el, 6, 3, 2); stars(X(h.x), 1.1, Z(h.y), 4, [el ? ELC[el] : 0xffffff, 0xffffff], 3, 2, .4); }
       break;
     }
@@ -1780,7 +1782,7 @@ function onEvFx(e) {
     case 'tw': { const tv = TV.find(t => t.x === e.x && t.y === e.y); beam(X(e.x), tv ? tv.top : 4.1, Z(e.y), X(e.tx), .9, Z(e.ty), s.tv ? teamCol(e.tm, 1) : TEAMC[e.tm], .16, .22); emit(X(e.tx), .8, Z(e.ty), 'plain', 5, 2, 2, s.tv ? teamCol(e.tm, 1) : TEAMC[e.tm]); break; }
     case 'sh': beam(X(e.x), .9, Z(e.y), X(e.tx), .7, Z(e.ty), e.tm ? 0xffc4ca : 0xbcd6ff, .05, .1); break;
     case 'td': towerHurt44(e); break;
-    case 'dm': if (e.b === me) float(e.x, e.y, '' + NH(e.d), e.d >= 20 ? 'cr' : 'hit', '', s.bo && Math.hypot(e.x - W / 2, e.y - H / 2) < 1 ? 3.8 : 1.6); break;   // 내가 몬스터에게 준 피해
+    case 'dm': if (e.b === me) float(e.x, e.y, NH(e.d) + (e.c ? '!' : ''), e.c ? 'cr crit' : e.d >= 20 ? 'cr' : 'hit', '', s.bo && Math.hypot(e.x - W / 2, e.y - H / 2) < 1 ? 3.8 : 1.6); break;   // 내가 몬스터에게 준 피해
     case 'tx': emit(X(e.x), 2, Z(e.y), 'plain', 30, 4, 3, 0xbfb6a6); shake = Math.max(shake, .6); if (!e.n) flashText(mySide(e.tm) || s.co ? '우리 타워가 부서졌어요' : '상대 타워 파괴!', mySide(e.tm) || s.co ? '#ff8a8a' : '#7be38f', s.co ? '' : mySide(e.tm) ? '다음 타워를 지켜요' : '다음 타워로!'); break;
     case 'cp': emit(X(e.x), .6, Z(e.y), 'plain', e.b ? 24 : 10, 2, 2, e.b ? 0xffd84a : 0x8fdc5a); break;
     case 'boom': if (e.el < 0) { if (e.autoKind === BASIC_SOUL && e.a >= 0) Fx91.back(e); const c = e.autoKind === BASIC_SOUL ? 0x8ff0dc : e.autoKind === BASIC_ARROW ? 0xffd280 : e.autoKind === BASIC_BOLT ? 0xd79bff : 0xe8dcff; emit(X(e.x), 1, Z(e.y), 'plain', 5, 1.5, 1, c); stars(X(e.x), 1, Z(e.y), 3, c, 2.5, 1.5, .35); } else { impact(X(e.x), Z(e.y), e.big ? 1.1 : .7, ELS[e.el], 0); burst(X(e.x), 1, Z(e.y), ELC[ELS[e.el]], e.big ? 2.6 : 1.8, .2); stars(X(e.x), 1, Z(e.y), 6, [ELC[ELS[e.el]], 0xffffff], 4, 2.5, .45); } break;
@@ -1798,7 +1800,7 @@ function onEvFx(e) {
     case 'cx': float(e.x, e.y, '끊음!', 'eff', '', 2.4); break;   // 기절로 몬스터의 바닥 예고를 끊음
     case 'mob': case 'mks': sx79(e); break;
     case 'wv': if (e.big === 4) { flashText('웨이브 ' + e.w + ' · 쓸어버려요!', '#ffc53d', '전에 만난 몬스터가 약해져서 떼로 몰려와요'); break; } flashText('웨이브 ' + e.w + (e.w === WAVE_N ? ' (마지막)' : ''), e.big > 1 ? '#d08cff' : e.big ? '#ffb347' : '#fff', (e.els || []).map(k => ELI[ELS[k]] + ' ' + ELN[ELS[k]]).join(' · ') + ' 몬스터' + (e.big === 3 ? ' · 큰 용 등장!' : e.big === 2 ? ' · 보스 등장!' : e.big ? ' · 정예 등장' : '') + (e.g ? ' · ' + e.g.map(k => GATE_N[k]).join('·') + '쪽 문에서 와요' : '')); break;
-    case 'wc': flashText('웨이브 ' + e.w + ' 막음', '#7be38f', e.w < WAVE_N ? e.w % CFG.wave.camp.every ? '잠깐 쉬어요 · ' + (CFG.wave.camp.every - e.w % CFG.wave.camp.every) + '웨이브 더 막으면 야영지' : '야영지에서 힘을 길러요' : ''); break;
+    case 'wc': flashText('웨이브 ' + e.w + ' 막음', '#7be38f', e.w < WAVE_N ? e.w % CFG.wave.camp.every ? '잠깐 쉬어요 · ' + (CFG.wave.camp.every - e.w % CFG.wave.camp.every) + '웨이브 더 막으면 강화 타임' : '강화 타임이에요' : ''); break;
     case 'die': if (s.tv) { if (e.b !== me) flashText(palName(e.b) + (mySide(e.b) ? josa(palName(e.b), '이', '가') + ' 쓰러졌어요' : ' 쓰러뜨림!'), mySide(e.b) ? '#ffb08a' : '#8dffad', mySide(e.b) ? e.t + '초 동안 혼자 버텨요' : e.t + '초 안에 남은 한 명도 쓰러뜨리면 이겨요'); break; }   // 나는 화면 가운데 안내 (duo.js tvFrame)
       if (e.b === undefined || e.b === me) flashText('쓰러짐', '#ff7b7b', e.t + '초 뒤 타워 앞에서 다시 일어나요' + (e.b !== undefined && CFG.wave.co.rev ? ' · 친구가 옆에 서면 바로' : '')); else flashText(palName(e.b, '이') + ' 쓰러졌어요', '#ffb08a', CFG.wave.co.rev ? '옆에 ' + CFG.wave.co.rev + '초 서 있으면 일어나요' : e.t + '초 뒤 다시 일어나요'); break;
     case 'rev': { const h = heroAt(e.b); ringFx(X(h.x), Z(h.y), 2.4, 0x8dffad, .6); pillar(X(h.x), Z(h.y), 0x8dffad, .9, .6); stars(X(h.x), .8, Z(h.y), 14, [0x8dffad, 0xffffff], 3, 5, .5); flashText(e.b === me ? palName(e.a, '이') + ' 살려 줬어요!' : e.a === me || s.p.length < 3 ? '친구를 살렸어요!' : palName(e.b, '이') + ' 일어났어요', '#8dffad'); break; }

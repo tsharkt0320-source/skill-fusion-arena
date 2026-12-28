@@ -49,7 +49,7 @@ const Set104 = (() => {
   // ---- 타워 ----
   const WALL = .84;   // 벽을 타워 밑동에 바짝 붙인다 (막는 범위 waveR 밖으로 많이 나가지 않게)
   function tower(t, s, k) {   // t = 화면의 타워, k = 번호. 벽·대포는 야영지에서 산 만큼 세 단까지, 반 아래 금, 넷에 하나 아래 그을음
-    const w = worldMode === 'wave', f = w ? 'tower-wave' : 'tower-lane', q = s && s.t[k]; load(f); if (w && s && s.wave >= 8 && !tx.a) { load('rift'); tex('a'); tex('b'); } if (!B[f]) return; let u = t.s104;
+    const w = worldMode === 'wave', f = w ? 'tower-wave' : 'tower-lane', q = s && s.t[k]; if (s) load(f); if (w && s && s.wave >= 8 && !tx.a) { load('rift'); tex('a'); tex('b'); } if (!B[f]) return; let u = t.s104;
     if (!u) {
       u = t.s104 = { p: {}, lv: '' }; const base = t.alive.position, put = (n, par) => { const m = mk(f, n, /^hurt/.test(n) ? CRACK : STONE); m.castShadow = true; m.visible = false; par.add(m); u.p[n] = m; return m; };
       if (w) for (const n of ['wall1', 'wall2', 'wall3', 'gun1', 'gun2', 'gun3', 'hurt1', 'hurt2']) put(n, t.alive);

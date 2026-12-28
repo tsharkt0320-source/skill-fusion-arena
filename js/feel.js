@@ -111,7 +111,7 @@ function feelHero(i, v, dt) {
 const bars = [], barBox = document.createElement('div'); barBox.id = 'cbars'; document.body.append(barBox);
 function startBar(a, w, name, id) {
   for (const b of bars) if (b.a === a) b.t = b.done = 99;   // 새 준비가 시작되면 앞 것은 소리 없이 지운다
-  const el = document.createElement('div'); el.className = 'cbar' + (mySide(a) || Game.s.co ? '' : ' foe'); el.innerHTML = '<b></b><div class="tk"><i></i></div>'; el.querySelector('b').innerHTML = icon(id); el.querySelector('b').title = name;
+  const el = document.createElement('div'); el.className = 'cbar' + (mySide(a) || Game.s.co ? '' : ' foe'); el.innerHTML = '<b></b><div class="tk"><i></i></div>'; el.querySelector('b').innerHTML = icon(id); el.querySelector('b').title = isMy(id) && !mySide(a) ? '?' : name;
   barBox.append(el); bars.push({ a, w, id, t: 0, el, fill: el.querySelector('i') });
 }
 function drawBars(dt) {
@@ -250,7 +250,7 @@ function feelEv(e, sh0, nf) {
     case 'rdx': if (!s.over && e.w === Game.me) snd('wc'); break;   // 라운드를 이겼을 때 (경기 끝은 sound.js의 승리·패배)
     case 'zap': snd('zap', { v: .8, gap: 60, x: e.x, y: e.y }); break;
     case 'zb': if (ZK[e.z] === 'met') snd('blast', { x: e.x, y: e.y }); else if (ZK[e.z] === 'slam') snd('maul', { v: .7, x: e.x, y: e.y }); break;
-    case 'dm': if (e.b === Game.me) snd(e.d >= 20 ? 'hit2' : 'hit0', { v: e.d >= 20 ? .55 : .7, gap: 90, x: e.x, y: e.y }); break;   // 내가 몬스터·미니언을 때림
+    case 'dm': if (e.b === Game.me) snd(e.c || e.d >= 20 ? 'hit2' : 'hit0', { v: e.c ? .8 : e.d >= 20 ? .55 : .7, gap: 90, x: e.x, y: e.y }); break;   // 내가 몬스터·미니언을 때림
     case 'blk': { const h = HV[e.b]; if (h) snd('blk', { v: .8, gap: 90, x: h.x, y: h.y }); break; }
     case 'nm': if (e.b === Game.me) snd('move', { v: .8, gap: 200 }); break;   // 걸어서 아슬아슬하게 벗어남: 소리만 (시안 81)
     case 'dg': { const h = HV[e.b]; if (h && !e.pf) snd('move', { v: .5, gap: 90, x: h.x, y: h.y }); break; }

@@ -115,7 +115,7 @@ const Exped = (() => {
     if (e.k === 'nest') {
       if (e.w === 'open') { flashText('둥지가 열렸어요', '#ff9df0', '하나를 골라 부수면 그 문이 닫혀요'); snd('wv'); }
       else if (e.w === 'shut') { flashText('둥지가 다시 막혔어요', '#bfe6ff'); snd('shield'); }
-      else if (e.w === 'broke') { const x = X(e.x), z = Z(e.y); shock(x, z, 5, 0xff5fd2, .7); shock(x, z, 3, 0xffd166, .5); stars(x, 1.8, z, 40, [0xff5fd2, 0xa06ae6, 0xffd166], 8, 9, 1); emit(x, 1.5, z, 'dark', 20, 6, 5); shake = Math.max(shake, .35); snd('tdie'); snd('wc'); flashText(e.n > 3 ? '네 문을 모두 닫았어요!' : GN[e.i] + ' 문을 닫았어요!', '#ffd166', e.n > 3 ? '틈 속으로 들어가요' : '야영지 점수 +' + CFG.wave.nest.pts + (HV[Game.me] && dist(HV[Game.me], e) < 420 ? ' · 가만히 서 있으면 타워로 돌아가요' : '')); }
+      else if (e.w === 'broke') { const x = X(e.x), z = Z(e.y); shock(x, z, 5, 0xff5fd2, .7); shock(x, z, 3, 0xffd166, .5); stars(x, 1.8, z, 40, [0xff5fd2, 0xa06ae6, 0xffd166], 8, 9, 1); emit(x, 1.5, z, 'dark', 20, 6, 5); shake = Math.max(shake, .35); snd('tdie'); snd('wc'); flashText(e.n > 3 ? '네 문을 모두 닫았어요!' : GN[e.i] + ' 문을 닫았어요!', '#ffd166', e.n > 3 ? '틈 속으로 들어가요' : '강화 +' + CFG.wave.nest.pts + '번' + (HV[Game.me] && dist(HV[Game.me], e) < 420 ? ' · 가만히 서 있으면 타워로 돌아가요' : '')); }
       else if (e.w === 'kid') { const a = nestAt(e.i); shock(X(a.x), Z(a.y), 3, 0xa06ae6, .4); snd('summon', { v: .6, x: a.x, y: a.y }); }
       else if (e.w === 'home') { pillar(X(e.x), Z(e.y), 0x7fd8ff, .9, .6); ringFx(X(e.x), Z(e.y), 2.2, 0x7fd8ff, .5); snd('tele', { x: e.x, y: e.y }); }
     } else if (e.k === 'rift') {
