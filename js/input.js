@@ -42,6 +42,7 @@ function localInput() {
   if (Game.pkPress) inp.pk = Game.pkPress;
   if (Game.rrPress) inp.rr = 1;
   if (Game.itPress) { inp.it = Game.itPress; Game.itPress = 0; }   // 아이템 칸 (item.js)
+  if (Game.byPress) { inp.by = Game.byPress; Game.byPress = 0; }   // 상점에서 산 장비 (shop.js)
   if (Game.fuPress) { inp.fu = Game.fuPress; Game.fuPress = null; }   // 융합 화면에서 고른 [앞 칸, 뒤 칸] (fuse.js)
   Game.skPress = -1; Game.pkPress = 0; Game.rrPress = false;
   return inp;
@@ -62,8 +63,9 @@ function botInput() {
   if (engage && hpk > 0.4 && d < 260 && dist(me, mine) > TOWER_RANGE + 20) { tx = me.x + 90; ty = me.y; }
   if (hpk < 0.3) tx = home.x + 60;
   if (Math.abs(tx - mine.x) < TOWER_RANGE + 30 && !s.m.some(m => m.tm === 1 && dist(m, mine) < 260)) tx = mine.x + TOWER_RANGE + 40;
+  const g = shopGo(s, 1); if (g) { tx = g.x; ty = g.y; }   // 돈이 모이면 사러 간다
   const dx = tx - b.x, dy = ty - b.y, dd = Math.hypot(dx, dy);
-  const inp = { mx: dd > 12 ? dx / dd : 0, my: dd > 12 ? dy / dd : 0 };
+  const inp = { mx: dd > 12 ? dx / dd : 0, my: dd > 12 ? dy / dd : 0, by: shopPick(s, 1) };
   if (b.pk.of.length && Math.random() < 0.03) inp.pk = 1 + Math.floor(Math.random() * b.pk.of.length);
   if (!(b.stun > 0)) {
     const ready = b.sk.map((x, k) => (x.cd <= 0 && x.id !== 'tele' && !SK[x.id].inv && SK[x.id].cat !== 'aura' && b.mp >= manaOf(b, x)) ? k : -1).filter(k => k >= 0);

@@ -32,7 +32,7 @@ const Chip = (() => {
   const src = (id, v, s) => {   // 어디서 받은 것인지
     const o = [], q = aurasOf(v).find(x => x.id === id), D = CFG.heroPs, L = heroPsList(s, v).find(x => x[0] === id);
     if (q) o.push('내 오라' + (q.u ? ' (' + Math.max(0, Math.ceil(q.u - s.time)) + '초 남음)' : '')); if ((v.sh || []).some(x => x.id === id)) o.push('친구 오라');
-    if (L) o.push(/친구/.test(L[2]) ? '친구 영웅' : '내 영웅'); if (id !== 'aHp' && statList(v).some(x => x[0] === id)) o.push('스탯 카드'); const k = { aPow: 1, aMana: 2, aCd: 3 }[id]; if (k && lairList(s, v).some(x => x[0] === 'lb' + k)) o.push('소굴'); return o; };
+    if (L) o.push(/친구/.test(L[2]) ? '친구 영웅' : '내 영웅'); if (EQ_AU[id] !== undefined && eqV(v, EQ_AU[id])) o.push('장비'); if (id !== 'aHp' && statList(v).some(x => x[0] === id)) o.push('스탯 카드'); const k = { aPow: 1, aMana: 2, aCd: 3 }[id]; if (k && lairList(s, v).some(x => x[0] === 'lb' + k)) o.push('소굴'); return o; };
   function build(v, s) {
     const R = [], add = (k, o) => R.push(Object.assign({ k, g: 1, n: 0 }, o)), ids = new Set();
     for (const x of aurasOf(v)) ids.add(x.id); for (const x of v.sh || []) ids.add(x.id); for (const x of heroPsList(s, v)) ids.add(x[0]); for (const x of statList(v)) if (x[0] !== 'aHp') ids.add(x[0]); for (const x of lairList(s, v)) { const a = { lb1: 'aPow', lb2: 'aMana', lb3: 'aCd' }[x[0]]; if (a) ids.add(a); }
@@ -66,5 +66,5 @@ const Chip = (() => {
   const tr = $('tr'), wv = $('wave'), home = [net, wv].map(e => [e, e.parentNode, e.nextSibling]); let row = '';
   function line(short) { const up = innerWidth <= innerHeight, k = up + '|' + (up && short); if (k === row) return; row = k; if (up) tr.prepend(net); else home[0][1].insertBefore(net, home[0][2]); if (up && short) net.after(wv); else home[1][1].insertBefore(wv, home[1][2]); }
   let wk = ''; const wave = (pic, t) => { line(!!pic && String(t).length < 5); const k = pic + '|' + t; if (k === wk) return; wk = k; $('wave').innerHTML = t === '' && !pic ? '' : '<span class="ci">' + (pic ? CHIP.ui(pic) : '') + '<b></b></span>'; if (t !== '' || pic) $('wave').querySelector('b').textContent = t; };
-  return { draw, wave, hide, list: () => L.map((o, i) => { const r = els[i].getBoundingClientRect(); return { r: [r.left, r.top, r.width, r.height].map(Math.round), c: CHIP.col(o.k), t: o.t }; }) };
+  return { draw, wave, hide, tap, list: () => L.map((o, i) => { const r = els[i].getBoundingClientRect(); return { r: [r.left, r.top, r.width, r.height].map(Math.round), c: CHIP.col(o.k), t: o.t }; }) };
 })();

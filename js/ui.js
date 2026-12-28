@@ -205,6 +205,7 @@ function frame(now) {
   Past81.frame(s, dt);   // 보스전 완벽한 순간 (past.js)
   DragonFx.frame(s, dt, now);   // 웨이브 30 큰 용 (dragon.js)
   if (typeof ItemE !== 'undefined') ItemE.frame(s, dt, now);   // 보물 상자·전환 버튼 (item.js)
+  if (typeof ShopE !== 'undefined') ShopE.frame(s, dt);   // 라인전 돈·상점 (shop.js)
   Exped.frame(s, dt, now);   // 원정 웨이브: 둥지·틈 안 경기장·귀환 (exped.js)
   Map89.frame(s, dt, now);   // 새 맵: 별똥별·시야·소굴 (map89.js)
   supFrame(s, dt);   // 깜짝 규칙: 뜨거운 감자·선물 상자 (sup.js)

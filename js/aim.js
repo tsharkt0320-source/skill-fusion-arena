@@ -102,7 +102,7 @@ addEventListener('contextmenu', e => { if (Game.s && e.target.tagName !== 'INPUT
 // 스킬 글쇠: 누르면 경로원이 마우스를 따라다니고 왼쪽 클릭이나 같은 글쇠에 나간다. Esc면 취소, 다른 스킬이면 그 스킬로 바꾼다. 바로 쓰기를 켰으면 누르는 순간 나간다
 addEventListener('keydown', e => {
   if (e.target.tagName === 'INPUT' || !Game.s) return;
-  if (typeof ItemE !== 'undefined' && ItemE.key(e)) { e.preventDefault(); e.stopImmediatePropagation(); return; }
+  if (typeof ItemE !== 'undefined' && (ItemE.key(e) || (typeof ShopE !== 'undefined' && ShopE.key(e)))) { e.preventDefault(); e.stopImmediatePropagation(); return; }
   if (e.code === 'Escape' && aimD) { aimStop(false); e.stopImmediatePropagation(); return; }
   const k = typeof KEYMAP === 'undefined' ? undefined : KEYMAP[e.code]; if (k === undefined || (baseButtons.length && BASE_SLOTS.includes(k))) return;
   if (!aimCan(k)) { if (!e.repeat) aimStop(false); return; }

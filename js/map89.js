@@ -81,7 +81,7 @@ const Map89 = (() => {
     if (now - visAt > 110) {
       visAt = now; visG.fill(0); const C = CFG.lane.sight, L = sightOf(s, me); let k = 0; s.p.forEach((p, j) => { if (p.hp > 0 && mySide(j)) { if (HV[j]) { L[k][0] = HV[j].x; L[k][1] = HV[j].y; } k++; } });
       if (!LQ.length) for (let j = 0; j < VH9; j++) for (let i = 0; i < VW9; i++) LQ.push([(i + .5) / VW9 * W, (j + .5) / VH9 * 1000]);
-      for (const q of L) { const r = (q[2] || C.up) / W * VW9 + 1, ci = q[0] / W * VW9, cj = q[1] / 1000 * VH9; for (let j = Math.max(0, Math.floor(cj - r)); j <= Math.min(VH9 - 1, cj + r); j++) for (let i = Math.max(0, Math.floor(ci - r)); i <= Math.min(VW9 - 1, ci + r); i++) { const n = j * VW9 + i; if (!visG[n] && sees(q[0], q[1], LQ[n][0], LQ[n][1], q[2])) visG[n] = 255; } }
+      for (const q of L) { const r = (q[2] || C.up * q[3]) / W * VW9 + 1, ci = q[0] / W * VW9, cj = q[1] / 1000 * VH9; for (let j = Math.max(0, Math.floor(cj - r)); j <= Math.min(VH9 - 1, cj + r); j++) for (let i = Math.max(0, Math.floor(ci - r)); i <= Math.min(VW9 - 1, ci + r); i++) { const n = j * VW9 + i; if (!visG[n] && sees(q[0], q[1], LQ[n][0], LQ[n][1], q[2], q[3])) visG[n] = 255; } }
     }
     const k = Math.min(1, dt * 8); for (let n = 0; n < visG.length; n++) { const q = n * 4, d = visG[n] - visD[q]; if (d) visD[q] += Math.abs(d) < 9 ? d : d * k; } vis().needsUpdate = true;
     // 마지막으로 본 자리에 물음표
