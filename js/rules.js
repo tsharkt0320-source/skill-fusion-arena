@@ -6,8 +6,9 @@
 // 아레나 1:1 (시안 14, C3·M2): 1200×1200, 가운데 둥근 경기장
 // 수치는 config.js의 설정 표(CFG)에서 읽는다 (v43, 설정 페이지 ①). 아래 이름들은 맨 끝 useCfg()가 채운다 (불러올 때 + cfgSet 뒤)
 const { CFG: CF, CFG_DEF: CF0, cfgMerge: cfMerge } = typeof CFG !== 'undefined' ? { CFG, CFG_DEF, cfgMerge } : require('./config.js');
+const DKMAP = typeof DARKMAP !== 'undefined' ? DARKMAP : require('./darkmap.js');   // 어둠지하의 땅
 let MAPS;
-let W = 0, H = 0, LANE_T = 0, LANE_B = 0, WAVEM = false, BOSSM = false, ARENA = false, LANEM = false, WALLM = '', ICEB = 0, AMAP = 0, LAKEM = false;   // AMAP: 고른 아레나 맵 (0 별빛 천문대 · 1 얼음 호수, arenaMap이 정한다). LAKEM: 지금 판이 얼음 호수인지.
+let W = 0, H = 0, LANE_T = 0, LANE_B = 0, WAVEM = false, BOSSM = false, ARENA = false, LANEM = false, WALLM = '', ICEB = 0, AMAP = 0, LAKEM = false, WMAP = 0, DARKM = false;   // AMAP: 고른 아레나 맵 (0 별빛 천문대 · 1 얼음 호수, arenaMap이 정한다). LAKEM: 지금 판이 얼음 호수인지. WMAP: 고른 웨이브 (0 침략자 · 1 어둠지하), DARKM: 지금 판이 어둠지하인지.
 // ICEB: 보스전의 보스 (0 용암괴수 · 1 얼음공주, bossKind가 정한다). ARENA: 지금 판이 아레나인지 (setMap이 정한다)
 const DT = 1 / 30; let SPEED, R;
 let ATK_CD, ATK_DMG, ATK_RNG, BASE_HP, HP_PER_LV, MAX_LV, ATK0, START_X, WAVE_START, CALM_T, CALM_HEAL, HIDE_SPD;
@@ -54,14 +55,14 @@ const foeTower = (s, i) => s.co ? null : frontTower(s, 1 - (s.tv ? i & 1 : i)), 
 let CAMPS;
 let CAMP_FIRST, CAMP_LEASH, CAMP_WK, CAMP_TK;   // 처음 나오는 시간, 캠프에서 이만큼 멀어지면 쫓기를 멈추고 돌아간다, 세지는 정도
 // 혼자 웨이브 몬스터 문: 동, 서, 북, 남
-const GATES = [[W + 40, H / 2], [-40, H / 2], [W / 2, LANE_T - 50], [W / 2, LANE_B + 50]], GATE_N = ['동', '서', '북', '남'];
-const arenaMap = v => { AMAP = v ? 1 : 0; }, mapNo = m => m === 'boss' ? ICEB : m === 'arena' ? AMAP : 0, mapSet = (m, v) => { if (m === 'boss') bossKind(+v === 1); else if (m === 'arena') arenaMap(+v === 1); };   // 모드마다 고른 보스·맵 번호 (시안 111). 방 소식의 bk로 간다
+const GATES = [[W + 40, H / 2], [-40, H / 2], [W / 2, LANE_T - 50], [W / 2, LANE_B + 50]], GATE_N = ['동', '서', '북', '남'], GN = () => DARKM ? 2 : 4;   // GN: 부술 수 있는 문(어둠지하는 둥지) 수
+const arenaMap = v => { AMAP = v ? 1 : 0; }, mapNo = m => m === 'boss' ? ICEB : m === 'arena' ? AMAP : m === 'wave' ? WMAP : 0, mapSet = (m, v) => { if (m === 'boss') bossKind(+v === 1); else if (m === 'arena') arenaMap(+v === 1); else if (m === 'wave') WMAP = +v === 1 ? 1 : 0; };   // 모드마다 고른 보스·맵 번호 (시안 111). 방 소식의 bk로 간다
 const bossKind = v => { ICEB = v ? 1 : 0; };   // 판을 만들기(newState) 전에 부른다. 손님은 방장이 보낸 값으로
 function setMap(mode) {   // 배열은 그 자리에서 바꾼다 (node 도구가 받아 둔 것도 같이 바뀌게)
-  [W, H, LANE_T, LANE_B] = MAPS[MAPS[mode] ? mode : 'pvp'];
-  ARENA = mode === 'arena'; LAKEM = ARENA && AMAP === 1; BOSSM = mode === 'boss'; WAVEM = mode === 'wave'; LANEM = !ARENA && !BOSSM && mode !== 'wave'; WALLM = LANEM ? 'lane' : mode === 'wave' && CF.wave.lair.on ? 'wave' : '';   // WALLM: 벽이 있는 맵
+  DARKM = mode === 'wave' && WMAP === 1; [W, H, LANE_T, LANE_B] = MAPS[DARKM ? 'dark' : MAPS[mode] ? mode : 'pvp'];
+  ARENA = mode === 'arena'; LAKEM = ARENA && AMAP === 1; BOSSM = mode === 'boss'; WAVEM = mode === 'wave'; LANEM = !ARENA && !BOSSM && mode !== 'wave'; WALLM = LANEM ? 'lane' : DARKM ? 'dark' : mode === 'wave' && CF.wave.lair.on ? 'wave' : '';   // WALLM: 벽이 있는 맵
   TOWER_X[0] = TW_X; TOWER_X[1] = W - TW_X;
-  GATES.splice(0, 4, [W + 40, H / 2], [-40, H / 2], [W / 2, LANE_T - 50], [W / 2, LANE_B + 50]);
+  if (DARKM) GATES.splice(0, 4, ...[0, 1, 0, 1].map(k => DKMAP.nest[k].slice())); else GATES.splice(0, 4, [W + 40, H / 2], [-40, H / 2], [W / 2, LANE_T - 50], [W / 2, LANE_B + 50]);
 }
 // ---- 라인전 갈림길 협곡 (시안 89 나): 위는 언덕, 가운데는 길, 아래는 골짜기. 높이는 모델(models/map/canyon.glb)과 같은 식이다 ----
 const cl01 = v => v < 0 ? 0 : v > 1 ? 1 : v;
@@ -81,12 +82,15 @@ function laneU(x, z) {   // 칸으로 잰 자리(가운데가 0) → 땅 높이 
 const laneH = (x, y) => LANEM ? laneU((x - W / 2) / 40, (y - H / 2) / 40) : 0, laneLv = (x, y) => { const h = laneH(x, y); return h > .95 ? 1 : h < -.95 ? -1 : 0; };
 // 걸을 수 있는 자리: 절벽에서 반 칸은 떨어져 있어야 한다. 5픽셀 칸으로 한 번만 만들어 둔다 (방장과 손님이 똑같이 쓴다)
 let LOKW = 0; const LOKS = {};
+// 어둠지하의 벽까지 거리 (칸). 0보다 작으면 걸을 수 있는 땅
+const SD20 = (() => { const b = atob(DKMAP.sd), a = new Int16Array(b.length); for (let i = 0; i < a.length; i++) a[i] = b.charCodeAt(i) - 128; return a; })();
+function sd20(x, y) { const n = DKMAP.nw, u = Math.max(0, Math.min(n - 1.001, x / 20)), v = Math.max(0, Math.min(DKMAP.nh - 1.001, y / 20)), i = u | 0, j = v | 0, a = u - i, b = v - j, k = j * n + i; return ((SD20[k] * (1 - a) + SD20[k + 1] * a) * (1 - b) + (SD20[k + n] * (1 - a) + SD20[k + n + 1] * a) * b) / 24; }
 function lairOk(x, y) {   // 네 소굴의 바위벽: 가운데 쪽만 열려 있다
   const C = CF.wave.lair; for (const [a, b] of C.at) { const d = Math.hypot(x - a, y - b); if (d > C.wall[0] && d < C.wall[1] && Math.abs(angD(Math.atan2(y - b, x - a) - Math.atan2(b - H / 2, a - W / 2))) < C.wall[2]) return 0; } return 1;
 }
 function laneOk(x, y) {
   let LOK = LOKS[WALLM]; LOKW = Math.ceil(W / 5) + 1;
-  if (!LOK && WALLM === 'wave') { const n = Math.ceil(H / 5) + 1; LOK = LOKS.wave = new Uint8Array(LOKW * n); for (let j = 0; j < n; j++) for (let i = 0; i < LOKW; i++) LOK[j * LOKW + i] = lairOk(i * 5, j * 5); }
+  if (!LOK && WALLM !== 'lane') { const n = Math.ceil(H / 5) + 1; LOK = LOKS[WALLM] = new Uint8Array(LOKW * n); for (let j = 0; j < n; j++) for (let i = 0; i < LOKW; i++) LOK[j * LOKW + i] = DARKM ? sd20(i * 5, j * 5) < -.22 ? 1 : 0 : lairOk(i * 5, j * 5); }
   if (!LOK) {
     const n = Math.ceil(H / 5) + 1, L = new Uint8Array(LOKW * n), A = [0, 1, 2, 3, 4, 5, 6, 7].map(k => [Math.cos(k * Math.PI / 4), Math.sin(k * Math.PI / 4)]);
     for (let j = 0; j < n; j++) for (let i = 0; i < LOKW; i++) { const u = (i * 5 - W / 2) / 40, v = (j * 5 - H / 2) / 40, h = laneU(u, v); L[j * LOKW + i] = A.every(a => Math.abs(laneU(u + a[0] * .22, v + a[1] * .22) - h) < .4 && Math.abs(laneU(u + a[0] * .45, v + a[1] * .45) - h) < .6) ? 1 : 0; }
@@ -143,7 +147,7 @@ const lvScale = lv => 1 + (lv - 1) * HP_PER_LV / BASE_HP;
 const NH = v => Math.round(v * CF.num.hp), NM = v => Math.round(v * CF.num.mp);
 // 레벨마다 세지는 정도가 25% → 10%로 줄어든 만큼 상대도 낮춘다 (그 레벨에서 새 힘 / 예전 힘)
 const lvEase = lv => lvScale(lv) / (1 + (lv - 1) * CF.num.old), wvEase = w => lvEase(Math.min(MAX_LV, 1 + w * CF.wave.lvK));
-const PREFIX = 'sfa56-';                            // 버전이 다른 화면끼리는 서로 못 찾게 한다
+const PREFIX = 'sfa57-';                            // 버전이 다른 화면끼리는 서로 못 찾게 한다
 
 // 속성 8개. 상성: 불 → 얼음 → 대지 → 번개 → 바람 → 불 순환, 빛과 어둠은 서로에게 강하다
 const ELS = ['fire', 'ice', 'earth', 'thunder', 'wind', 'poison', 'light', 'dark'];
@@ -282,7 +286,7 @@ function newState(mode, load, load1, hr, duo, more) {   // duo: 웨이브를 함
   if (Array.isArray(hr)) s.p.forEach((p, i) => { p.cls = HERO_CLS[hr[i]] || ''; });
   s.p.forEach(p => { p.fn = CF.fuse.n[mode || 'lane'] || 0; });   // 융합할 수 있는 횟수
   if (mode === 'wave') {   // 혼자 웨이브: 상대 영웅·상대 타워 없음. 내 타워를 지킨다
-    s.mode = 'wave'; s.next = WAVE_FIRST; s.clr = 1; s.n = duo ? cnt : 1; s.mt = cnt > 2 ? 9 : duo ? 3 : 1;   // n: 사람 수 (난이도), mt: 몬스터 편 번호
+    s.mode = 'wave'; s.mp = WMAP; s.next = WAVE_FIRST; s.clr = 1; s.n = duo ? cnt : 1; s.mt = cnt > 2 ? 9 : duo ? 3 : 1;   // n: 사람 수 (난이도), mt: 몬스터 편 번호
     s.camp = 0; s.due = 0; s.cgo = 0; s.wp = ids.map(() => ({ undo: [], lv0: 1, dead: 0, rsp: 0, rv: 0, gone: 0, act: '', fn: 0 }));   // 야영지 정비: camp 열림, due 다 잡으면 열릴 차례, cgo 한 명만 준비했을 때 남은 초. wp 영웅마다: undo 되돌리기, lv0 지난 정비 때 레벨, dead 쓰러짐, rsp 살아날 때까지, rv 친구가 살린 시간, gone 나감, act 야영지에서 방금 한 일 (남은 점수는 p.spt)
     // 상대 자리(p[1])는 쓰러진 채 맵 밖에 둔다 = 몬스터 편. 몬스터 바닥 예고 공격의 속성 효과(addStatus)는 이 자리의 속성(불) 기준
     if (duo) { s.co = 1; s.p[1].x = W / 2 - WAVE_START; for (const i of ids.slice(2)) [s.p[i].x, s.p[i].y] = startAt(i); s.mb = Object.assign(newPlayer(1), { hp: 0, x: W + 600, el: 'fire' }); }   // 둘이면 두 영웅이 한 편이고, 몬스터 편의 몸은 따로 둔다
@@ -294,7 +298,7 @@ function newState(mode, load, load1, hr, duo, more) {   // duo: 웨이브를 함
   if (mode === 'boss') {   // 보스 협동전 (v53부터 로비에서 열림): 두 영웅이 한 편. 타워·미니언·숲 캠프 없음
     s.mode = 'boss'; s.co = 1; s.next = 1e9; bossInit(s);
   }
-  s.cp = (mode === 'arena' || mode === 'boss' ? [] : CAMPS[mode === 'wave' ? 'wave' : 'pvp']).map(c => ({ c, t: CAMP_FIRST, ids: [] }));
+  s.cp = (mode === 'arena' || mode === 'boss' || DARKM ? [] : CAMPS[mode === 'wave' ? 'wave' : 'pvp']).map(c => ({ c, t: CAMP_FIRST, ids: [] }));
   if (load) setLoadout(s.p[0], load, loadN(mode));
   if (load1) setLoadout(s.p[1], load1, loadN(mode));
   if (more) ids.slice(2).forEach(i => { if (more[i - 2]) setLoadout(s.p[i], more[i - 2], loadN(mode)); });
@@ -326,7 +330,7 @@ function monTw(s) {
 function clampP(p) { if (p.roc) for (const F of p.roc) rockOut(F, p, R); if (p.fo) for (const F of p.fo) wallPush(F, p, R); if (p.rg) for (const F of p.rg) ringIn(F, p, R); if (p.ro) for (const F of p.ro) duelOut(F, p, R); p.x = Math.max(R + 40, Math.min(W - R - 40, p.x)); p.y = Math.max(LANE_T + R, Math.min(LANE_B - R, p.y));
   if (WAVEM && p.ar) { p.cx = undefined; const dx = p.x - W / 2, dy = p.y - H / 2, d = Math.hypot(dx, dy), m = p.ar - R; if (d > m) { p.x = W / 2 + dx / d * m; p.y = H / 2 + dy / d * m; } return; }   // 틈 안과 겨루기: 둥근 경기장. 타워도 바위벽도 없다
   if (WALLM) { if (p.cx !== undefined) { laneWalk(p, p.cx, p.cy); p.cx = undefined; } else laneOut(p); }
-  if (WAVEM) { twOut(p, CF.tower.waveR + R, p.fx || 0, p.fy || 0); if (CF.wave.nest.on) for (let k = 0; k < 4; k++) { const a = nestAt(k); twOut(p, CF.wave.nest.r + R, p.fx || 0, p.fy || 0, a.x, a.y); } }   // 보라 문 안으로는 못 들어간다
+  if (WAVEM) { twOut(p, CF.tower.waveR + R, p.fx || 0, p.fy || 0); if (CF.wave.nest.on) for (let k = 0; k < GN(); k++) { const a = nestAt(k); twOut(p, CF.wave.nest.r + R, p.fx || 0, p.fy || 0, a.x, a.y); } }   // 보라 문 안으로는 못 들어간다
   if (ARENA) { const dx = p.x - W / 2, dy = p.y - H / 2, d = Math.hypot(dx, dy), m = ARENA_OUT - R; if (d > m) { p.x = W / 2 + dx / d * m; p.y = H / 2 + dy / d * m; } }
   if (BOSSM) { const dx = p.x - W / 2, dy = p.y - H / 2, d = Math.hypot(dx, dy) || 0.01, m = Math.max(ICEB ? 0 : MT.L.r + R, Math.min(Math.max(CF.boss.r - R / 2, Math.min(CF.boss.lava.out, p.ld || 0)), d)); if (m !== d) { p.x = W / 2 + dx / d * m; p.y = H / 2 + dy / d * m; } if (ICEB && p.ib) iceBody(p); } }   // 보스전: 보스 몸 바깥 ~ 싸움터 끝(밀려나 용암에 있으면 p.ld = 지금 거리까지, 안쪽으로만 걸어 돌아온다).  아레나: 바깥 벽(용암 끝)까지만
 // 유령 질주: 기존 스냅샷 칸에 남은 가속 시간을 보낸다. 중도 해제하면 음수로 보낸다.
@@ -386,9 +390,10 @@ function heroPs(s) {
   const T = CF.heroPs, out = i => !!(s.wp && s.wp[i] && s.wp[i].gone), one = p => { const D = p && T[p.cls]; return D ? { [D.id]: s.mode === 'arena' && !s.tv ? D.ar : D.v } : {}; };
   if (s.co) { const h = Object.assign({}, ...s.p.map((p, i) => out(i) ? {} : one(p))); for (const p of s.p) p.hpv = h; } else if (s.tv) for (let i = 0; i < 2; i++) s.p[i].hpv = s.p[i + 2].hpv = Object.assign({}, one(s.p[i]), one(s.p[i + 2])); else for (const p of s.p) p.hpv = one(p);
 }
-const LBK = ['tow', 'pow', 'mana', 'cd'], lairK = (p, k) => (p.lb || 0) >> 3 * k & 7;   // k번 소굴을 몇 번 이겼나 (p.lb: 소굴마다 세 칸씩, 7번까지 센다)
-const lairB = (p, k) => { const L = CF.wave.lair, n = lairK(p, k); return n ? L[LBK[k]] * (1 + L.again * (Math.min(n, L.most) - 1)) : 0; };   // 지금 받는 소굴 혜택
-const lairV = (p, id) => id === 'aPow' ? lairB(p, 1) : id === 'aMana' ? lairB(p, 2) : id === 'aCd' ? lairB(p, 3) : 0;
+let DKL = null; const lairC = () => DARKM ? DKL : CF.wave.lair;   // 지금 맵의 소굴 표
+const LBK = ['tow', 'pow', 'mana', 'cd', 'fog', 'crow', 'mirr', 'twin'], lairK = (p, k) => (p.lb || 0) >> 3 * k & 7;   // k번 소굴을 몇 번 이겼나 (p.lb: 소굴마다 세 칸씩, 7번까지 센다)
+const lairB = (p, k) => { const L = lairC(), n = lairK(p, k); return n ? L[LBK[k]] * (1 + L.again * (Math.min(n, L.most) - 1)) : 0; };   // 지금 받는 소굴 혜택
+const lairV = (p, id) => id === 'aPow' ? lairB(p, 1) : id === 'aMana' ? lairB(p, 2) : id === 'aCd' ? lairB(p, 3) : id === 'aSpd' ? lairB(p, 4) : id === 'aDef' ? lairB(p, 6) : id === 'aAtk' ? lairB(p, 7) : 0;
 function auraOwn(p, id) { const g = p.au && p.au.find(x => x.id === id); if (g) return SK[id].val * (1 + LV_AURA * (g.lv - 1)); const sl = p.sk.find(x => x.id === id); return sl ? SK[id].val * (1 + LV_AURA * (sl.lv - 1) + ARENA_ST.AURA * ptOf(sl, 3)) : 0; }
 const dmg2 = (p, sl) => (SK[sl.id].d || 0) * (1 + LV_PW * (sl.pw || 0)) * lvScale(p.lv) * (1 + auraV(p, 'aPow')) * manaK(p) * (pwType(sl.id) === 'd' ? 1 + ARENA_ST.PW * ptOf(sl, 3) : 1);
 const pickOf = a => a[Math.floor(Math.random() * a.length)];
@@ -432,7 +437,7 @@ function psvHit(s, i, g, ev) {
 }
 // 체력증진: 숲 몬스터와 웨이브의 정예·보스·꼬마용·두꺼비왕. 함께 하는 웨이브는 누가 잡아도 둘 다 (경험치와 같다)
 function psvKill(s, m, by, ev) {
-  if (m.summon || bossPup(m) || !(m.tm === s.nt || 'eBDKQkw123456789'.includes(m.ty))) return;
+  if (m.summon || bossPup(m) || !(m.tm === s.nt || 'eBDKQkw1234567890αβγ'.includes(m.ty))) return;
   for (const i of s.co && s.wp ? shareOf(s, 0) : isHero(s, by) ? [by] : []) {
     const p = s.p[i], D = SK.pHeart; if (p.hp <= 0 || p.hN >= D.max || !psvV(p, 'pHeart')) continue;
     p.hN++; p.mhp += D.val; p.hp += D.val; ev.push({ k: 'sx', w: 'phe', a: i, x: Math.round(m.x), y: Math.round(m.y), d: D.val });
@@ -758,6 +763,7 @@ function tallyCc(s) {   // 묶은 횟수: 기절·얼림·발 묶기·개구리�
 }
 function hurtPlayer(s, i, d, ev, e, el, shDone, quiet, skillFx) {
   if (evade(s, i, ev, !TEL) || (!quiet && counterHit(s, i, -1, ev)) || guard46(s, i, ev, quiet)) return;
+  if (s.rl && rlWard(s, i, 0, ev)) return;   // 유물
   const P = s.p[i], h0 = P.hp; if (P.rt > 0) d *= 1 - SK.rooted.def;
   d *= (1 - auraV(P, 'aDef')) * (hSt(P) ? 1 - hSt(P).df : 1); if (P.shield > 0 && !shDone) { d *= 0.3; ev.push({ k: 'blk', b: i }); }
   if (soN(P, 'earth') >= 3) d *= 0.92;
@@ -773,6 +779,7 @@ let BAS = 0;   // 영웅의 기본 공격이 맞는 중 (안티 갑옷은 이것
 function hurtMinion(s, m, d, by, ev, raw) {
   if (m.hp <= 0 || inWard(s, m)) return;
   if (m.sh46 > 0) { if (s.time > m.shT) m.sh46 = 0; else { const k = Math.min(m.sh46, d); m.sh46 -= k; d -= k; if (d <= 0) return; } }   // 우정 도약 막
+  if (DARKM && (m.lair || s.rl)) { if (dkImm(s, m, d, by, ev)) return; if (s.rl) rlTwo(s, m, d, by); d *= dkMul(s, m); }   // 어둠의 막, 스킬이나 기본 공격이 안 통하는 보스, 유물
   if (m.lair && s.no > 0 && m.la === 'sleep') return;   // 문을 부술 수 있는 동안 소굴의 주인은 깊이 잠든다
   if (m.ty === 'L') { const o = s.bo; if (o.t > 0 || o.rest > 0) return; if (o.ice && iceHurt(s, m, d, by, ev)) return; if (o.tired > 0) d *= CF.boss.tiredK; if (o.arm) d *= CF.boss.armor.k; if (!raw && thornOn(s)) { if (!BAS) { if (isHero(s, by) && d >= 1 && !(s.time < o.imT)) { o.imT = s.time + 0.6; ev.push({ k: 'bo', w: 'imm', b: by }); } return; } d *= CF.boss.thorn.k; } if (by >= 0) o.n.dmg[by] += d; }   // 깨어나는 중·정비 중에는 안 다치고, 지치면 더 아프고, 불갑옷은 절반
   if (m.summon && !raw) {   // 오라 → 소환수: 방어 오라는 덜 아프게, 가시 오라는 때린 쪽에 돌려준다
@@ -800,6 +807,7 @@ function hurtMinion(s, m, d, by, ev, raw) {
   if (isHero(s, by) && d >= 1 && m.ty !== 'l') ev.push({ k: 'dm', x: Math.round(m.x), y: Math.round(m.y), d: r1(d), b: by, ...(CRT < 0 && BAS ? { c: 1 } : {}) });   // 피해 숫자 (화면용)
   if (m.tm === s.nt && isHero(s, by)) m.ag = by;   // 숲 캠프: 때린 영웅을 쫓는다
   if (m.hp <= 0) {
+    if (DARKM && m.lair && dkFell(s, m, ev)) return;   // 뿔소는 하나만 쓰러지면 눕는다
     if (m.ty === 'o' && m.tm === s.mt) popBalloon(s, m, by, ev);
     if (m.ty === 'J') splitJelly(s, m, ev);
     if (m.ty === 'Y') { s.zn = s.zn.filter(z => z.src !== m.id); ev.push({ k: 'dr', w: 'dead', x: Math.round(m.x), y: Math.round(m.y) }); }
@@ -1082,7 +1090,7 @@ function tgtOf(s, i, D) {   // 추적 탄의 대상: 상대 영웅(보스전은 
 }
 function useSkill(s, i, inp, ev) {
   const p = s.p[i];
-  if (inp.it) itemUse(s, i, inp.it - 1, ev);
+  if (inp.it) inp.it > 20 ? dkUse(s, i, inp.it, ev) : itemUse(s, i, inp.it - 1, ev);
   if (inp.by) inp.by > 100 ? gearUse(s, i, inp.by - 101, ev) : shopBuy(s, i, inp.by - 1, ev);
   if (inp.rr || inp.pk || inp.fu) {
     const P = p.pk; ensureOffer(p);
@@ -1516,11 +1524,11 @@ function stepMob(s, ev) {
   for (const q of s.mq) {
     if (q.at > s.time) continue; if (s.m.reduce((a, m) => a + (m.hp > 0 && m.tm === s.mt ? 1 : 0), 0) + q.n > M.cap) { q.at = s.time + 1; continue; }   // 너무 많으면 조금 기다린다 (폰이 느려지지 않게)
     q.done = 1; const g = GATES[pickOf(s.gates)], hz = g[1] === H / 2, sg = hz ? Math.sign(g[0] - W / 2) : Math.sign(g[1] - H / 2), hp = wvEase(q.w) * (M.hp0 + q.w * M.hpK) * (1 + M.hpN * ((s.n || 1) - 1)) * (q.hk || 1) * (1 + CF.wave.nest.tough * gateShut(s));
-    for (let j = 0; j < q.n; j++) {
+    const n0 = s.m.length; for (let j = 0; j < q.n; j++) {
       const row = Math.floor(j / 6), out = sg * (row * 27 + Math.random() * 9), side = (j % 6 - 2.5) * 27 + (row % 2 ? 12 : 0) + Math.random() * 8;
       s.m.push({ id: s.nid++, tm: s.mt, ty: 'l', x: g[0] + (hz ? out : side), y: g[1] + (hz ? side : out), hp, mhp: hp, dmg: M.dmg * wvEase(q.w) * (1 + WAVE_DMGK * (q.w - 1)), exp: j % M.exp ? 0 : 1, cd: 0.3 + 0.15 * (j % 6), sp: 0, wind: 0, dig: 0, fa: 0, big: 0, rest: 0, gnd: 0, el: '', slow: 0, slowK: 0, stun: 0, burn: 0, burnD: 0, burnBy: -1, kt: 0, kx: 0, ky: 0 });
     }
-    ev.push({ k: 'mob', n: q.n, g: GATES.indexOf(g) });
+    if (DARKM) dkLine(s, n0); ev.push({ k: 'mob', n: q.n, g: GATES.indexOf(g) });
   }
   if (s.mq.some(q => q.done)) s.mq = s.mq.filter(q => !q.done);
 }
@@ -1555,8 +1563,8 @@ function spawnMonsters(s, w) {
   const old = sweep ? { 11: ['e', 'e'], 16: ['B'], 21: ['Q'], 26: ['k'] }[w] || [] : []; L.unshift(...old);   // 전에 만난 우두머리가 약해져서 졸개처럼 섞인다
   const ez = wvEase(w), hk = ez * (1 + WAVE_HPK * (w - 1 - (sweep ? MB.big.back : 0))), dk = ez * (1 + WAVE_DMGK * (w - 1)), ek = 1 + WAVE_EXPK * (w - 1);
   s.wel = shuffle(ELS.slice()).slice(0, w >= 6 ? 2 : 1);   // 이번 웨이브 몬스터 속성
-  const ng = gateN(w); G4 = shuffle([0, 1, 2, 3]).filter(k => !s.ns || s.ns[k] !== 2); s.gates = G4.slice(0, ng);   // 이번 웨이브가 나오는 문 (뒤로 갈수록 여러 곳)
-  const gn = s.gates.length, tf = 1 + CF.wave.nest.tough * gateShut(s);   // 부순 문마다 남은 문의 몬스터가 단단해진다
+  const ng = gateN(w); G4 = shuffle(DARKM ? [0, 1] : [0, 1, 2, 3]).filter(k => !s.ns || s.ns[k] !== 2); s.gates = G4.slice(0, ng);   // 이번 웨이브가 나오는 문 (뒤로 갈수록 여러 곳)
+  const n0 = s.m.length, gn = s.gates.length, tf = 1 + CF.wave.nest.tough * gateShut(s);   // 부순 문마다 남은 문의 몬스터가 단단해진다
   L.forEach((ty, j) => {
     const T = MT[ty], od = j < old.length, bk = (ty === 'Y' ? ez / hk : od ? MB.big.hp : 1) * WAVE_HP2 * (1 + (ty === 'Y' ? CF.wave.dragon.nHp : CF.wave.nHp) * more) * tf;
     const g = GATES[s.gates[j % gn]], q = Math.floor(j / gn), hz = g[1] === H / 2, out = (hz ? Math.sign(g[0] - W / 2) : Math.sign(g[1] - H / 2)) * (Math.floor(q / 4) * 70 + (ty === 'a' ? 50 : 0)), side = ((q % 4) - 1.5) * 48;
@@ -1564,7 +1572,7 @@ function spawnMonsters(s, w) {
       hp: T.hp * hk * bk, mhp: T.hp * hk * bk, dmg: T.dmg * dk, exp: Math.round(T.exp * ek * CF.wave.exp * (more ? CF.wave.co.exp : 1) * (od ? .3 : 1)), old: od ? 1 : 0, cd: 0.5 + 0.2 * (j % 4), sp: (T.sp || 0) * 0.5, wind: 0, dig: ty === 'u' ? 1 : 0, fa: ty === 'q' ? Math.atan2(H / 2 - g[1], W / 2 - g[0]) : 0, big: 0, rest: 0, gnd: 0, el: ty === 'Y' ? 'fire' : 'BDQkw56789'.includes(ty) ? s.wel[0] : pickOf(s.wel),
       slow: 0, slowK: 0, stun: 0, burn: 0, burnD: 0, burnBy: -1, kt: 0, kx: 0, ky: 0 });
   });
-  planMob(s, w); if (sweep) return 4;
+  if (DARKM) dkLine(s, n0); planMob(s, w); if (sweep) return 4;
   return L.includes('Y') ? 3 : L.some(t => 'BDQkw56789'.includes(t)) ? 2 : L.includes('e') ? 1 : 0;
 }
 // 특수 공격: 바닥 예고(zone)를 깔고 그동안 제자리. 기절시키면 취소된다
@@ -1687,8 +1695,8 @@ function mskFear(s, m, j, ev) {
 const mskSlow = (t, k, T) => { if (!(t.slow > 0) || t.slowK < k) t.slowK = k; t.slow = Math.max(t.slow || 0, T); };
 function mskOff(s, m) { if (m.rl || m.stk || m.how || m.org) { m.rl = null; m.stk = 0; m.how = 0; m.org = null; s.zn = s.zn.filter(z => !(z.ms && z.src === m.id)); } }   // 기절하면 하던 기술이 끊긴다
 // 손님에게 보내는 몸 상태: 돌 갑옷 초 · 뒤집힌 초 · 끊기 막대 % · 매달린 영웅 · 구르는 중 · 빨라짐 · 묶음(1 숨음, 2 땅속, 4 땅에 내려앉음, 8 북소리로 빨라짐)
-function packMsk(s, m) { const a = [Math.ceil(m.arm || 0), r1(m.belly || 0), m.how ? Math.max(1, Math.round(m.brk / m.brk0 * 100)) : 0, m.stk || 0, m.rl ? 1 : 0, m.hst > s.time ? 1 : 0, (m.hid ? 1 : 0) | (m.dig ? 2 : 0) | (m.gnd > 0 ? 4 : 0) | (m.dhs > s.time ? 8 : 0)]; if (m.la) a.push(LACT.indexOf(m.la) | ((m.tj | 0) << 5), m.la === 'tow' ? Math.max(1, Math.round(m.lbk / m.lb0 * 100)) : isCh(m) ? Math.round((m.fa || 0) * 50) : 0); return a.some(x => x) ? a : 0; }
-const unpackMsk = (s, a) => a ? { arm: a[0], belly: a[1], how: a[2] ? 1 : 0, brk: a[2], brk0: 100, stk: a[3], rl: a[4], hst: a[5] ? s.time + 9 : 0, hid: a[6] & 1, dig: a[6] & 2 ? 1 : 0, gnd: a[6] & 4 ? 1 : 0, dhs: a[6] & 8 ? s.time + 9 : 0, ...(a[7] ? { la: LACT[a[7] & 31], tj: a[7] >> 5, lbk: a[8], lb0: 100, ...((a[7] & 31) > 11 ? { fa: a[8] / 50 } : {}), tired: (a[7] & 31) === 1 ? 1 : 0 } : {}) } : {};
+function packMsk(s, m) { const a = [Math.ceil(m.arm || 0), r1(m.belly || 0), m.how ? Math.max(1, Math.round(m.brk / m.brk0 * 100)) : 0, m.stk || 0, m.rl ? 1 : 0, m.hst > s.time ? 1 : 0, (m.hid ? 1 : 0) | (m.dig ? 2 : 0) | (m.gnd > 0 ? 4 : 0) | (m.dhs > s.time ? 8 : 0) | (m.tw2 ? 16 : 0)]; if (m.la) a.push(LACT.indexOf(m.la) | ((m.tj | 0) << 5), m.la === 'tow' ? Math.max(1, Math.round(m.lbk / m.lb0 * 100)) : isCh(m) ? Math.round((m.fa || 0) * 50) : 0); if (m.c) a.push(Math.max(0, Math.round((m.la === 'hide' ? m.c.h : m.c.t) * 10))); return a.some(x => x) ? a : 0; }
+const unpackMsk = (s, a) => a ? { arm: a[0], belly: a[1], how: a[2] ? 1 : 0, brk: a[2], brk0: 100, stk: a[3], rl: a[4], hst: a[5] ? s.time + 9 : 0, hid: a[6] & 1, dig: a[6] & 2 ? 1 : 0, gnd: a[6] & 4 ? 1 : 0, dhs: a[6] & 8 ? s.time + 9 : 0, tw2: a[6] & 16 ? 1 : 0, ...(a[7] ? { la: LACT[a[7] & 31], tj: a[7] >> 5, lbk: a[8], lb0: 100, ...((a[7] & 31) > 11 ? { fa: a[8] / 50 } : {}), tired: (a[7] & 31) === 1 ? 1 : 0, ...(a.length > 9 ? { c: { t: a[9] / 10, h: a[9] / 10 } } : {}) } : {}) } : {};
 function mskTry(s, m, p, pi, ev) {   // 기술을 시작하면 true
   const C = CF.msk[m.ty]; if (!C || !(p.hp > 0) || p.hide > 0) return false;
   if (m.ms === undefined) m.ms = C.first * (.7 + (m.id * 37 % 10) / 16);
@@ -1833,7 +1841,7 @@ function mskStrip(s, q, dx, dy, len, w, ev) {   // 디스펠이 골렘의 돌 �
 // 수치는 CF.wave.lord, 화면은 fx78.js. 딸린 것: g 땅굴 구멍 · n 거미 알 · x 새끼 거미
 // m.la 지금 하는 일(LACT) · lt 그 남은 초 · tired 지침 남은 초 · nx 다음 공격까지 · rep 한 번 더 · lw 공격마다 마지막으로 쓴 때 · lbk 끊기까지 남은 피해
 // 큰 용처럼 기절·밀치기·끌기가 안 통한다. 예고는 s.zn에 ms: 1, lo: 1로 넣고 여기서만 판정한다
-const LACT = ['', 'tired', 'sky', 'fan', 'call', 'under', 'hole', 'dive', 'tow', 'web', 'egg', 'thr', 'roar', 'attack', 'skill1', 'skill2', 'sleep'], LORDS = 'Qkw123456789';
+const LACT = ['', 'tired', 'sky', 'fan', 'call', 'under', 'hole', 'dive', 'tow', 'web', 'egg', 'thr', 'roar', 'attack', 'skill1', 'skill2', 'sleep', 'fly', 'perch', 'hide', 'down', 'stun'], LORDS = 'Qkw1234567890αβγ';
 const isLord = m => LORDS.includes(m.ty), lordSx = (m, w, ev, o) => ev.push({ k: 'sx', w, b: m.id, x: Math.round(m.x), y: Math.round(m.y), ...o });
 const lordZ = (s, m, k, o) => mskZ(s, m, k, { lo: 1, ...o });
 const lordPup = (s, m, ty, x, y, hp, dmg, o) => { const q = { id: s.nid++, tm: m.tm, ty, x: Math.max(60, Math.min(W - 60, x)), y: Math.max(LANE_T + 30, Math.min(LANE_B - 30, y)), hp, mhp: hp, dmg, exp: 0, call: m.id, cd: .6, sp: 0, wind: 0, dig: 0, fa: 0, big: 0, rest: 0, gnd: 0, el: '', slow: 0, slowK: 0, stun: 0, burn: 0, burnD: 0, burnBy: -1, kt: 0, kx: 0, ky: 0, ...o }; s.m.push(q); return q; };
@@ -1970,7 +1978,7 @@ function drAway(z, p) {   // 봇이 비켜설 방향 (없으면 null)
 }
 function drHurt(s, j, pc, ev, ball) { TEL = 1; PML = CF.wave.dragon.grace; try { drHurt0(s, j, pc, ev, ball); } finally { TEL = PML = 0; } }
 function drHurt0(s, j, pc, ev, ball) {   // ball: 구르기·무적으로는 못 피한다 (안티·보호막·방패로만)
-  const p = s.p[j]; if (p.hp <= 0 || (s.peace && s.peace[s.mt])) return;
+  const p = s.p[j]; if (p.hp <= 0 || (s.peace && s.peace[s.mt]) || (s.rl && rlWard(s, j, 1, ev))) return;
   if (p.anti > 0) { immuneFx(s, p, ev); return; }
   if (!ball) { hurtPlayer(s, j, p.mhp * pc, ev); return; }
   const inv = p.inv, gh = p.ghost; p.inv = 0; p.ghost = 0; hurtPlayer(s, j, p.mhp * pc, ev); p.inv = inv; p.ghost = gh;
@@ -2099,8 +2107,8 @@ function stepWaves(s, ev) {
   stepNest(s, ev); if (s.over) return;
   stepLair(s, ev);
   if (s.mq) { mobBites(s, ev); if (s.mq.length) stepMob(s, ev); }
-  const alive = (s.mq && s.mq.length) || s.m.some(m => m.hp > 0 && m.tm === s.mt);
-  if (!alive && !s.clr) { s.clr = 1; s.next = Math.min(s.next, s.time + WAVE_GAP); ev.push({ k: 'wc', w: s.wave }); if (s.due) return campOpen(s, ev); }
+  const alive = (s.mq && s.mq.length) || (s.dq && s.dq.length) || s.m.some(m => m.hp > 0 && m.tm === s.mt);
+  if (!alive && !s.clr) { s.clr = 1; s.next = Math.min(s.next, s.time + (DARKM ? CF.wave.dark.gap[Math.min(3, (s.n || 1) - 1)] : WAVE_GAP)); ev.push({ k: 'wc', w: s.wave }); if (s.due) return campOpen(s, ev); }
   if (s.ns && s.clr && !s.due && !(s.no > 0) && !(s.pr.some(q => q.mon)) && s.wave < WAVE_N && CF.wave.duel.at[s.dn || 0] <= s.wave && s.p.some((p, i) => i < heroN(s) && p.hp > 0)) return duelOpen(s, ev);
   if (s.ns && s.time >= s.next && s.wave === WAVE_N - 1) return riftOpen(s, ev);   // 마지막은 틈 안에서
   if (s.wave >= WAVE_N && !alive && !s.over) { s.over = true; s.winner = 0; s.why = WAVE_N + '웨이브를 모두 막음'; return; }
@@ -2164,7 +2172,7 @@ function soloFrom(g, i) {
   p.pk = { q: Array(a.pk.n).fill('au'), of: a.pk.of || [], rr: a.pk.rr };
   s.time = g.time; s.wave = g.clr ? g.wave : Math.max(0, g.wave - 1); s.next = s.time + CF.wave.first; s.deaths = g.deaths || 0;
   for (const c of s.cp) c.t = CAMP_FIRST;
-  if (g.lr) s.lr = g.lr.map(v => v >= 2 ? v : 0);
+  s.lt = g.lt || 0; if (g.lr) s.lr = g.lr.map(v => v >= 2 ? v : 0);
   if (g.sd && !g.rf) s.sd = g.sd.map(q => ({ ...q, id: s.nid++, o: 0 }));
   for (const k of ['pg', 'vp', 'fw']) p[k] = a[k] || 0;
   if (g.bx && !g.rf) s.bx = g.bx.map(b => ({ ...b, id: s.nid++ }));
@@ -2176,7 +2184,7 @@ function soloFrom(g, i) {
 }
 // ---------- 소굴의 주인 넷(1~4, 시안 89 나)과 중간 보스 다섯(5~9, 시안 88) ----------
 // 수치는 CF.chief·CF.wave.lair, 화면은 chief.js. m.la 지금 하는 일('' 걷기 · sleep · roar · tired · attack · skill1 · skill2), m.lt 그 일을 한 시간, m.fa 보는 쪽. 기절·밀치기가 안 통하고 두 영웅을 번갈아 노린다
-const CHS = '123456789', isCh = m => CHS.includes(m.ty), coneIn = (z, t, r) => { const d = dist(z, t); if (d > z.r + r) return false; if (d < r) return true; return Math.abs(angD(Math.atan2(t.y - z.y, t.x - z.x) - Math.atan2(z.dy, z.dx))) < z.w * Math.PI / 180 + Math.asin(Math.min(1, r / d)) * .7; };
+const CHS = '1234567890αβγ', isCh = m => CHS.includes(m.ty), coneIn = (z, t, r) => { const d = dist(z, t); if (d > z.r + r) return false; if (d < r) return true; return Math.abs(angD(Math.atan2(t.y - z.y, t.x - z.x) - Math.atan2(z.dy, z.dx))) < z.w * Math.PI / 180 + Math.asin(Math.min(1, r / d)) * .7; };
 function chiefDo(m, w) { m.la = w; m.lt = 0; m.cq = 0; }
 function chiefWake(s, m, ev) { if (m.la !== 'sleep') return; chiefDo(m, 'roar'); ev.push({ k: 'lair', w: 'wake', i: m.lair - 1, b: m.id, x: Math.round(m.x), y: Math.round(m.y) }); }
 function chiefPut(s, m, A, h) {   // 예고 하나를 땅에 깐다. 남은 시간 = 맞는 때까지
@@ -2198,9 +2206,9 @@ function chiefZone(s, z, ev) {
   if (A.ink) mskZ(s, m, 'cInk', { ch: 1, src: 0, x: z.x, y: z.y, r: z.r, t: CF.chief.inkT });
 }
 function stepChief(s, m, tp, ev) {
-  const C = CF.chief[m.ty], T = MT[m.ty], L = CF.wave.lair, home = m.lair ? { x: m.hx, y: m.hy } : null, up = s.p.filter((p, j) => j < heroN(s) && p.hp > 0 && !(p.hide > 0));
+  if (DARKM && m.lair && dkAct(s, m, ev)) return; const C = CF.chief[m.ty], T = MT[m.ty], L = lairC(), home = m.lair ? { x: m.hx, y: m.hy } : null, up = s.p.filter((p, j) => j < heroN(s) && p.hp > 0 && !(p.hide > 0));
   m.kt = 0; m.stun = 0; if (m.slow > 0) m.slow -= DT; m.cd -= DT; if (!m.ln) Object.assign(m, { ln: {}, lw: {}, ci: 0, nx: .6, lt: 0, la: m.la || '' });
-  if (m.la === 'sleep') { m.hp = Math.min(m.mhp, m.hp + m.mhp * .25 * DT); if (!(s.no > 0) && up.some(p => dist(p, home) < L.wake)) chiefWake(s, m, ev); return; }
+  if (m.la === 'sleep') { m.hp = Math.min(m.mhp, m.hp + m.mhp * .25 * DT); if (!(s.no > 0) && !(DARKM && m.lair && dkShut(s, m.lair - 1)) && up.some(p => dist(p, home) < L.wake)) chiefWake(s, m, ev); return; }
   const near = home ? up.filter(p => dist(p, home) < L.leash) : up, n = !near.length ? null : near.length === 1 && home ? near[0] : bossTg(s, m, !!m.la, T.aggro, 700);
   m.tired = m.la === 'tired' ? 1 : 0;
   if (m.la) {
@@ -2217,7 +2225,7 @@ function stepChief(s, m, tp, ev) {
   if (home && !n) { if (lordGo(m, home, v * 1.4, 4)) { chiefDo(m, 'sleep'); m.fa = Math.atan2(H / 2 - m.y, W / 2 - m.x); } return; }
   const k = C.seq[m.ci], A = C[k], d = n ? dist(m, n) : 1e9;
   if (n && d <= T.aggro) {
-    m.fa = Math.atan2(n.y - m.y, n.x - m.x);
+    m.fa = dkTurn(m, Math.atan2(n.y - m.y, n.x - m.x));
     if (m.nx <= 0 && d <= A.far) return chiefDo(m, k);
     lordGo(m, n, v, T.r + R + 26); chiefIn(m, home, L); return;
   }
@@ -2229,24 +2237,24 @@ function chiefIn(m, home, L) {   // 소굴의 주인은 소굴 안에서만 움�
 }
 // 네 소굴: s.lr[k] = 0 자고 있음 · 1 깨어남 · 2 + 남은 초 = 이겨서 비어 있음. 자는 동안 웨이브만큼, 다시 나올 때마다 더 세진다
 function stepLair(s, ev) {
-  const L = CF.wave.lair; if (!L.on) return; if (!s.lr) s.lr = L.at.map(() => 0); const more = (s.n || 1) - 1;
+  if (DARKM) stepDark(s, ev); const L = lairC(); if (!L.on) return; if (!s.lr) s.lr = L.at.map(() => 0); const more = (s.n || 1) - 1;
   L.at.forEach(([x, y, ty], k) => {
     if (s.lr[k] >= 2) { if ((s.lr[k] -= DT) > 2) return; s.lr[k] = 0; ev.push({ k: 'lair', w: 'back', i: k, x, y }); }
-    let m = s.m.find(m => m.lair === k + 1 && m.hp > 0); const T = MT[ty], w = Math.max(1, s.wave), ez = wvEase(w), n = lairK(s.p[0], k), hp = T.hp * ez * (1 + L.hpW * (w - 1)) * (1 + L.bHp * n) * (1 + CF.wave.nHp * more), dm = T.dmg * ez * (1 + L.dmgW * (w - 1)) * (1 + L.bDmg * n);
+    let m = s.m.find(m => m.lair === k + 1 && m.hp > 0); const T = MT[ty], w = Math.max(1, s.wave), ez = wvEase(w), n = lairK(s.p[0], k), hp = T.hp * (L.hpk ? L.hpk[k] : 1) * ez * (1 + L.hpW * (w - 1)) * (1 + L.bHp * n) * (1 + CF.wave.nHp * more), dm = T.dmg * ez * (1 + L.dmgW * (w - 1)) * (1 + L.bDmg * n);
     if (!m) { m = { id: s.nid++, tm: s.nt, ty, lair: k + 1, x, y, hx: x, hy: y, ag: -1, hp, mhp: hp, dmg: dm, exp: T.exp, la: 'sleep', fa: Math.atan2(H / 2 - y, W / 2 - x), cd: 1, sp: 0, wind: 0, rest: 0, gnd: 0, dig: 0, el: '', slow: 0, slowK: 0, stun: 0, burn: 0, burnD: 0, burnBy: -1, kt: 0, kx: 0, ky: 0, lw0: w }; s.m.push(m); }
     s.lr[k] = m.la === 'sleep' ? 0 : 1;
     if (m.la === 'sleep' && m.lw0 !== w) { m.hp = hp * m.hp / m.mhp; m.mhp = hp; m.dmg = dm; m.lw0 = w; m.exp = Math.round(T.exp * (1 + WAVE_EXPK * (w - 1))); }
   });
 }
 function lairWin(s, m, by, ev) {   // 혜택은 둘 다 받고 한 판 끝까지 간다
-  const k = m.lair - 1, T = s.t[0], n = Math.min(7, lairK(s.p[0], k) + 1), L = CF.wave.lair; s.lr[k] = 2 + L.back; for (let i = 0; i < heroN(s); i++) s.p[i].lb = (s.p[i].lb || 0) & ~(7 << 3 * k) | n << 3 * k;
+  const k = m.lair - 1, T = s.t[0], n = Math.min(7, lairK(s.p[0], k) + 1), L = lairC(), o0 = DARKM ? [1, 2, 3].filter(t => !dkOpen(s, t)) : []; s.lr[k] = 2 + L.back; for (let i = 0; i < heroN(s); i++) s.p[i].lb = (s.p[i].lb || 0) & ~(7 << 3 * k) | n << 3 * k;
   if (k === 0 && n <= L.most) { const a = T.mhp * L.tow * (n > 1 ? L.again : 1); T.mhp += a; if (T.hp > 0) T.hp += a; }
-  ev.push({ k: 'lair', w: 'win', i: k, n, b: by, x: Math.round(m.x), y: Math.round(m.y) });
+  ev.push({ k: 'lair', w: 'win', i: k, n, b: by, x: Math.round(m.x), y: Math.round(m.y) }); for (const t of o0) if (dkOpen(s, t)) dkEv(ev, 'tier', m, { t });
 }
 // ---------- 원정 웨이브 (시안 103 가가가, 2026-12-27 사용자): 보라 문 부수기 · 거울 그림자 · 틈 안 결전. 수치는 CF.wave.nest·duel·rift, 화면은 exped.js ----------
 // 보라 문 (v90, 그전에는 문 앞 둥지라 이름이 nest다): s.ns[문] = 0 못 부숨 · 1 부술 수 있음 · 2 부서짐(틈 안 결전까지 몬스터가 안 나옴), s.no 부술 수 있는 남은 초, s.nk 마지막으로 연 우두머리 웨이브. 부술 수 있는 문은 숲 편 몬스터 'C'이고 m.nk = 문 + 1 (지키는 몬스터도 같다)
-const nestAt = k => ({ x: W / 2 + [1, -1, 0, 0][k] * CF.wave.nest.at[0], y: H / 2 + [0, 0, -1, 1][k] * CF.wave.nest.at[1] });
-const gateShut = s => s.ns ? s.ns.filter(v => v === 2).length : 0, gateOpen = s => [0, 1, 2, 3].filter(k => !s.ns || s.ns[k] !== 2);
+const nestAt = k => DARKM ? { x: DKMAP.nest[k & 1][0], y: DKMAP.nest[k & 1][1] } : ({ x: W / 2 + [1, -1, 0, 0][k] * CF.wave.nest.at[0], y: H / 2 + [0, 0, -1, 1][k] * CF.wave.nest.at[1] });
+const gateShut = s => s.ns ? s.ns.filter(v => v === 2).length : 0, gateOpen = s => (DARKM ? [0, 1] : [0, 1, 2, 3]).filter(k => !s.ns || s.ns[k] !== 2);
 const wvMon = (s, ty, x, y, hp, dmg, o) => { const m = { id: s.nid++, tm: s.mt, ty, x, y, hp, mhp: hp, dmg, exp: 0, cd: .6, sp: (MT[ty].sp || 0) * .5, wind: 0, dig: 0, fa: 0, big: 0, rest: 0, gnd: 0, el: '', slow: 0, slowK: 0, stun: 0, burn: 0, burnD: 0, burnBy: -1, kt: 0, kx: 0, ky: 0, ...o }; s.m.push(m); return m; };
 const wvHp = (s, w) => wvEase(w) * (1 + WAVE_HPK * (w - 1)) * WAVE_HP2 * (1 + CF.wave.nHp * ((s.n || 1) - 1)), wvDm = w => wvEase(w) * (1 + WAVE_DMGK * (w - 1));
 function nestKids(s, k, L, hk, exp) {
@@ -2264,10 +2272,10 @@ function nestBroke(s, m, by, ev) {   // 그 문은 부서지고, 나머지 문�
   for (let i = 0; i < heroN(s); i++) s.p[i].spt += CF.wave.nest.pts;
   if (s.gates) { s.gates = s.gates.filter(g => g !== k); if (!s.gates.length) s.gates = gateOpen(s).slice(0, 1); }
   bxDrop(s, m.x, m.y, ev); ev.push({ k: 'nest', w: 'broke', i: k, b: by, x: Math.round(m.x), y: Math.round(m.y), n: gateShut(s) });
-  if (gateShut(s) > 3) { s.wave = WAVE_N - 1; s.due = 0; s.mq = []; s.clr = 1; s.next = s.time + WAVE_GAP; for (const o of s.m) if (o.tm === s.mt) o.hp = 0; }   // 네 문을 다 부숨: 바로 마지막 싸움
+  if (gateShut(s) >= GN()) { s.wave = WAVE_N - 1; s.due = 0; s.mq = []; s.dq = []; s.clr = 1; s.next = s.time + WAVE_GAP; for (const o of s.m) if (o.tm === s.mt) o.hp = 0; }   // 네 문을 다 부숨: 바로 마지막 싸움
 }
 function stepNest(s, ev) {
-  const N = CF.wave.nest; if (!N.on) return; if (!s.ns) s.ns = [0, 0, 0, 0]; for (let i = 0; i < heroN(s); i++) stepHome(s, i, ev);
+  const N = CF.wave.nest; if (!N.on) return; if (!s.ns) s.ns = Array(GN()).fill(0); for (let i = 0; i < heroN(s); i++) stepHome(s, i, ev);
   if (s.nq && !(s.no > 0)) { s.nq = 0; nestOpen(s, ev); }
   if (!(s.no > 0)) return; s.no -= DT;
   if (s.no <= 0) { nestShut(s); ev.push({ k: 'nest', w: 'shut' }); return; }
@@ -2282,7 +2290,7 @@ function stepNest(s, ev) {
 // 귀환: 보라 문이나 소굴 옆에서 싸우지 않고 가만히 서 있으면 타워로 돌아간다. p.hm 서 있은 초, p.hcd 다시 쓸 때까지
 function stepHome(s, i, ev) {
   const p = s.p[i], C = CF.wave.nest.home, still = p.x === p.hx0 && p.y === p.hy0; p.hx0 = p.x; p.hy0 = p.y; if (p.hcd > 0) p.hcd = Math.max(0, p.hcd - DT);
-  const near = still && p.hp > 0 && !(p.hcd > 0) && !(p.stun > 0) && !(p.atk > 0) && p.calm > .1 && ([0, 1, 2, 3].some(k => dist(p, nestAt(k)) < C.r) || CF.wave.lair.at.some(a => Math.hypot(p.x - a[0], p.y - a[1]) < C.r));
+  const near = still && !(p.hno && dist(p, p.hno) < 40) && p.hp > 0 && !(p.hcd > 0) && !(p.stun > 0) && !(p.atk > 0) && p.calm > .1 && ([0, 1, 2, 3].some(k => dist(p, nestAt(k)) < C.r) || lairC().at.some(a => Math.hypot(p.x - a[0], p.y - a[1]) < C.r));
   if (!near) { p.hm = 0; return; } if ((p.hm = (p.hm || 0) + DT) < C.t) return;
   const at = startAt(i); ev.push({ k: 'nest', w: 'home', b: i, x: Math.round(p.x), y: Math.round(p.y) }); Object.assign(p, { tb: 0, hm: 0, hcd: C.cd, x: at[0], y: at[1], cx: undefined }); p.tp = (p.tp || 0) + 1;
 }
@@ -2292,15 +2300,15 @@ const RTW = { x: 0, y: 0, hp: 0, tm: 0, k: 'r' };   // 틈 안에는 타워가 �
 function rfTp(s, m) { const p = s.p[nearHero(s, m)]; RTW.x = p && p.hp > 0 ? p.x : W / 2; RTW.y = p && p.hp > 0 ? p.y : H / 2; return RTW; }
 const gatePt = (s, k) => s.rf ? [riftGate(k).x, riftGate(k).y] : GATES[k];
 function riftOpen(s, ev) {
-  const C = CF.wave.rift, T = s.t[0], q = T.hp / T.mhp; s.wave = WAVE_N; s.clr = 0; s.due = 0; s.no = 0; s.mq = []; s.cp = []; s.lr = s.lr && s.lr.map(() => 2); s.bx = []; s.br = null; s.sd = []; s.tn = []; s.fr = null; s.gates = [0, 1, 2, 3]; s.wel = [pickOf(ELS)];
-  s.rf = { k: 0, t: C.first, tw: q, rv: q > C.life[0] ? 2 : q > C.life[1] ? 1 : 0, ad: C.add.first, up: 0, all: gateShut(s) > 3 ? 1 : 0, bk: s.fxd ? 0 : 1 };   // bk: 타워를 한 번도 안 고쳤으면 검은 용
+  const C = CF.wave.rift, T = s.t[0], q = T.hp / T.mhp; s.wave = WAVE_N; s.clr = 0; s.due = 0; s.no = 0; s.mq = []; s.dq = []; s.cp = []; s.lr = s.lr && s.lr.map(() => 2); s.bx = []; s.br = null; s.sd = []; s.tn = []; s.fr = null; s.gates = [0, 1, 2, 3]; s.wel = [pickOf(ELS)];
+  s.rf = { k: 0, t: C.first, tw: q, rv: q > C.life[0] ? 2 : q > C.life[1] ? 1 : 0, ad: C.add.first, up: 0, all: gateShut(s) >= GN() ? 1 : 0, bk: s.fxd ? 0 : 1 };   // bk: 타워를 한 번도 안 고쳤으면 검은 용
   s.m = s.m.filter(m => m.summon); s.pr = []; s.zn = []; s.cq = []; s.fz = []; s.fo = []; s.evH = s.evP = s.evL = s.evF = s.evD = s.evB = null; T.hp = 0;
   for (let i = 0; i < heroN(s); i++) { const p = s.p[i], w = s.wp[i]; if (w.gone) continue; if (p.spin) endWhirl(p, spinSl(p)); wakeUp(p, p.mhp); const at = startAt(i); Object.assign(p, { mp: p.mmp, x: at[0], y: at[1], ar: C.r, cx: undefined, pend: null, rw: null, hq: null, inv: 1.5, hm: 0 }); p.tp = (p.tp || 0) + 1; Object.assign(w, { dead: 0, rsp: 0, rv: 0 }); }
   for (const m of s.m) { m.x = s.p[m.tm] ? s.p[m.tm].x : W / 2; m.y = H / 2 + 40; }
   ev.push({ k: 'rift', w: 'open', n: s.gates.length, r: s.rf.rv });
 }
 function stepRift(s, ev) {
-  const C = CF.wave.rift, F = s.rf, more = (s.n || 1) - 1, up = s.p.filter((p, i) => i < heroN(s) && !s.wp[i].gone && p.hp > 0), al = s.m.filter(m => m.tm === s.mt && m.hp > 0);
+  if (DARKM) stepRelic(s, ev); const C = CF.wave.rift, F = s.rf, more = (s.n || 1) - 1, up = s.p.filter((p, i) => i < heroN(s) && !s.wp[i].gone && p.hp > 0), al = s.m.filter(m => m.tm === s.mt && m.hp > 0);
   for (const p of s.p) p.ar = C.r; shareMaw(s);
   for (const m of al) { const d = Math.hypot(m.x - W / 2, m.y - H / 2), l = C.r + (m.ty === 'Y' ? 60 : 10); if (d > l) { m.x = W / 2 + (m.x - W / 2) / d * l; m.y = H / 2 + (m.y - H / 2) / d * l; if (m.px !== undefined) { m.px = m.x; m.py = m.y; } } }
   if (!up.length) {   // 모두 쓰러짐: 되살아나기가 남았으면 up초 뒤 함께 일어난다
@@ -2367,17 +2375,17 @@ function waveEnds(s) {
   if (s.co && s.n > 1 && !(s.deaths > 0) && !s.wp.some(w => w.gone)) L.push('both'); return L;
 }
 // 손님에게: 문 넷 · 남은 초 · 틈 · 귀환 · 타워를 고친 적이 있는지
-const packEx = s => s.ns ? [s.ns, r1(s.no || 0), s.rf ? [s.rf.k, r1(s.rf.t), r2(s.rf.tw), s.rf.rv, r1(s.rf.up), s.rf.all, s.rf.bk] : 0, s.p.map(p => r1(p.hm || 0)), s.p.map(p => Math.ceil(p.hcd || 0)), s.nk || 0, s.dn || 0, s.fxd ? 1 : 0] : 0;
-function unpackEx(s, a) { if (!a) return; s.ns = a[0]; s.no = a[1]; s.rf = a[2] ? { k: a[2][0], t: a[2][1], tw: a[2][2], rv: a[2][3], up: a[2][4], all: a[2][5], bk: a[2][6] } : null; s.nk = a[5]; s.dn = a[6]; s.fxd = a[7]; s.p.forEach((p, i) => { p.hm = a[3][i]; p.hcd = a[4][i]; p.ar = s.rf ? CF.wave.rift.r : 0; }); }
+const packEx = s => s.ns ? [s.ns, r1(s.no || 0), s.rf ? [s.rf.k, r1(s.rf.t), r2(s.rf.tw), s.rf.rv, r1(s.rf.up), s.rf.all, s.rf.bk] : 0, s.p.map(p => r1(p.hm || 0)), s.p.map(p => Math.ceil(p.hcd || 0)), s.nk || 0, s.dn || 0, s.fxd ? 1 : 0].concat(DARKM ? [packDk(s)] : []) : 0;
+function unpackEx(s, a) { if (!a) return; s.ns = a[0]; s.no = a[1]; s.rf = a[2] ? { k: a[2][0], t: a[2][1], tw: a[2][2], rv: a[2][3], up: a[2][4], all: a[2][5], bk: a[2][6] } : null; s.nk = a[5]; s.dn = a[6]; s.fxd = a[7]; unpackDk(s, a[8]); s.p.forEach((p, i) => { p.hm = a[3][i]; p.hcd = a[4][i]; p.ar = s.rf ? CF.wave.rift.r : 0; }); }
 // ---------- 웨이브 아이템 (시안 105 가나가가, 2026-12-27 사용자): 큰 것을 잡으면 보물 상자, 먼저 닿은 사람만 하나, 전환 버튼으로 한 번씩 쓴다. 수치는 CF.wave.item, 화면은 item.js ----------
 // 가방 p.bg = 여섯 칸, 칸마다 0 또는 [종류 번호, 개수] · p.bl 마지막에 받은 종류 · p.bw 받은 깃털 수 · 땅의 상자 s.bx = [{ id, x, y }] · 막힌 문 s.br = 문마다 남은 초. 겨루기(거울 그림자)에서는 못 쓴다
 const ITK = ['hp', 'mp', 'fix', 'home', 'bar', 'time', 'wing', 'key', 'seed', 'vamp', 'pig', 'ring', 'frost', 'flare', 'twin'], itT = (s, t) => t > s.time && s.mode === 'wave' && !s.dl, itOn = s => s.mode === 'wave' && CF.wave.item.on > 0 && !s.dl, bagN = p => p.bg.reduce((a, q) => a + (q ? q[1] : 0), 0), bagAt = (p, k) => p.bg.findIndex(q => q && ITK[q[0]] === k);
-const GDIR = [[1, 0], [-1, 0], [0, -1], [0, 1]], barAt = () => CF.wave.item.bar.at, barOn = (m, k) => axOf(m, k) >= barAt() && Math.abs(k < 2 ? m.y - H / 2 : m.x - W / 2) < 240, axOf = (m, k) => (m.x - W / 2) * GDIR[k][0] + (m.y - H / 2) * GDIR[k][1];   // 문 쪽으로 가운데에서 떨어진 거리
+const GDIR = [[1, 0], [-1, 0], [0, -1], [0, 1]], gDir = k => DARKM ? dirTo({ x: W / 2, y: H / 2 }, nestAt(k)) : GDIR[k], barAt = () => DARKM ? CF.wave.dark.bar : CF.wave.item.bar.at, axOf = (m, k) => { const g = gDir(k); return (m.x - W / 2) * g[0] + (m.y - H / 2) * g[1]; }, barOn = (m, k) => { const g = gDir(k); return axOf(m, k) >= barAt() && Math.abs((m.x - W / 2) * g[1] - (m.y - H / 2) * g[0]) < 240; };   // 문 쪽으로 가운데에서 떨어진 거리
 const bxBoss = (s, m) => m.tm === s.mt && !m.old && (m.ty === 'e' ? s.wave === 5 : 'BQkw56789'.includes(m.ty));
 function bxDrop(s, x, y, ev) {
-  if (!itOn(s) || s.rf) return; const n = CF.wave.item.n[Math.min(4, s.n || 1) - 1]; s.bx = s.bx || [];
+  if (!itOn(s) || s.rf) return; const n = CF.wave.item.n[Math.min(4, s.n || 1) - 1] + (DARKM && lairK(s.p[0], 5) ? lairC().crow : 0); s.bx = s.bx || [];
   for (let j = 0; j < n; j++) { let X = Math.max(50, Math.min(W - 50, x + (j - (n - 1) / 2) * 90)), Y = Math.max(LANE_T + 40, Math.min(LANE_B - 40, y)); const d = Math.hypot(X - W / 2, Y - H / 2), k = 110; if (d < k) { X = W / 2 + (d > 1 ? (X - W / 2) / d : 0) * k; Y = H / 2 + (d > 1 ? (Y - H / 2) / d : 1) * k; }
-    if (s.ns) for (let q = 0; q < 4; q++) { const a = nestAt(q); if (Math.hypot(X - a.x, Y - a.y) < 150) { const u = GDIR[q], w = q < 2 ? Y - a.y : X - a.x; X = a.x - u[0] * 160 + (q < 2 ? 0 : w); Y = a.y - u[1] * 160 + (q < 2 ? w : 0); } }   // 둥지 안은 걸어서 못 들어가니 타워 쪽 길 위로
+    if (s.ns && DARKM) { for (let q = 0; q < 2; q++) { const a = nestAt(q), u = gDir(q); if (Math.hypot(X - a.x, Y - a.y) < 150) { const w = (j - (n - 1) / 2) * 60; X = a.x - u[0] * 160 - u[1] * w; Y = a.y - u[1] * 160 + u[0] * w; } } } else if (s.ns) for (let q = 0; q < 4; q++) { const a = nestAt(q); if (Math.hypot(X - a.x, Y - a.y) < 150) { const u = GDIR[q], w = q < 2 ? Y - a.y : X - a.x; X = a.x - u[0] * 160 + (q < 2 ? 0 : w); Y = a.y - u[1] * 160 + (q < 2 ? w : 0); } }   // 둥지 안은 걸어서 못 들어가니 타워 쪽 길 위로
     /* 바위벽 안이면 바깥으로 */ const h = { x: X, y: Y }; clampP(h); const b = { id: s.nid++, x: Math.round(h.x), y: Math.round(h.y) }; s.bx.push(b); ev.push({ k: 'it', w: 'box', x: b.x, y: b.y }); }
   while (s.bx.length > 8) s.bx.shift();
 }
@@ -2388,7 +2396,7 @@ function bagPut(p, k) {   // 같은 것은 cap개까지 한 칸에. 못 넣으�
 function itemRoll(s, p) {   // 상자에서 나올 것: 안 가진 것이 잘 나오고, 방금 받은 것은 드물다. 지금 쓸모없는 것은 안 나온다
   const C = CF.wave.item, full = !p.bg.includes(0), L = ITK.map((id, k) => {
     const own = p.bg.some(q => q && q[0] === k), room = p.bg.some(q => q && q[0] === k && q[1] < C.cap) || !full;
-    if (!room || (id === 'wing' && (own || (p.bw || 0) >= C.wing.max)) || (id === 'key' && (!s.ns || s.wave < C.key.from || s.wave > WAVE_N - 4 || gateShut(s) > 3)) || (id === 'pig' && s.p.some((o, j) => bagAt(o, 'pig') >= 0 && !(s.wp && s.wp[j] && s.wp[j].gone))) || ((id === 'pig' || id === 'seed') && s.wave > C.seed.to - 1)) return 0;
+    if (!room || (id === 'wing' && (own || (p.bw || 0) >= C.wing.max)) || (id === 'key' && (!s.ns || s.wave < C.key.from || s.wave > WAVE_N - 4 || gateShut(s) >= GN())) || (id === 'pig' && s.p.some((o, j) => bagAt(o, 'pig') >= 0 && !(s.wp && s.wp[j] && s.wp[j].gone))) || ((id === 'pig' || id === 'seed') && s.wave > C.seed.to - 1)) return 0;
     return (C.wt[id] || 1) * (own ? 1 : 2) * (p.bl === k ? .25 : 1);
   });
   let r = Math.random() * L.reduce((a, b) => a + b, 0); if (!(r > 0)) return -1; for (let k = 0; k < L.length; k++) if ((r -= L[k]) < 0) return k; return -1;
@@ -2403,7 +2411,7 @@ function itemUse(s, i, n, ev) {   // n번째 칸을 쓴다. 지금 쓸 데가 �
   else if (id === 'bar') {   // 몬스터가 아직 선 밖에 있는 길 가운데 가까운 것
     if (s.rf || !s.gates || s.clr) return no(); s.br = s.br || [0, 0, 0, 0];
     const L = s.gates.filter(k => !(s.br[k] > 0) && ((s.mq && s.mq.length) || s.m.some(m => m.hp > 0 && m.tm === s.mt && !lpBig(m) && barOn(m, k)))).sort((a, b) => dist(p, nestAt(a)) - dist(p, nestAt(b))); if (!L.length) return no();
-    const k = L[0], a = barAt(k); s.br[k] = C.bar.t; for (const m of s.m) if (m.gb === k + 1) m.gb = 0; e.g = k; e.x = Math.round(W / 2 + GDIR[k][0] * a); e.y = Math.round(H / 2 + GDIR[k][1] * a);
+    const k = L[0], a = barAt(k); s.br[k] = C.bar.t; for (const m of s.m) if (m.gb === k + 1) m.gb = 0; e.g = k; e.x = Math.round(W / 2 + gDir(k)[0] * a); e.y = Math.round(H / 2 + gDir(k)[1] * a);
   }
   else if (id === 'time') {
     const L = s.m.filter(m => m.hp > 0 && !m.summon && (m.tm === s.mt || m.tm === s.nt) && m.ty !== 'C' && m.la !== 'sleep' && !m.dig && dist(p, m) <= C.time.r + MT[m.ty].r); if (!L.length) return no();
@@ -2459,8 +2467,8 @@ function stepItem(s, ev) {   // 상자 줍기, 깃털
 function stepBar(s) {   // 빗장: 아직 밖에 있던 몬스터가 길목의 선을 못 넘는다. 큰 것은 못 막는다
   s.br.forEach((t, k) => {
     if (!(t > 0)) return; s.br[k] = Math.max(0, t - DT); const L = barAt(k), B = s.m.filter(m => m.tm === s.mt && m.hp > 0 && lpBig(m) && axOf(m, k) > L - 60);
-    for (const m of s.m) { if (m.tm !== s.mt || !(m.hp > 0) || lpBig(m)) continue; const a = axOf(m, k); if (a >= L) { if (barOn(m, k)) m.gb = k + 1; } else if (m.gb === k + 1) { m.x += GDIR[k][0] * (L - a); m.y += GDIR[k][1] * (L - a); }
-      if (m.gb === k + 1) for (const o of B) { const sx = GDIR[k][1], sy = GDIR[k][0], q = (m.x - o.x) * sx + (m.y - o.y) * sy, r = MT[m.ty].r + MT[o.ty].r + 6; if (Math.abs(q) < r && dist(m, o) < r + 20) { const v = (q || (m.id % 2 ? 1 : -1)) > 0 ? 150 : -150; m.x += sx * v * DT; m.y += sy * v * DT; } } }   // 큰 것이 지나가게 옆으로 비킨다
+    for (const m of s.m) { if (m.tm !== s.mt || !(m.hp > 0) || lpBig(m)) continue; const a = axOf(m, k); if (a >= L) { if (barOn(m, k)) m.gb = k + 1; } else if (m.gb === k + 1) { m.x += gDir(k)[0] * (L - a); m.y += gDir(k)[1] * (L - a); }
+      if (m.gb === k + 1) for (const o of B) { const sx = gDir(k)[1] * (DARKM ? -1 : 1), sy = gDir(k)[0], q = (m.x - o.x) * sx + (m.y - o.y) * sy, r = MT[m.ty].r + MT[o.ty].r + 6; if (Math.abs(q) < r && dist(m, o) < r + 20) { const v = (q || (m.id % 2 ? 1 : -1)) > 0 ? 150 : -150; m.x += sx * v * DT; m.y += sy * v * DT; } } }   // 큰 것이 지나가게 옆으로 비킨다
   });
 }
 const packBag = p => p.bg.map(q => q ? q[0] * 4 + q[1] : 0).concat(p.bw || 0, p.bl ?? -1, p.pg || p.vp || p.fw ? [r1(p.pg || 0), r1(p.vp || 0), r1(p.fw || 0)] : []);
@@ -4890,6 +4898,143 @@ function unpack(a) {
 }
 const pkCount = p => p.pk.q ? p.pk.q.length : p.pk.n;
 
+// ---------- 웨이브: 어둠지하 (시안 120·121, v91): 웨이브의 둘째 맵. 보스 여덟의 서열과 막 · 새 보스 넷(0 안개 유령 · α 보물 도둑 까마귀 · β 거울 기사 · γ 쌍둥이 뿔소) · 유물 · 길돌 ----------
+// 땅은 darkmap.js, 수치는 CF.wave.dark, 화면은 dark.js. 보스를 이겼는지는 p.lb로 안다(lairK). 여기 함수는 DARKM일 때만 부른다
+// s.dq 둥지에서 나오기를 기다리는 몬스터 [{ m, t }] · s.lt 켜진 길돌(칸마다 한 비트, 함께 쓴다) · p.wc 길돌을 다시 쓸 때까지 · s.rl 유물 상태(틈 안에서만)
+// 사건은 모두 { k: 'dk', w }: blk 막힘 · coin · puff · out · fell · rise · both · refl · blink · stone · warp · tier · rl 유물 씀 · rlno · rlpick · cut 비늘 · ward · mir
+const DK_TIER = [0, 0, 1, 0, 1, 2, 3, 2], DK_RANK = [8, 7, 5, 6, 4, 3, 1, 2], DK_NEED = [0, 2, 1, 1], DK_LN = 8;   // 보스마다 계단과 서열, 그 계단이 열리려면 앞 계단에서 잡아야 하는 수
+const dkGot = (s, k) => lairK(s.p[0], k) > 0, dkCnt = (s, t) => DK_TIER.reduce((n, v, k) => n + (v === t && dkGot(s, k) ? 1 : 0), 0);
+const dkOpen = (s, t) => t < 1 || (dkOpen(s, t - 1) && dkCnt(s, t - 1) >= DK_NEED[t]), dkShut = (s, k) => !dkOpen(s, DK_TIER[k]);   // 아직 막에 싸여 있는가
+const dkUp = s => s.p.filter((p, i) => i < heroN(s) && p.hp > 0 && !(p.hide > 0)), dkEv = (ev, w, a, o) => ev.push({ k: 'dk', w, x: Math.round(a.x), y: Math.round(a.y), ...o });
+const DK_ST = DKMAP.site.map(([x, y]) => { const a = Math.atan2(1760 - y, 1660 - x) + .8; return { x: Math.round(x + Math.cos(a) * 158), y: Math.round(y + Math.sin(a) * 158) }; });   // 길돌: 보스 방 어귀
+const dkIn = (x, y, v) => sd20(x, y) < v;
+// 본진까지 가는 길 (20픽셀 칸마다 다음 칸 쪽). 바위에 걸린 몬스터가 돌아서 온다. 한 번만 만든다
+let DKF = null;
+function dkFlow(x, y) {
+  const nw = DKMAP.nw, nh = DKMAP.nh;
+  if (!DKF) {
+    const D = new Float32Array(nw * nh).fill(1e9), Q = [], c = (nh >> 1) * nw + (nw >> 1), N = [[1, 0, 1], [-1, 0, 1], [0, 1, 1], [0, -1, 1], [1, 1, 1.42], [1, -1, 1.42], [-1, 1, 1.42], [-1, -1, 1.42]]; DKF = new Int8Array(nw * nh * 2); D[c] = 0; Q.push(c);
+    for (let q = 0; q < Q.length; q++) { const k = Q[q], i = k % nw, j = k / nw | 0; for (const [a, b, l] of N) { const u = i + a, v = j + b, n = v * nw + u; if (u < 0 || v < 0 || u >= nw || v >= nh || SD20[n] > -.5 * 24) continue; const d = D[k] + l * (SD20[n] > -1.2 * 24 ? 2 : 1); if (d < D[n] - 1e-4) { D[n] = d; DKF[n * 2] = -a; DKF[n * 2 + 1] = -b; Q.push(n); } } }
+  }
+  const k = Math.max(0, Math.min(nh - 1, Math.round(y / 20))) * nw + Math.max(0, Math.min(nw - 1, Math.round(x / 20))), a = DKF[k * 2], b = DKF[k * 2 + 1], l = Math.hypot(a, b); return l ? [a / l, b / l] : null;
+}
+// 웨이브 몬스터는 둥지 앞에서 나온다: 멀리 줄 선 만큼 기다렸다가 차례로 (n0번째부터가 방금 만든 것)
+function dkLine(s, n0) {
+  const c = { x: W / 2, y: H / 2 }, N = s.m.splice(n0); s.dq = s.dq || [];
+  for (const m of N) { const a = [0, 1].map(nestAt).sort((a, b) => dist(m, a) - dist(m, b))[0], u = dirTo(a, c), o = dist(m, a), q = Math.max(-85, Math.min(85, m.x - a.x)); m.x = a.x + u[0] * 105 - u[1] * q; m.y = a.y + u[1] * 105 + u[0] * q; if (o > 40) s.dq.push({ m, t: Math.min(7, o / (MT[m.ty].spd || 60)) }); else s.m.push(m); }
+}
+function dkMobs(s) {
+  if (s.dq && s.dq.length) s.dq = s.dq.filter(q => { if ((q.t -= DT) > 0) return true; s.m.push(q.m); return false; });
+  const hs = dkUp(s), v = {}, near = m => hs.some(p => dist(p, m) < 170);
+  for (const m of s.m) {   // 몬스터와 소환수도 바위를 못 지나간다. 걸리면 잠깐 길을 따라 돌아간다
+    if (!(m.hp > 0) || m.ty === 'C' || m.lair) continue; const px = m.dkx, py = m.dky;
+    if (m.dkf > 0 && m.tm === s.mt && px !== undefined) { m.dkf -= DT; const d = Math.hypot(m.x - px, m.y - py), f = d > .1 && d < 12 && !near(m) && dkFlow(px, py); if (f) { m.x = px + f[0] * d; m.y = py + f[1] * d; } }
+    const k = sd20(m.x, m.y) + .35; if (k > 0) { const gx = sd20(m.x + 12, m.y) - sd20(m.x - 12, m.y), gy = sd20(m.x, m.y + 12) - sd20(m.x, m.y - 12), g = Math.hypot(gx, gy) || 1, l = Math.min(k * 40, 9); m.x -= gx / g * l; m.y -= gy / g * l; m.dkf = 1.2; }
+    m.dkx = m.x; m.dky = m.y;
+  }
+}
+// ---- 보스마다 다른 것 ----
+const dkFront = (s, m, by) => { const a = CUR && CUR !== m ? CUR : s.p[by]; return a && Math.abs(angD(Math.atan2(a.y - m.y, a.x - m.x) - m.fa)) < CF.wave.dark.mirr.front ? a : null; };
+const dkMate = (s, m) => s.m.find(o => o !== m && o.ty === 'γ' && o.lair === m.lair && o.hp > 0);
+function dkBlk(s, m, ev) { if (!(m.bkT > s.time)) { m.bkT = s.time + .32; dkEv(ev, 'blk', m, { b: m.id }); } return true; }
+// 이 피해가 안 통하면 true. phys: 기본 공격이나 소환수. 수정 거북은 스킬, 안개 유령은 기본 공격과 소환수가 안 통한다(지치면 다 통한다)
+function dkImm(s, m, d, by, ev) {
+  if (!m.lair || !(by >= 0)) return false; if (dkShut(s, m.lair - 1)) return dkBlk(s, m, ev); const phys = !!BAS || !!CUR;
+  if (m.ty === 'γ') return m.la === 'down'; if (m.ty === 'α') return m.la === 'hide' && !dkGot(s, 4);
+  if (m.la === 'tired') return false;
+  if (m.ty === 'β') { const a = d >= 1 && dkFront(s, m, by); if (!a) return false; if (m.la === 'sleep') chiefWake(s, m, ev); m.rf = (m.rf || 0) + d; m.rq = a; m.rj = by; return dkBlk(s, m, ev); }
+  if (m.ty === '3' ? phys : m.ty === '0' ? !phys : true) return false; if (m.la === 'sleep') chiefWake(s, m, ev); return dkBlk(s, m, ev);
+}
+const dkMul = (s, m) => m.ty === 'Y' && s.rl ? 1 - CF.wave.dark.relic.cut * s.rl.sc : m.lair && m.ty === '3' && (BAS || CUR) && dkGot(s, 1) ? CF.wave.dark.horn : 1;   // 용의 비늘 · 늑대 뿔피리는 거북에게 기본 공격이 더 세다
+let DKR = null;   // 까마귀 방: 앉을 자리와 보물 더미 셋
+function dkRoom() {
+  if (DKR) return DKR; const [hx, hy] = DKMAP.site[5], S = []; for (const r of [120, 205, 290]) for (let i = 0; i < 14; i++) { const a = i / 14 * PI2 + r, x = hx + Math.cos(a) * r, y = hy + Math.sin(a) * r; if (dkIn(x, y, -1.15)) S.push({ x, y }); }
+  return DKR = { S, P: [.55, 2.6, 4.75].map(a => { let r = 215; while (r > 90 && !dkIn(hx + Math.cos(a) * r, hy + Math.sin(a) * r, -1.25)) r -= 8; return { x: hx + Math.cos(a) * r, y: hy + Math.sin(a) * r }; }) };
+}
+function dkPerch(m, H) {   // 영웅한테서 가장 먼 자리. 가는 길을 영웅이 막고 있으면 그리로는 못 간다
+  const cutD = (p, q) => { const dx = q.x - m.x, dy = q.y - m.y, l = dx * dx + dy * dy || 1, t = cl01(((p.x - m.x) * dx + (p.y - m.y) * dy) / l); return Math.hypot(p.x - m.x - dx * t, p.y - m.y - dy * t); };
+  let b = null, bs = -1e9; for (const q of dkRoom().S) { if (dist(q, m) < 105) continue; const v = Math.min(...H.map(p => dist(p, q)), 420) + Math.random() * 70 - (H.some(p => cutD(p, q) < 74) ? 400 : 0); if (v > bs) { bs = v; b = q; } } return bs > -60 ? b : null;
+}
+function dkCrow(s, m, ev) {   // 싸우지 않고 달아난다. m.c = { t 숨으러 갈 때까지, w 쉬는 초, to 날아갈 자리, h 숨은 남은 초, pi 숨으러 가는 더미 }
+  const K = CF.wave.dark.crow, L = lairC(), C = m.c || (m.c = { t: K.flee, w: 0, to: null, h: 0, hp: m.hp }), home = { x: m.hx, y: m.hy }, H = dkUp(s), see = dkGot(s, 4), T = MT[m.ty], go = w => { m.la = w; m.lt = 0; }, tick = () => { m.stun = m.kt = 0; };
+  m.lt = (m.lt || 0) + DT; if (m.slow > 0) m.slow -= DT; if (m.la !== 'sleep' && m.hp < C.hp - m.mhp * .018) { dkEv(ev, 'coin', m); C.hp = m.hp; } else if (m.hp > C.hp) C.hp = m.hp;   // 맞으면 훔친 금화를 흘린다
+  if (m.la === 'sleep') { m.hid = 0; tick(); m.hp = Math.min(m.mhp, m.hp + m.mhp * .25 * DT); if (!(s.no > 0) && !dkShut(s, 5) && H.some(p => dist(p, home) < L.wake)) { chiefWake(s, m, ev); C.t = K.flee; } return; }
+  if (m.la === 'roar') { m.stun = 0; if (m.lt > .75) { go('fly'); C.to = null; } return; }
+  if (m.la === 'hide') {   // 숨은 동안 조금씩 낫는다. 안개 등불이 있으면 보이고, 맞으면 튀어나온다
+    tick(); m.hid = see ? 0 : 1; if (!see) m.hp = Math.min(m.mhp, m.hp + m.mhp * K.heal * DT); if (see && C.hh - m.hp > m.mhp * K.out) C.h = 0;
+    if ((C.h -= DT) <= 0) { m.hid = 0; C.t = K.flee; go('roar'); dkEv(ev, 'out', m); } return;
+  }
+  if (m.kt > 0) { const nx = m.x + m.kx * DT, ny = m.y + m.ky * DT; if (dkIn(nx, ny, -.5)) { m.x = nx; m.y = ny; } m.kt -= DT; }
+  if (m.stun > 0) { m.stun -= DT; if (m.la !== 'stun') go('stun'); return; } if (m.la === 'stun') { go('fly'); C.to = null; }
+  if (!H.some(p => dist(p, home) < K.far)) { m.fa = Math.atan2(home.y - m.y, home.x - m.x); m.la = 'fly'; C.pi = null; if (lordGo(m, home, T.spd * .8, 6)) go('sleep'); return; }
+  C.t -= DT; const v = T.spd * (m.slow > 0 ? 1 - m.slowK : 1), far = q => Math.min(...H.map(p => dist(p, q)));
+  if (C.t <= 0 && !C.pi) C.pi = dkRoom().P.slice().sort((a, b) => far(b) - far(a))[0];
+  if (C.pi) { m.fa = Math.atan2(C.pi.y - m.y, C.pi.x - m.x); m.la = 'fly'; if (lordGo(m, C.pi, v * 1.15, 4)) { C.pi = null; go('hide'); C.h = K.hide; C.hh = m.hp; m.hid = see ? 0 : 1; dkEv(ev, 'puff', m); } return; }
+  if (m.la === 'perch') { const n = H.slice().sort((a, b) => dist(a, m) - dist(b, m))[0]; if (n) m.fa = Math.atan2(n.y - m.y, n.x - m.x); if (m.lt < C.w) return; C.to = null; }
+  if (!C.to && !(C.to = dkPerch(m, H))) { go('perch'); C.w = .8; return; }
+  if (m.la !== 'fly') go('fly'); m.fa = Math.atan2(C.to.y - m.y, C.to.x - m.x); if (lordGo(m, C.to, v, 4)) { C.to = null; go('perch'); C.w = K.rest[0] + K.rest[1] * (1 - m.hp / m.mhp); }   // 다칠수록 오래 쉰다
+}
+function dkRefl(s, m, ev) {   // 거울 기사: 앞에서 받은 만큼을 거울 조각으로 되쏜다. 보고 비켜설 수 있다. 수정 방패가 있으면 절반
+  if (!(m.rf > 0) || s.time < (m.rt || 0)) return; const K = CF.wave.dark.mirr, a = m.rq, p = s.p[m.rj], h = dkGot(s, 2) ? .5 : 1, d = Math.min(m.rf * K.k, (p ? p.mhp : 100) * K.max) * h; m.rt = s.time + .5; m.rf = 0; m.rq = null; if (!a || !(a.hp > 0)) return;
+  const n = Math.atan2(a.y - m.y, a.x - m.x), x = m.x + Math.cos(m.fa) * 26, y = m.y + Math.sin(m.fa) * 26; s.pr.push({ id: s.nid++, o: s.mt, x, y, vx: Math.cos(n) * K.v, vy: Math.sin(n) * K.v, life: 1.1, dmg: d, el: '', r: h < 1 ? 7 : 9, sk: 'auto', mon: 1, shard: h < 1 ? 91 : 90 }); dkEv(ev, 'refl', { x, y });
+}
+function dkTwins(s) {   // 쌍둥이 뿔소: 둘째를 세우고, 둘이 함께 자고 함께 깬다. m.tw 둘째
+  const a = s.m.find(m => m.ty === 'γ' && m.hp > 0 && !m.tw2); if (!a) return; const [hx, hy] = DKMAP.site[7];
+  if (!a.pr2) { a.pr2 = 1; Object.assign(a, { x: hx - 62, y: hy + 6, hx: hx - 62, hy: hy + 6 }); s.m.push({ ...a, id: s.nid++, x: hx + 62, hx: hx + 62, y: hy - 6, hy: hy - 6, tw2: 1, ln: undefined, nx: 0 }); }
+  const b = dkMate(s, a); if (!b) return; if (a.la === 'sleep' && b.la === 'sleep' && a.lw0 !== b.lw0) { b.mhp = a.mhp; b.dmg = a.dmg; b.hp = a.hp; b.exp = a.exp; b.lw0 = a.lw0; }
+  for (const [p, q] of [[a, b], [b, a]]) if (p.la === 'sleep' && q.la === 'roar' && q.lt < .3) { p.la = 'roar'; p.lt = 0; p.nx = 1.6; }
+  if (a.la !== 'down' && b.la !== 'down' && a.la !== 'sleep') { const d = dist(a, b); if (d < 96) { const k = Math.min(3, (96 - d) / 2), ux = (a.x - b.x) / (d || 1), uy = (a.y - b.y) / (d || 1) || .1; a.x += ux * k; a.y += uy * k; b.x -= ux * k; b.y -= uy * k; } }
+}
+function dkFell(s, m, ev) {   // hurtMinion에서: 짝이 서 있으면 눕기만 한다. 짝이 누워 있으면 함께 쓰러진다
+  if (m.ty !== 'γ') return false; const o = dkMate(s, m); if (!o) return false; if (o.la === 'down') { dkEv(ev, 'both', o); o.hp = 0; return false; }
+  Object.assign(m, { hp: 1, la: 'down', lt: 0, hid: 1, slow: 0, burn: 0, psn: 0, cq: 0 }); s.zn = s.zn.filter(z => z.src !== m.id); dkEv(ev, 'fell', m, { t: m.tw2 ? 1 : 0 }); return true;
+}
+function dkAct(s, m, ev) {   // stepChief 맨 앞: 이 보스를 여기서 다 움직였으면 true
+  if (m.ty === 'α') { dkCrow(s, m, ev); return true; } if (m.ty === 'β') { dkRefl(s, m, ev); return false; }
+  if (m.ty === '0' && m.la === 'skill2' && m.lt > .55 && !m.bl0 && !dkGot(s, 3)) {   // 안개 유령: 사라졌다가 영웅 곁에. 거미 그물이 있으면 못 한다
+    m.bl0 = 1; const p = s.p[m.tj | 0] && s.p[m.tj | 0].hp > 0 ? s.p[m.tj | 0] : dkUp(s)[0], h = { x: m.hx, y: m.hy }; if (p) { const a = Math.atan2(p.y - m.hy, p.x - m.hx), d = Math.min(lairC().stay, Math.max(0, dist(p, h) - 50)); m.x = m.hx + Math.cos(a) * d; m.y = m.hy + Math.sin(a) * d; dkEv(ev, 'blink', m, { b: m.id }); }
+  } else if (m.la !== 'skill2') m.bl0 = 0;
+  if (m.ty !== 'γ' || m.la !== 'down') return false; const D = CF.wave.dark.down; m.lt += DT; m.stun = m.kt = 0; m.hp = Math.max(1, m.mhp * .5 * m.lt / D);
+  if (m.lt >= D) { Object.assign(m, { la: 'roar', lt: 0, hid: 0, nx: 1, hp: m.mhp * .5 }); dkEv(ev, 'rise', m, { t: m.tw2 ? 1 : 0 }); } return true;
+}
+const dkTurn = (m, a) => { if (m.ty !== 'β') return a; const d = angD(a - m.fa), k = CF.wave.dark.mirr.turn * DT; return m.fa + Math.max(-k, Math.min(k, d)); };   // 거울 기사는 천천히 돈다: 붙어서 돌면 등을 잡는다
+function stepDark(s, ev) {   // stepLair 맨 앞 (틈 안에서는 안 부른다)
+  dkTwins(s); dkMobs(s); const D = CF.wave.dark.stone;
+  for (let i = 0; i < heroN(s); i++) { const p = s.p[i]; if (p.wc > 0) p.wc = Math.max(0, p.wc - DT); if (p.hp > 0) DK_ST.forEach((q, k) => { if (!((s.lt || 0) >> k & 1) && dist(p, q) < D.on) { s.lt = (s.lt || 0) | 1 << k; dkEv(ev, 'stone', q, { i: k }); } }); }
+}
+const dkNear = p => dist(p, { x: W / 2, y: H / 2 }) < CF.wave.dark.stone.r, dkWarpOk = (s, i, k) => { const p = s.p[i]; return !s.rf && !s.dl && !s.camp && p.hp > 0 && !(p.wc > 0) && !(p.stun > 0) && !(p.root > 0) && dkNear(p) && !!((s.lt || 0) >> k & 1); };
+function dkWarp(s, i, k, ev) {   // 길돌: 본진 가까이에서 켜 둔 돌로 한 번에 간다
+  const p = s.p[i], q = DK_ST[k]; if (!q || !dkWarpOk(s, i, k)) return; dkEv(ev, 'warp', p, { b: i, i: k, u: q.x, v: q.y }); if (p.spin) endWhirl(p, spinSl(p)); Object.assign(p, { x: q.x, y: q.y, cx: undefined, dashT: 0, teleT: 0, tb: 0, kt: 0, pend: null, hq: null, hm: 0, wc: CF.wave.dark.stone.cd }); p.tp = (p.tp || 0) + 1; clampP(p); p.cx = undefined;
+}
+// ---- 유물: 마지막 싸움(틈 안)에서 하나를 한 번씩, 함께 나눠 쓴다. 가진 유물은 용의 비늘도 벗긴다 ----
+// s.rl = { u 쓴 것(비트), sc 남은 비늘, q 벗길 차례, z 수정 방패 자리 [x, y, 끝], fog 안개 등불 끝, mir 거울을 든 영웅 + 1, mt 되돌린 뒤 무적 끝, two 쌍둥이 뿔 [끝, 영웅], net 그물 끝, on 용이 나온 때 }
+const rlUsed = (s, k) => s.rl.u >> k & 1, dkDragon = s => s.m.find(m => m.ty === 'Y' && m.hp > 0);
+const rlOk = (s, k) => !!s.rl && !s.over && dkGot(s, k) && !rlUsed(s, k) && (k !== 3 && k !== 6 || !!dkDragon(s)) && (k !== 5 || (s.rl.u & ~32) > 0);
+function rlUse(s, i, k, back, ev) {   // back: 도둑의 주머니(5)로 되찾을 유물
+  const p = s.p[i], F = s.rl, C = CF.wave.dark.relic, no = () => dkEv(ev, 'rlno', p, { b: i, i: k }); if (!F || s.camp || !(p.hp > 0) || !rlOk(s, k)) return no(); const y = dkDragon(s), up = s.p.filter((q, j) => j < heroN(s) && q.hp > 0), o = {};
+  if (k === 5) { if (!(back >= 0) || back === 5 || !rlUsed(s, back)) return no(); F.u &= ~(1 << back); o.j = back; }
+  if (k === 0) for (const q of up) q.hp = Math.min(q.mhp, q.hp + q.mhp * C.heal);
+  if (k === 1) for (let j = 0; j < C.wolf.n; j++) { const a = j / C.wolf.n * PI2, hp = p.mhp * C.wolf.hp; s.m.push({ id: s.nid++, tm: i, ty: 'W', summon: 1, own: i, syn: 0, x: p.x + Math.cos(a) * 58, y: p.y + Math.sin(a) * 58, hp, mhp: hp, dmg: ATK_DMG * lvScale(p.lv) * C.wolf.d, kl: 1, rng: MT.W.rng, life: C.wolf.t, life0: C.wolf.t, cd: .2 + j * .08, slow: 0, slowK: 0, stun: 0, burn: 0, burnD: 0, burnBy: -1, kt: 0, kx: 0, ky: 0 }); }
+  if (k === 2) F.z = [Math.round(p.x), Math.round(p.y), s.time + C.dome.t]; if (k === 4) F.fog = s.time + C.fog; if (k === 6) F.mir = i + 1; if (k === 7) F.two = [s.time + C.two, i];
+  if (k === 3) { F.net = s.time + C.net; y.tired = C.net; y.nb = 0; y.nx = 1; y.call = 0; s.zn = s.zn.filter(q => q.src !== y.id); o.u = Math.round(y.x); o.v = Math.round(y.y); }
+  F.u |= 1 << k; dkEv(ev, 'rl', p, { b: i, i: k, ...o });
+}
+function dkUse(s, i, n, ev) { if (!DARKM) return; if (n > 40) return dkWarp(s, i, n - 41, ev); if (n > 30) return rlUse(s, i, 5, n - 31, ev); if (n > 20) rlUse(s, i, n - 21, -1, ev); }   // inp.it 21~28 유물 · 31~38 주머니로 되찾기 · 41~48 길돌
+function rlWard(s, j, dr, ev) {   // 이 영웅이 지금 안 맞는가. dr: 용의 공격
+  const F = s.rl, p = s.p[j], C = CF.wave.dark.relic; if (s.time < F.fog || s.time < F.mt) return true; if (!dr) return false;
+  if (F.z && s.time < F.z[2] && Math.hypot(p.x - F.z[0], p.y - F.z[1]) < C.dome.r) { if (!(F.zt > s.time)) { F.zt = s.time + .3; dkEv(ev, 'ward', p); } return true; }
+  const y = dkDragon(s); if (!F.mir || !y) return false; const b = F.mir - 1; F.mir = 0; F.mt = s.time + .35; dkEv(ev, 'mir', p, { u: Math.round(y.x), v: Math.round(y.y) }); hurtMinion(s, y, y.mhp * C.mir, b, ev, 1); return true;
+}
+let DKRE = 0; function rlTwo(s, m, d, by) { const F = s.rl; if (!DKRE && F.two && s.time < F.two[0] && by === F.two[1] && !m.summon && d >= 1) (F.h = F.h || []).push([m, d, s.time + .14]); }   // 쌍둥이 뿔: 조금 뒤 한 번 더
+function stepRelic(s, ev) {   // stepRift 맨 앞
+  const C = CF.wave.dark.relic; if (!s.rl) s.rl = { u: 0, sc: C.scale, q: [], z: null, fog: 0, mir: 0, mt: 0, two: null, net: 0, on: 0 }; const F = s.rl, y = dkDragon(s);
+  if (F.h && F.h.length) { const H = F.h.filter(h => s.time >= h[2]); F.h = F.h.filter(h => s.time < h[2]); DKRE = 1; try { for (const [m, d] of H) if (m.hp > 0) hurtMinion(s, m, d, F.two[1], ev, 1); } finally { DKRE = 0; } }
+  if (y && !F.on) { F.on = s.time; let n = 0; for (let k = 0; k < DK_LN; k++) if (dkGot(s, k)) for (let j = 0; j < (k === 6 ? 2 : 1) && n < C.scale; j++) F.q.push([k, s.time + 1.6 + .55 * n++]); }   // 용이 나타나면 유물이 하나씩 비늘을 벗긴다. 거울 조각은 두 겹
+  if (y && F.q.length && s.time >= F.q[0][1]) { const k = F.q.shift()[0]; F.sc--; dkEv(ev, 'cut', y, { i: k }); }
+}
+const packDk = s => { const F = s.rl, t = v => v > s.time ? r1(v - s.time) : 0; return [s.lt || 0, s.p.map(p => Math.ceil(p.wc || 0)), F ? [F.u, F.sc, F.z && F.z[2] > s.time ? [F.z[0], F.z[1], t(F.z[2])] : 0, t(F.fog), F.mir, F.two ? t(F.two[0]) : 0, F.two && t(F.two[0]) ? F.two[1] : 0, t(F.net), F.on ? 1 : 0] : 0]; };
+function unpackDk(s, a) { if (!a) return; s.lt = a[0]; s.p.forEach((p, i) => { p.wc = a[1][i] || 0; }); const F = a[2], t = v => v ? s.time + v : 0; s.rl = F ? { u: F[0], sc: F[1], q: [], z: F[2] ? [F[2][0], F[2][1], t(F[2][2])] : null, fog: t(F[3]), mir: F[4], mt: 0, two: F[5] ? [t(F[5]), F[6]] : null, net: t(F[7]), on: F[8] } : null; }
+
 // ---------- 스킬 융합 (시안 80 가, 2026-12-25 사용자) ----------
 // 라인전은 레벨 카드, 웨이브는 야영지에서 3레벨 스킬 둘을 합친다. 화면은 fuse.js, 이펙트는 fx80.js, 수치는 CFG.fuse. 칸 sl.fu = 뒤 스킬. 앞 스킬이 처음 맞히는 순간 뒤 스킬의 끝 효과가 붙는다 ----
 // 자리에 생기는 효과(once)는 한 번 쓸 때 한 번, 맞은 적에게 붙는 효과는 적마다 한 번 (체력·막은 세 명까지)
@@ -5162,7 +5307,7 @@ const myMove = (l, from) => Array.isArray(l) ? l.map(id => MY_ID.includes(id) ? 
 // 불러올 때 한 번, 그리고 cfgSet(바꿀 것) 뒤에 다시. 설정 페이지·방장 설정은 cfgSet으로 넣는다 (판 시작 전에)
 function useCfg() {
   const h = CF.hero, l = CF.level, t = CF.tower, w = CF.wave, c = CF.camp, k = CF.kb, a = CF.arena, e = CF.el;
-  MAPS = CF.map.size; START_X = CF.map.start; WAVE_START = CF.map.waveStart;
+  DKL = { ...w.lair, ...w.dark.lair, at: DKMAP.site.map(([x, y], i) => [x, y, w.dark.lair.ty[i]]) }; MAPS = CF.map.size; START_X = CF.map.start; WAVE_START = CF.map.waveStart;
   SPEED = h.speed; R = h.r; BASE_HP = h.hp; HP_PER_LV = h.hpLv; MP_MAX = h.mp; MP_REG = h.mpReg; MP_LV = h.mpLv;
   ATK_CD = h.atkCd; ATK_DMG = h.atkDmg; ATK_RNG = h.atkRng; ATK0 = h.atk0;
   VS_MINION = h.vsMinion; VS_TOWER = h.vsTower; MINION_VS_P = h.minionVsP;
@@ -5464,7 +5609,7 @@ function unpackEv(s, a) { a = a || [[], [], []]; s.evP = a[0].map(q => ({ id: q[
 // ---------- 우두머리의 힘 (시안 85) ----------
 // 우두머리마다 하나: 야영지가 열릴 때 받아 끝까지 간다 (둘이면 둘 다). p.lp = 이름 목록, lpD = 분신이 돌아오기까지. 화면은 pow.js, 수치는 CF.wave.pow
 const LP_W = { 5: 'twin', 10: 'anti', 15: 'pois', 20: 'slow', 25: 'stun' }, LPK = Object.values(LP_W);
-const lpHas = (p, id) => !!p && p.lp.includes(id), lpBig = m => 'eBDYQkwLK123456789'.includes(m.ty);
+const lpHas = (p, id) => !!p && p.lp.includes(id), lpBig = m => 'eBDYQkwLK1234567890αβγ'.includes(m.ty);
 function lpGive(p, id) { if (!p.lp.includes(id)) p.lp.push(id); }
 function lpProc(s, m, by, ev) {   // 스킬이나 기본 공격이 맞을 때마다. 큰 몬스터는 느려짐·기절이 절반, 우두머리와 큰 용은 원래 기절하지 않는다
   if (s.mode !== 'wave') return; const p = s.p[by], C = CF.wave.pow; if (!p || !p.lp.length || (m.lpA = m.lpA || [0, 0])[by] > s.time) return; m.lpA[by] = s.time + C.every; const b = lpBig(m) ? .5 : 1;
@@ -5560,4 +5705,4 @@ function stepBase2(s, ev) {   // 둘째 번: 첫째에 쓰러졌으면 가까운
   }
 }
 
-if (typeof module !== 'undefined') module.exports = { ringV, packBag, unpackBag, gearUse, gearOk, gearAt, seedN, seedB, glass, frost, spawnWave, itT, waveEnds, shareMaw, drCast, evTxt, pickTarget, hurtMinion, shareIce, iceMove, icePut, jailOn, ballAt, danceF, skAt, skDur, twinAt, vanAt, SF_A, SF_B, SF_T, SF_S, SF_M, sfOf, MV_F, MV_ALL, MV_T, fuOk, fuCol, fuTxt, TWK, stepLens, lensMp, endLens, arenaMap, mapNo, mapSet, iceHit, holeAt, lakeBot, packIce, unpackIce, stepArena, runLv, stepRun, recNew, recOn, recHit, myMd, evOf, crOf, luck, landBasicAttack, mskHit, hit, EQK, EQ_AU, eqV, eqN, shopOn, shopNear, shopK, shopNo, shopBuy, shopGo, shopPick, goldGet, sightOf, spd, wakeUp, ITK, itOn, bagN, bagAt, bagPut, bxDrop, itemRoll, itemUse, barAt, axOf, nestAt, gateShut, gateOpen, nestOpen, riftOpen, riftGate, duelOpen, duelMake, duelIn, duelView, stepDuel, shadeBot, packEx, unpackEx, soloFrom, teamBot, palTv, mates, same, foeL, foeI, stepRise, laneAt, friendAway, friendBack, campOpen, takeCard, ensureOffer, bossStars, heroPs, heroV, dmg2, hurtPlayer, baseHit, twOut, CLS, HERO_CLS, basicRange, BKEY, bossKind, onSnow, glide, isCh, stepChief, stepLair, lairOk, lairV, lairK, lairB, coneIn, laneU, laneH, laneLv, laneOk, sees, stepSight, markUns, hid, stepStar, packStar, unpackStar, starAway, heroStat, buSt, buN, buBig, buAtk, buCd, buW, buSpread, BU_K, LP_W, LPK, lpGive, lpHas, twinOf, stepPow, NH, NM, lvEase, wvEase, lvScale, gainExp, useBase,  EVF, EVT, evStage, evTxt, evGone, evAny, packEv, unpackEv, fsk, starN, orbOn, myNo, MY_NO, MY_ST, MY_ET, fuT, shootBall, MY_ID, MY_S, MY_E, MY_C, MY_KEYS, myCan, myLeft, myFix, myAuto, myName, myNum, mySet, isMy, myOk, myTwin, myCode, myRead, myPack, myTake, myMove, myTxt, bid, cleanSwap, swapDone, statAct, newSlot, skCd, FU, FUK, FU_OF, FU_FRONT, fuCd, fuName, fuPairs, fuse, cubAt, bossPush, rollP, crumI, glyphI, thornOn, facing, bossRest, bossNext, bossMon, isPsv, psvV, manaK, shareAuras, auraV, auraM, lvT, pwType, stepSup, GIFTS, supSet, supOf, supRoll, SUPS, SUPN, bossSeq, spinDir, aimed, aimTo, aimMax, aimR, refundK, packMsk, unpackMsk, drIn, packWv, unpackWv, friendLeft, soloFrom, heroN, genOffer, isNear, campAct, okIn, poolOf, askAim, hurtTower, hurtMinion, bossSafe, ringR, quakeR, spinA, inSafe, isMove, loadOk, packBo, unpackBo, foes, foeOf, bossOf, bossBot, bossIn, SKI, ZK, r2, botSpin, CFG: CF, cfgSet, useCfg, stepProj, packSx, unpackSx, KB_MUL, SKC, setMap, MAPS, mkTowers, frontTower, CAMPS, GATES, GATE_N, LANE_T, LANE_B, randLoad, cleanLoad, loadN, PRESS_N, isAura, aurasOf, SOD, soN, SO_LV, newState, stepMove, useSkill, useBase, stepWorld, pack, unpack, SK, ELS, DT, dist, towerPos, TOWER_X, H, W, pickOf, EXP_NEED, threatDir, rollSlot, WAVE_N, MT, SK2, LOAD_N, manaOf, SKILL_CARDS: SKC, TAB_CAT: SKT, ARENA_R0, KB, ARENA_ST, fillLoad, offerNew, FK, wallPush, flies, seen, shadowAt, spawnMonsters, statAct, statAuto, stCells, pwType, ELN };
+if (typeof module !== 'undefined') module.exports = { GN, isDark: () => DARKM, sd20, dkFlow, lairC, dkShut, dkGot, dkOpen, dkRoom, dkMate, DK_ST, DK_TIER, DK_RANK, dkWarpOk, dkUse, rlOk, rlUsed, dkDragon, nestAt, gatePt, ringV, packBag, unpackBag, gearUse, gearOk, gearAt, seedN, seedB, glass, frost, spawnWave, itT, waveEnds, shareMaw, drCast, evTxt, pickTarget, hurtMinion, shareIce, iceMove, icePut, jailOn, ballAt, danceF, skAt, skDur, twinAt, vanAt, SF_A, SF_B, SF_T, SF_S, SF_M, sfOf, MV_F, MV_ALL, MV_T, fuOk, fuCol, fuTxt, TWK, stepLens, lensMp, endLens, arenaMap, mapNo, mapSet, iceHit, holeAt, lakeBot, packIce, unpackIce, stepArena, runLv, stepRun, recNew, recOn, recHit, myMd, evOf, crOf, luck, landBasicAttack, mskHit, hit, EQK, EQ_AU, eqV, eqN, shopOn, shopNear, shopK, shopNo, shopBuy, shopGo, shopPick, goldGet, sightOf, spd, wakeUp, ITK, itOn, bagN, bagAt, bagPut, bxDrop, itemRoll, itemUse, barAt, axOf, nestAt, gateShut, gateOpen, nestOpen, riftOpen, riftGate, duelOpen, duelMake, duelIn, duelView, stepDuel, shadeBot, packEx, unpackEx, soloFrom, teamBot, palTv, mates, same, foeL, foeI, stepRise, laneAt, friendAway, friendBack, campOpen, takeCard, ensureOffer, bossStars, heroPs, heroV, dmg2, hurtPlayer, baseHit, twOut, CLS, HERO_CLS, basicRange, BKEY, bossKind, onSnow, glide, isCh, stepChief, stepLair, lairOk, lairV, lairK, lairB, coneIn, laneU, laneH, laneLv, laneOk, sees, stepSight, markUns, hid, stepStar, packStar, unpackStar, starAway, heroStat, buSt, buN, buBig, buAtk, buCd, buW, buSpread, BU_K, LP_W, LPK, lpGive, lpHas, twinOf, stepPow, NH, NM, lvEase, wvEase, lvScale, gainExp, useBase,  EVF, EVT, evStage, evTxt, evGone, evAny, packEv, unpackEv, fsk, starN, orbOn, myNo, MY_NO, MY_ST, MY_ET, fuT, shootBall, MY_ID, MY_S, MY_E, MY_C, MY_KEYS, myCan, myLeft, myFix, myAuto, myName, myNum, mySet, isMy, myOk, myTwin, myCode, myRead, myPack, myTake, myMove, myTxt, bid, cleanSwap, swapDone, statAct, newSlot, skCd, FU, FUK, FU_OF, FU_FRONT, fuCd, fuName, fuPairs, fuse, cubAt, bossPush, rollP, crumI, glyphI, thornOn, facing, bossRest, bossNext, bossMon, isPsv, psvV, manaK, shareAuras, auraV, auraM, lvT, pwType, stepSup, GIFTS, supSet, supOf, supRoll, SUPS, SUPN, bossSeq, spinDir, aimed, aimTo, aimMax, aimR, refundK, packMsk, unpackMsk, drIn, packWv, unpackWv, friendLeft, soloFrom, heroN, genOffer, isNear, campAct, okIn, poolOf, askAim, hurtTower, hurtMinion, bossSafe, ringR, quakeR, spinA, inSafe, isMove, loadOk, packBo, unpackBo, foes, foeOf, bossOf, bossBot, bossIn, SKI, ZK, r2, botSpin, CFG: CF, cfgSet, useCfg, stepProj, packSx, unpackSx, KB_MUL, SKC, setMap, MAPS, mkTowers, frontTower, CAMPS, GATES, GATE_N, LANE_T, LANE_B, randLoad, cleanLoad, loadN, PRESS_N, isAura, aurasOf, SOD, soN, SO_LV, newState, stepMove, useSkill, useBase, stepWorld, pack, unpack, SK, ELS, DT, dist, towerPos, TOWER_X, H, W, pickOf, EXP_NEED, threatDir, rollSlot, WAVE_N, MT, SK2, LOAD_N, manaOf, SKILL_CARDS: SKC, TAB_CAT: SKT, ARENA_R0, KB, ARENA_ST, fillLoad, offerNew, FK, wallPush, flies, seen, shadowAt, spawnMonsters, statAct, statAuto, stCells, pwType, ELN };

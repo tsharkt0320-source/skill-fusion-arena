@@ -88,7 +88,7 @@ const sym = n => '<svg aria-hidden="true"><use href="#i-' + n + '"/></svg>';
 const LB_MODES = [
   { id: 'lane', n: '라인전', img: 'lane', bg: 'bg-lane', room: 'host', bot: 'bot' },
   { id: 'arena', n: '아레나', img: 'arena', bg: 'bg', room: 'hostA', bot: 'botA' },
-  { id: 'wave', n: '웨이브: 침략자', img: 'wave', bg: 'bg-wave', room: 'hostW', bot: 'wave', alone: 1 },   // alone: 봇 연습 대신 혼자 하기
+  { id: 'wave', n: '웨이브', img: 'wave', bg: 'bg-wave', room: 'hostW', bot: 'wave', alone: 1 },   // alone: 봇 연습 대신 혼자 하기
   { id: 'boss', n: '보스전', img: 'fire', bg: 'bg-fire', room: 'hostB', bot: 'boss' },
   // 보스전 단계와 아레나 맵은 방 만들기·봇 연습을 누르면 고른다 (stage.js). off: 1을 넣으면 '준비 중'으로 잠긴다
 ];
@@ -150,7 +150,7 @@ function bindSwipe(el, go) {
   $('lbStory').onclick = () => openSheet('story'); $('lbJoin').onclick = () => { Lobby.code = ''; $('lobbyMsg').textContent = ''; openSheet('join'); };
   $('lbSnd').onclick = () => openSnd(true);
   $('lbRoom').onclick = () => { const M = LB_MODES[Lobby.m]; const m = { hostA: 'arena', hostB: 'boss', hostW: 'wave' }[M.room] || ''; if (!M.off) Stage.open(m, k => { mapSet(m, k); openSheet(''); startHost(null, m); }); };   // 방부터 만들고 스킬은 모두 모인 뒤에 함께 고른다 (시안 107)
-  $('lbBot').onclick = () => { const M = LB_MODES[Lobby.m]; if (M.bot) { const m = M.id === 'arena' || M.id === 'boss' ? M.id : ''; Stage.open(m, k => { mapSet(m, k); openPick(M.bot); }); } };
+  $('lbBot').onclick = () => { const M = LB_MODES[Lobby.m]; if (M.bot) { const m = M.id === 'lane' ? '' : M.id; Stage.open(m, k => { mapSet(m, k); openPick(M.bot); }); } };
   $('lbSheet').onclick = e => { if (e.target === $('lbSheet')) openSheet(''); };
 })();
 // 고른 맵의 그림을 뒷배경으로. 다 받은 뒤에 바꿔서 빈 화면이 안 보인다

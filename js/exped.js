@@ -19,7 +19,7 @@ const Duel = {
 };
 const Exped = (() => {
   const no = () => { }; if (!T3) return { frame: no, ev: no, top: no, map: no };
-  const GN = ['동쪽', '서쪽', '북쪽', '남쪽'], TAU = PI * 2; let sd = 5; const R = () => (sd = (sd * 16807) % 2147483647) / 2147483647;
+  const GTN = ['동쪽', '서쪽', '북쪽', '남쪽'], DTN = ['북동쪽', '남서쪽'], TAU = PI * 2; let sd = 5; const R = () => (sd = (sd * 16807) % 2147483647) / 2147483647;
   const lam = (c, e = 0) => new T3.MeshLambertMaterial({ color: c, emissive: e, flatShading: true }), glow = (c, op) => new T3.MeshBasicMaterial({ color: c, transparent: true, opacity: op, blending: T3.AdditiveBlending, depthWrite: false, side: T3.DoubleSide }), flatC = (c, op) => new T3.MeshBasicMaterial({ color: c, transparent: op < 1, opacity: op, depthWrite: op >= 1, side: T3.DoubleSide });
   const M = (g, geo, m, x = 0, y = 0, z = 0, s = 1) => { const o = new T3.Mesh(geo, m); o.position.set(x, y, z); Array.isArray(s) ? o.scale.set(...s) : o.scale.setScalar(s); o.castShadow = o.receiveShadow = !m.transparent; g.add(o); return o; };
   const K = {}, geo = (k, f) => K[k] || (K[k] = f()), dod = () => geo('d', () => new T3.DodecahedronGeometry(1, 0)), tip = () => geo('t', () => new T3.CylinderGeometry(0, .34, 1, 6).translate(0, .5, 0)), col = () => geo('c', () => new T3.CylinderGeometry(.3, .24, .7, 6).translate(0, .35, 0)), ring = (a, b) => geo('r' + a + b, () => new T3.RingGeometry(a, b, 56).rotateX(-PI / 2)), disc = r => geo('s' + r, () => new T3.CircleGeometry(r, 48).rotateX(-PI / 2));
@@ -36,7 +36,7 @@ const Exped = (() => {
   // 보라 문 (v90): 모델은 맵에 함께 구워져 있다(MAPG.wave.gates). 부술 수 있는 동안 소용돌이가 밝아지고, 절반 아래면 금이 가고, 부서지면 돌더미가 된다. 맵 모델을 못 받았으면 부서진 자리에 바위만 쌓는다
   const DR = [0, 1, 2, 3].map(() => ({ v: 0, up: 1, hot: 0 }));
   function doors(s, dt, now) {
-    const G = MAPG.wave && MAPG.wave.gates; if (!G) return;
+    const G = MAPG.wave && MAPG.wave.gates; if (!G || DARKM) return;
     G.forEach((g, i) => {
       const D = DR[i], v = s && s.ns ? s.ns[i] : 0, m = v === 1 && gateMon(s, i), q = m ? m.hp / m.mhp : 1; if (v === 2 && D.v !== 2) D.up = D.v === 1 ? 0 : 1; D.v = v; D.up = Math.min(1, D.up + dt / .45); D.hot += ((v === 1 ? 1 : 0) - D.hot) * Math.min(1, dt * 4);
       g.gate.visible = g.portal.visible = v !== 2; g.ruin.visible = g.ember.visible = v === 2; g.crack.visible = v === 1 && q < .6; if (gateLit[i]) gateLit[i].visible = v !== 2; const b = 1 + D.hot * .06 * Math.sin(now / 420) + pul[i] * 1.6; g.portal.material.color.setRGB(b, b * (1 - D.hot * .22), b);
@@ -58,17 +58,22 @@ const Exped = (() => {
   function stars4(root) { const pt = [], pg = new T3.BufferGeometry(); for (let i = 0; i < 420; i++) pt.push((R() - .5) * 90, -8 - R() * 6, (R() - .5) * 90); pg.setAttribute('position', new T3.Float32BufferAttribute(pt, 3)); const P = new T3.Points(pg, new T3.PointsMaterial({ color: 0xffffff, size: .09, fog: false })); P.userData.own = 1; root.add(P);
   }
   // ---- 장면: 지금 상태에 맞는 것 하나 ----
-  let root = null, key = '', spin = [], labs2 = [], sky = null, homeR = null, lastN = [], pul = [0, 0, 0, 0];
+  let nst = [], root = null, key = '', spin = [], labs2 = [], sky = null, homeR = null, lastN = [], pul = [0, 0, 0, 0];
   const css = document.createElement('style'); css.textContent = '.nst{position:absolute;left:0;top:0;pointer-events:none;color:#fff;font:400 16px/1.1 Jua,sans-serif;text-align:center;text-shadow:0 1px 3px #000,0 0 3px #000}.nst .ci{justify-content:center}.nst i{display:block;width:92px;height:9px;margin:3px auto 0;border-radius:5px;background:#1a0b2ce0;overflow:hidden;box-shadow:0 0 0 2px #1a0b2c}.nst i b{display:block;height:100%;background:#ff5fd2}#nestEd{position:fixed;inset:0;pointer-events:none;z-index:4}#nestEd>div{position:absolute;left:-15px;top:-15px;width:30px;height:30px;border-radius:50%;background:#2a1040e8;box-shadow:0 0 0 2px #ff5fd2;display:grid;place-items:center}#nestEd>div[hidden]{display:none}#nestEd u{position:absolute;inset:0;text-decoration:none}#nestEd u::after{content:"";position:absolute;right:-11px;top:9px;border:6px solid #0000;border-left:8px solid #ff5fd2}#nestEd svg{width:20px;height:20px}'; document.head.append(css);
   const HRT = '<svg viewBox="0 0 48 48"><path d="M9 45V22a15 15 0 0 1 30 0v23z" fill="#ff5fd2" stroke="#fff" stroke-width="3" stroke-linejoin="round"/><path d="M24 18a7 7 0 1 1-7 8c0-7 12-6 11 1 0 4-6 4-5 0" stroke="#ffd0f0" stroke-width="3" fill="none"/></svg>';
   const ed = document.createElement('div'); ed.id = 'nestEd'; ed.innerHTML = ('<div hidden><u></u>' + HRT + '</div>').repeat(4); document.body.append(ed);
-  function clear() { if (root) { scene.remove(root); root.traverse(o => { if (o.userData.own) { o.geometry.dispose(); } if (o.material && !o.material.map) o.material.dispose(); }); } root = null; spin = []; for (const l of labs2) l && l.remove(); labs2 = []; }
+  function clear() { if (root) { scene.remove(root); root.traverse(o => { if (o.userData.own) { o.geometry.dispose(); } if (o.material && !o.material.map) o.material.dispose(); }); } root = null; spin = []; nst = []; for (const l of labs2) l && l.remove(); labs2 = []; }
   function dark(on, tone) {   // 틈·거울 안: 숲을 감추고 하늘을 바꾼다
     if (on && !sky) sky = [scene.background.getHex(), scene.fog.color.getHex()]; if (!on && !sky) return; const c = on ? tone ? 0x17203f : 0x1d1038 : 0; scene.background.setHex(on ? c : sky[0]); scene.fog.color.setHex(on ? c : sky[1]); if (!on) sky = null;
   }
   function build(s, k) {
     clear(); key = k; dark(false); if (world) world.visible = true; if (!k) return; root = new T3.Group(); scene.add(root);
-    if (k[0] === 'd') { dark(true, 1); return arena(root, CFG.wave.duel.r / U + .6, null, 1); } if (k[0] === 'r') { dark(true, 0); return arena(root, CFG.wave.rift.r / U + .6, (s.ns || [0, 0, 0, 0]).map(v => v !== 2), 0); }
+    if (k[0] === 'd') { dark(true, 1); return arena(root, CFG.wave.duel.r / U + .6, null, 1); } if (k[0] === 'r') { dark(true, 0); return arena(root, CFG.wave.rift.r / U + .6, DARKM && s.ns.length < 4 ? [1, 1, 1, 1] : (s.ns || [0, 0, 0, 0]).map(v => v !== 2), 0); }
+    if (DARKM) return s.ns.forEach((v, i) => {   // 어둠지하: 둥지 둘 (시안 104의 둥지 모델). 부서지면 보라 돌무더기만 남는다
+      if (i > 1) return; sd = 11 + i; const a = nestAt(i), g = new T3.Group(), n = new T3.Group(), N4 = v < 2 && Set104.nest(v, i); g.position.set(X(a.x), 0, Z(a.y)); root.add(g);
+      if (N4) { g.add(N4); nst[i] = N4; } else if (v === 2) { const p = lam(0x3a2c55), q = lam(0x7a3fd0, 0x1c0848); for (let j = 0; j < 22; j++) { const t = j * 2.4, d = .3 + Math.sqrt(j) * .5, z = .25 + R() * .4; M(n, dod(), j % 3 ? p : q, Math.cos(t) * d, z * .4, Math.sin(t) * d, z).rotation.set(R() * 3, R() * 3, 0); } g.add(bake(n)); } else { for (let j = 0; j < 9; j++) shard(n, Math.cos(j * .7) * 1.1, Math.sin(j * .7) * 1.1, 1.4 + R(), 1, .3 * Math.sin(j * .7), -.3 * Math.cos(j * .7), lam(j % 2 ? 0x7a3fd0 : 0xff5fd2, 0x2a0a4a)); g.add(bake(n)); }
+      if (v !== 1) return; M(g, ring(2.05, 2.25), flatC(0xff5fd2, .8), 0, .08); const d = document.createElement('div'); d.className = 'nst'; d.innerHTML = '<span class="ci">' + CHIP.ui('clock') + '<b></b></span><i><b></b></i>'; labs.append(d); labs2[i] = d;
+    });
     s.ns.forEach((v, i) => {
       sd = 11 + i; const a = nestAt(i), g = new T3.Group(), w = new T3.Group(); g.position.set(X(a.x), 0, Z(a.y)); root.add(g); if (v === 2 && !(MAPG.wave && MAPG.wave.gates)) { pile(w, i); g.add(bake(w)); } if (v !== 1) return;
       M(g, ring(2.05, 2.25), flatC(0xff5fd2, .8), 0, .08); const d = document.createElement('div'); d.className = 'nst'; d.innerHTML = '<span class="ci">' + CHIP.ui('clock') + '<b></b></span><i><b></b></i>'; labs.append(d); labs2[i] = d;
@@ -76,9 +81,10 @@ const Exped = (() => {
     root.traverse(o => { if (o.userData.sp) spin.push(o); });
   }
   function frame(s, dt, now) {
-    const w = s && s.mode === 'wave', k0 = !w || !CFG.wave.nest.on ? '' : s.dl ? 'd' : s.rf ? 'r' + s.ns : s.ns ? 'n' + s.ns + (MAPG.wave && MAPG.wave.gates ? '+' : '') : '', k = k0 && (s.dl || s.rf) && Set104.has('rift') ? k0 + '+' : k0; if (k !== key) build(s, k);
+    const w = s && s.mode === 'wave', k0 = !w || !CFG.wave.nest.on ? '' : s.dl ? 'd' : s.rf ? 'r' + s.ns : s.ns ? 'n' + s.ns + (DARKM ? 'k' + (Set104.has('nest') ? 1 : 0) : MAPG.wave && MAPG.wave.gates ? '+' : '') : '', k = k0 && (s.dl || s.rf) && Set104.has('rift') ? k0 + '+' : k0; if (k !== key) build(s, k);
     const inn = k[0] === 'd' || k[0] === 'r'; if (world && inn) { world.visible = false; if (scene.background.getHex() !== (k[0] === 'd' ? 0x17203f : 0x1d1038)) { sky = null; dark(true, k[0] === 'd'); } } for (const t of TV) if (inn) t.lab.style.display = 'none';
     for (const o of spin) o.rotation[o.userData.z4 ? 'z' : 'y'] = now / 1000; doors(w && !inn ? s : null, dt, now); home(w && !inn ? s : null, dt); if (w && s.dl) shade();
+    nst.forEach((g, i) => { const m = s && gateMon(s, i); Set104.tick(g, m ? m.hp / m.mhp : 0, dt, now); });
     for (let i = 0; i < 4; i++) {
       const on = k[0] === 'n' && s.ns[i] === 1, m = on && gateMon(s, i), a = on && nestAt(i), e = ed.children[i], l = labs2[i];
       duoEdge(e, on && !s.camp && !s.over ? [X(a.x), Z(a.y)] : null); if (!on || !l) continue; const hp = m ? Math.max(0, m.hp) / m.mhp : 0;
@@ -101,16 +107,16 @@ const Exped = (() => {
   }
   // 작은 지도: 부술 수 있는 문은 크게 (체력 고리와 남은 초), 부순 문은 금색
   function map(c, s, cn, k) {
-    if (!s.ns) return; if (s.rf) { c.beginPath(); c.arc(108, 108, CFG.wave.rift.r * k, 0, 7); c.fillStyle = '#6a4a9a'; c.fill(); }
-    s.ns.forEach((v, i) => { const a = nestAt(i), [x0, y0] = cn(a.x, a.y), x = Math.max(16, Math.min(200, x0)), y = Math.max(16, Math.min(200, y0)); if (v === 2 && s.rf) return; if (v === 2) { c.fillStyle = '#ffd24a'; i < 2 ? c.fillRect(i ? 0 : 206, y - 16, 10, 32) : c.fillRect(x - 16, i > 2 ? 206 : 0, 32, 10); return; } if (s.rf || !v) return;
+    if (!s.ns) return; if (DARKM && !s.rf && s.ns.length < 4) s.ns.forEach((v, i) => { if (v !== 2) return; const a = nestAt(i), [x, y] = cn(a.x, a.y); c.lineWidth = 4; c.strokeStyle = '#ffd24a'; c.beginPath(); c.arc(x, y, 7, 0, 7); c.stroke(); }); if (s.rf) { c.beginPath(); c.arc(108, 108, CFG.wave.rift.r * k, 0, 7); c.fillStyle = '#6a4a9a'; c.fill(); }
+    s.ns.forEach((v, i) => { const a = nestAt(i), [x0, y0] = cn(a.x, a.y), x = Math.max(16, Math.min(200, x0)), y = Math.max(16, Math.min(200, y0)); if (v === 2 && (s.rf || DARKM)) return; if (v === 2) { c.fillStyle = '#ffd24a'; i < 2 ? c.fillRect(i ? 0 : 206, y - 16, 10, 32) : c.fillRect(x - 16, i > 2 ? 206 : 0, 32, 10); return; } if (s.rf || !v) return;
       c.beginPath(); c.arc(x, y, 13, 0, 7); c.fillStyle = '#ff5fd2'; c.fill(); const m = gateMon(s, i); c.lineWidth = 4; c.strokeStyle = '#fff'; c.beginPath(); c.arc(x, y, 15, -PI / 2, -PI / 2 + TAU * (m ? Math.max(0, m.hp) / m.mhp : 0)); c.stroke(); });
     if (s.no > 0) { c.fillStyle = '#ffd0f0'; c.font = '700 24px sans-serif'; c.textAlign = 'left'; c.fillText(Math.ceil(s.no), 8, 24); }
   }
   function ev(e) {
     if (e.k === 'nest') {
-      if (e.w === 'open') { flashText('보라 문을 부술 수 있어요', '#ff9df0', '하나를 부수면 그 문은 막혀요'); snd('wv'); }
-      else if (e.w === 'shut') { flashText('문이 다시 단단해졌어요', '#bfe6ff'); snd('shield'); }
-      else if (e.w === 'broke') { const x = X(e.x), z = Z(e.y); shock(x, z, 5, 0xff5fd2, .7); shock(x, z, 3, 0xffd166, .5); stars(x, 1.8, z, 40, [0xff5fd2, 0xa06ae6, 0xffd166], 8, 9, 1); emit(x, 1.5, z, 'dark', 20, 6, 5); shake = Math.max(shake, .35); snd('tdie'); snd('wc'); flashText(e.n > 3 ? '네 문을 모두 부쉈어요!' : GN[e.i] + ' 문을 부쉈어요!', '#ffd166', e.n > 3 ? '틈 속으로 들어가요' : '강화 +' + CFG.wave.nest.pts + '번' + (HV[Game.me] && dist(HV[Game.me], e) < 420 ? ' · 가만히 서 있으면 타워로 돌아가요' : '')); }
+      if (e.w === 'open') { flashText(DARKM ? '둥지가 열렸어요' : '보라 문을 부술 수 있어요', '#ff9df0', DARKM ? '하나를 부수면 그쪽에서는 안 와요' : '하나를 부수면 그 문은 막혀요'); snd('wv'); }
+      else if (e.w === 'shut') { flashText(DARKM ? '둥지가 다시 닫혔어요' : '문이 다시 단단해졌어요', '#bfe6ff'); snd('shield'); }
+      else if (e.w === 'broke') { const x = X(e.x), z = Z(e.y); shock(x, z, 5, 0xff5fd2, .7); shock(x, z, 3, 0xffd166, .5); stars(x, 1.8, z, 40, [0xff5fd2, 0xa06ae6, 0xffd166], 8, 9, 1); emit(x, 1.5, z, 'dark', 20, 6, 5); shake = Math.max(shake, .35); snd('tdie'); snd('wc'); flashText(e.n >= GN() ? DARKM ? '둥지를 모두 부쉈어요!' : '네 문을 모두 부쉈어요!' : DARKM ? DTN[e.i] + ' 둥지를 부쉈어요!' : GTN[e.i] + ' 문을 부쉈어요!', '#ffd166', e.n >= GN() ? '틈 속으로 들어가요' : '강화 +' + CFG.wave.nest.pts + '번' + (HV[Game.me] && dist(HV[Game.me], e) < 420 ? ' · 가만히 서 있으면 타워로 돌아가요' : '')); }
       else if (e.w === 'kid') { const a = nestAt(e.i); shock(X(a.x), Z(a.y), 3, 0xa06ae6, .4); snd('summon', { v: .6, x: a.x, y: a.y }); }
       else if (e.w === 'home') { pillar(X(e.x), Z(e.y), 0x7fd8ff, .9, .6); ringFx(X(e.x), Z(e.y), 2.2, 0x7fd8ff, .5); snd('tele', { x: e.x, y: e.y }); }
     } else if (e.k === 'rift') {

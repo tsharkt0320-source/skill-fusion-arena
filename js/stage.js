@@ -23,7 +23,8 @@ const Stage = (() => {
   // n 이름 · img 카드 그림 · bg 스킬 책 배경 · t 표시 · d 설명. soon: 아직 없는 것
   const BOSS = [{ n: '용암괴수', img: 'fire2', bg: 'bg-fire', t: '1단계', d: '' }, { n: '얼음공주', img: 'ice', bg: 'bg-ice', t: '2단계', d: '용암괴수를 깨면 열려요' }, { n: '다음 보스', img: 'next', t: '3단계', d: '곧 나와요', soon: 1 }];
   const ARENA = [{ n: '별빛 천문대', img: 'arena', bg: 'bg', t: '맵 1', d: '별똥별이 떨어져요' }, { n: '얼음 호수', img: 'lake', bg: 'bg', t: '맵 2', d: '바닥이 미끄러워요' }];
-  const LIST = { boss: BOSS, arena: ARENA }, MAX = BOSS.filter(b => !b.soon).length, KEY = 'sfa-stage', $s = (k, v) => { try { if (v === undefined) return localStorage.getItem(k); localStorage.setItem(k, v); } catch (e) {} return null; };
+  const WAVE = [{ n: '침략자', img: 'wave', bg: 'bg-wave', t: '맵 1', d: '네 문에서 몰려와요' }, { n: '어둠지하', img: 'dark', bg: 'bg-dark', t: '맵 2', d: '어둠 속 보스 여덟을 찾아요' }];   // 웨이브 둘 (v91)
+  const LIST = { boss: BOSS, arena: ARENA, wave: WAVE }, MAX = BOSS.filter(b => !b.soon).length, KEY = 'sfa-stage', $s = (k, v) => { try { if (v === undefined) return localStorage.getItem(k); localStorage.setItem(k, v); } catch (e) {} return null; };
   let mem = 1;
   const clamp = v => Math.max(1, Math.min(MAX, v | 0));
   const opened = () => { let k = Math.max(mem, clamp($s(KEY))); while (k < MAX && Past81.sLoad(k - 1) > 0) k++; return clamp(k); };   // 몇 단계까지 열렸나 (1부터)
@@ -32,14 +33,14 @@ const Stage = (() => {
   function won(s) { if (s.op111 !== undefined) return s.op111; s.op111 = null; const k = s.bo.ice | 0, was = opened(); if (s.winner !== 0) return null; mem = Math.max(mem, clamp(k + 2)); $s(KEY, String(Math.max(mem, was))); return s.op111 = mem > was && opened() > was ? at('boss', k + 1) : null; }
   function card(s) { const b = won(s); if (!b) return null; const d = el72('div', 'op111'), i = el72('i'), t = el72('span'); i.style.backgroundImage = `url(img/${b.img}.jpg)`; t.append(el72('small', '', b.t + '가 열렸어요!'), el72('b', '', b.n)); d.append(i, t); return d; }
   // 처음 고르는 것: 지난번에 고른 것, 보스전은 열린 것 중에서
-  const last = mode => { const v = $s('sfa-map-' + mode), k = v === null ? mode === 'boss' ? opened() - 1 : 0 : v | 0; return mode === 'boss' ? Math.max(0, Math.min(opened() - 1, k)) : Math.max(0, Math.min(ARENA.length - 1, k)); };
+  const last = mode => { const v = $s('sfa-map-' + mode), k = v === null ? mode === 'boss' ? opened() - 1 : 0 : v | 0; return mode === 'boss' ? Math.max(0, Math.min(opened() - 1, k)) : Math.max(0, Math.min((LIST[mode] || ARENA).length - 1, k)); };
   const box = document.createElement('div'); box.id = 'stg'; box.hidden = true; box.setAttribute('role', 'dialog'); document.body.append(box);
   function close() { box.hidden = true; box.innerHTML = ''; }
   // lim: 함께 할 때 모두 연 단계 { k 몇 단계까지, who 가장 낮은 친구 }. go(번호)
   function open(mode, go, cur, lim) {
     const A = LIST[mode]; if (!A) return go(0); const boss = mode === 'boss', mine = opened(), can = boss ? Math.min(mine, lim ? lim.k : 9) : 9, on = cur === undefined ? Math.min(can - 1, last(mode)) : cur;
-    box.innerHTML = ''; box.hidden = false; box.setAttribute('aria-label', boss ? '보스 단계 고르기' : '아레나 맵 고르기');
-    const top = el72('div', 'sg-t'), h = el72('span', '', boss ? '보스전 ' : '아레나 '), x = el72('button', '', '✕'), l = el72('div', 'sg-l'); h.append(el72('small', '', boss ? '단계를 골라요' : '맵을 골라요')); x.setAttribute('aria-label', '닫기'); x.onclick = close; top.append(h, x);
+    box.innerHTML = ''; box.hidden = false; box.setAttribute('aria-label', boss ? '보스 단계 고르기' : mode === 'wave' ? '웨이브 고르기' : '아레나 맵 고르기');
+    const top = el72('div', 'sg-t'), h = el72('span', '', boss ? '보스전 ' : mode === 'wave' ? '웨이브 ' : '아레나 '), x = el72('button', '', '✕'), l = el72('div', 'sg-l'); h.append(el72('small', '', boss ? '단계를 골라요' : '맵을 골라요')); x.setAttribute('aria-label', '닫기'); x.onclick = close; top.append(h, x);
     A.forEach((a, i) => {
       const lk = a.soon || i >= can, b = el72('button', 'sg-c' + (lk ? ' lk' : i === on ? ' on' : '')), im = el72('div', 'im'), tx = el72('div', 'tx'), nm = el72('span'); im.style.backgroundImage = `url(img/${a.img}.jpg)`; b.append(im); b.disabled = !!lk; b.dataset.k = i;
       if (lk) { const k = el72('div', 'sg-k'); k.innerHTML = LOCK; b.append(k); }

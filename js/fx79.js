@@ -92,7 +92,7 @@ function ui(s, dt) {
   el.k = 1 + ((el.k || 1) - 1) * Math.exp(-dt * 11); el.style.transform = `scale(${(el.k * (1 + Math.min(.45, tierD * .1))).toFixed(3)})`; el.classList.toggle('on', live);
 }
 function ev(e) {
-  if (e.k === 'mob') { const s = Game.s; if (e.n) flashText('떼가 몰려와요!', '#ffc53d', GATE_N[e.g] + '쪽에서 ' + e.n + '마리'); return true; }
+  if (e.k === 'mob') { const s = Game.s; if (e.n) flashText('떼가 몰려와요!', '#ffc53d', (DARKM ? ['북동', '남서'][e.g & 1] : GATE_N[e.g]) + '쪽에서 ' + e.n + '마리'); return true; }
   if (e.k === 'mks') { for (let i = 0; i < e.l.length; i += 2) { const x = X(e.l[i]), z = Z(e.l[i + 1]); fly(x, z, e.b); if (e.b === Game.me) count(x, z); } return true; }
   return false;
 }

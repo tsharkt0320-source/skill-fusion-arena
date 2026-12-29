@@ -34,16 +34,16 @@ const LAND89 = s => {
 };
 if (T3) T3.Material.prototype.onBeforeCompile = LAND89;
 const Map89 = (() => {
-  const T = T3, F = 'models/map/', Q = '?v=90', FILE = { arena: ['star', 'floor-star'], lake: ['lake', 'floor-lake'], lane: ['canyon', 'floor-lane'], wave: ['lairs', 'floor-wave'] };
+  const T = T3, F = 'models/map/', Q = '?v=91', FILE = { arena: ['star', 'floor-star'], lake: ['lake', 'floor-lake'], lane: ['canyon', 'floor-lane'], wave: ['lairs', 'floor-wave'], dark: ['dark', 'floor-dark'] };
   // 하늘색 · 안개 · 위 빛 · 아래 빛 · 세기 · 해 색 · 세기
-  const SKY = { lake: [0xf2bcae, 42, 95, 0xffeef0, 0x8fb4cc, .95, 0xffdcc0, .95], arena: [0x4b3f9e, 38, 80, 0xd9d4ff, 0x5a4a9a, .9, 0xe6e2ff, .9], lane: [0xe8c7a2, 38, 80, 0xe8f6ff, 0x58783a, .85, 0xfff0d0, .95], wave: [0xb98fae, 42, 90, 0xf4ecff, 0x5c7040, .85, 0xffe8c8, .95] };
+  const SKY = { lake: [0xf2bcae, 42, 95, 0xffeef0, 0x8fb4cc, .95, 0xffdcc0, .95], arena: [0x4b3f9e, 38, 80, 0xd9d4ff, 0x5a4a9a, .9, 0xe6e2ff, .9], lane: [0xe8c7a2, 38, 80, 0xe8f6ff, 0x58783a, .85, 0xfff0d0, .95], wave: [0xb98fae, 42, 90, 0xf4ecff, 0x5c7040, .85, 0xffe8c8, .95], dark: [0x0b0816, 60, 130, 0xece4ff, 0x4a3c6c, .88, 0xfff0dc, .9] };
   const flat = (m, y) => { m.rotation.x = -PI / 2; m.position.y = y; return m; }, vcol = o => new T.MeshBasicMaterial(Object.assign({ vertexColors: true, side: T.DoubleSide }, o));
   const shade = (geo, y, op) => { const m = flat(new T.Mesh(geo, new T.ShadowMaterial({ opacity: op, color: 0x0c1030 })), y); m.receiveShadow = true; m.renderOrder = 1; return m; };
   function load(k) {   // → 맵 조각 { parts, towers, m89: 1 }
     const l = new GLTF.GLTFLoader(), tx = n => new T.TextureLoader().loadAsync(n).then(t => { t.anisotropy = 4; return t; });
-    return Promise.all([l.loadAsync(F + FILE[k][0] + '.glb' + Q), tx(F + FILE[k][1] + '.webp' + Q), k === 'arena' || k === 'lake' ? tx('models/boss/lava.webp?v=55') : k === 'lane' || k === 'wave' ? l.loadAsync(F + k + '.glb?v=53') : null]).then(([g, floor, more]) => {
-      const M = { parts: [], towers: [], m89: 1 }, o = {}; g.scene.updateMatrixWorld(true); g.scene.traverse(m => { if (m.isMesh) o[m.name] = m; }); if (!o.wall || !o.sky) throw new Error('빠진 부분');
-      for (const n in o) { const m = o[n]; m.frustumCulled = false; m.material = vcol(n === 'sky' ? { fog: false } : {}); if (n !== 'ground') M.parts.push(m); }
+    return Promise.all([l.loadAsync(F + FILE[k][0] + '.glb' + Q), tx(F + FILE[k][1] + '.webp' + Q), k === 'arena' || k === 'lake' ? tx('models/boss/lava.webp?v=55') : k === 'lane' || k === 'wave' || k === 'dark' ? l.loadAsync(F + (k === 'dark' ? 'wave' : k) + '.glb?v=53') : null]).then(([g, floor, more]) => {
+      const M = { parts: [], towers: [], m89: 1 }, o = {}; g.scene.updateMatrixWorld(true); g.scene.traverse(m => { if (m.isMesh) o[m.name] = m; }); if (k === 'dark' ? !o.wall0 : !o.wall || !o.sky) throw new Error('빠진 부분');
+      for (const n in o) { const m = o[n]; m.frustumCulled = k === 'dark' && n !== 'glow'; m.material = vcol(n === 'sky' ? { fog: false } : k === 'dark' && n === 'glow' ? { transparent: true } : {}); if (n !== 'ground') M.parts.push(m); }
       BUILD[k === 'lake' ? 'arena' : k](M, o, floor, more, k === 'lake'); return M;
     });
   }
@@ -63,6 +63,9 @@ const Map89 = (() => {
     wave(M, o, floor, more) {   // 보라 문 넷은 따로 떼어 구웠다 (v90): gate 돌 · portal 소용돌이 · crack 금 · ruin 부서진 돌 · ember 남은 조각. 켜고 끄기는 exped.js의 doors
       M.gates = [0, 1, 2, 3].map(i => { const g = {}; for (const n of ['gate', 'portal', 'crack', 'ruin', 'ember']) { g[n] = o[n + i]; g[n].visible = n === 'gate' || n === 'portal'; } return g; });
       M.parts.push(flat(new T.Mesh(new T.PlaneGeometry(34, 38.5), new T.MeshBasicMaterial({ map: floor })), 0), shade(new T.PlaneGeometry(34, 38.5), .012, .32), flat(new T.Mesh(new T.CircleGeometry(27, 48), new T.MeshBasicMaterial({ color: 0x86ab4c })), -.05)); M.towers = readMap('wave', more.scene).towers;
+    },
+    dark(M, o, floor, more) {   // 웨이브: 어둠지하 (v91). 벽은 여러 조각으로 나뉘어 있어 화면에 보이는 것만 그린다. 어둠·횃불은 dark.js
+      M.parts.push(flat(new T.Mesh(new T.PlaneGeometry(83, 88), new T.MeshBasicMaterial({ map: floor })), 0), shade(new T.PlaneGeometry(83, 88), .012, .32), flat(new T.Mesh(new T.CircleGeometry(90, 48), new T.MeshBasicMaterial({ color: 0x120d20 })), -.05)); M.towers = readMap('wave', more.scene).towers;
     }
   };
   // ---- 라인전 시야 안개: 안 보이는 땅을 어둡게 한다 (84 × 50칸) ----

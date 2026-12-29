@@ -38,7 +38,7 @@ function showLobby(msg) {
 }
 function roomName() {
   const md = Game.s && Game.s.mode;
-  $('hRoom').textContent = Game.role === 'bot' ? (md === 'wave' ? '웨이브: 침략자' : md === 'arena' ? '아레나 연습' : md === 'boss' ? '보스전 연습' : '혼자 연습') : '방 ' + Game.code + (md === 'arena' ? ' · 아레나' : md === 'boss' ? ' · 보스전' : md === 'wave' ? ' · 웨이브' : '') + (Game.role === 'host' ? ' (방장)' : '');
+  $('hRoom').textContent = Game.role === 'bot' ? (md === 'wave' ? '웨이브: ' + Stage.now('wave').n : md === 'arena' ? '아레나 연습' : md === 'boss' ? '보스전 연습' : '혼자 연습') : '방 ' + Game.code + (md === 'arena' ? ' · 아레나' : md === 'boss' ? ' · 보스전' : md === 'wave' ? ' · 웨이브' : '') + (Game.role === 'host' ? ' (방장)' : '');
   $('btnGiveUp').textContent = Game.role !== 'bot' && (md === 'wave' || (Game.role === 'guest' && Game.s.p.length > 2)) ? '나가기' : '항복';
 }
 function enterGame() {
@@ -231,6 +231,7 @@ function guestSnap(raw) {
   if (d.rs) s.st = d.rs.map(a => ({ d: a[0], c: a[1], v: a[2], b: 0, pf: a[3] || 0, rec: a[4] || [], dn: a[5] || 0, dv: a[6] || 0 }));   // 결과 화면 기록
   s.over = d.over; s.winner = d.w; s.why = d.why; s.time = d.tm; s.t = mkTowers(s.mode).map((t, k) => Object.assign(t, { hp: d.t2[k] }));
   s.m = d.m.map(a => ({ id: a[0], tm: a[1], ty: a[2], x: a[3], y: a[4], hp: a[5], mhp: a[6], f: a[7] & 7, psn: a[7] & 8 ? 1 : 0, crs: a[7] & 16 ? 1 : 0, ak: a[7] & 32 ? 1 : 0, dph: a[7] >> 6 & 3, tired: a[7] & 256 ? 1 : 0, evo: a[7] >> 9 & 3, sf: a[7] >> 11 & 15, summon: a[8] >= 0 ? 1 : 0, life: a[8], life0: 100, ...unpackMsk(s, a[9]) }));
+  if (DARKM && !s.rf) for (const m of s.m) if (!m.summon) { const k = lairC().ty.indexOf(m.ty); if (k >= 0) m.lair = k + 1; }   // 어둠지하: 보스 방 번호는 종류로 안다 (막·껍질·지도가 읽는다)
   if (LANEM) { s.p.forEach((q, i) => { q.uns = d.vs >> i & 1; }); if (sightOn(s)) markUns(s, me); }
   if (d.wv && s.wp && !s.dl) { unpackWv(s, d.wv); shareMaw(s); } if (s.dl) for (const q of s.p) q.ar = CFG.wave.duel.r;
   unpackSx(s, d.sx); if (d.bo && s.bo) { unpackBo(s.bo, d.bo); shareIce(s); }

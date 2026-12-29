@@ -32,6 +32,7 @@
       const b = at(new T.Mesh(BOX(.17 * s, .045 * s, .05), basic(0x181424)), sx * w * 1.05, y + .09 * s, z + .01); b.rotation.z = sx * .5; p.add(b);
     }
   }
+  window.L19K = { SPH, CYL, CONE, BOX, TOR, tm, at, rot, scl, base, grad, OUTM };   // dark.js가 같은 붓으로 그린다
   const M = {
     // 해골 병사 (대전 근접 미니언: 투구·방패가 팀 색)
     skel(c) { const g = base(.5), dk = 0x3a3e4a, bone = 0xe8e4d8;

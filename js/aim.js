@@ -102,7 +102,7 @@ addEventListener('contextmenu', e => { if (Game.s && e.target.tagName !== 'INPUT
 // 스킬 글쇠: 누르면 경로원이 마우스를 따라다닌다. 즉시시전을 켰으면 떼는 순간 나가고, 껐으면 떼도 그대로 있다가 왼쪽 클릭(또는 같은 글쇠 한 번 더)에 나간다. Esc면 취소, 다른 스킬이면 그 스킬로 바꾼다
 addEventListener('keydown', e => {
   if (e.target.tagName === 'INPUT' || !Game.s) return;
-  if (typeof ItemE !== 'undefined' && (ItemE.key(e) || (typeof ShopE !== 'undefined' && ShopE.key(e)))) { e.preventDefault(); e.stopImmediatePropagation(); return; }
+  if (typeof ItemE !== 'undefined' && (DarkE.key(e) || ItemE.key(e) || (typeof ShopE !== 'undefined' && ShopE.key(e)))) { e.preventDefault(); e.stopImmediatePropagation(); return; }
   if (e.code === 'Escape' && Lens.key(e)) { e.stopImmediatePropagation(); return; }
   if (e.code === 'Escape' && aimD) { aimStop(false); e.stopImmediatePropagation(); return; }
   const k = typeof KEYMAP === 'undefined' ? undefined : KEYMAP[e.code]; if (k === undefined || (baseButtons.length && BASE_SLOTS.includes(k))) return;

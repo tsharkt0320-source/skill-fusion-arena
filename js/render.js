@@ -95,7 +95,7 @@ function canvasTex(w, h, fn, rx, ry) { const c = document.createElement('canvas'
 let world = null, worldMap = '', worldMode = null, worldW = 0, worldH = 0;   // worldW·worldH: 지을 때의 맵 크기 (다르면 다시 짓는다)
 const TREE = {};
 // 햇살 성채 맵 (시안 32): 맵마다 GLB 하나. 받는 중이면 나무 없는 간단한 땅, 못 받으면 예전 숲 맵이 나온다
-const MAPG = {}, mapKey = mode => mode === 'arena' && AMAP ? 'lake' : mode || 'lane';   // undefined = 받는 중, null = 못 받음
+const MAPG = {}, mapKey = mode => mode === 'arena' && AMAP ? 'lake' : mode === 'wave' && WMAP ? 'dark' : mode || 'lane';   // undefined = 받는 중, null = 못 받음
 const ARS = { safeRadius: { value: 99 }, seconds: { value: 0 } };   // 아레나 바닥 셰이더: 안전한 반지름(칸), 시간
 const mapGot = {};
 function needMap(k) {   // 고른 모드의 맵만 한 번 받는다 (load.js)
@@ -106,12 +106,12 @@ function needMap(k) {   // 고른 모드의 맵만 한 번 받는다 (load.js)
     MAPG[k] = v;
     if (mapKey(worldMode) === k) buildWorld(worldMode);
   };
-  const old = k => loader.load('models/map/' + (k === 'lake' ? 'arena' : k) + '.glb?v=53', g => {
-    try { done(k, readMap(k, g.scene)); } catch (e) { console.warn('맵 모델이 이상해요', k, e); done(k, null); }
+  const old = k => loader.load('models/map/' + ({ lake: 'arena', dark: 'wave' }[k] || k) + '.glb?v=53', g => {
+    try { done(k, readMap(k === 'dark' ? 'wave' : k, g.scene)); } catch (e) { console.warn('맵 모델이 이상해요', k, e); done(k, null); }
   }, undefined, e => { console.warn('맵 모델을 못 불러왔어요', k, e); done(k, null); });
   Map89.load(k).then(M => done(k, M)).catch(e => { console.warn('새 맵을 못 불러와 예전 맵을 써요', k, e); old(k); });   // 새 맵 (시안 89, map89.js)
 }
-const NEW89 = ['arena', 'lake', 'lane', 'wave'];
+const NEW89 = ['arena', 'lake', 'lane', 'wave', 'dark'];
 // 땅이 줄면 안전한 반지름 바깥 바닥을 용암으로 칠한다 (그리기 횟수는 그대로). up: 바닥 판이 XY로 누워 있는 새 맵
 const waterFloor = sh => {   // 얼음 호수: 안전한 얼음 밖은 짙은 물과 떠다니는 얼음 조각, 끝은 부서진 얼음 턱
   Object.assign(sh.uniforms, ARS); sh.vertexShader = 'varying vec2 vFl;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvFl = position.xy;');
@@ -190,7 +190,7 @@ function gateGlow() {
 }
 function buildMapGlb(M, mode, bw) {
   for (const m of M.parts) world.add(m);
-  if (M.m89 && mode === 'wave') gateGlow();
+  if (M.m89 && mode === 'wave' && !DARKM) gateGlow();
   if (M.m89 && mode !== 'arena') return;   // 새 라인전·웨이브 맵은 가장자리까지 모델에 있다
   if (mode === 'arena') {
     ARN.lava = null; ARN.r = 0; ARN.glb = M;
@@ -330,6 +330,7 @@ function mkMinion(m) {
   if (m.ty === 'O' || m.ty === 'E' || m.ty === 'N') return Boss71.pup(m);   // 보스전 수정 기둥·알·새끼 괴수 (boss71.js)
   if (m.ty === 'M' || m.ty === 'A') return mkMach44(m);   // 미니타워·공성 전차 (fx44.js)
   if (m.ty === 'I') return FxLp.twin(m);   // 내 분신 (pow.js)
+  if (typeof DarkE !== 'undefined' && DarkE.MK[m.ty]) return DarkE.MK[m.ty](m);   // 어둠지하의 보스 (dark.js)
   if (window.mkToonMon) { const t = mkToonMon(m); if (t) return t; }   // 툰 몬스터 (monsters.js)
   const g = new T3.Group(), c = m.ty === 'B' ? 0x6a2f8a : m.ty === 'e' ? 0xc0602a : m.ty === 'S' ? 0xe8e2cf : m.ty === 'P' ? 0xe8e2cf : m.ty === 'W' ? 0x8d96a0 : m.ty === 'G' ? 0x9a7448 : m.ty === 'H' ? 0x9fffd0 : teamCol(m.tm, !m.summon), dark = m.ty === 'B' ? 0x3a1450 : m.ty === 'S' ? 0x9a937f : m.ty === 'P' ? 0x9a937f : m.ty === 'W' ? 0x4a5058 : m.ty === 'G' ? 0x5a4028 : m.ty === 'H' ? 0x3aa080 : m.tm ? 0xa3303d : 0x2c5aa8;
   const blob = new T3.Mesh(G.blob, blobM); blob.rotation.x = -PI / 2; blob.position.y = .03; blob.scale.setScalar(.7); g.add(blob);
@@ -1771,7 +1772,7 @@ function syncZones(s, now, dt) {
 function onEv(e) {
   const sh0 = shake, nf = floats.length;
   onEvFx(e);
-  if (Game.s && rd) { faceEv(e); heroAnimEv(e); feelEv(e, sh0, nf); roundEv(e); supEv(e); Map89.ev(e); Lake111.ev(e); Chief.ev(e); Exped.ev(e); ItemE.ev(e); ShopE.ev(e); BossFx.ev(e); DragonFx.ev(e); }   // roundEv: 아레나 금 간 땅 (round.js)
+  if (Game.s && rd) { faceEv(e); heroAnimEv(e); feelEv(e, sh0, nf); roundEv(e); supEv(e); Map89.ev(e); Lake111.ev(e); Chief.ev(e); Exped.ev(e); DarkE.ev(e); ItemE.ev(e); ShopE.ev(e); BossFx.ev(e); DragonFx.ev(e); }   // roundEv: 아레나 금 간 땅 (round.js)
 }
 function onEvFx(e) {
   const s = Game.s; if (!s || !rd) return;

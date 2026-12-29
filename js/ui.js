@@ -193,7 +193,7 @@ function frame(now) {
   } else { syncTowers(null, null); syncSpecial(null); syncField40(null, 0, 0); syncBody40(null, 0, 0); syncField44(null, 0, 0); syncBody44(null, 0, 0); syncField46(null, 0, 0); syncBody46(null, 0, 0); syncField52(null, 0, 0); syncField64(null, 0, 0); syncBody52(null, 0, 0); syncBody65(null, 0, 0); syncBody68(null, 0, 0); syncBody69(null, 0, 0); }
   arenaCd(s); aimFrame(s, dt); Tutor.frame(now); MySk.frame(now);   // 경로선·경로원, 화면 확대 (aim.js)
   // 넓은 싸움터: 좌우·위아래 모두 나를 따라간다
-  const por = cameraPortrait, tall = !por && VW < VH, xm = W / U / 2, wv = worldMode === 'wave', wx = wv ? 13.5 : 12, wl = wv ? 7 : 12, tx = tall ? Math.max(-wx, Math.min(wx, focusX)) : por ? Math.max(-xm + 3, Math.min(xm - 3, focusX)) : Math.max(-xm + wl, Math.min(xm - wl, focusX)), zc = worldMode === 'wave' ? [14, 14] : LANEM ? [8, 8] : [6.5, 5], tz = tall ? Math.max(-(wv ? 16 : xm - 3), Math.min(wv ? 16 : xm - 3, focusZ)) : por ? Math.max(-zc[0], Math.min(zc[0], focusZ)) : Math.max(-zc[1] - (wv ? 2.5 : 0), Math.min(zc[1], focusZ));
+  const por = cameraPortrait, tall = !por && VW < VH, xm = W / U / 2, wv = worldMode === 'wave', wx = DARKM && wv ? xm - 4.5 : wv ? 13.5 : 12, wl = DARKM && wv ? 8 : wv ? 7 : 12, tx = tall ? Math.max(-wx, Math.min(wx, focusX)) : por ? Math.max(-xm + 3, Math.min(xm - 3, focusX)) : Math.max(-xm + wl, Math.min(xm - wl, focusX)), zc = worldMode === 'wave' ? DARKM ? [38, 38] : [14, 14] : LANEM ? [8, 8] : [6.5, 5], tz = tall ? Math.max(-(wv ? DARKM ? 38 : 16 : xm - 3), Math.min(wv ? DARKM ? 38 : 16 : xm - 3, focusZ)) : por ? Math.max(-zc[0], Math.min(zc[0], focusZ)) : Math.max(-zc[1] - (wv ? 2.5 : 0), Math.min(zc[1], focusZ));
   camX += (tx - camX) * Math.min(1, dt * (s ? 5 : 1)); camZ += (tz - camZ) * Math.min(1, dt * (s ? 5 : 1));
   shake = Math.max(0, shake - dt); const sh = shake * .7;
   // 가로: 옆에서 본다 (길이 좌우). 세로: 내 타워 쪽 뒤에서 본다 (길이 아래→위)
@@ -210,6 +210,7 @@ function frame(now) {
   if (typeof ItemE !== 'undefined') ItemE.frame(s, dt, now);   // 보물 상자·전환 버튼 (item.js)
   if (typeof ShopE !== 'undefined') ShopE.frame(s, dt);   // 라인전 돈·상점 (shop.js)
   Exped.frame(s, dt, now);   // 원정 웨이브: 둥지·틈 안 경기장·귀환 (exped.js)
+  DarkE.frame(s, dt, now);   // 웨이브: 어둠지하 (dark.js)
   Map89.frame(s, dt, now);   // 새 맵: 별똥별·시야·소굴 (map89.js)
   supFrame(s, dt);   // 깜짝 규칙: 뜨거운 감자·선물 상자 (sup.js)
   campFrame(s, dt);   // 웨이브 야영지 정비 (camp.js)

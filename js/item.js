@@ -3,7 +3,7 @@
 // 모델은 models/set/item-wave.glb, 그림은 img/it/*.webp (만드는 스크립트는 시안공유/시안105-아이템/만들기). 못 받으면 간단한 상자가 나온다. 자리는 pad.js의 아홉째 버튼
 const ItemE = (() => {
   const C = CFG.wave.item, pc = v => Math.round(v * 100) + '%', NM = { hp: '회복 물약', mp: '마나 물약', fix: '수리 상자', home: '귀환 두루마리', bar: '임시 빗장', time: '멈춤 모래시계', wing: '불사조 깃털', key: '수정 열쇠', seed: '성장 씨앗', vamp: '흡혈 사탕', pig: '돼지 저금통', ring: '태엽 반지', frost: '서리 화살촉', flare: '지원 신호탄', twin: '쌍둥이 문' };
-  const TX = { hp: () => '체력 ' + pc(C.hp) + ' 회복', mp: () => '마나 ' + pc(C.mp) + ' 회복', fix: () => '타워 체력을 고쳐요', home: () => '타워 옆으로 바로 돌아가요', bar: () => '가까운 길을 ' + C.bar.t + '초 막아요. 우두머리는 못 막아요', time: () => '둘레 몬스터가 ' + C.time.t + '초 멈춰요. 우두머리는 느려지기만 해요', wing: () => '쓰러지면 저절로 다시 일어나요', key: () => '가까운 보라 문을 ' + C.key.t + '초 동안 부술 수 있어요',
+  const TX = { hp: () => '체력 ' + pc(C.hp) + ' 회복', mp: () => '마나 ' + pc(C.mp) + ' 회복', fix: () => '타워 체력을 고쳐요', home: () => '타워 옆으로 바로 돌아가요', bar: () => '가까운 길을 ' + C.bar.t + '초 막아요. 우두머리는 못 막아요', time: () => '둘레 몬스터가 ' + C.time.t + '초 멈춰요. 우두머리는 느려지기만 해요', wing: () => '쓰러지면 저절로 다시 일어나요', key: () => (DARKM ? '가까운 둥지를 ' : '가까운 보라 문을 ') + C.key.t + '초 동안 부술 수 있어요',
     seed: () => '타워 옆에 심고 웨이브 ' + C.seed.n + '번을 막으면 강화 1번', vamp: () => C.vamp.t + '초 동안 준 피해의 ' + pc(C.vamp.k) + '만큼 회복', pig: () => C.pig.t + '초마다 누르면 모두 경험치를 받아요. 없어지지 않아요', ring: () => '갖고 있으면 스킬 쿨타임 -' + pc(CFG.shop.it.ring[0]) + '. 셋까지 모여요', frost: () => C.frost.t + '초 동안 기본 공격이 가끔 느려지게 해요', flare: () => C.flare.t + '초 동안 타워 대포가 멀리서도 함께 쏴요', twin: () => '두 곳에 놓으면 문으로 오갈 수 있어요' };
   const NO = { hp: '체력이 가득해요', mp: '마나가 가득해요', fix: '타워가 멀쩡해요', home: '이미 타워 옆이에요', bar: '막을 몬스터가 없어요', time: '가까운 몬스터가 없어요', wing: '쓰러지면 저절로 써요', key: '지금은 못 열어요', seed: '타워 옆에 심어야 해요', pig: '아직 동전이 안 모였어요', ring: '갖고만 있으면 돼요', flare: '지금은 쏠 몬스터가 없어요', twin: '더 멀리 놓아야 해요' }, RF = ['fix', 'home', 'bar', 'key', 'seed', 'flare', 'twin'];
   const COL = { hp: 0xff5a6a, mp: 0x5aa8ff, fix: 0xffd166, home: 0x7fd8ff, bar: 0xffb35a, time: 0xffe08a, wing: 0xff9a3c, key: 0xff5fd2, seed: 0x9ae06a, vamp: 0xff4a5e, pig: 0xff9ec0, ring: 0xffd166, frost: 0x9fe4ff, flare: 0xffb04a, twin: 0x7fc4ff }, TAU = PI * 2, KEY6 = 'QWEASD', ic = k => `<img src="img/it/${k}.webp?v=${window.GAMEV || 0}" alt="" draggable="false">`;
@@ -88,9 +88,9 @@ body.itOn #s0,body.itOn #s1,body.itOn #s2,body.itOn #s3,body.itOn #s4,body.itOn 
   const halo = (c, s) => { ht = ht || canvasTex(64, 64, (x, w) => { const q = x.createRadialGradient(32, 32, 0, 32, 32, 32); q.addColorStop(0, '#fff'); q.addColorStop(.45, '#fff6'); q.addColorStop(1, '#fff0'); x.fillStyle = q; x.fillRect(0, 0, w, w); }, 1, 1); const p = new T.Sprite(new T.SpriteMaterial({ map: ht, color: c, transparent: true, opacity: .26, blending: T.AdditiveBlending, depthWrite: false })); p.scale.setScalar(s); return p; };
   const RG = new T.RingGeometry(.86, .98, 40).rotateX(-PI / 2), RM = new T.MeshBasicMaterial({ color: 0xffe08a, transparent: true, opacity: .9, depthWrite: false });
   function bar(k) {   // 길목을 막은 빗장: 가운데 큰 빗장과 길 폭을 가로지르는 통나무
-    const g = new T.Group(), side = k < 2, a = barAt(k), d = [[1, 0], [-1, 0], [0, -1], [0, 1]][k]; if (ready) { const o = one('w_bar'); o.scale.setScalar(3.4); g.add(o); }
+    const g = new T.Group(), side = k < 2, a = barAt(k), d = gDir(k); if (ready) { const o = one('w_bar'); o.scale.setScalar(3.4); g.add(o); }
     for (const [y, z] of [[.45, .1], [1.15, -.1]]) { const l = plain('g', () => new T.CylinderGeometry(.19, .19, 8.4, 8).rotateZ(PI / 2), y > 1 ? 0xa86a34 : 0x8a5428); l.position.set(0, y, z); l.castShadow = true; g.add(l); } for (const x of [-3.9, -1.9, 1.9, 3.9]) { const q = plain('p', () => new T.CylinderGeometry(.2, .26, 1.9, 7).translate(0, .95, 0), 0x6d7280); q.position.x = x; q.castShadow = true; g.add(q); }
-    g.position.set(X(W / 2 + d[0] * a), 0, Z(H / 2 + d[1] * a)); g.rotation.y = side ? PI / 2 : 0; return g;
+    g.position.set(X(W / 2 + d[0] * a), 0, Z(H / 2 + d[1] * a)); g.rotation.y = DARKM ? Math.atan2(d[0], d[1]) : side ? PI / 2 : 0; return g;
   }
   function frame(s, dt, now) {
     draw(); if (tipT && performance.now() > tipT) { tipT = 0; tip.hidden = true; }

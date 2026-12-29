@@ -6,7 +6,7 @@
 const CFG = {
   // 맵: 모드별 [가로, 세로, 위쪽 끝, 아래쪽 끝]
   map: {
-    size: { pvp: [1670, 1000, 4, 968], wave: [1360, 1540, 100, 1440], arena: [1200, 1200, 40, 1160], boss: [1200, 1200, 40, 1160] },
+    size: { pvp: [1670, 1000, 4, 968], wave: [1360, 1540, 100, 1440], dark: [3320, 3520, 30, 3490], arena: [1200, 1200, 40, 1160], boss: [1200, 1200, 40, 1160] },
     start: 238,       // 대전 시작 자리 (맵 끝에서)
     waveStart: 138    // 웨이브 시작·다시 살아나는 자리 (가운데 타워 오른쪽으로)
   },
@@ -91,6 +91,8 @@ const CFG = {
     k: { hp: 1500, dmg: 14, rng: 46, cd: 1.5, spd: 78, r: 32, exp: 200, aggro: 420 },             // 땅굴 왕
     w: { hp: 1500, dmg: 14, rng: 300, cd: 2, spd: 82, r: 34, exp: 200, aggro: 520 },              // 거미 여왕
     // 시안 89 네 소굴의 주인(1~4)과 시안 88 중간 보스 다섯(5~9). 공격 수치는 chief
+    0: { hp: 1350, dmg: 11, rng: 60, cd: 1.5, spd: 92, r: 28, exp: 130, aggro: 380 }, 'α': { hp: 2100, dmg: 8, rng: 40, cd: 1.5, spd: 235, r: 24, exp: 150, aggro: 460 },   // 어둠지하: 0 안개 유령 · α 보물 도둑 까마귀
+    'β': { hp: 1500, dmg: 14, rng: 60, cd: 1.5, spd: 78, r: 28, exp: 180, aggro: 400 }, 'γ': { hp: 820, dmg: 13, rng: 60, cd: 1.5, spd: 88, r: 32, exp: 90, aggro: 400 },   // β 거울 기사 · γ 쌍둥이 뿔소 (둘이 저마다)
     1: { hp: 640, dmg: 11, rng: 60, cd: 1.5, spd: 70, r: 32, exp: 120, aggro: 360 }, 2: { hp: 520, dmg: 12, rng: 50, cd: 1.3, spd: 105, r: 26, exp: 120, aggro: 360 },
     3: { hp: 760, dmg: 10, rng: 50, cd: 1.4, spd: 60, r: 28, exp: 120, aggro: 360 }, 4: { hp: 560, dmg: 11, rng: 60, cd: 1.5, spd: 85, r: 30, exp: 120, aggro: 360 },
     5: { hp: 620, dmg: 12, rng: 60, cd: 1.5, spd: 80, r: 30, exp: 110, aggro: 420 }, 6: { hp: 860, dmg: 12, rng: 70, cd: 1.5, spd: 62, r: 36, exp: 120, aggro: 420 },
@@ -206,6 +208,9 @@ const CFG = {
   //   self [때, 반지름] 내 둘레 · fwd [때, 앞으로, 반지름] · aim [때, 반지름] 노린 영웅 자리 · line [때, 길이, 너비, 각도, 옆으로] · cone [때, 길이, 반쪽 각도] · toss [때, 앞으로, 옆으로, 반지름] · rain [때, 앞으로, 반지름, 개수]
   chief: {
     see: 1.35, inkT: 3.5, inkK: .4,
+    0: { gap: 1.2, tired: 3.2, seq: ['attack', 'skill1', 'attack', 'skill2'], attack: { t: 1.75, d: 1.2, far: 340, slow: [.4, 1.6], H: [[1.1, 'aim', 60], [1.45, 'aim', 60]] }, skill1: { t: 1.9, d: 1.5, far: 210, H: [[1.25, 'cone', 220, 48]] }, skill2: { t: 2.5, d: 1.6, far: 340, H: [[2.05, 'self', 130]] } },   // 어둠지하의 보스 (까마귀 α는 공격하지 않는다)
+    'β': { gap: 1.1, tired: 3.4, seq: ['attack', 'skill1', 'attack', 'skill2'], attack: { t: 1.7, d: 1.5, far: 175, H: [[1.05, 'cone', 170, 50]] }, skill1: { t: 2, d: 1.7, far: 330, run: 1, H: [[1.2, 'line', 270, 66, 0, 0]] }, skill2: { t: 2.6, d: 1.3, far: 330, H: [[1.35, 'line', 330, 44, -.42, 0], [1.35, 'line', 330, 44, 0, 0], [1.35, 'line', 330, 44, .42, 0]] } },
+    'γ': { gap: 1.4, tired: 2.6, seq: ['attack', 'attack', 'skill1'], attack: { t: 1.9, d: 1.6, far: 320, run: 1, H: [[1.15, 'line', 250, 74, 0, 0]] }, skill1: { t: 1.9, d: 1.5, far: 150, H: [[1.25, 'self', 118]] } },
     1: { gap: 1.3, tired: 2.6, seq: ['attack', 'attack', 'skill1'], attack: { t: 1.7, d: 1.5, far: 330, H: [[1.1, 'aim', 68]] }, skill1: { t: 2, d: 1.8, far: 160, H: [[1.35, 'self', 130]] } },
     2: { gap: 1.1, tired: 2.4, seq: ['attack', 'skill1'], attack: { t: 1.6, d: 1.4, far: 330, H: [[1.05, 'aim', 62]] }, skill1: { t: 1.7, d: 1.7, far: 300, run: 1, H: [[1.1, 'line', 230, 74, 0, 0]] } },
     3: { gap: 1.3, tired: 2.8, seq: ['attack', 'skill1'], attack: { t: 1.7, d: 1.4, far: 330, H: [[1.1, 'aim', 66]] }, skill1: { t: 2.7, d: 1.3, far: 330, H: [[1.1, 'aim', 54], [1.65, 'aim', 54], [2.2, 'aim', 54]] } },
@@ -352,6 +357,14 @@ const CFG = {
     // nest 보라 문 부수기 (v90, 그전에는 문 앞 둥지): at 타워에서 문까지 거리 [동서, 남북], 맞는 자리는 r · from 이 우두머리 웨이브 뒤부터 부술 수 있음 · open 부술 수 있는 초 · hp 체력, hpW from 뒤로 웨이브마다 더(영웅이 빨리 세져서) · ppl 사람 수마다 체력 배수 · tough 닫은 문마다 남은 문 몬스터 체력 · pts 야영지 점수 · g 지키는 몬스터와 체력·피해 배수 · every초마다 kid를 낳음(영웅이 see 안일 때만, 많아도 max)
     nest: { on: 1, at: [672, 750], from: 10, open: 60, hp: 1700, hpW: .23, ppl: [.35, 1, 1.4, 1.8], tough: .1, pts: 2, g: ['z', 'c', 'z'], ghp: .8, gd: .6, every: 12, kid: ['z', 'z', 'z'], khp: .4, see: 420, max: 8, r: 56,
       home: { r: 200, t: 3, cd: 90 } },   // 귀환: 보라 문이나 소굴 옆 r 안에서 t초 가만히 있으면 타워로. cd초에 한 번
+    // 어둠지하 (시안 120·121, v91): 웨이브의 둘째 맵. 자리는 darkmap.js. lair는 위 lair에 덮어쓰는 값: ty 보스 종류(서열 순서가 아니라 자리 순서), hpk 체력 배수
+    // fog 이동 속도 · crow 보물 상자 수 · mirr 받는 피해 줄기 · twin 기본 공격 속도. bar 길목을 막는 선까지 거리, down 뿔소가 누워 있는 초, horn 늑대 뿔피리가 있을 때 거북에게 기본 공격 배수
+    // crow: flee 깨어 있는 초, hide 숨는 초, heal 숨은 동안 초당 회복, out 등불이 있을 때 튀어나오는 피해, far 방에서 이만큼 멀어지면 돌아감, rest 앉아 쉬는 초 [처음, 다칠수록 더]
+    // mirr: front 막는 쪽(라디안, 좌우로), turn 도는 빠르기, k 되쏘는 비율, max 영웅 최대 체력의 이만큼까지, v 빠르기 · stone 길돌: on 켜지는 거리, r 본진에서 쓸 수 있는 거리, cd 다시 쓸 때까지
+    // relic 유물 (마지막 싸움에서 하나에 한 번): cut 비늘 한 겹이 막는 피해, scale 비늘 수, heal 회복 비율, wolf 늑대, dome 안전한 땅, net 용을 묶는 초, fog 안 맞는 초, mir 되돌린 피해(용 최대 체력의), two 두 번 때리는 초
+    dark: { lair: { ty: '12340αβγ', hpk: [1, 1, 1.97, 1, 1, 1, 1, 1], back: 180, fog: .08, crow: 1, mirr: .05, twin: .1 }, bar: 760, gap: [14, 6, 6, 6], down: 8, horn: 1.5,
+      crow: { flee: 20, hide: 10, heal: .025, out: .12, far: 470, rest: [1.15, .95] }, mirr: { front: 1.2, turn: 1.55, k: .5, max: .1, v: 330 }, stone: { on: 62, r: 330, cd: 90 },
+      relic: { cut: .15, scale: 4, heal: .5, wolf: { n: 5, t: 10, hp: .6, d: .9 }, dome: { r: 112, t: 8 }, net: 5, fog: 3, mir: .05, two: 6 } },
     // duel 거울 그림자: at 이 웨이브를 막은 뒤 · hold 준비 초 · t 싸우는 초 · end 끝나고 보여 주는 초 · r 경기장 반지름 · hp 그림자 체력 배수 · cast 한 칸(1/30초)에 스킬 쓸 확률
     duel: { at: [12, 22], hold: 3, t: 30, end: 3, r: 260, hp: 1, cast: .05 },
     // rift 틈 안 결전: r 경기장 반지름 · boss 차례로 나오는 우두머리, hp·dmg 그 체력·피해 배수 · dhp 불용 체력 배수 · life 타워 체력이 이보다 많으면 되살아나기 [2번, 1번] · add 안 닫은 문마다 every초에 n마리(사람 수마다), 많아도 max
