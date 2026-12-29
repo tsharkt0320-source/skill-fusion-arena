@@ -116,7 +116,7 @@ const Tutor = (() => {
   }
   function aim(over, still) {   // 조준이 끝났다: over 취소함, still 끌지 않고 뗌
     if (over) { if (canceling()) win('취소했어요!'); else say('취소했어요', 'tip', 1000); }
-    else if (still && !free) say(canceling() ? '취소 단추까지 끌고 가서 떼세요.' : '누르기만 하면 중간에서 터져요. 상대 쪽으로 끌어 보세요.', 'bad', 2800);
+    else if (still && !free) say(canceling() ? '취소 단추까지 끌고 가서 떼세요.' : '누르기만 하면 발밑에서 터져요. 상대 쪽으로 끌어 보세요.', 'bad', 2800);
   }
 
   // ---- 매 장면: 쓸 버튼 반짝임, 손 모양 (ui.js frame) ----

@@ -1,32 +1,23 @@
 // 경로선·경로원 조준 화면 (시안 60·61, 사용자 결정 2026-12-24). 판정은 rules.js의 "경로선·경로원 조준"
-// 버튼을 누르고 있으면 나만 보이는 경로선과 경로원이 나와 상대와 나 사이에서 시작하고, 끌거나 걸으면 원이 따라 움직인다. 손을 떼면 나간다
+// 버튼을 누르고 있으면 나만 보이는 경로선과 경로원이 나와 내 발밑에서 시작하고(2026-12-30 사용자), 끈 쪽으로 끈 만큼 나간다. 걸으면 원도 따라온다. 손을 떼면 나간다
 // 컴퓨터(마우스): 오른쪽 클릭 = 그 자리로 걷기, 스킬 글쇠(또는 버튼 클릭) = 경로선·경로원이 마우스를 따라다님, 글쇠를 떼면(또는 왼쪽 클릭) 발사, Esc = 취소 (떼면 나가는 것이 기본: 2026-12-28 사용자)
 // 설정 "스킬 즉시시전"(AIMSET.cast, 처음에는 켜짐): 켜면 스킬 글쇠를 떼는 순간 마우스 자리로 나가고, 끄면 글쇠를 누른 뒤 클릭해야 나간다
 // 쏜 순간부터는 둘 다 본다 ('cs' 알림의 tx·ty). 카드에 am이 없는 스킬은 예전처럼 누르면 바로 나간다
 const AIMSET = { sens: 100, zoom: 125, cast: 1 };   // 끌기 민감도 %, 화면 확대 %, 컴퓨터 스킬 즉시시전
 try { const o = JSON.parse(localStorage.getItem('sfa-aim') || '{}'); if (o.sens >= 50 && o.sens <= 200) AIMSET.sens = o.sens; if (o.zoom >= 100 && o.zoom <= 150) AIMSET.zoom = o.zoom; AIMSET.cast = o.cast === 0 ? 0 : 1; } catch (e) {}
-const AIMC = { me: 0x0a7dff, ally: 0x1fae54, foe: 0xf0142d, off: 0x7b8494 }, AIM_DEAD = 9, AIM_PULL = 3.1;
+const AIMC = { me: 0x0a7dff, ally: 0x1fae54, foe: 0xf0142d, off: 0x7b8494 }, AIM_DEAD = 9, AIM_FULL = 140;   // AIM_FULL: 이만큼(px) 끌면 사거리 끝까지 간다
 let aimD = null, aimMouse = null, aimMine = null; const aimMarks = [];
 const xb = document.createElement('div'); xb.id = 'xb'; xb.hidden = true; xb.textContent = '취소'; document.body.append(xb);
 
 // ---- 어디를 노리나 ----
 const aimMe = () => { const s = Game.s, v = s && s.p[Game.me], h = HV[Game.me]; return v ? Object.assign({}, v, h ? { x: h.x, y: h.y } : null) : null; };
-function aimFoe(s, p, D) {   // 가운데를 잴 상대: 보이는 상대 영웅 먼저, 없으면 가까운 몬스터·미니언·타워
-  const max = aimMax(D) * 2, me = Game.me;
-  if (!s.co && s.mode !== 'wave') { const j = foeI(s, me, p), o = s.p[j]; if (o && o.hp > 0 && !hid(o) && dist(p, o) <= max) { const h = HV[j]; return h ? { x: h.x, y: h.y } : o; } }
-  let b = null, bd = max; for (const m of s.m) if (foes(s, m.tm, me) && m.hp > 0 && spotI(m, me) && m.ty !== 'F' && dist(p, m) < bd) { bd = dist(p, m); b = m; }
-  const T = !s.co && s.mode !== 'wave' && foeTower(s, me); if (T && T.hp > 0 && dist(p, T) < bd) b = T;
-  return b;
-}
-function aimMid(p, D) {
-  const o = aimFoe(Game.s, p, D); if (o) return [(o.x - p.x) / 2, (o.y - p.y) / 2];
-  const d = faceDir(p), n = aimMax(D) * .55; return [d[0] * n, d[1] * n];
-}
 function aimWorld(dx, dy) {   // 화면에서 끈 쪽 → 땅의 쪽 (localInput의 걷기와 같은 규칙)
   const s = Game.s; if (viewTurned()) [dx, dy] = [-dy, dx];
   return Game.me & 1 && !s.co ? [-dx, -dy] : [dx, dy];
 }
-const aimEdge = v => Math.max(1, Math.min(3.5, 85 / Math.max(12, v)));   // 화면 끝에 가까운 버튼은 조금만 끌어도 멀리 간다
+function aimRoom(x, y, dx, dy) {   // 그쪽으로 화면 끝까지 남은 길이(px): 끝에 가까운 버튼은 조금만 끌어도 멀리 간다
+  const f = (p, d, L) => d ? ((d > 0 ? L - 8 - p : p - 8) / Math.abs(d)) : 1e9; return Math.max(40, Math.min(f(x, dx, innerWidth), f(y, dy, innerHeight)));
+}
 const aimRay = T3 ? new T3.Raycaster() : null, aimPl = T3 ? new T3.Plane(new T3.Vector3(0, 1, 0), 0) : null, aimHp = T3 ? new T3.Vector3() : null;
 function aimAtMouse() {
   if (!aimMouse || !aimRay) return null; const r = cv.getBoundingClientRect();
@@ -36,11 +27,10 @@ function aimAtMouse() {
 }
 function aimNow() {   // 지금 경로원의 자리 { x, y, dx, dy, n }
   const p = aimMe(), D = aimD && SK[aimD.id]; if (!p || !D) return null;
-  if (aimD.key) { const m = aimAtMouse(), b = m ? null : aimMid(p, D); return aimTo(p, m ? m.x : p.x + b[0], m ? m.y : p.y + b[1], D); }
-  if (!aimD.moved) { aimD.base = aimMid(p, D); return aimTo(p, p.x + aimD.base[0], p.y + aimD.base[1], D); }
-  const k = AIMSET.sens / 100 * AIM_PULL / camZoom(Game.s), dx = aimD.x - aimD.ox, dy = aimD.y - aimD.oy;
-  const v = aimWorld(dx * k * aimEdge(dx > 0 ? innerWidth - 8 - aimD.ox : aimD.ox - 8), dy * k * aimEdge(dy > 0 ? innerHeight - 8 - aimD.oy : aimD.oy - 8));
-  return aimTo(p, p.x + aimD.base[0] + v[0], p.y + aimD.base[1] + v[1], D);
+  if (aimD.key) { const m = aimAtMouse(); if (m) return aimTo(p, m.x, m.y, D); }
+  const dx = aimD.x - aimD.ox, dy = aimD.y - aimD.oy, d = Math.hypot(dx, dy), f = aimD.f || (aimD.f = faceDir(p)); if (!(d >= 1) || !aimD.moved) return aimTo(p, p.x + f[0] * 9, p.y + f[1] * 9, D);   // 끌기 전: 누를 때 바라보던 쪽 발밑 (영웅이 돌아봐도 원은 안 돈다)
+  const n = aimMax(D) * d / Math.min(AIM_FULL * 100 / AIMSET.sens, aimRoom(aimD.ox, aimD.oy, dx / d, dy / d)), v = aimWorld(dx / d * n, dy / d * n);
+  return aimTo(p, p.x + v[0], p.y + v[1], D);
 }
 const aimOverX = () => { if (!aimD || aimD.key) return false; const r = xb.getBoundingClientRect(); return Math.hypot(aimD.x - r.x - r.width / 2, aimD.y - r.y - r.height / 2) < r.width / 2 + 10; };
 
@@ -69,7 +59,7 @@ addEventListener('pointermove', e => {
   if (e.pointerType === 'mouse') aimMouse = { x: e.clientX, y: e.clientY };
   if (!aimD || aimD.key || e.pointerId !== aimD.pid) return; aimD.x = e.clientX; aimD.y = e.clientY;
   const d = Math.hypot(aimD.x - aimD.ox, aimD.y - aimD.oy);
-  if (!aimD.moved && d >= AIM_DEAD) { aimNow(); aimD.moved = true; aimD.ox += (aimD.x - aimD.ox) / d * AIM_DEAD; aimD.oy += (aimD.y - aimD.oy) / d * AIM_DEAD; }   // 떨림은 무시하고, 원이 튀지 않게 거기서부터 잰다
+  if (d >= AIM_DEAD) aimD.moved = true;   // 떨림은 무시한다
   xb.classList.toggle('on', aimOverX());
 }, true);
 addEventListener('pointerup', e => { if (aimD && !aimD.key && e.pointerId === aimD.pid) aimStop(true); }, true);
