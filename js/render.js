@@ -173,7 +173,7 @@ function readMap(k, root) {
   return M;
 }
 // 웨이브 문 앞 바닥에 번지는 붉은 빛 (시안 57 나): 문은 똑바로 서 있고 소용돌이가 안으로 깊다
-let gateTex = null;
+let gateTex = null, gateLit = [];   // gateLit: 문마다 바닥 빛 (동·서·북·남). 부서진 문은 exped.js가 끈다
 function gateGlow() {
   gateTex = gateTex || canvasTex(128, 128, (c, w, h) => {
     const im = c.createImageData(w, h);
@@ -183,9 +183,9 @@ function gateGlow() {
     }
     c.putImageData(im, 0, 0);
   }, 1, 1);
-  const g = new T3.PlaneGeometry(5.2, 3.8), mt = new T3.MeshBasicMaterial({ map: gateTex, transparent: true, depthWrite: false, blending: T3.AdditiveBlending });
+  gateLit = []; const g = new T3.PlaneGeometry(5.2, 3.8), mt = new T3.MeshBasicMaterial({ map: gateTex, transparent: true, depthWrite: false, blending: T3.AdditiveBlending });
   for (const [x, z, a] of [[16.2, 0, -PI / 2], [-16.2, 0, PI / 2], [0, -16.2, 0], [0, 16.2, PI]]) {
-    const m = new T3.Mesh(g, mt); m.rotation.set(-PI / 2, a, 0, 'YXZ'); m.position.set(x, .04, z); world.add(m);
+    const m = new T3.Mesh(g, mt); m.rotation.set(-PI / 2, a, 0, 'YXZ'); m.position.set(x, .04, z); world.add(m); gateLit.push(m);
   }
 }
 function buildMapGlb(M, mode, bw) {

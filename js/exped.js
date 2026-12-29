@@ -1,4 +1,4 @@
-// ---------- 원정 웨이브 화면 (시안 103 가가가, 2026-12-27 사용자): 문마다 둥지(수정 심장) · 닫힌 문의 돌벽 · 틈 안 경기장 · 거울 그림자 · 귀환 고리 ----------
+// ---------- 원정 웨이브 화면 (시안 103 가가가, 2026-12-27 사용자): 보라 문 부수기(v90, 그전에는 문 앞 둥지) · 틈 안 경기장 · 거울 그림자 · 귀환 고리 ----------
 // 규칙은 rules.js의 "원정 웨이브"(stepNest·stepHome·stepRift·stepDuel), 수치는 CFG.wave.nest·duel·rift. 여기는 그리기와, 겨루기 동안 화면을 작은 판으로 바꾸는 일(Duel)만 한다
 // 거울 그림자: Game.s = 내 작은 판(p[0] 나, p[1] 그림자), Game.main = 본판. 방장·혼자는 input.js의 tickDuel이, 손님은 받은 상태의 dl이 바꾼다
 const Duel = {
@@ -33,33 +33,26 @@ const Exped = (() => {
   }
   const shard = (g, x, z, h, w, tx, tz, m) => { const p = new T3.Group(); p.position.set(x, -.1, z); p.rotation.set(tx, R() * 6, tz); M(p, col(), m, 0, 0, 0, [w, h, w]); M(p, tip(), m, 0, h * .7, 0, [w * .88, h * .5, w * .88]); g.add(p); };
   const haloT = () => geo('h', () => canvasTex(128, 128, (x, w, h) => { const q = x.createRadialGradient(64, 64, 0, 64, 64, 64); q.addColorStop(0, '#fff'); q.addColorStop(.35, '#fff6'); q.addColorStop(1, '#fff0'); x.fillStyle = q; x.fillRect(0, 0, w, h); }, 1, 1)), halo = (g, c, y, s, z = 0) => { const p = new T3.Sprite(new T3.SpriteMaterial({ map: haloT(), color: c, transparent: true, opacity: .55, blending: T3.AdditiveBlending, depthWrite: false })); p.position.set(0, y, z); p.scale.setScalar(s); p.userData.k = 1; g.add(p); };
-  function heart(g) {   // 보라 수정 심장
-    M(g, disc(2.35), flatC(0x5a2a8c, .55), 0, .05); M(g, ring(2.19, 2.35), glow(0x5a2a8c, .7), 0, .07); const a = lam(0x5b5272), b = lam(0x474059), v = lam(0x7a3fd0, 0x1c0848), w = lam(0xa06ae6, 0x28105c);
-    for (let i = 0; i < 13; i++) { const t = i / 13 * TAU + R() * .3, q = .32 + R() * .34; M(g, dod(), i % 2 ? b : a, Math.cos(t) * 1.95, q * .35, Math.sin(t) * 1.95, [q * 1.15, q, q]).rotation.set(R() * 3, R() * 3, R() * 3); }
-    for (let i = 0; i < 9; i++) { const t = i / 9 * TAU + .2, h = 1.5 + R() * 1.3; shard(g, Math.cos(t) * 1.35, Math.sin(t) * 1.35, h, .9 + R() * .5, Math.sin(t) * .5, -Math.cos(t) * .5, i % 2 ? v : w); }
-    M(g, geo('to', () => new T3.TorusGeometry(1.25, .07, 6, 30)), lam(0xffd166, 0x6a4200), 0, 2.15).rotation.x = PI / 2.3;
-    const c = M(g, geo('oc', () => new T3.OctahedronGeometry(.95, 0)), lam(0xe83fb4, 0x7a1058), 0, 2.15, 0, [.85, 1.25, .85]); c.userData.k = 1; c.userData.sp = 1; halo(g, 0xc02a90, 2.15, 3.4);
+  // 보라 문 (v90): 모델은 맵에 함께 구워져 있다(MAPG.wave.gates). 부술 수 있는 동안 소용돌이가 밝아지고, 절반 아래면 금이 가고, 부서지면 돌더미가 된다. 맵 모델을 못 받았으면 부서진 자리에 바위만 쌓는다
+  const DR = [0, 1, 2, 3].map(() => ({ v: 0, up: 1, hot: 0 }));
+  function doors(s, dt, now) {
+    const G = MAPG.wave && MAPG.wave.gates; if (!G) return;
+    G.forEach((g, i) => {
+      const D = DR[i], v = s && s.ns ? s.ns[i] : 0, m = v === 1 && gateMon(s, i), q = m ? m.hp / m.mhp : 1; if (v === 2 && D.v !== 2) D.up = D.v === 1 ? 0 : 1; D.v = v; D.up = Math.min(1, D.up + dt / .45); D.hot += ((v === 1 ? 1 : 0) - D.hot) * Math.min(1, dt * 4);
+      g.gate.visible = g.portal.visible = v !== 2; g.ruin.visible = g.ember.visible = v === 2; g.crack.visible = v === 1 && q < .6; if (gateLit[i]) gateLit[i].visible = v !== 2; const b = 1 + D.hot * .06 * Math.sin(now / 420) + pul[i] * 1.6; g.portal.material.color.setRGB(b, b * (1 - D.hot * .22), b);
+      if (v === 2) { const y0 = g.ruin.userData.sy || (g.ruin.userData.sy = g.ruin.scale.y); g.ruin.scale.y = y0 * (1 + 2.7 * (D.up - 1) ** 3 + 1.7 * (D.up - 1) ** 2 || .02); }
+    });
   }
-  function guard(g) {   // 막
-    const s = M(g, geo('gs', () => new T3.SphereGeometry(2.75, 28, 16, 0, TAU, 0, PI / 2)), flatC(0x8fd6ff, .2), 0, 0, 0, [1, 1.32, 1]); s.renderOrder = 4; s.userData.k = 1; M(g, ring(2.65, 2.9), flatC(0xc8ecff, .9), 0, .08);
-    const l = new T3.LineSegments(geo('gl', () => { const a = new T3.EdgesGeometry(new T3.IcosahedronGeometry(2.78, 1)).attributes.position.array, o = []; for (let i = 0; i < a.length; i += 6) if (a[i + 1] >= -.1 && a[i + 4] >= -.1) o.push(...a.slice(i, i + 6)); return new T3.BufferGeometry().setAttribute('position', new T3.Float32BufferAttribute(o, 3)); }), new T3.LineBasicMaterial({ color: 0xbfe6ff, transparent: true, opacity: .55 })); l.scale.y = 1.32; l.userData.k = 1; g.add(l);
-  }
-  function seal(g) {   // 닫힌 문: 돌벽과 금빛 봉인, 부서진 조각
-    const a = lam(0x8a8f9c), b = lam(0x6d7280), z = -2.1, gold = lam(0xd7b25a, 0x3a2400), k = new T3.Group();
-    for (let r = 0; r < 5; r++) for (let i = 0; i < 5; i++) M(g, geo('bx', () => new T3.BoxGeometry(.98, .74, .7)), (r + i) % 2 ? a : b, -2.05 + i + (r % 2 ? .17 : -.07), .38 + r * .76, z + (R() - .5) * .14).rotation.set((R() - .5) * .07, (R() - .5) * .1, (R() - .5) * .05);
-    k.position.set(0, 2.3, z + .55); k.rotation.x = -.35; M(k, geo('c1', () => new T3.CylinderGeometry(1.15, 1.15, .16, 28).rotateX(PI / 2)), lam(0xe8b040, 0x3a2400)); M(k, geo('c2', () => new T3.CylinderGeometry(.92, .92, .2, 28).rotateX(PI / 2)), lam(0x2a62b4, 0x081830));
-    M(k, geo('st', () => { const s = new T3.Shape(); for (let i = 0; i < 10; i++) { const t = i * PI / 5 + PI / 2, q = i % 2 ? .3 : .7; i ? s.lineTo(Math.cos(t) * q, Math.sin(t) * q) : s.moveTo(Math.cos(t) * q, Math.sin(t) * q); } return new T3.ExtrudeGeometry(s, { depth: .12, bevelEnabled: false }); }), lam(0xffd766, 0x4a3000), 0, 0, .08); g.add(k);
-    for (const q of [-1, 1]) for (let i = 0; i < 7; i++) M(g, geo('ch', () => new T3.TorusGeometry(.2, .06, 6, 12)), gold, q * (.95 + i * .27), 2.55 + i * .2, z + .5, [1, .75, 1]).rotation.y = i % 2 ? 1.2 : 0;
-    const p = lam(0x5b5272), v = lam(0x7a6a92); for (let i = 0; i < 9; i++) { const t = i * .7, q = .22 + R() * .25; M(g, dod(), p, Math.cos(t) * (1 + R()), q * .4, .4 + Math.sin(t) * .9, q).rotation.set(R() * 3, R() * 3, 0); } for (let i = 0; i < 5; i++) M(g, tip(), v, (R() - .5) * 3, .1, R() * 1.4, [.5, .8, .5]).rotation.z = 1.4 * (i % 2 ? 1 : -1);
-  }
-  function arena(root, r, open, tone) {   // 틈 안 경기장 (tone 0 보라 결전, 1 파랑 거울)
+  const gateMon = (s, i) => s.m.find(m => m.ty === 'C' && Math.abs(m.x - nestAt(i).x) + Math.abs(m.y - nestAt(i).y) < 20);
+  function pile(g, i) { const a = lam(0x6a6078), b = lam(0x857a98), d = [[1, 0], [-1, 0], [0, -1], [0, 1]][i]; for (let k = 0; k < 9; k++) { const o = (k - 4) * .55, q = .6 + R() * .5; M(g, dod(), k % 2 ? a : b, d[0] * .8 - d[1] * o, q * .5, d[1] * .8 + d[0] * o, q).rotation.set(R() * 3, R() * 3, 0); } }
+  function arena(root, r, open, tone) {   // 틈 안 경기장 (tone 0 보라 결전, 1 파랑 거울). open[문] 0 = 부서진 문: 틀만 무너졌고 소용돌이는 열려 있다
     const N4 = Set104.arena(r, open, tone); if (N4) { root.add(N4); spin.push(...N4.userData.spin); stars4(root); return; }
     const c1 = tone ? '#465374' : '#4a3d68', c2 = tone ? '#3a4668' : '#40345c', c3 = tone ? '#52618a' : '#554674', g = new T3.Group(), tex = geo('ft' + tone, () => canvasTex(1024, 1024, (c, w) => { c.fillStyle = c2; c.fillRect(0, 0, w, w); const m = w / 2; for (let k = 6; k > 0; k--) { const n = k * 7; for (let i = 0; i < n; i++) { c.beginPath(); c.arc(m, m, m * k / 6 - 3, i / n * TAU + .012, (i + 1) / n * TAU - .012); c.arc(m, m, m * (k - 1) / 6 + 2, (i + 1) / n * TAU - .012, i / n * TAU + .012, true); c.fillStyle = (i * 7 + k * 3) % 5 < 2 ? c1 : (i + k) % 3 ? c2 : c3; c.fill(); } }
       c.strokeStyle = tone ? '#4d6a94' : '#77589a'; c.lineWidth = 7; for (const q of [.5, .94]) { c.beginPath(); c.arc(m, m, m * q, 0, 7); c.stroke(); } c.beginPath(); for (let i = 0; i <= 8; i++) { const a = i * 3 * PI / 4 - PI / 2; c.lineTo(m + Math.cos(a) * m * .5, m + Math.sin(a) * m * .5); } c.stroke(); }, 1, 1));
     M(g, new T3.CircleGeometry(r, 64).rotateX(-PI / 2), new T3.MeshLambertMaterial({ map: tex })); M(g, new T3.CylinderGeometry(r, r * .82, 2.4, 40), lam(tone ? 0x323e63 : 0x3a2c5c), 0, -1.23); sd = 9;
     const a = lam(tone ? 0x7787b0 : 0x86729f), b = lam(tone ? 0x55648e : 0x665582), d = lam(tone ? 0x46547c : 0x4a3a6e); for (let i = 0; i < 40; i++) { const t = i / 40 * TAU, q = .3 + R() * .35; M(g, dod(), i % 2 ? a : b, Math.cos(t) * (r + .15), q * .3, Math.sin(t) * (r + .15), q).rotation.set(R() * 3, R() * 3, 0); }
     for (let i = 0; i < 34; i++) { const t = R() * TAU, e = r + 2.5 + R() * 14, q = .4 + R() * 1.4; M(g, dod(), d, Math.cos(t) * e, -3 + R() * 3, Math.sin(t) * e, [q * 1.3, q, q]).rotation.set(R() * 3, R() * 3, 0); }
-    if (open) [[1, 0], [-1, 0], [0, -1], [0, 1]].forEach(([x, z], i) => { const e = new T3.Group(), q = lam(0x6c608c), on = open[i]; e.position.set(x * (r - .1), 0, z * (r - .1)); e.rotation.y = [-PI / 2, PI / 2, 0, PI][i]; g.add(e); for (const s of [-1, 1]) { M(e, geo('p', () => new T3.BoxGeometry(.7, 3.2, .7)), q, s * 1.5, 1.6); M(e, tip(), on ? lam(0xff5fd2, 0xc0208c) : lam(0xffd166, 0x8a5a00), s * 1.5, 3.2, 0, .9); } M(e, geo('p2', () => new T3.BoxGeometry(3.7, .6, .8)), q, 0, 3.1); if (on) M(e, geo('pp', () => new T3.PlaneGeometry(2.4, 2.8)), flatC(0xb02aff, 1), 0, 1.45); else for (let k = 0; k < 4; k++) M(e, geo('pb', () => new T3.BoxGeometry(2.4, .62, .4)), k % 2 ? a : b, 0, .35 + k * .68); });
+    if (open) [[1, 0], [-1, 0], [0, -1], [0, 1]].forEach(([x, z], i) => { const e = new T3.Group(), q = lam(0x6c608c), on = 1; e.position.set(x * (r - .1), 0, z * (r - .1)); e.rotation.y = [-PI / 2, PI / 2, 0, PI][i]; g.add(e); for (const s of [-1, 1]) { M(e, geo('p', () => new T3.BoxGeometry(.7, 3.2, .7)), q, s * 1.5, 1.6); M(e, tip(), on ? lam(0xff5fd2, 0xc0208c) : lam(0xffd166, 0x8a5a00), s * 1.5, 3.2, 0, .9); } M(e, geo('p2', () => new T3.BoxGeometry(3.7, .6, .8)), q, 0, 3.1); if (on) M(e, geo('pp', () => new T3.PlaneGeometry(2.4, 2.8)), flatC(0xb02aff, 1), 0, 1.45); else for (let k = 0; k < 4; k++) M(e, geo('pb', () => new T3.BoxGeometry(2.4, .62, .4)), k % 2 ? a : b, 0, .35 + k * .68); });
     root.add(bake(g)); stars4(root);
   }
   function stars4(root) { const pt = [], pg = new T3.BufferGeometry(); for (let i = 0; i < 420; i++) pt.push((R() - .5) * 90, -8 - R() * 6, (R() - .5) * 90); pg.setAttribute('position', new T3.Float32BufferAttribute(pt, 3)); const P = new T3.Points(pg, new T3.PointsMaterial({ color: 0xffffff, size: .09, fog: false })); P.userData.own = 1; root.add(P);
@@ -67,7 +60,7 @@ const Exped = (() => {
   // ---- 장면: 지금 상태에 맞는 것 하나 ----
   let root = null, key = '', spin = [], labs2 = [], sky = null, homeR = null, lastN = [], pul = [0, 0, 0, 0];
   const css = document.createElement('style'); css.textContent = '.nst{position:absolute;left:0;top:0;pointer-events:none;color:#fff;font:400 16px/1.1 Jua,sans-serif;text-align:center;text-shadow:0 1px 3px #000,0 0 3px #000}.nst .ci{justify-content:center}.nst i{display:block;width:92px;height:9px;margin:3px auto 0;border-radius:5px;background:#1a0b2ce0;overflow:hidden;box-shadow:0 0 0 2px #1a0b2c}.nst i b{display:block;height:100%;background:#ff5fd2}#nestEd{position:fixed;inset:0;pointer-events:none;z-index:4}#nestEd>div{position:absolute;left:-15px;top:-15px;width:30px;height:30px;border-radius:50%;background:#2a1040e8;box-shadow:0 0 0 2px #ff5fd2;display:grid;place-items:center}#nestEd>div[hidden]{display:none}#nestEd u{position:absolute;inset:0;text-decoration:none}#nestEd u::after{content:"";position:absolute;right:-11px;top:9px;border:6px solid #0000;border-left:8px solid #ff5fd2}#nestEd svg{width:20px;height:20px}'; document.head.append(css);
-  const HRT = '<svg viewBox="0 0 48 48"><path d="M24 3l13 17-13 25L11 20z" fill="#ff5fd2" stroke="#fff" stroke-width="3" stroke-linejoin="round"/><path d="M24 3v42M11 20h26" stroke="#ffd0f0" stroke-width="2.500" fill="none"/></svg>';
+  const HRT = '<svg viewBox="0 0 48 48"><path d="M9 45V22a15 15 0 0 1 30 0v23z" fill="#ff5fd2" stroke="#fff" stroke-width="3" stroke-linejoin="round"/><path d="M24 18a7 7 0 1 1-7 8c0-7 12-6 11 1 0 4-6 4-5 0" stroke="#ffd0f0" stroke-width="3" fill="none"/></svg>';
   const ed = document.createElement('div'); ed.id = 'nestEd'; ed.innerHTML = ('<div hidden><u></u>' + HRT + '</div>').repeat(4); document.body.append(ed);
   function clear() { if (root) { scene.remove(root); root.traverse(o => { if (o.userData.own) { o.geometry.dispose(); } if (o.material && !o.material.map) o.material.dispose(); }); } root = null; spin = []; for (const l of labs2) l && l.remove(); labs2 = []; }
   function dark(on, tone) {   // 틈·거울 안: 숲을 감추고 하늘을 바꾼다
@@ -76,19 +69,21 @@ const Exped = (() => {
   function build(s, k) {
     clear(); key = k; dark(false); if (world) world.visible = true; if (!k) return; root = new T3.Group(); scene.add(root);
     if (k[0] === 'd') { dark(true, 1); return arena(root, CFG.wave.duel.r / U + .6, null, 1); } if (k[0] === 'r') { dark(true, 0); return arena(root, CFG.wave.rift.r / U + .6, (s.ns || [0, 0, 0, 0]).map(v => v !== 2), 0); }
-    s.ns.forEach((v, i) => { sd = 11 + i; const a = nestAt(i), g = new T3.Group(), n = new T3.Group(), N4 = Set104.nest(v, i); if (N4) g.add(N4); else if (v === 2) { seal(n); n.rotation.y = [-PI / 2, PI / 2, 0, PI][i]; } else { heart(n); if (!v) guard(n); }
-      const w = new T3.Group(); w.add(n); if (!N4) g.add(bake(w)); g.position.set(X(a.x), 0, Z(a.y)); g.userData.i = i; root.add(g); if (v === 1) { const d = document.createElement('div'); d.className = 'nst'; d.innerHTML = '<span class="ci">' + CHIP.ui('clock') + '<b></b></span><i><b></b></i>'; labs.append(d); labs2[i] = d; } });
+    s.ns.forEach((v, i) => {
+      sd = 11 + i; const a = nestAt(i), g = new T3.Group(), w = new T3.Group(); g.position.set(X(a.x), 0, Z(a.y)); root.add(g); if (v === 2 && !(MAPG.wave && MAPG.wave.gates)) { pile(w, i); g.add(bake(w)); } if (v !== 1) return;
+      M(g, ring(2.05, 2.25), flatC(0xff5fd2, .8), 0, .08); const d = document.createElement('div'); d.className = 'nst'; d.innerHTML = '<span class="ci">' + CHIP.ui('clock') + '<b></b></span><i><b></b></i>'; labs.append(d); labs2[i] = d;
+    });
     root.traverse(o => { if (o.userData.sp) spin.push(o); });
   }
   function frame(s, dt, now) {
-    const w = s && s.mode === 'wave', k0 = !w || !CFG.wave.nest.on ? '' : s.dl ? 'd' : s.rf ? 'r' + s.ns : s.ns ? 'n' + s.ns + (Set104.has('nest') ? '+' : '') : '', k = k0 && (s.dl || s.rf) && Set104.has('rift') ? k0 + '+' : k0; if (k !== key) build(s, k);
+    const w = s && s.mode === 'wave', k0 = !w || !CFG.wave.nest.on ? '' : s.dl ? 'd' : s.rf ? 'r' + s.ns : s.ns ? 'n' + s.ns + (MAPG.wave && MAPG.wave.gates ? '+' : '') : '', k = k0 && (s.dl || s.rf) && Set104.has('rift') ? k0 + '+' : k0; if (k !== key) build(s, k);
     const inn = k[0] === 'd' || k[0] === 'r'; if (world && inn) { world.visible = false; if (scene.background.getHex() !== (k[0] === 'd' ? 0x17203f : 0x1d1038)) { sky = null; dark(true, k[0] === 'd'); } } for (const t of TV) if (inn) t.lab.style.display = 'none';
-    for (const o of spin) o.rotation[o.userData.z4 ? 'z' : 'y'] = now / 1000; if (k[0] === 'n' && root) for (const g of root.children) if (g.children[0]?.userData.n104) { const i = g.userData.i, m = s.ns[i] === 1 && s.m.find(m => m.ty === 'C' && Math.abs(m.x - nestAt(i).x) + Math.abs(m.y - nestAt(i).y) < 20); Set104.tick(g.children[0], m ? m.hp / m.mhp : 0, dt, now); } home(w && !inn ? s : null, dt); if (w && s.dl) shade();
+    for (const o of spin) o.rotation[o.userData.z4 ? 'z' : 'y'] = now / 1000; doors(w && !inn ? s : null, dt, now); home(w && !inn ? s : null, dt); if (w && s.dl) shade();
     for (let i = 0; i < 4; i++) {
-      const on = k[0] === 'n' && s.ns[i] === 1, m = on && s.m.find(m => m.ty === 'C' && m.nk === i + 1 || (m.ty === 'C' && m.nk === undefined && Math.abs(m.x - nestAt(i).x) + Math.abs(m.y - nestAt(i).y) < 20)), a = on && nestAt(i), e = ed.children[i], l = labs2[i];
+      const on = k[0] === 'n' && s.ns[i] === 1, m = on && gateMon(s, i), a = on && nestAt(i), e = ed.children[i], l = labs2[i];
       duoEdge(e, on && !s.camp && !s.over ? [X(a.x), Z(a.y)] : null); if (!on || !l) continue; const hp = m ? Math.max(0, m.hp) / m.mhp : 0;
-      l.querySelector('span b').textContent = Math.max(0, Math.ceil(s.no)); l.querySelector('i b').style.width = (hp * 100).toFixed(1) + '%'; place(l, X(a.x), 4.3, Z(a.y));
-      if (lastN[i] > hp + 1e-4) pul[i] = .16; lastN[i] = hp; pul[i] = Math.max(0, pul[i] - dt); const g = root.children.find(g => g.userData.i === i); if (g) g.scale.setScalar(1 + pul[i] * .35);
+      l.querySelector('span b').textContent = Math.max(0, Math.ceil(s.no)); l.querySelector('i b').style.width = (hp * 100).toFixed(1) + '%'; place(l, X(a.x), i === 3 ? 2.9 : i === 2 && VW > VH ? 1.3 : 4.7, Z(a.y));
+      if (lastN[i] > hp + 1e-4) pul[i] = .16; lastN[i] = hp; pul[i] = Math.max(0, pul[i] - dt);
     }
   }
   function shade() {   // 그림자: 같은 영웅을 어둡게
@@ -104,18 +99,18 @@ const Exped = (() => {
     if (s.dl) { const D = s.dl; setText('clock', D.w ? nameOf(0) + ' 구경' : '거울 그림자'); return Chip.wave(D.fin ? '' : 'clock', D.fin ? D.fin === 1 ? '이겼어요' : '졌어요' : Math.ceil(D.hold > 0 ? D.hold : D.t)); }
     const F = s.rf, w = s.wp[Game.me]; setText('clock', '틈 ' + Math.min(4, Math.max(1, F.k)) + '/4'); if (F.up > 0) return Chip.wave('', Math.ceil(F.up) + '초 뒤 함께 일어나요'); if (w && w.dead) return Chip.wave('', w.rv > .05 ? '친구가 살리는 중 ' + Math.min(99, Math.floor(w.rv / CFG.wave.co.rev * 100)) + '%' : '쓰러졌어요'); Chip.wave('hp', '×' + F.rv);
   }
-  // 작은 지도: 둥지 (걷히면 크게, 체력 고리와 남은 초), 닫힌 문은 금색
+  // 작은 지도: 부술 수 있는 문은 크게 (체력 고리와 남은 초), 부순 문은 금색
   function map(c, s, cn, k) {
     if (!s.ns) return; if (s.rf) { c.beginPath(); c.arc(108, 108, CFG.wave.rift.r * k, 0, 7); c.fillStyle = '#6a4a9a'; c.fill(); }
-    s.ns.forEach((v, i) => { const a = nestAt(i), [x, y] = cn(a.x, a.y); if (v === 2) { c.fillStyle = '#ffd24a'; i < 2 ? c.fillRect(x + (i ? -14 : 6), y - 16, 9, 32) : c.fillRect(x - 16, y + (i > 2 ? 6 : -14), 32, 9); return; } if (s.rf) return;
-      c.beginPath(); c.arc(x, y, v ? 13 : 7, 0, 7); c.fillStyle = v ? '#ff5fd2' : '#8a6ac0'; c.fill(); if (!v) return; const m = s.m.find(m => m.ty === 'C' && Math.abs(m.x - a.x) + Math.abs(m.y - a.y) < 20); c.lineWidth = 4; c.strokeStyle = '#fff'; c.beginPath(); c.arc(x, y, 15, -PI / 2, -PI / 2 + TAU * (m ? Math.max(0, m.hp) / m.mhp : 0)); c.stroke(); });
+    s.ns.forEach((v, i) => { const a = nestAt(i), [x0, y0] = cn(a.x, a.y), x = Math.max(16, Math.min(200, x0)), y = Math.max(16, Math.min(200, y0)); if (v === 2 && s.rf) return; if (v === 2) { c.fillStyle = '#ffd24a'; i < 2 ? c.fillRect(i ? 0 : 206, y - 16, 10, 32) : c.fillRect(x - 16, i > 2 ? 206 : 0, 32, 10); return; } if (s.rf || !v) return;
+      c.beginPath(); c.arc(x, y, 13, 0, 7); c.fillStyle = '#ff5fd2'; c.fill(); const m = gateMon(s, i); c.lineWidth = 4; c.strokeStyle = '#fff'; c.beginPath(); c.arc(x, y, 15, -PI / 2, -PI / 2 + TAU * (m ? Math.max(0, m.hp) / m.mhp : 0)); c.stroke(); });
     if (s.no > 0) { c.fillStyle = '#ffd0f0'; c.font = '700 24px sans-serif'; c.textAlign = 'left'; c.fillText(Math.ceil(s.no), 8, 24); }
   }
   function ev(e) {
     if (e.k === 'nest') {
-      if (e.w === 'open') { flashText('둥지가 열렸어요', '#ff9df0', '하나를 골라 부수면 그 문이 닫혀요'); snd('wv'); }
-      else if (e.w === 'shut') { flashText('둥지가 다시 막혔어요', '#bfe6ff'); snd('shield'); }
-      else if (e.w === 'broke') { const x = X(e.x), z = Z(e.y); shock(x, z, 5, 0xff5fd2, .7); shock(x, z, 3, 0xffd166, .5); stars(x, 1.8, z, 40, [0xff5fd2, 0xa06ae6, 0xffd166], 8, 9, 1); emit(x, 1.5, z, 'dark', 20, 6, 5); shake = Math.max(shake, .35); snd('tdie'); snd('wc'); flashText(e.n > 3 ? '네 문을 모두 닫았어요!' : GN[e.i] + ' 문을 닫았어요!', '#ffd166', e.n > 3 ? '틈 속으로 들어가요' : '강화 +' + CFG.wave.nest.pts + '번' + (HV[Game.me] && dist(HV[Game.me], e) < 420 ? ' · 가만히 서 있으면 타워로 돌아가요' : '')); }
+      if (e.w === 'open') { flashText('보라 문을 부술 수 있어요', '#ff9df0', '하나를 부수면 그 문은 막혀요'); snd('wv'); }
+      else if (e.w === 'shut') { flashText('문이 다시 단단해졌어요', '#bfe6ff'); snd('shield'); }
+      else if (e.w === 'broke') { const x = X(e.x), z = Z(e.y); shock(x, z, 5, 0xff5fd2, .7); shock(x, z, 3, 0xffd166, .5); stars(x, 1.8, z, 40, [0xff5fd2, 0xa06ae6, 0xffd166], 8, 9, 1); emit(x, 1.5, z, 'dark', 20, 6, 5); shake = Math.max(shake, .35); snd('tdie'); snd('wc'); flashText(e.n > 3 ? '네 문을 모두 부쉈어요!' : GN[e.i] + ' 문을 부쉈어요!', '#ffd166', e.n > 3 ? '틈 속으로 들어가요' : '강화 +' + CFG.wave.nest.pts + '번' + (HV[Game.me] && dist(HV[Game.me], e) < 420 ? ' · 가만히 서 있으면 타워로 돌아가요' : '')); }
       else if (e.w === 'kid') { const a = nestAt(e.i); shock(X(a.x), Z(a.y), 3, 0xa06ae6, .4); snd('summon', { v: .6, x: a.x, y: a.y }); }
       else if (e.w === 'home') { pillar(X(e.x), Z(e.y), 0x7fd8ff, .9, .6); ringFx(X(e.x), Z(e.y), 2.2, 0x7fd8ff, .5); snd('tele', { x: e.x, y: e.y }); }
     } else if (e.k === 'rift') {

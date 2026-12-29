@@ -34,7 +34,7 @@ const LAND89 = s => {
 };
 if (T3) T3.Material.prototype.onBeforeCompile = LAND89;
 const Map89 = (() => {
-  const T = T3, F = 'models/map/', Q = '?v=75', FILE = { arena: ['star', 'floor-star'], lake: ['lake', 'floor-lake'], lane: ['canyon', 'floor-lane'], wave: ['lairs', 'floor-wave'] };
+  const T = T3, F = 'models/map/', Q = '?v=90', FILE = { arena: ['star', 'floor-star'], lake: ['lake', 'floor-lake'], lane: ['canyon', 'floor-lane'], wave: ['lairs', 'floor-wave'] };
   // 하늘색 · 안개 · 위 빛 · 아래 빛 · 세기 · 해 색 · 세기
   const SKY = { lake: [0xf2bcae, 42, 95, 0xffeef0, 0x8fb4cc, .95, 0xffdcc0, .95], arena: [0x4b3f9e, 38, 80, 0xd9d4ff, 0x5a4a9a, .9, 0xe6e2ff, .9], lane: [0xe8c7a2, 38, 80, 0xe8f6ff, 0x58783a, .85, 0xfff0d0, .95], wave: [0xb98fae, 42, 90, 0xf4ecff, 0x5c7040, .85, 0xffe8c8, .95] };
   const flat = (m, y) => { m.rotation.x = -PI / 2; m.position.y = y; return m; }, vcol = o => new T.MeshBasicMaterial(Object.assign({ vertexColors: true, side: T.DoubleSide }, o));
@@ -60,7 +60,8 @@ const Map89 = (() => {
       const sh = new T.Mesh(g, new T.ShadowMaterial({ opacity: .3, color: 0x0c1030, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -2 })); sh.material.onBeforeCompile = () => {}; sh.material.customProgramCacheKey = () => 'shade89'; sh.scale.copy(o.ground.scale); sh.position.copy(o.ground.position); sh.quaternion.copy(o.ground.quaternion); sh.receiveShadow = true; sh.renderOrder = 1; sh.frustumCulled = false;
       M.parts.push(o.ground, sh); M.towers = readMap('lane', more.scene).towers;
     },
-    wave(M, o, floor, more) {
+    wave(M, o, floor, more) {   // 보라 문 넷은 따로 떼어 구웠다 (v90): gate 돌 · portal 소용돌이 · crack 금 · ruin 부서진 돌 · ember 남은 조각. 켜고 끄기는 exped.js의 doors
+      M.gates = [0, 1, 2, 3].map(i => { const g = {}; for (const n of ['gate', 'portal', 'crack', 'ruin', 'ember']) { g[n] = o[n + i]; g[n].visible = n === 'gate' || n === 'portal'; } return g; });
       M.parts.push(flat(new T.Mesh(new T.PlaneGeometry(34, 38.5), new T.MeshBasicMaterial({ map: floor })), 0), shade(new T.PlaneGeometry(34, 38.5), .012, .32), flat(new T.Mesh(new T.CircleGeometry(27, 48), new T.MeshBasicMaterial({ color: 0x86ab4c })), -.05)); M.towers = readMap('wave', more.scene).towers;
     }
   };

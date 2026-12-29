@@ -1,4 +1,4 @@
-// ---------- 블렌더 모델 묶음 (시안 104): 원정 둥지·틈 경기장 · 타워 벽·대포·금·무너짐 · 스킬 물건. 모습만 바꾸고 판정은 없다 ----------
+// ---------- 블렌더 모델 묶음 (시안 104): 틈 경기장(둥지 모델은 어둠지하용으로 남김) · 타워 벽·대포·금·무너짐 · 스킬 물건. 모습만 바꾸고 판정은 없다 ----------
 // 모델은 models/set/nest·rift·tower-wave·tower-lane·items.glb 와 floor-a(보라)·floor-b(파랑).webp. 못 받으면 부르는 쪽의 예전 모양이 나온다. 만드는 스크립트는 시안공유/시안104-블렌더셋/만들기
 const Set104 = (() => {
   const off = { nest: () => null, arena: () => null, make: () => null, geo: () => null, tower() { }, part: () => null, tick() { }, load() { }, begin() { }, has: () => false }; if (!T3 || !window.GLTF || /[?&](nomodel|no104)/.test(location.search)) return off;
@@ -43,7 +43,8 @@ const Set104 = (() => {
   function arena(r, open, tone) {
     load('rift'); if (!B.rift) return null; const g = new T.Group(), k = r / 12.1, sp = []; for (const n of ['rim', 'rimglow', 'rock', 'rockglow']) { const m = mk('rift', n, 0, n === 'rim'); if (tone) m.geometry = cool(n); m.scale.setScalar(k); g.add(m); }
     const f = new T.Mesh(new T.CircleGeometry(r, 72).rotateX(-PI / 2), new T.MeshLambertMaterial({ map: tex(tone ? 'b' : 'a'), color: 0xc4c4c4 })); f.receiveShadow = true; f.position.y = .012; f.userData.own = 1; g.add(f);
-    if (open) [[1, 0], [-1, 0], [0, -1], [0, 1]].forEach(([x, z], i) => { const e = G2(mk('rift', 'gate')); e.position.set(x * (r + .1), 0, z * (r + .1)); e.rotation.y = [-PI / 2, PI / 2, 0, PI][i]; if (open[i]) { const p = mk('rift', 'portalglow'); p.position.y = 1.7; p.userData.z4 = 1; sp.push(p); e.add(p, halo(0xd060ff, 4.4, 1.7)); } else { const h = mk('rift', 'shut'); e.add(h); } g.add(e); });
+    if (open) [[1, 0], [-1, 0], [0, -1], [0, 1]].forEach(([x, z], i) => { const e = G2(mk('rift', 'gate')); e.position.set(x * (r + .1), 0, z * (r + .1)); e.rotation.y = [-PI / 2, PI / 2, 0, PI][i]; const p = mk('rift', 'portalglow'); p.position.y = 1.7; p.userData.z4 = 1; sp.push(p); e.add(p, halo(0xd060ff, 4.4, 1.7)); const MG = MAPG.wave && MAPG.wave.gates;
+      if (!open[i] && MG) { e.children[0].visible = false; for (const n of ['ruin', 'ember']) { const c = MG[i][n].clone(); if (c.userData.sy) c.scale.y = c.userData.sy; c.visible = true; c.position.x += x * (r - 17.05); c.position.z += z * (r - 19.3); g.add(c); } } g.add(e); });
     g.userData.spin = sp; return g;
   }
   // ---- 타워 ----

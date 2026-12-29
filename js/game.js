@@ -38,7 +38,7 @@ function showLobby(msg) {
 }
 function roomName() {
   const md = Game.s && Game.s.mode;
-  $('hRoom').textContent = Game.role === 'bot' ? (md === 'wave' ? '혼자 웨이브' : md === 'arena' ? '아레나 연습' : md === 'boss' ? '보스전 연습' : '혼자 연습') : '방 ' + Game.code + (md === 'arena' ? ' · 아레나' : md === 'boss' ? ' · 보스전' : md === 'wave' ? ' · 웨이브' : '') + (Game.role === 'host' ? ' (방장)' : '');
+  $('hRoom').textContent = Game.role === 'bot' ? (md === 'wave' ? '웨이브: 침략자' : md === 'arena' ? '아레나 연습' : md === 'boss' ? '보스전 연습' : '혼자 연습') : '방 ' + Game.code + (md === 'arena' ? ' · 아레나' : md === 'boss' ? ' · 보스전' : md === 'wave' ? ' · 웨이브' : '') + (Game.role === 'host' ? ' (방장)' : '');
   $('btnGiveUp').textContent = Game.role !== 'bot' && (md === 'wave' || (Game.role === 'guest' && Game.s.p.length > 2)) ? '나가기' : '항복';
 }
 function enterGame() {

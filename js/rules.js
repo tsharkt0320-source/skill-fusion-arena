@@ -143,7 +143,7 @@ const lvScale = lv => 1 + (lv - 1) * HP_PER_LV / BASE_HP;
 const NH = v => Math.round(v * CF.num.hp), NM = v => Math.round(v * CF.num.mp);
 // 레벨마다 세지는 정도가 25% → 10%로 줄어든 만큼 상대도 낮춘다 (그 레벨에서 새 힘 / 예전 힘)
 const lvEase = lv => lvScale(lv) / (1 + (lv - 1) * CF.num.old), wvEase = w => lvEase(Math.min(MAX_LV, 1 + w * CF.wave.lvK));
-const PREFIX = 'sfa55-';                            // 버전이 다른 화면끼리는 서로 못 찾게 한다
+const PREFIX = 'sfa56-';                            // 버전이 다른 화면끼리는 서로 못 찾게 한다
 
 // 속성 8개. 상성: 불 → 얼음 → 대지 → 번개 → 바람 → 불 순환, 빛과 어둠은 서로에게 강하다
 const ELS = ['fire', 'ice', 'earth', 'thunder', 'wind', 'poison', 'light', 'dark'];
@@ -326,7 +326,7 @@ function monTw(s) {
 function clampP(p) { if (p.roc) for (const F of p.roc) rockOut(F, p, R); if (p.fo) for (const F of p.fo) wallPush(F, p, R); if (p.rg) for (const F of p.rg) ringIn(F, p, R); if (p.ro) for (const F of p.ro) duelOut(F, p, R); p.x = Math.max(R + 40, Math.min(W - R - 40, p.x)); p.y = Math.max(LANE_T + R, Math.min(LANE_B - R, p.y));
   if (WAVEM && p.ar) { p.cx = undefined; const dx = p.x - W / 2, dy = p.y - H / 2, d = Math.hypot(dx, dy), m = p.ar - R; if (d > m) { p.x = W / 2 + dx / d * m; p.y = H / 2 + dy / d * m; } return; }   // 틈 안과 겨루기: 둥근 경기장. 타워도 바위벽도 없다
   if (WALLM) { if (p.cx !== undefined) { laneWalk(p, p.cx, p.cy); p.cx = undefined; } else laneOut(p); }
-  if (WAVEM) { twOut(p, CF.tower.waveR + R, p.fx || 0, p.fy || 0); if (CF.wave.nest.on) for (let k = 0; k < 4; k++) { const a = nestAt(k); twOut(p, CF.wave.nest.r + R, p.fx || 0, p.fy || 0, a.x, a.y); } }   // 둥지도 옆으로 돌아간다
+  if (WAVEM) { twOut(p, CF.tower.waveR + R, p.fx || 0, p.fy || 0); if (CF.wave.nest.on) for (let k = 0; k < 4; k++) { const a = nestAt(k); twOut(p, CF.wave.nest.r + R, p.fx || 0, p.fy || 0, a.x, a.y); } }   // 보라 문 안으로는 못 들어간다
   if (ARENA) { const dx = p.x - W / 2, dy = p.y - H / 2, d = Math.hypot(dx, dy), m = ARENA_OUT - R; if (d > m) { p.x = W / 2 + dx / d * m; p.y = H / 2 + dy / d * m; } }
   if (BOSSM) { const dx = p.x - W / 2, dy = p.y - H / 2, d = Math.hypot(dx, dy) || 0.01, m = Math.max(ICEB ? 0 : MT.L.r + R, Math.min(Math.max(CF.boss.r - R / 2, Math.min(CF.boss.lava.out, p.ld || 0)), d)); if (m !== d) { p.x = W / 2 + dx / d * m; p.y = H / 2 + dy / d * m; } if (ICEB && p.ib) iceBody(p); } }   // 보스전: 보스 몸 바깥 ~ 싸움터 끝(밀려나 용암에 있으면 p.ld = 지금 거리까지, 안쪽으로만 걸어 돌아온다).  아레나: 바깥 벽(용암 끝)까지만
 // 유령 질주: 기존 스냅샷 칸에 남은 가속 시간을 보낸다. 중도 해제하면 음수로 보낸다.
@@ -773,7 +773,7 @@ let BAS = 0;   // 영웅의 기본 공격이 맞는 중 (안티 갑옷은 이것
 function hurtMinion(s, m, d, by, ev, raw) {
   if (m.hp <= 0 || inWard(s, m)) return;
   if (m.sh46 > 0) { if (s.time > m.shT) m.sh46 = 0; else { const k = Math.min(m.sh46, d); m.sh46 -= k; d -= k; if (d <= 0) return; } }   // 우정 도약 막
-  if (m.lair && s.no > 0 && m.la === 'sleep') return;   // 둥지가 열린 동안 소굴의 주인은 깊이 잠든다
+  if (m.lair && s.no > 0 && m.la === 'sleep') return;   // 문을 부술 수 있는 동안 소굴의 주인은 깊이 잠든다
   if (m.ty === 'L') { const o = s.bo; if (o.t > 0 || o.rest > 0) return; if (o.ice && iceHurt(s, m, d, by, ev)) return; if (o.tired > 0) d *= CF.boss.tiredK; if (o.arm) d *= CF.boss.armor.k; if (!raw && thornOn(s)) { if (!BAS) { if (isHero(s, by) && d >= 1 && !(s.time < o.imT)) { o.imT = s.time + 0.6; ev.push({ k: 'bo', w: 'imm', b: by }); } return; } d *= CF.boss.thorn.k; } if (by >= 0) o.n.dmg[by] += d; }   // 깨어나는 중·정비 중에는 안 다치고, 지치면 더 아프고, 불갑옷은 절반
   if (m.summon && !raw) {   // 오라 → 소환수: 방어 오라는 덜 아프게, 가시 오라는 때린 쪽에 돌려준다
     const p = ownerOf(s, m);
@@ -807,7 +807,7 @@ function hurtMinion(s, m, d, by, ev, raw) {
     if (m.crs > 0 && m.crsBy >= 0) { const q = s.p[m.crsBy]; if (soN(q, 'dark') >= 3) q.mp = Math.min(q.mmp, q.mp + 20); }   // 어둠 3개: 저주 걸린 적 처치 → 마나
     if (m.summon && m.sf && sfRise(s, m, ev)) return;
     if (m.summon) { if (m.evo > 1) evGone(s, m, ev); if (m.sf) sfGone(s, m, 1, ev); ev.push({ k: 'mk', x: Math.round(m.x), y: Math.round(m.y), b: -1, e: 0, tm: m.tm }); synBurst(s, m, ev); return; }
-    if (m.ty === 'C') return nestBroke(s, m, by, ev);   // 둥지
+    if (m.ty === 'C') return nestBroke(s, m, by, ev);   // 보라 문
     sfKill(s, m, ev); psvKill(s, m, by, ev);
     if (m.ty === 'N') return cubDie(s, m, by, ev);   // 보스전 새끼 괴수
     if (m.lair) lairWin(s, m, by, ev);
@@ -1556,7 +1556,7 @@ function spawnMonsters(s, w) {
   const ez = wvEase(w), hk = ez * (1 + WAVE_HPK * (w - 1 - (sweep ? MB.big.back : 0))), dk = ez * (1 + WAVE_DMGK * (w - 1)), ek = 1 + WAVE_EXPK * (w - 1);
   s.wel = shuffle(ELS.slice()).slice(0, w >= 6 ? 2 : 1);   // 이번 웨이브 몬스터 속성
   const ng = gateN(w); G4 = shuffle([0, 1, 2, 3]).filter(k => !s.ns || s.ns[k] !== 2); s.gates = G4.slice(0, ng);   // 이번 웨이브가 나오는 문 (뒤로 갈수록 여러 곳)
-  const gn = s.gates.length, tf = 1 + CF.wave.nest.tough * gateShut(s);   // 부순 둥지마다 남은 문의 몬스터가 단단해진다
+  const gn = s.gates.length, tf = 1 + CF.wave.nest.tough * gateShut(s);   // 부순 문마다 남은 문의 몬스터가 단단해진다
   L.forEach((ty, j) => {
     const T = MT[ty], od = j < old.length, bk = (ty === 'Y' ? ez / hk : od ? MB.big.hp : 1) * WAVE_HP2 * (1 + (ty === 'Y' ? CF.wave.dragon.nHp : CF.wave.nHp) * more) * tf;
     const g = GATES[s.gates[j % gn]], q = Math.floor(j / gn), hz = g[1] === H / 2, out = (hz ? Math.sign(g[0] - W / 2) : Math.sign(g[1] - H / 2)) * (Math.floor(q / 4) * 70 + (ty === 'a' ? 50 : 0)), side = ((q % 4) - 1.5) * 48;
@@ -2068,7 +2068,7 @@ function stepCamps(s, ev) {
     const T = MT[m.ty];
     if (m.burn > 0) { m.burn -= DT; hurtMinion(s, m, m.burnD * VS_MINION * DT, m.burnBy, ev); if (m.hp <= 0) continue; }
     { const pd = dotTick(m); if (pd) { hurtMinion(s, m, pd * VS_MINION, m.psnBy, ev); if (m.hp <= 0) continue; } }
-    if (m.ty === 'C') { m.stun = m.kt = 0; continue; }   // 둥지는 움직이지 않는다 (stepNest)
+    if (m.ty === 'C') { m.stun = m.kt = 0; continue; }   // 문은 움직이지 않는다 (stepNest)
     if (isCh(m)) { stepChief(s, m, null, ev); continue; }
     if (m.kt > 0) { m.x += m.kx * DT; m.y += m.ky * DT; m.kt -= DT; }
     if (m.slow > 0) m.slow -= DT;
@@ -2243,15 +2243,15 @@ function lairWin(s, m, by, ev) {   // 혜택은 둘 다 받고 한 판 끝까지
   if (k === 0 && n <= L.most) { const a = T.mhp * L.tow * (n > 1 ? L.again : 1); T.mhp += a; if (T.hp > 0) T.hp += a; }
   ev.push({ k: 'lair', w: 'win', i: k, n, b: by, x: Math.round(m.x), y: Math.round(m.y) });
 }
-// ---------- 원정 웨이브 (시안 103 가가가, 2026-12-27 사용자): 문마다 둥지 · 거울 그림자 · 틈 안 결전. 수치는 CF.wave.nest·duel·rift, 화면은 exped.js ----------
-// 둥지: s.ns[문] = 0 막에 싸임 · 1 걷힘 · 2 부서져 문이 닫힘, s.no 걷혀 있는 남은 초, s.nk 마지막으로 연 우두머리 웨이브. 걷힌 둥지는 숲 편 몬스터 'C'이고 m.nk = 문 + 1 (지키는 몬스터도 같다)
+// ---------- 원정 웨이브 (시안 103 가가가, 2026-12-27 사용자): 보라 문 부수기 · 거울 그림자 · 틈 안 결전. 수치는 CF.wave.nest·duel·rift, 화면은 exped.js ----------
+// 보라 문 (v90, 그전에는 문 앞 둥지라 이름이 nest다): s.ns[문] = 0 못 부숨 · 1 부술 수 있음 · 2 부서짐(틈 안 결전까지 몬스터가 안 나옴), s.no 부술 수 있는 남은 초, s.nk 마지막으로 연 우두머리 웨이브. 부술 수 있는 문은 숲 편 몬스터 'C'이고 m.nk = 문 + 1 (지키는 몬스터도 같다)
 const nestAt = k => ({ x: W / 2 + [1, -1, 0, 0][k] * CF.wave.nest.at[0], y: H / 2 + [0, 0, -1, 1][k] * CF.wave.nest.at[1] });
 const gateShut = s => s.ns ? s.ns.filter(v => v === 2).length : 0, gateOpen = s => [0, 1, 2, 3].filter(k => !s.ns || s.ns[k] !== 2);
 const wvMon = (s, ty, x, y, hp, dmg, o) => { const m = { id: s.nid++, tm: s.mt, ty, x, y, hp, mhp: hp, dmg, exp: 0, cd: .6, sp: (MT[ty].sp || 0) * .5, wind: 0, dig: 0, fa: 0, big: 0, rest: 0, gnd: 0, el: '', slow: 0, slowK: 0, stun: 0, burn: 0, burnD: 0, burnBy: -1, kt: 0, kx: 0, ky: 0, ...o }; s.m.push(m); return m; };
 const wvHp = (s, w) => wvEase(w) * (1 + WAVE_HPK * (w - 1)) * WAVE_HP2 * (1 + CF.wave.nHp * ((s.n || 1) - 1)), wvDm = w => wvEase(w) * (1 + WAVE_DMGK * (w - 1));
 function nestKids(s, k, L, hk, exp) {
   const N = CF.wave.nest, a = nestAt(k), w = Math.max(1, s.wave), c = { x: W / 2, y: H / 2 }, d = dirTo(a, c);
-  L.forEach((ty, j) => { const o = (j - (L.length - 1) / 2) * 62, x = a.x + d[0] * 78 - d[1] * o, y = a.y + d[1] * 78 + d[0] * o; wvMon(s, ty, x, y, MT[ty].hp * wvHp(s, w) * hk, MT[ty].dmg * wvDm(w) * N.gd, { tm: s.nt, nk: k + 1, hx: x, hy: y, ag: -1, exp }); });
+  L.forEach((ty, j) => { const o = (j - (L.length - 1) / 2) * 62, q = N.r + 50, x = a.x + d[0] * q - d[1] * o, y = a.y + d[1] * q + d[0] * o; wvMon(s, ty, x, y, MT[ty].hp * wvHp(s, w) * hk, MT[ty].dmg * wvDm(w) * N.gd, { tm: s.nt, nk: k + 1, hx: x, hy: y, ag: -1, exp }); });
 }
 function nestOpen(s, ev, L, t) {   // L·t: 수정 열쇠로 그 문만 t초 연다
   const N = CF.wave.nest, w = Math.max(1, s.wave), hp = N.hp * (1 + N.hpW * Math.max(0, w - N.from)) * wvEase(w) * (1 + WAVE_HPK * (w - 1)) * WAVE_HP2 * N.ppl[Math.min(4, s.n || 1) - 1]; s.no = t || N.open;
@@ -2259,12 +2259,12 @@ function nestOpen(s, ev, L, t) {   // L·t: 수정 열쇠로 그 문만 t초 연
   ev.push({ k: 'nest', w: 'open' });
 }
 function nestShut(s) { s.no = 0; s.ns = s.ns.map(v => v === 1 ? 0 : v); s.m = s.m.filter(m => !m.nk); }
-function nestBroke(s, m, by, ev) {   // 그 문이 끝까지 닫힌다. 나머지 둥지는 다시 막에 싸인다
+function nestBroke(s, m, by, ev) {   // 그 문은 부서지고, 나머지 문은 다시 단단해진다
   const k = m.nk - 1; m.hp = 0; if (s.ns[k] !== 1) return; s.ns[k] = 2; for (const o of s.m) if (o.nk) o.hp = 0; s.no = 0; s.ns = s.ns.map(v => v === 1 ? 0 : v);
   for (let i = 0; i < heroN(s); i++) s.p[i].spt += CF.wave.nest.pts;
   if (s.gates) { s.gates = s.gates.filter(g => g !== k); if (!s.gates.length) s.gates = gateOpen(s).slice(0, 1); }
   bxDrop(s, m.x, m.y, ev); ev.push({ k: 'nest', w: 'broke', i: k, b: by, x: Math.round(m.x), y: Math.round(m.y), n: gateShut(s) });
-  if (gateShut(s) > 3) { s.wave = WAVE_N - 1; s.due = 0; s.mq = []; s.clr = 1; s.next = s.time + WAVE_GAP; for (const o of s.m) if (o.tm === s.mt) o.hp = 0; }   // 네 문이 다 닫힘: 바로 마지막 싸움
+  if (gateShut(s) > 3) { s.wave = WAVE_N - 1; s.due = 0; s.mq = []; s.clr = 1; s.next = s.time + WAVE_GAP; for (const o of s.m) if (o.tm === s.mt) o.hp = 0; }   // 네 문을 다 부숨: 바로 마지막 싸움
 }
 function stepNest(s, ev) {
   const N = CF.wave.nest; if (!N.on) return; if (!s.ns) s.ns = [0, 0, 0, 0]; for (let i = 0; i < heroN(s); i++) stepHome(s, i, ev);
@@ -2279,21 +2279,21 @@ function stepNest(s, ev) {
     if (s.m.filter(o => o.nk === m.nk && o.ty !== 'C' && o.hp > 0).length + N.kid.length <= N.max) { nestKids(s, m.nk - 1, N.kid, N.khp, 1); ev.push({ k: 'nest', w: 'kid', i: m.nk - 1 }); }
   }
 }
-// 귀환: 둥지나 소굴 옆에서 싸우지 않고 가만히 서 있으면 타워로 돌아간다. p.hm 서 있은 초, p.hcd 다시 쓸 때까지
+// 귀환: 보라 문이나 소굴 옆에서 싸우지 않고 가만히 서 있으면 타워로 돌아간다. p.hm 서 있은 초, p.hcd 다시 쓸 때까지
 function stepHome(s, i, ev) {
   const p = s.p[i], C = CF.wave.nest.home, still = p.x === p.hx0 && p.y === p.hy0; p.hx0 = p.x; p.hy0 = p.y; if (p.hcd > 0) p.hcd = Math.max(0, p.hcd - DT);
   const near = still && p.hp > 0 && !(p.hcd > 0) && !(p.stun > 0) && !(p.atk > 0) && p.calm > .1 && ([0, 1, 2, 3].some(k => dist(p, nestAt(k)) < C.r) || CF.wave.lair.at.some(a => Math.hypot(p.x - a[0], p.y - a[1]) < C.r));
   if (!near) { p.hm = 0; return; } if ((p.hm = (p.hm || 0) + DT) < C.t) return;
   const at = startAt(i); ev.push({ k: 'nest', w: 'home', b: i, x: Math.round(p.x), y: Math.round(p.y) }); Object.assign(p, { tb: 0, hm: 0, hcd: C.cd, x: at[0], y: at[1], cx: undefined }); p.tp = (p.tp || 0) + 1;
 }
-// ---- 틈 안 결전 (웨이브 30): s.rf = { k 나온 우두머리 수, t 다음까지, tw 들어올 때 타워 체력 비율, rv 되살아나기 남은 횟수, ad 졸개까지, up 모두 쓰러진 뒤 일어나기까지, all 네 문을 다 닫음 }. 영웅은 p.ar 안에서만 움직인다 ----
+// ---- 틈 안 결전 (웨이브 30): s.rf = { k 나온 우두머리 수, t 다음까지, tw 들어올 때 타워 체력 비율, rv 되살아나기 남은 횟수, ad 졸개까지, up 모두 쓰러진 뒤 일어나기까지, all 네 문을 다 부숨 }. 부순 문까지 네 문 모두에서 들어온다 (v90 사용자). 영웅은 p.ar 안에서만 움직인다 ----
 const riftGate = k => ({ x: W / 2 + [1, -1, 0, 0][k] * (CF.wave.rift.r - 26), y: H / 2 + [0, 0, -1, 1][k] * (CF.wave.rift.r - 26) });
 const RTW = { x: 0, y: 0, hp: 0, tm: 0, k: 'r' };   // 틈 안에는 타워가 없다: 몬스터는 타워 대신 가까운 영웅에게 간다
 function rfTp(s, m) { const p = s.p[nearHero(s, m)]; RTW.x = p && p.hp > 0 ? p.x : W / 2; RTW.y = p && p.hp > 0 ? p.y : H / 2; return RTW; }
 const gatePt = (s, k) => s.rf ? [riftGate(k).x, riftGate(k).y] : GATES[k];
 function riftOpen(s, ev) {
-  const C = CF.wave.rift, T = s.t[0], q = T.hp / T.mhp; s.wave = WAVE_N; s.clr = 0; s.due = 0; s.no = 0; s.mq = []; s.cp = []; s.lr = s.lr && s.lr.map(() => 2); s.bx = []; s.br = null; s.sd = []; s.tn = []; s.fr = null; s.gates = gateOpen(s); s.wel = [pickOf(ELS)];
-  s.rf = { k: 0, t: C.first, tw: q, rv: q > C.life[0] ? 2 : q > C.life[1] ? 1 : 0, ad: C.add.first, up: 0, all: s.gates.length ? 0 : 1, bk: s.fxd ? 0 : 1 };   // bk: 타워를 한 번도 안 고쳤으면 검은 용
+  const C = CF.wave.rift, T = s.t[0], q = T.hp / T.mhp; s.wave = WAVE_N; s.clr = 0; s.due = 0; s.no = 0; s.mq = []; s.cp = []; s.lr = s.lr && s.lr.map(() => 2); s.bx = []; s.br = null; s.sd = []; s.tn = []; s.fr = null; s.gates = [0, 1, 2, 3]; s.wel = [pickOf(ELS)];
+  s.rf = { k: 0, t: C.first, tw: q, rv: q > C.life[0] ? 2 : q > C.life[1] ? 1 : 0, ad: C.add.first, up: 0, all: gateShut(s) > 3 ? 1 : 0, bk: s.fxd ? 0 : 1 };   // bk: 타워를 한 번도 안 고쳤으면 검은 용
   s.m = s.m.filter(m => m.summon); s.pr = []; s.zn = []; s.cq = []; s.fz = []; s.fo = []; s.evH = s.evP = s.evL = s.evF = s.evD = s.evB = null; T.hp = 0;
   for (let i = 0; i < heroN(s); i++) { const p = s.p[i], w = s.wp[i]; if (w.gone) continue; if (p.spin) endWhirl(p, spinSl(p)); wakeUp(p, p.mhp); const at = startAt(i); Object.assign(p, { mp: p.mmp, x: at[0], y: at[1], ar: C.r, cx: undefined, pend: null, rw: null, hq: null, inv: 1.5, hm: 0 }); p.tp = (p.tp || 0) + 1; Object.assign(w, { dead: 0, rsp: 0, rv: 0 }); }
   for (const m of s.m) { m.x = s.p[m.tm] ? s.p[m.tm].x : W / 2; m.y = H / 2 + 40; }
@@ -2318,12 +2318,12 @@ function stepRift(s, ev) {
   if (!boss) {
     if (F.k > C.boss.length) { for (const m of al) m.hp = 0; s.over = true; s.winner = 0; s.why = F.bk ? '검은 용에게 인정받음' : '틈의 불용을 쓰러뜨림'; return; }
     if (F.b) { F.b = 0; F.t = C.gap; ev.push({ k: 'rift', w: 'next', n: F.k }); } if ((F.t -= DT) > 0) return;
-    const last = F.k === C.boss.length, ty = last ? 'Y' : C.boss[F.k], w = WAVE_N, hp = last ? MT.Y.hp * wvEase(w) * WAVE_HP2 * (1 + CF.wave.dragon.nHp * more) * C.dhp * (F.all ? C.all : 1) : MT[ty].hp * wvHp(s, w) * C.hp;
-    F.k++; F.b = 1; const g = gateOpen(s), at = riftGate(g.length ? pickOf(g) : 2); wvMon(s, ty, last ? W / 2 : at.x, last ? H / 2 - 240 : at.y, hp, MT[ty].dmg * wvDm(w) * (last ? 1 : C.dmg), { rb: 1, old: 1, el: last ? 'fire' : s.wel[0] });
+    const last = F.k === C.boss.length, ty = last ? 'Y' : C.boss[F.k], w = WAVE_N, hp = last ? MT.Y.hp * wvEase(w) * WAVE_HP2 * (1 + CF.wave.dragon.nHp * more) * C.dhp : MT[ty].hp * wvHp(s, w) * C.hp;
+    F.k++; F.b = 1; const at = riftGate(pickOf([0, 1, 2, 3])); wvMon(s, ty, last ? W / 2 : at.x, last ? H / 2 - 240 : at.y, hp, MT[ty].dmg * wvDm(w) * (last ? 1 : C.dmg), { rb: 1, old: 1, el: last ? 'fire' : s.wel[0] });
     ev.push({ k: 'rift', w: 'boss', n: F.k, ty }); return;
   }
   if ((F.ad -= DT) > 0) return; F.ad = A.every;
-  for (const k of gateOpen(s)) for (let j = 0; j < A.n[Math.min(3, more)]; j++) { if (s.m.filter(m => m.tm === s.mt && m.hp > 0).length >= A.max) return; const ty = pickOf(A.t), a = riftGate(k); wvMon(s, ty, a.x + j * 20, a.y + j * 20, MT[ty].hp * wvHp(s, WAVE_N) * A.hp, MT[ty].dmg * wvDm(WAVE_N) * A.dmg, { el: s.wel[0], cd: .8 }); }
+  for (const k of [0, 1, 2, 3]) for (let j = 0; j < A.n[Math.min(3, more)]; j++) { if (s.m.filter(m => m.tm === s.mt && m.hp > 0).length >= A.max) return; const ty = pickOf(A.t), a = riftGate(k); wvMon(s, ty, a.x + j * 20, a.y + j * 20, MT[ty].hp * wvHp(s, WAVE_N) * A.hp, MT[ty].dmg * wvDm(WAVE_N) * A.dmg, { el: s.wel[0], cd: .8 }); }
 }
 // ---- 거울 그림자 (웨이브 12·22 뒤): 영웅마다 따로 작은 판 하나(s.du.L[i])에서 자기와 똑같은 그림자와 싸운다. 본판은 그동안 멈춘다 ----
 // 작은 판: p[0] 나, p[1] 그림자, g.dl = { i 주인, hold 준비, t 남은 초, fin 0 싸우는 중·1 이김·2 짐 }, g.ev 그 판에서 난 일 (쓰는 쪽이 비운다)
@@ -2361,12 +2361,12 @@ function stepDuel(s, ev) {
   const r = U.L.map(g => g ? g.dl.fin : 0); s.du = null; s.dn = (s.dn || 0) + 1; s.next = Math.max(s.next, s.time + WAVE_GAP); ev.push({ k: 'du', w: 'end', r }); r.forEach((v, i) => { if (v === 1 && !s.wp[i].gone) addPick(s, i, 'mr', ev); });
 }
 const offerMr = p => { const L = shuffle(p.sk.map((x, k) => k).filter(k => p.sk[k].lv < SK_MAX)).slice(0, CARD_N).map(k => ['p', k]); return L.length ? L : [['h']]; };   // 겨루기에서 이김: 스킬 하나를 골라 한 단계
-// 이긴 판의 결말 (시안 118): black 밤의 손님(타워를 한 번도 안 고침) · dawn 새벽(네 문을 다 닫음) · red 붉은 불용(보통) · both 나란히(함께, 아무도 안 쓰러짐). 맨 앞과 both만 장면으로 보여 준다. 화면은 ending.js
+// 이긴 판의 결말 (시안 118): black 밤의 손님(타워를 한 번도 안 고침) · dawn 새벽(네 문을 다 부숨) · red 붉은 불용(보통) · both 나란히(함께, 아무도 안 쓰러짐). 맨 앞과 both만 장면으로 보여 준다. 화면은 ending.js
 function waveEnds(s) {
   if (s.mode !== 'wave' || !s.over || s.winner !== 0 || !s.rf) return []; const L = [...(s.rf.bk ? ['black'] : []), ...(s.rf.all ? ['dawn'] : [])]; if (!L.length) L.push('red');
   if (s.co && s.n > 1 && !(s.deaths > 0) && !s.wp.some(w => w.gone)) L.push('both'); return L;
 }
-// 손님에게: 둥지 넷 · 남은 초 · 틈 · 귀환 · 타워를 고친 적이 있는지
+// 손님에게: 문 넷 · 남은 초 · 틈 · 귀환 · 타워를 고친 적이 있는지
 const packEx = s => s.ns ? [s.ns, r1(s.no || 0), s.rf ? [s.rf.k, r1(s.rf.t), r2(s.rf.tw), s.rf.rv, r1(s.rf.up), s.rf.all, s.rf.bk] : 0, s.p.map(p => r1(p.hm || 0)), s.p.map(p => Math.ceil(p.hcd || 0)), s.nk || 0, s.dn || 0, s.fxd ? 1 : 0] : 0;
 function unpackEx(s, a) { if (!a) return; s.ns = a[0]; s.no = a[1]; s.rf = a[2] ? { k: a[2][0], t: a[2][1], tw: a[2][2], rv: a[2][3], up: a[2][4], all: a[2][5], bk: a[2][6] } : null; s.nk = a[5]; s.dn = a[6]; s.fxd = a[7]; s.p.forEach((p, i) => { p.hm = a[3][i]; p.hcd = a[4][i]; p.ar = s.rf ? CF.wave.rift.r : 0; }); }
 // ---------- 웨이브 아이템 (시안 105 가나가가, 2026-12-27 사용자): 큰 것을 잡으면 보물 상자, 먼저 닿은 사람만 하나, 전환 버튼으로 한 번씩 쓴다. 수치는 CF.wave.item, 화면은 item.js ----------
@@ -2377,7 +2377,7 @@ const bxBoss = (s, m) => m.tm === s.mt && !m.old && (m.ty === 'e' ? s.wave === 5
 function bxDrop(s, x, y, ev) {
   if (!itOn(s) || s.rf) return; const n = CF.wave.item.n[Math.min(4, s.n || 1) - 1]; s.bx = s.bx || [];
   for (let j = 0; j < n; j++) { let X = Math.max(50, Math.min(W - 50, x + (j - (n - 1) / 2) * 90)), Y = Math.max(LANE_T + 40, Math.min(LANE_B - 40, y)); const d = Math.hypot(X - W / 2, Y - H / 2), k = 110; if (d < k) { X = W / 2 + (d > 1 ? (X - W / 2) / d : 0) * k; Y = H / 2 + (d > 1 ? (Y - H / 2) / d : 1) * k; }
-    if (s.ns) for (let q = 0; q < 4; q++) { const a = nestAt(q); if (Math.hypot(X - a.x, Y - a.y) < 125) { const u = GDIR[q], w = q < 2 ? Y - a.y : X - a.x; X = a.x - u[0] * 135 + (q < 2 ? 0 : w); Y = a.y - u[1] * 135 + (q < 2 ? w : 0); } }   // 둥지 안은 걸어서 못 들어가니 타워 쪽 길 위로
+    if (s.ns) for (let q = 0; q < 4; q++) { const a = nestAt(q); if (Math.hypot(X - a.x, Y - a.y) < 150) { const u = GDIR[q], w = q < 2 ? Y - a.y : X - a.x; X = a.x - u[0] * 160 + (q < 2 ? 0 : w); Y = a.y - u[1] * 160 + (q < 2 ? w : 0); } }   // 둥지 안은 걸어서 못 들어가니 타워 쪽 길 위로
     /* 바위벽 안이면 바깥으로 */ const h = { x: X, y: Y }; clampP(h); const b = { id: s.nid++, x: Math.round(h.x), y: Math.round(h.y) }; s.bx.push(b); ev.push({ k: 'it', w: 'box', x: b.x, y: b.y }); }
   while (s.bx.length > 8) s.bx.shift();
 }

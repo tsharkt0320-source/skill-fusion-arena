@@ -10,7 +10,7 @@ const duPut = (e, t) => { if (e.textContent !== t) e.textContent = t; }, duImg =
 
 function duoFrame(s, dt, now) {
   palFrame(s);
-  const solo = !!(s && s.wp && s.n === 1 && s.no > 0 && !s.dl && !s.rf), on = !!(s && s.wp && !s.over && ((s.co && s.n > 1) || solo));   // 혼자는 둥지가 걷힌 동안만 지도가 나온다.   // 끝나면 결과 글을 가리지 않게 지운다
+  const solo = !!(s && s.wp && s.n === 1 && s.no > 0 && !s.dl && !s.rf), on = !!(s && s.wp && !s.over && ((s.co && s.n > 1) || solo));   // 혼자는 문을 부술 수 있는 동안만 지도가 나온다.   // 끝나면 결과 글을 가리지 않게 지운다
   if (on !== DU.on) { DU.on = on; duMate.hidden = duMap.hidden = !on; document.body.classList.toggle('duoOn', on); }
   if (s !== DU.s) { DU.s = s; DU.hp = 0; DU.hurt = 0; }
   duoRing(on && !solo && !s.camp && !s.over ? s : null);
@@ -91,7 +91,7 @@ function duoMap(s, now) {
   const c = duMap.getContext('2d'), k = 206 / (Math.max(W, H) + 80), cn = (x, y) => { const a = (x - W / 2) * k, b = (y - H / 2) * k; return [108 + a, 108 + b]; };
   const dot = (o, r, col, ln) => { const p = cn(o.x, o.y); c.beginPath(); c.arc(Math.max(8, Math.min(208, p[0])), Math.max(8, Math.min(208, p[1])), r, 0, 7); c.fillStyle = col; c.fill(); if (ln) { c.lineWidth = 3; c.strokeStyle = '#fff'; c.stroke(); } };
   c.fillStyle = '#17294d'; c.fillRect(0, 0, 216, 216); c.fillStyle = '#2a4272'; c.fillRect(96, 0, 24, 216); c.fillRect(0, 96, 216, 24);
-  GATES.forEach((g, j) => { const p = cn(g[0], g[1]), v = Math.abs(p[0] - 108) < 20, x = Math.max(5, Math.min(211, p[0])), y = Math.max(5, Math.min(211, p[1])); c.fillStyle = s.gates && s.gates.includes(j) ? '#ff6a3d' : '#5b6f98'; c.fillRect(x - (v ? 16 : 5), y - (v ? 5 : 16), v ? 32 : 10, v ? 10 : 32); });
+  GATES.forEach((g, j) => { const p = cn(g[0], g[1]), v = Math.abs(p[0] - 108) < 20, x = Math.max(5, Math.min(211, p[0])), y = Math.max(5, Math.min(211, p[1])); if (s.ns && s.ns[j] === 2 && !s.rf) return; c.fillStyle = s.gates && s.gates.includes(j) ? '#ff6a3d' : '#5b6f98'; c.fillRect(x - (v ? 16 : 5), y - (v ? 5 : 16), v ? 32 : 10, v ? 10 : 32); });
   Exped.map(c, s, cn, k); ItemE.map(c, s, cn);
   if (s.lr && !s.rf) CFG.wave.lair.at.forEach(([x, y], i) => { if (s.lr[i] >= 2) return dot({ x, y }, 5, '#0e1a33', 0); dot({ x, y }, 12, s.lr[i] ? '#ff7a6a' : '#0e1a33', 0); dot({ x, y }, 8, LAIR[i][3], 0); });   // 네 소굴
   for (const m of s.m) if (m.hp > 0 && m.tm === s.mt && !m.dig && !m.hid) dot(m, m.ty === 'Y' ? 14 : 'BDQkw56789'.includes(m.ty) ? 10 : 5, '#ff7a6a');
