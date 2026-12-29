@@ -110,7 +110,7 @@
   const TEAM = [0x3d8bff, 0xff4d5e, 0x8fdc5a], BELLY = [0xc8e0ff, 0xffd0d6];
   // 게임 종류 → [만들기, 크기]. 대전 미니언은 팀마다 따로 만든다
   const DEF = {
-    m: tm_ => [M.skel(TEAM[tm_]), 1.27], r: tm_ => [M.owl(TEAM[tm_], BELLY[tm_]), 1.13], b: tm_ => [M.orc(0x7ab040, TEAM[tm_]), 1.67],   // 미니언 40 (시안 13, 예전 30)
+    m: tm_ => [M.skel(TEAM[tm_]), 1.27], r: tm_ => [M.owl(TEAM[tm_], BELLY[tm_]), 1.13], b: tm_ => [M.orc(0x7ab040, TEAM[tm_]), 1.67], R: tm_ => [M.skel(TEAM[tm_]), 2.4],   // 미니언 40 (시안 13, 예전 30)
     z: () => [M.crab(), .85], a: () => [M.puffer(), .85], c: () => [M.wolf(0x4a4c58, 0x8a8c98, 0xffffff), 1.0],
     e: () => [M.wolf(0x3a3a44, 0x5a5a66, 0xffe14a, 1), 1.45], B: () => [M.golem(), 2.1],
     J: () => [M.jelly(0xb551e6, 0x7a2fb0), 1.1], i: () => [M.jelly(0xb551e6, 0x7a2fb0), .62], f: () => [M.jelly(0x8fd8ff, 0x3df08a), 1.0], d: () => [M.crab(), 1.1], s: () => [M.crab(), 1.0], t: () => [M.frog(0x7a8a4a), 1.1], h: () => [M.frog(0x4fae6a), .9],   // 모델을 못 받았을 때
@@ -162,7 +162,7 @@
     5: ['dok', 3, 1.067, .4, .73], 6: ['mam', 3.1, 1.2, .4, .7], 7: ['jes', 3.6, 1, .5, .9], 8: ['box', 3.5, 1, .45, .8], 9: ['oct', 3.1, 1, .45, .76]
   };
   const CHF = '123456789', LANE = 'mrb';
-  const LATE = 'dJifsthQkwxn' + CHF, SLIM = 'vyoDuqXF' + LANE + LATE;
+  const LATE = 'dJifsthQkwxn' + CHF, SLIM = 'vyoDuqXFR' + LANE + LATE;
   const assets = Object.create(null);
   const bodyMat = new T.MeshLambertMaterial({ color: 0xd0d0d0, vertexColors: true, side: T.DoubleSide, shadowSide: T.FrontSide });
   const glowMat = new T.MeshBasicMaterial({ vertexColors: true });
@@ -202,7 +202,7 @@
           o.frustumCulled = false;   // 움직이는 뼈를 포함한 범위는 모델 전체로 검사한다
         });
         assets[ty] = { scene: result.scene, clips, height, walk, stride, contact, width: bounds.max.x - bounds.min.x };
-        if (LANE.includes(ty)) { const sc = gltf.SkU.clone(result.scene), q = sc.getObjectByName('body'); q.material = q.material.clone(); q.material.map = redMap(q.material.map); assets[ty + 1] = { ...assets[ty], scene: sc }; }
+        if (LANE.includes(ty)) { const sc = gltf.SkU.clone(result.scene), q = sc.getObjectByName('body'); q.material = q.material.clone(); q.material.map = redMap(q.material.map); assets[ty + 1] = { ...assets[ty], scene: sc }; if (ty === 'm') for (const k of ['', 1]) assets['R' + k] = { ...assets['m' + k], height: 3.7 }; }   // R: 대장 기사(시안 117)는 근접 기사를 두 배쯤 크게
       }, undefined, warn);
     };
     common = () => { common = null; for (const ty in MODELS) if (!LATE.includes(ty) && !LANE.includes(ty)) get(ty); };   // 어느 모드에서나 쓰는 것 (소환수·숲 몬스터). 판에 들어갈 때 받는다
@@ -228,6 +228,7 @@
       ring.position.y = .045; ground.add(ring);
     }
 
+    if (m.ty === 'R') { const f = typeof ShopE !== 'undefined' && ShopE.flag && ShopE.flag(m.tm & 1); if (f) { f.scale.setScalar(2.2); f.position.set(-.3, .5, -.75); f.rotation.y = PI / 4; g.add(f); } }   // 대장 깃발
     window.TOON_MLY[m.ty] = height + .3;
     const mixer = new T.AnimationMixer(model), clips = asset.clips;
     const idle = mixer.clipAction(clips.idle);
@@ -322,10 +323,10 @@
   }
 
   function mkToonMon(m) {
-    const asset = LANE.includes(m.ty) && (m.tm === 1 || m.tm === 3) && assets[m.ty + 1] || assets[m.ty];
+    const asset = (m.ty === 'R' || LANE.includes(m.ty)) && (m.tm === 1 || m.tm === 3) && assets[m.ty + 1] || assets[m.ty];
     if (asset) return makeModel(m, asset);
     const f = DEF[m.ty]; if (!f) return null;
-    const key = m.ty + (/[mrb]/.test(m.ty) ? m.tm : '');
+    const key = m.ty + (/[mrbR]/.test(m.ty) ? m.tm : '');
     if (!CACHE[key]) { const [g, s] = f(m.tm === 1 || m.tm === 3 || m.tm === 9 ? 1 : 0); g.scale.setScalar(s); CACHE[key] = g; }
     return CACHE[key].clone();
   }

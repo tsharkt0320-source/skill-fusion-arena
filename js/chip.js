@@ -66,5 +66,5 @@ const Chip = (() => {
   const tr = $('tr'), wv = $('wave'), home = [net, wv].map(e => [e, e.parentNode, e.nextSibling]); let row = '';
   function line(short) { const up = innerWidth <= innerHeight, k = up + '|' + (up && short); if (k === row) return; row = k; if (up) tr.prepend(net); else home[0][1].insertBefore(net, home[0][2]); if (up && short) net.after(wv); else home[1][1].insertBefore(wv, home[1][2]); }
   let wk = ''; const wave = (pic, t) => { line(!!pic && String(t).length < 5); const k = pic + '|' + t; if (k === wk) return; wk = k; $('wave').innerHTML = t === '' && !pic ? '' : '<span class="ci">' + (pic ? CHIP.ui(pic) : '') + '<b></b></span>'; if (t !== '' || pic) $('wave').querySelector('b').textContent = t; };
-  return { draw, wave, hide, tap, list: () => L.map((o, i) => { const r = els[i].getBoundingClientRect(); return { r: [r.left, r.top, r.width, r.height].map(Math.round), c: CHIP.col(o.k), t: o.t }; }) };
+  return { draw, wave, hide, show, tap, list: () => L.map((o, i) => { const r = els[i].getBoundingClientRect(); return { r: [r.left, r.top, r.width, r.height].map(Math.round), c: CHIP.col(o.k), t: o.t }; }) };
 })();
