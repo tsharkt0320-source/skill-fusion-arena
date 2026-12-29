@@ -48,12 +48,19 @@ const Dragon = (() => {
 })();
 // ---- 게임 화면 ----
 const DragonFx = (() => {
-  const T = window.THREE, SC = .72, RED = 0xff3b30, YEL = 0xffc62e, FIRE = [0xfff0b0, 0xff9a2a, 0xe03a10], F = { on: false, ok: () => !!D, zoom: 1, cx: 0, cz: 0 }, clamp = (v, a, b) => Math.max(a, Math.min(b, v));
-  let st = 0, D = null, cur = null, act = '', actT = 0, dead = 0, hp = 0, hot = 0, face = 0, px = 0, pz = 0, warn = 0;
+  const T = window.THREE, SC = .72, RED = 0xff3b30, YEL = 0xffc62e, FIRE = [0xfff0b0, 0xff9a2a, 0xe03a10], F = { on: false, ok: () => !!D, D: () => D, force: null, zoom: 1, cx: 0, cz: 0 }, clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+  let D = null, nm = '큰 용', cur = null, act = '', actT = 0, dead = 0, hp = 0, hot = 0, face = 0, px = 0, pz = 0, warn = 0;
   const V = new T.Vector3(), Zs = new Map(), puffs = [], plane = new T.PlaneGeometry(1, 1), disc = new T.CircleGeometry(1, 48), ring = new T.RingGeometry(.955, 1, 56); let pI = 0, ball = null;
-  function load() {
-    if (st || !window.GLTF || /[?&]nomodel/.test(location.search)) return; st = 1;
-    Dragon.make('fire', 0xff7a30).then(d => { d.g.scale.setScalar(SC); d.g.visible = false; scene.add(d.g); D = d; st = 2; }).catch(e => { st = 3; console.warn('큰 용 모델을 못 불러왔어요', e); });
+  // 붉은 불용과 검은 용(숨은 결말, 시안 118 가): 이번 판에 나올 용만 받아서 갈아 끼운다. 검은 용을 못 받으면 붉은 용, 그것도 못 받으면 예전 모양
+  const LOOK = { fire: ['큰 용', 0xff7a30, [0xfff0b0, 0xff9a2a, 0xe03a10]], abyss: ['검은 용', 0xa070ff, [0xf4dcff, 0xb464ff, 0x4c1ca6]] }, DS = {}, ask = {}; let look = 'fire';
+  const lookOf = s => (s.rf ? s.rf.bk : !s.fxd) ? 'abyss' : 'fire';
+  function load(n) {
+    if (ask[n] || !window.GLTF || /[?&]nomodel/.test(location.search)) return; ask[n] = 1;
+    Dragon.make(n, LOOK[n][1]).then(d => { d.g.scale.setScalar(SC); d.g.visible = false; scene.add(d.g); DS[n] = d; }).catch(e => { console.warn('큰 용 모델을 못 불러왔어요', e); if (n !== 'fire') load('fire'); });
+  }
+  function use(n) {
+    const d = DS[n] || (n !== 'fire' && DS.fire) || null; if (d !== D) { if (D) D.g.visible = false; D = d; } if (n === look) return; look = n; nm = LOOK[n][0]; edge.querySelector('em').textContent = nm;
+    LOOK[n][2].forEach((v, i) => { FIRE[i] = v; }); for (const p of puffs) { scene.remove(p.m); p.m.material.dispose(); } puffs.length = 0; if (ball) { scene.remove(ball); ball = null; }   // 불꽃 색도 바꾼다
   }
   // 만화 불꽃: 진한 테두리·중간·밝은 속 세 겹
   function flame() { const c = document.createElement('canvas'), hex = v => '#' + v.toString(16).padStart(6, '0'); c.width = c.height = 128; const g = c.getContext('2d'); for (const [r, col, oy] of [[56, FIRE[2], 0], [42, FIRE[1], 6], [22, FIRE[0], 14]]) { g.fillStyle = hex(col); g.beginPath(); for (let i = 0; i <= 40; i++) { const a = i / 40 * PI * 2, up = Math.max(0, -Math.sin(a)), q = r * (.82 + .05 * Math.sin(a * 3 + r) + .045 * Math.sin(a * 7 + r * 2) + .3 * Math.pow(up, 6)); g.lineTo(64 + Math.cos(a) * q, 66 + oy + Math.sin(a) * q); } g.fill(); } return new T.CanvasTexture(c); }
@@ -62,18 +69,19 @@ const DragonFx = (() => {
     const p = puffs[pI = (pI + 1) % puffs.length]; Object.assign(p, { x, y, z, vx, vy, vz, r: r * 2.3, l, grow, t: 0 }); p.m.visible = true; p.m.material.rotation = (rnd() - .5) * 1.1;
   }
   function stepPuffs(dt) { for (const p of puffs) { if (!p.m.visible) continue; p.t += dt; const k = p.t / p.l; if (k >= 1) { p.m.visible = false; continue; } p.x += p.vx * dt; p.y = Math.max(.25, p.y + p.vy * dt); p.z += p.vz * dt; p.m.position.set(p.x, p.y, p.z); p.m.scale.setScalar(p.r * (1 + p.grow * k) * (k > .55 ? (1 - k) / .45 : 1) + .01); p.m.material.opacity = k > .8 ? (1 - k) / .2 : 1; } }
-  const left = (z, now) => z.at ? z.t - (now - z.at) / 1000 : z.t, isLine = z => z.k === 'dLine' || z.k === 'dGate', onOf = z => CFG.wave.dragon[{ dLine: 'line', dDive: 'dive', dTail: 'tail', dBall: 'ball', dGate: 'gate' }[z.k]].on;
+  const left = (z, now) => z.at ? z.t - (now - z.at) / 1000 : z.t, isLine = z => z.k === 'dLine' || z.k === 'dGate' || z.k === 'dEye', KY = { dLine: 'line', dDive: 'dive', dTail: 'tail', dBall: 'ball', dGate: 'gate', dNight: 'night', dEye: 'eye', dMaw: 'maw', dStar: 'star' }, onOf = z => CFG.wave.dragon[KY[z.k]].on; F.puff = puff;
   function zones(s, now, dt) {
     for (const z of s ? s.zn : []) {
-      if (!isDrZ(z)) continue;
+      if (!isDrZ(z) || z.k === 'dNight') continue;   // 어둠과 구멍은 ending.js
       let v = Zs.get(z.id); const t = left(z, now), k = clamp(1 - t / z.t0, 0, 1), r = z.r / U, c = z.k === 'dBall' ? YEL : RED;
       if (!v) {
         const g = new T.Group(), geo = isLine(z) ? plane : disc, a = new T.Mesh(geo, fmat(c, .24)), b = new T.Mesh(geo, fmat(c, .34)), e = isLine(z) ? new T.LineSegments(new T.EdgesGeometry(plane), new T.LineBasicMaterial({ color: c, transparent: true, opacity: .95 })) : new T.Mesh(ring, fmat(c, .95));
         b.position.z = .01; e.position.z = .02; g.add(a, b, e); g.rotation.x = -PI / 2; v = { g, a, b, e };
         if (isLine(z)) { g.rotation.z = Math.atan2(-z.dy, z.dx) - PI / 2; g.scale.set(z.w / U, r, 1); g.position.set(X(z.x + z.dx * z.r / 2), .09, Z(z.y + z.dy * z.r / 2)); } else g.scale.set(r, r, 1);
-        scene.add(g); Zs.set(z.id, v);
+        scene.add(g); Zs.set(z.id, v); if (z.k === 'dEye') snd('ready');
       }
-      v.seen = true; if (!isLine(z)) { const h = z.k === 'dBall' && HV[z.w]; v.g.position.set(h ? X(h.x) : X(z.x), .09, h ? Z(h.y) : Z(z.y)); }
+      v.seen = true; if (z.k === 'dEye') { const L = v.g; L.rotation.z = Math.atan2(-z.dy, z.dx) - PI / 2; L.position.set(X(z.x + z.dx * z.r / 2), .09, Z(z.y + z.dy * z.r / 2)); }   // 처음 잠깐은 나를 따라 돈다
+      if (!isLine(z)) { const h = z.k === 'dBall' && HV[z.w]; v.g.position.set(h ? X(h.x) : X(z.x), .09, h ? Z(h.y) : Z(z.y)); }
       if (t > 0) { if (isLine(z)) { v.b.scale.y = k + .001; v.b.position.y = (k - 1) / 2; } else v.b.scale.setScalar(k + .001); }
       const lit = z.k === 'dGate' && t <= 0 && t > -onOf(z); v.g.visible = t > 0 || lit; if (lit) { v.a.material.opacity = .3; v.b.material.opacity = .25; v.b.material.color.set(FIRE[2]); v.e.material.opacity = .6 + .3 * Math.sin(now / 90); }
       if (t <= 0 && t > -onOf(z) && !s.over) {
@@ -83,6 +91,7 @@ const DragonFx = (() => {
           if (z.k === 'dGate' || !D || i % 3 === 2) { const q = rnd() * z.r / U; puff(X(z.x) + z.dx * q - z.dy * sd, .25, Z(z.y) + z.dy * q + z.dx * sd, 0, 2.6 + rnd() * 1.6, 0, .4 + rnd() * .25, .75, .5); }
           else { D.mouth(V); const q = Math.min(1, -t / .4), d = 3 + rnd() * 3 + q * 10, l = .5; puff(V.x, V.y, V.z, (X(z.x) + z.dx * d - z.dy * sd - V.x) / l, (.4 - V.y) / l, (Z(z.y) + z.dy * d + z.dx * sd - V.z) / l, .38, .68, 2.4); }
         }
+        if (z.k === 'dEye' && D && t > -CFG.wave.dragon.eye.go) for (let i = 0; i < 2; i++) puff(px + (rnd() - .5) * 2, 1 + rnd(), pz + (rnd() - .5) * 2, 0, 1, 0, .5, .5);
         if (z.k === 'dLine') shake = Math.max(shake, .08);
       }
       if (z.k === 'dBall') bigBall(z, t, dt);
@@ -100,23 +109,25 @@ const DragonFx = (() => {
   const say = (t, c, d) => BossFx.say(t, c, d);
   F.frame = (s, dt, now) => {
     if (s !== cur) { cur = s; dead = 0; act = ''; actT = 0; hp = 0; if (D) D.g.visible = false; }
-    const wv = s && s.mode === 'wave'; if (wv && s.wave >= WAVE_N - 10) load();
+    const wv = s && s.mode === 'wave'; if (wv && s.wave >= WAVE_N - 10) { const n = lookOf(s); load(n); use(n); }
     const m = wv && s.m.find(o => o.ty === 'Y' && o.hp > 0) || null; if (ball) ball.seen = 0;
     zones(wv ? s : null, now, dt); stepPuffs(dt); if (ball && !ball.seen) ball.visible = false;
     if (m && !s.over !== F.on) F.on = !F.on; else if (!m && F.on) F.on = false;
     const me = s && s.p[Game.me], bz = F.on && s.zn.some(z => z.k === 'dBall' && z.w === Game.me && left(z, now) > 0);
-    BossFx.bar(F.on ? { name: '큰 용', marks: CFG.wave.dragon.ph, hp: m.hp / m.mhp, ph: m.tired > 0 ? '지침' : ['하늘', '땅', '분노'][(m.dph || 1) - 1], tired: m.tired > 0, need: bz && me.hp > 0 && me.bs[0] && me.bs[0].cd <= 0 && !(me.anti > 0) } : null);
+    BossFx.bar(F.on ? { name: nm, marks: CFG.wave.dragon.ph, hp: m.hp / m.mhp, ph: m.tired > 0 ? '지침' : ['하늘', '땅', '분노'][(m.dph || 1) - 1], tired: m.tired > 0, need: bz && me.hp > 0 && me.bs[0] && me.bs[0].cd <= 0 && !(me.anti > 0) } : null);
     // 용이 화면 밖으로 나가지 않게: 카메라를 조금 물리고 용 쪽으로 옮긴다 (ui.js frame이 쓴다). 그래도 밖이면 가장자리에 표시
     { const h = HV[Game.me], k = Math.min(1, dt * 2.5), u = F.on && h ? [clamp((X(m.x) - X(h.x)) * .4, -4, 4), clamp((Z(m.y) - Z(h.y)) * .4, -4, 4)] : [0, 0]; F.zoom += ((F.on ? 1.22 : 1) - F.zoom) * k; F.cx += (u[0] - F.cx) * k; F.cz += (u[1] - F.cz) * k; }
     if (F.on || !edge.hidden) duoEdge(edge, F.on ? [X(m.x), Z(m.y)] : null);
     if (!D) return; actT = Math.max(0, actT - dt);
-    if (!m) { if (dead > 0) { dead -= dt; D.set('tired'); D.g.position.y = -Math.max(0, 1.2 - dead) * 1.6; D.update(dt); if (rnd() < dt * 20) puff(px + (rnd() - .5) * 3, .5, pz + (rnd() - .5) * 3, 0, 2.5, 0, .4, .6); if (dead <= 0) D.g.visible = false; } else D.g.visible = false; return; }
+    if (!m) { if (dead > 0 && s && s.rf) { D.set(s.rf.bk ? 'land' : 'tired'); D.g.visible = true; D.update(dt); }   // 이어서 결말 장면 (ending.js)
+      else if (dead > 0) { dead -= dt; D.set('tired'); D.g.position.y = -Math.max(0, 1.2 - dead) * 1.6; D.update(dt); if (rnd() < dt * 20) puff(px + (rnd() - .5) * 3, .5, pz + (rnd() - .5) * 3, 0, 2.5, 0, .4, .6); if (dead <= 0) D.g.visible = false; } else D.g.visible = false; return; }
     if (!D.g.visible) { px = X(m.x); pz = Z(m.y); D.g.visible = true; D.g.position.y = 0; hp = m.hp; }
     const q = Math.min(1, dt * 12); px += (X(m.x) - px) * q; pz += (Z(m.y) - pz) * q;
-    const z = s.zn.find(z => isDrZ(z) && left(z, now) > (z.k === 'dGate' ? -1 : -onOf(z))), t = z ? left(z, now) : 0; let pose = (m.dph || 1) > 1 ? 'land' : 'fly', to = null;
+    const zs = s.zn.filter(z => isDrZ(z) && z.k !== 'dStar' && left(z, now) > (z.k === 'dGate' ? -1 : -onOf(z))), z = zs.find(z => z.k === 'dEye') || zs[0], t = z ? left(z, now) : 0; let pose = (m.dph || 1) > 1 ? 'land' : 'fly', to = null;
     if (m.tired > 0) pose = 'tired';
-    else if (z) { pose = { dLine: t > .12 ? 'breath0' : 'breath1', dDive: t > .3 ? 'dive0' : 'dive1', dTail: t > 0 ? 'tail0' : 'tail1', dBall: t > .85 ? 'ball0' : 'ball1', dGate: t > .15 ? 'gust0' : 'gust1' }[z.k]; if (z.k === 'dLine') to = [z.dx, z.dy]; else if (z.k === 'dGate') to = [z.x + z.dx * z.r / 2 - m.x, z.y + z.dy * z.r / 2 - m.y]; else if (z.k !== 'dTail') to = [z.x - m.x, z.y - m.y]; }
+    else if (z) { pose = { dLine: t > .12 ? 'breath0' : 'breath1', dDive: t > .3 ? 'dive0' : 'dive1', dTail: t > 0 ? 'tail0' : 'tail1', dBall: t > .85 ? 'ball0' : 'ball1', dGate: t > .15 ? 'gust0' : 'gust1', dNight: 'roar1', dEye: t > 0 ? 'dive0' : 'dive1', dMaw: t > 3.6 || t < .1 ? 'roar1' : 'gust1' }[z.k]; if (z.k === 'dLine' || z.k === 'dEye') to = [z.dx * 99, z.dy * 99]; else if (z.k === 'dGate') to = [z.x + z.dx * z.r / 2 - m.x, z.y + z.dy * z.r / 2 - m.y]; else if (z.k !== 'dTail' && z.k !== 'dNight') to = [z.x - m.x, z.y - m.y]; }
     else if (actT > 0) pose = act === 'call' && actT > 1.1 ? 'roar0' : 'roar1';
+    if (F.force) [pose, to] = F.force;   // 결말 장면
     if (!to && !(z && z.k === 'dTail') && !(m.tired > 0)) { let b = 1e9; for (let i = 0; i < heroN(s); i++) { const p = s.p[i], d = Math.hypot(p.x - m.x, p.y - m.y); if (p.hp > 0 && d < b) { b = d; to = [p.x - m.x, p.y - m.y]; } } if (b === 1e9) to = [W / 2 - m.x, H / 2 - m.y]; }
     if (to && Math.hypot(to[0], to[1]) > 20) { const a = Math.atan2(to[0], to[1]) - face; face += Math.atan2(Math.sin(a), Math.cos(a)) * Math.min(1, dt * 5); }
     if (D.name !== pose) D.set(pose, /1$/.test(pose));
@@ -131,10 +142,13 @@ const DragonFx = (() => {
       else if (k === 'dTail') { shock(x, z, e.r / U, FIRE[1], .5); shake = Math.max(shake, .3); snd('maul', at); }
       else if (k === 'dLine') { for (let i = 1; i < 7; i++) decal(x + e.dx * i * 2.4, z + e.dy * i * 2.4, 1.5, 0x1a0c12, .4, 3); snd('fire', at); }
       else if (k === 'dGate') snd('fire', at);
+      else if (k === 'dEye') { snd('wv', { v: 1 }); shake = Math.max(shake, .25); }
+      else if (k === 'dMaw') { bam(x, z, e.r / U); snd('blast', at); }
+      else if (k === 'dStar') { shock(x, z, e.r / U, FIRE[1], .4); snd('hit2', at); }
     } else if (e.w === 'ball') { const c = e.ok ? YEL : FIRE[1]; shock(x, z, 2.6, c, .4); for (let i = 0; i < 12; i++) { const a = i / 12 * PI * 2; puff(x + Math.cos(a), 1, z + Math.sin(a), Math.cos(a) * 6, 2, Math.sin(a) * 6, .35, .5); } snd(e.ok ? 'blk' : 'blast', at); shake = Math.max(shake, .25); }
-    else if (e.w === 'dead') { dead = 2.6; actT = 0; bam(x, z, 5); snd('blast', at); say('큰 용을 쓰러뜨렸어요!', '#ffcf6b', 2.5); }
+    else if (e.w === 'dead') { dead = 2.6; actT = 0; const bk = Game.s.rf && Game.s.rf.bk; if (bk) shock(x, z, 5, FIRE[1], .6); else bam(x, z, 5); snd('blast', at); say(bk ? '검은 용이 멈췄어요' : nm + '을 쓰러뜨렸어요!', '#ffcf6b', 2.5); }
     else if (e.w === 'tired') say('지쳤어요!', '#7cf09a', 2.2);
-    else { act = e.w; actT = e.w === 'call' ? 1.6 : 1.5; for (let i = 0; i < 3; i++) later(() => shock(x, z, 5, FIRE[1], .5, 2.4), i * .3); shake = Math.max(shake, .3); snd('wv', { v: 1.4 }); say(...(e.w === 'call' ? ['꼬마용 둘이 날아와요', '#ffcf6b'] : e.w === 'land' ? ['큰 용이 땅에 내려왔어요', '#ffcf6b'] : ['큰 용이 분노했어요', '#ff5a4a']), 2); }
+    else { act = e.w; actT = e.w === 'call' ? 1.6 : 1.5; for (let i = 0; i < 3; i++) later(() => shock(x, z, 5, FIRE[1], .5, 2.4), i * .3); shake = Math.max(shake, .3); snd('wv', { v: 1.4 }); say(...(e.w === 'call' ? ['꼬마용 둘이 날아와요', '#ffcf6b'] : e.w === 'land' ? [nm + '이 땅에 내려왔어요', '#ffcf6b'] : [nm + '이 분노했어요', '#ff5a4a']), 2); }
   };
   return F;
 })();

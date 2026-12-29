@@ -70,6 +70,7 @@ Object.assign(SKICON, {
   frog: FI('M7 4a3.500 3.500 0 0 1 3.400 3h3.200A3.500 3.500 0 1 1 19.500 9.500C21 11 22 13 22 15c0 4-4 6-10 6S2 19 2 15c0-2 1-4 2.500-5.500A3.500 3.500 0 0 1 7 4zM7 14.500c2 3 8 3 10 0v2c-2 2.500-8 2.500-10 0z'), revw: PA('M3 8h15M13 3l5 5-5 5') + PA('M21 16H6M11 11.500L6 16l5 5'),
   heavy: CI(7, 17, 5) + PA('M11 13l2.500-2.500') + '<circle cx="17" cy="7" r="4.6" fill="none" stroke="currentColor" stroke-width="2.6"/>' + PA('M3 8v3M8 6v3'), icetag: PA('M12 2v13M6 5l12 7M18 5L6 12') + FI('M2 22l3-7 3 4 4-6 4 6 3-4 3 7z'),
   backst: FI('M20 2l2 2-10 11-3-3zM8 12l4 4-2 2-1.500-1.500L5 20l-2-2 3.500-3.500L5 13z') + PA('M14 20h7M18 16l3 4'), giant: CI(12, 5, 4) + FI('M4 10h16v7h-3v5h-4v-4h-2v4H7v-5H4z'),
+  lens: '<circle cx="14.500" cy="8.500" r="6" fill="none" stroke="currentColor" stroke-width="2.6"/>' + PA('M10 13l-3 3.500M12 7.500a3 3 0 0 1 3-2.300') + FI('M2 22l2.200-6 3.800 3.800z'),
   recoil: PA('M13 4a8 8 0 0 1 8 8 8 8 0 0 1-8 8zM13 12h8M16.500 5.500v13') + PA('M10 12H2M6 8l-4 4 4 4'), fstar: PA('M2 22L13 11M2 17v5h5') + FI('M16 1l1.900 4.600 5 .4-3.800 3.200 1.200 4.800L16 11.400l-4.300 2.600 1.200-4.800L9.100 6l5-.4z'),
   pillar: FI('M2 22v-5h5v5zM8.500 22V11h6v11zM16 22V4h6v18z') + PA('M2 13l3-3M8 7l3.500-3.500M11.500 7V3.500H8') + PA('M1 22h22'),
   duel: '<circle cx="12" cy="12" r="10.300" fill="none" stroke="currentColor" stroke-width="2"/>' + PA('M7 17L17 7M7 7l10 10M6 13.500l4.500 4.500M18 13.500L13.500 18'), cage: '<circle cx="12" cy="12" r="10.300" fill="none" stroke="currentColor" stroke-width="2"/>' + CI(12, 12, 2.500) + PA('M12 3v4M9.800 5.500L12 7.500l2.200-2M12 21v-4M9.800 18.500l2.200-2 2.200 2M3 12h4M5.500 9.800l2 2.200-2 2.200M21 12h-4M18.500 9.800l-2 2.200 2 2.200'),
@@ -187,8 +188,10 @@ function openSheet(kind) {
   const p = document.createElement('div'); p.className = 'lb-sheet'; box.append(p);
   const head = (ic, t) => { p.innerHTML = '<h3>' + sym(ic) + t + '</h3><button class="lb-x" aria-label="닫기">✕</button>'; p.querySelector('.lb-x').onclick = () => openSheet(''); };
   if (kind === 'story') {
-    const h = LB_HERO[Game.myHero]; head('book', h.who + ' 이야기');
+    const h = LB_HERO[Game.myHero]; head('book', h.who + ' 이야기'); setTimeout(() => { const b = document.createElement('button'); b.className = 'end-o'; b.innerHTML = '결말 책 <b>' + Ending.cnt() + '</b>'; b.onclick = () => openSheet('ends'); p.append(b); });   // 웨이브에서 본 결말 (ending.js)
     p.insertAdjacentHTML('beforeend', '<div class="lb-pic"><img src="' + heroImg(Game.myHero) + '" alt=""></div><p>' + h.story + '</p>' + '<p class="lb-tr"><b>패시브</b>' + heroPsTxt(Game.myHero) + '</p>' + (st => '<p class="lb-tr"><b>기본 공격</b>회피 ' + Math.round((st.ev || 0) * 100) + '% · 크리티컬 ' + Math.round((st.cr || 0) * 100) + '% (' + CFG.hero.crK + '배)</p>')(CFG.hero.st[HERO_CLS[Game.myHero]] || {}));
+  } else if (kind === 'ends') { head('book', '결말 책 ' + Ending.cnt()); Ending.book(p);
+  } else if (kind.startsWith('end:')) { const k = kind.slice(4); head('book', Ending.SC[k].n); Ending.page(p, k);
   } else if (kind === 'name') { head('two', '이름 바꾸기'); nameSheet(p);
   } else {
     head('door', '친구 방 번호');
@@ -320,7 +323,7 @@ function drawPickDetail() {
   const D = SK[id], base = id === 'dispel' || id === 'anti';
   const act = id === 'dispel' ? '앞으로 쏘아 상대의 안티·보호막·강화를 벗긴다' : id === 'anti' ? D.t + '초 동안 스킬과 상태 이상을 막는다' : SKILL_CARDS[id].act + (isGnd(id) ? ' (땅 스킬: 하늘 몬스터에게는 안 맞음)' : '');
   box.innerHTML = '<span class="bk-ic bk-' + (base ? 'fix' : tabOf(id)) + '"' + MySk.css(id) + '>' + icon(id) + MySk.badge(id) + '</span><span class="bk-tx"><b></b>' +
-    (D.cat === 'aura' ? '<i class="bk-st">' + (D.psv ? '패시브' : '오라') + '</i>' : '<i class="bk-st">' + sym('drop') + NM(D.mana) + '</i><i class="bk-st cd">' + sym('clk') + D.cd + '초' + (!CLS_ONLY ? '' : SKILL_CARDS[id].melee ? ' · 근접 영웅만' : SKILL_CARDS[id].far ? ' · 먼 거리 영웅만' : '') + '</i>') + '<span class="bk-act"></span></span>';
+    (D.cat === 'aura' ? '<i class="bk-st">' + (D.psv ? '패시브' : '오라') + '</i>' : '<i class="bk-st">' + sym('drop') + (D.kind === 'beam' ? '초당 ' + NM(D.mps) : NM(D.mana)) + '</i><i class="bk-st cd">' + sym('clk') + D.cd + '초' + (!CLS_ONLY ? '' : SKILL_CARDS[id].melee ? ' · 근접 영웅만' : SKILL_CARDS[id].far ? ' · 먼 거리 영웅만' : '') + '</i>') + '<span class="bk-act"></span></span>';
   box.querySelector('b').textContent = skName(id, HERO_CLS[Game.myHero], Game.myHero);
   box.querySelector('.bk-act').textContent = Pick.more ? act + '. ' + D.desc + (D.d ? ' · 피해 ' + NH(D.d) + (D.cnt > 1 ? '×' + D.cnt : '') : '') : act;
   box.setAttribute('aria-expanded', String(!!Pick.more));

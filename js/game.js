@@ -23,9 +23,9 @@ const Game = {
   heroes: ['lion', 'star']
 };
 
-const mainS = () => Game.main || Game.s;   // 거울 그림자 동안 Game.s는 내 작은 판이고, 본판은 Game.main (exped.js의 Duel)
+const mainS = () => Game.main || Game.endS || Game.s;   // 거울 그림자 동안 Game.s는 내 작은 판이고, 본판은 Game.main (exped.js의 Duel). 결말 장면 동안은 Game.endS (ending.js)
 function leaveGame() {   // 하던 판의 화면을 치운다 (로비로 갈 때, 한 판 더로 함께 고르러 갈 때)
-  Duel.off();
+  Duel.off(); Ending.quit();
   if (typeof quitBox !== 'undefined') quitClose();
   supSet(''); supHide(); if (typeof PowUI !== 'undefined') PowUI.close(); if (botCfgActive) { cfgSet(); botCfgActive = false; }
   Gate.drop(); Game.waiting = false; Game.s = null; MySk.reg(); resetScene(); Game.ph = 0; Game.load = null; for (const id of ['net', 'tr', 'topc', 'pad', 'hud']) $(id).hidden = true; hideBanner();
@@ -161,7 +161,7 @@ function seatWatch(s) {
 }
 // 함께 하는 웨이브 (시안 51): 한 명이 나가면 남은 사람이 혼자 이어서 한다. 방장은 하던 판 그대로, 손님은 받아 둔 상태로 새 판을 만들어서
 function friendGone() {
-  Duel.off();   const s = Game.s; if (!s || s.mode !== 'wave' || Game.role !== 'host') return;
+  Duel.off();   const s = mainS(); if (!s || s.mode !== 'wave' || Game.role !== 'host') return;
   for (let i = 1; i < s.p.length; i++) friendLeft(s, i); Net.stop(); Game.seats = []; Game.role = 'bot'; Game.waiting = false; hideBanner(); aloneNow(s);
 }
 function takeOver() {
@@ -213,13 +213,14 @@ function guestRecv(d) {
   } else if (d.t === 'lds') Gate.lds(d.l, d.go);   // 모두 몇 % 받았는지
   else if (d.t === 'room') roomGot(d);   // 방장이 시작하기를 기다리는 방
   else if (d.t === 'full') { showLobby('이미 시작했거나 자리가 찬 방이에요'); }
-  else if (d.t === 'bye') { if (Game.s && !Game.s.over) takeOver(); }   // 웨이브: 방장이 나감
+  else if (d.t === 'bye') { if (mainS() && !mainS().over) takeOver(); }   // 웨이브: 방장이 나감
   else if (d.t === 's') guestSnap(d);
   else if (d.t === 'pong') { Game.rtt = Math.round(performance.now() - d.c); Net.send({ t: 'rtt', v: Game.rtt }); }
 }
 function guestSnap(raw) {
   if (!Game.s) return;
-  const got = Game.in.take(raw); if (!got) return; Gate.close(); const d = got.st; if (d.dl) Duel.guest(d.dl); else Duel.off(); const s = Game.s;
+  const got = Game.in.take(raw); if (!got || Ending.on) return; Gate.close();   // 결말 장면을 보는 동안은 받기만 한다 (판은 이미 끝났다)
+  const d = got.st; if (d.dl) Duel.guest(d.dl); else Duel.off(); const s = Game.s;
   supGot(s, d.u || 0);   // 방장이 뽑은 깜짝 규칙 (예측이 어긋나지 않게 상태를 읽기 전에)
   const now = performance.now();
   const me = Game.me; s.p = d.p.map(unpack); const mine = s.p[me]; for (const q of s.p) q.fn = CFG.fuse.n[s.mode || 'lane'] || 0; if (d.aw && !s.dl) s.aw = d.aw; if (d.tv) s.rs = d.tv;
@@ -229,10 +230,10 @@ function guestSnap(raw) {
   if (d.a) { s.rw = [d.a[0], d.a[1]]; s.rd = d.a[2]; s.safe = d.a[3]; s.hold = d.a[4]; s.rt = d.a[5]; s.gp = d.a[6] || 0; s.gt = d.a[7] || 0; s.gw = d.a[8]; s.str = unpackStar(d.a[9]); s.ik = unpackIce(d.a[10]); }   // gp: 라운드 사이 (1 카메라 · 2 스탯 판), gt: 남은 시간, gw: 이긴 쪽
   if (d.rs) s.st = d.rs.map(a => ({ d: a[0], c: a[1], v: a[2], b: 0, pf: a[3] || 0, rec: a[4] || [], dn: a[5] || 0, dv: a[6] || 0 }));   // 결과 화면 기록
   s.over = d.over; s.winner = d.w; s.why = d.why; s.time = d.tm; s.t = mkTowers(s.mode).map((t, k) => Object.assign(t, { hp: d.t2[k] }));
-  s.m = d.m.map(a => ({ id: a[0], tm: a[1], ty: a[2], x: a[3], y: a[4], hp: a[5], mhp: a[6], f: a[7] & 7, psn: a[7] & 8 ? 1 : 0, crs: a[7] & 16 ? 1 : 0, ak: a[7] & 32 ? 1 : 0, dph: a[7] >> 6 & 3, tired: a[7] & 256 ? 1 : 0, evo: a[7] >> 9 & 3, summon: a[8] >= 0 ? 1 : 0, life: a[8], life0: 100, ...unpackMsk(s, a[9]) }));
+  s.m = d.m.map(a => ({ id: a[0], tm: a[1], ty: a[2], x: a[3], y: a[4], hp: a[5], mhp: a[6], f: a[7] & 7, psn: a[7] & 8 ? 1 : 0, crs: a[7] & 16 ? 1 : 0, ak: a[7] & 32 ? 1 : 0, dph: a[7] >> 6 & 3, tired: a[7] & 256 ? 1 : 0, evo: a[7] >> 9 & 3, sf: a[7] >> 11 & 15, summon: a[8] >= 0 ? 1 : 0, life: a[8], life0: 100, ...unpackMsk(s, a[9]) }));
   if (LANEM) { s.p.forEach((q, i) => { q.uns = d.vs >> i & 1; }); if (sightOn(s)) markUns(s, me); }
-  if (d.wv && s.wp && !s.dl) unpackWv(s, d.wv); if (s.dl) for (const q of s.p) q.ar = CFG.wave.duel.r;
-  unpackSx(s, d.sx); if (d.bo && s.bo) unpackBo(s.bo, d.bo);
+  if (d.wv && s.wp && !s.dl) { unpackWv(s, d.wv); shareMaw(s); } if (s.dl) for (const q of s.p) q.ar = CFG.wave.duel.r;
+  unpackSx(s, d.sx); if (d.bo && s.bo) { unpackBo(s.bo, d.bo); shareIce(s); }
   Game.snaps.push({ at: now, p: s.p.map(q => [q.x, q.y]) }); if (Game.snaps.length > 30) Game.snaps.shift();
   for (const e of got.ev) onEv(e);
   heroPs(s);   // 영웅 패시브 (rules.js)
@@ -253,6 +254,7 @@ function guestSnap(raw) {
 function guestLost() {
   if (!Game.s && Game.room && Game.role === 'guest') { const e = $('coRoom').querySelector('.wr-m'); if (e) e.textContent = '방장과 다시 연결하는 중…'; Game.rl = []; mateRow(); setTimeout(() => MySk.room(() => { if (Game.role === 'guest' && !Game.s && !(Net.conn && Net.conn.open)) Net.join(Game.code); }), 1200); return; }   // 시작을 기다리다 끊김
   if (!Game.s || Game.reconnTimer) return;
+  if (Ending.on) { Ending.lost = 1; return; }   // 결말을 다 본 뒤에 알린다
   if (Game.s.over) { if (resNote('방장이 나갔어요')) return; banner('방장과 연결이 끊겼어요', [['로비로', () => showLobby()]]); return; }
   let left = 30; const wave = Game.s.mode === 'wave';
   banner('연결 끊김 · 다시 연결 중 (30초)', wave ? [['혼자 이어 하기', takeOver]] : []);

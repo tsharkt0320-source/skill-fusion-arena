@@ -4,7 +4,7 @@ const Fx80 = (() => {
 if (!T3) return { fused() {}, hit() {}, cast() {}, sync() {}, sound() {}, clear() {} };
 const V3 = T3.Vector3, { tn, BX, CY, SP, TR, eo, bk, cl, keep, flameG } = Fx44.kit, C = Object.fromEntries(FUK.map(k => [k, parseInt(FU[k].c.slice(1), 16)]));
 const ON = new Map(), FIRE = new Map(), WEAK = new Map(), WK = new Map(); let hs = seats(() => 0);
-const slotFu = (o, id) => { const p = Game.s && Game.s.p[o], x = p && p.sk && p.sk.find(q => q.id === id); return x && x.fu ? isMy(id) ? id : FU_OF[x.fu] : ''; };
+const slotFu = (o, id) => { const p = Game.s && Game.s.p[o], x = p && p.sk && p.sk.find(q => q.id === id); return x && x.fu && !SF_A.includes(id) ? isMy(id) ? id : FU_OF[x.fu] : ''; };
 const LATE = new Map(), HEAD = new Map();   // 시안 84: 붙은 폭탄·메아리 자리, 머리 위 자물쇠·먹구름
 const col = k => isMy(k) ? parseInt(SK[k].my.c.slice(1), 16) : C[k];   // 내가 만든 스킬은 고른 색
 const pos = b => { if (b < 0) { const h = heroAt(-b - 1); return [X(h.x), Z(h.y)]; } const v = MV.get(b); return v ? [v.g.position.x, v.g.position.z] : null; };
@@ -104,7 +104,7 @@ const hit = e => { const k = FUK[e.e], p = Game.s && Game.s.p[e.a], my = p && p.
 const SD = { boom: ['blast', .7], fire: ['fire', .8], slow: ['ice', .8], bind: ['blk', .6], pull: ['move', .8], push: ['knock', .8], heal: ['shield', .5], shield: ['shield', .8], split: ['zap', .7], minion: ['summon', .6], haste: ['move', .6], weak: ['dark', .7], psn: ['dark', .5], seal: ['blk', .7], rev: ['dark', .5], lift: ['knock', .6], mana: ['zap', .5], swap: ['move', .9], bomb: ['blk', .4], echo: ['shield', .5], hide: ['move', .5], post: ['ice', .8], load: ['shield', .6], dark: ['dark', .9] };
 const sound = (e, snd) => { const q = e.z ? ['blast', e.e === FUK.indexOf('bomb') ? .7 : .45] : SD[FUK[e.e]]; snd(q[0], { v: q[1], gap: 60, x: e.x, y: e.y }); };
 // 라인전에서 합친 순간
-function fused(e) { const h = heroAt(e.b), a = SKI[e.a], b = SKI[e.c], c = C[FU_OF[b]]; shock(X(h.x), Z(h.y), 1.8, c, .5); stars(X(h.x), 1, Z(h.y), 14, [c, 0xffffff], 4, 4, .5); if (e.b === Game.me) flashText(fuName(a, b) + ' 완성!', FU[FU_OF[b]].c, fuTxt(b)); }
+function fused(e) { const h = heroAt(e.b), a = SKI[e.a], b = SKI[e.c], c = parseInt(fuCol(b).slice(1), 16); shock(X(h.x), Z(h.y), 1.8, c, .5); stars(X(h.x), 1, Z(h.y), 14, [c, 0xffffff], 4, 4, .5); if (e.b === Game.me) flashText(fuName(a, b) + ' 완성!', fuCol(b), fuTxt(b, a)); }
 function clear() { WK.clear(); for (const v of LATE.values()) release27(v.g); LATE.clear(); for (const v of HEAD.values()) release27(v); HEAD.clear(); for (const v of ON.values()) release27(v); ON.clear(); for (const M of [FIRE, WEAK]) { for (const v of M.values()) release27(v.g); M.clear(); } hs = seats(() => 0); }
 return { hit, cast, sync, sound, clear, fused };
 })();

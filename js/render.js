@@ -326,6 +326,7 @@ function mkTower(T) {
 // ---- 캐릭터와 미니언 모양 ----
 const MSC = { b: 1.45, c: 1.15, e: 1.75, B: 2.6, W: .8, G: 1.8, H: .6 }, MLY = { j: 1.3, K: 2.9, b: 2.0, c: 1.6, e: 2.3, B: 3.4, T: 2.3, A: 2.9, M: 3.6, S: 1.45, P: 1.45, W: 1.2, G: 2.8, H: 1.2, U: 1.7, O: 3.2, E: 3.5, N: 2.6 };   // 몬스터 크기, 이름표 높이
 function mkMinion(m) {
+  if (m.ty === 'O' && Game.s && Game.s.bo && Game.s.bo.ice) return IceFx.clone(m);   // 얼음 분신 (ice.js)
   if (m.ty === 'O' || m.ty === 'E' || m.ty === 'N') return Boss71.pup(m);   // 보스전 수정 기둥·알·새끼 괴수 (boss71.js)
   if (m.ty === 'M' || m.ty === 'A') return mkMach44(m);   // 미니타워·공성 전차 (fx44.js)
   if (m.ty === 'I') return FxLp.twin(m);   // 내 분신 (pow.js)
@@ -691,7 +692,7 @@ function resetScene() {
   for (const f of fx) killFx(f); fx.length = 0;
   events28.length = 0; paths28.clear();
   for (const m of Object.values(batches28 || {})) m.count = 0;
-  reset34(); reset44(); reset46(); reset52(); reset56(); reset64(); reset65(); reset68(); reset69(); reset76(); reset78(); reset79(); Chief.clear(); Fx80.clear(); Fx86.clear(); aimClear();
+  reset34(); reset44(); reset46(); reset52(); reset56(); reset64(); reset65(); reset68(); reset69(); reset76(); reset78(); reset79(); Chief.clear(); Fx80.clear(); Fx86.clear(); Fx115.clear(); SumFx.clear(); aimClear();
   for (const f of floats) f.d.remove(); floats.length = 0;
   for (const p of PP) { p.life = 0; p.m.visible = false; } for (const p of SPR) { p.life = 0; p.s.visible = false; }
   TV.forEach(t => { t.lab.className = 'tlab' + (Game.s && !Game.s.co && !mySide(t.tm) ? ' foe' : ''); t.last = ''; });
@@ -893,14 +894,14 @@ function syncMinions(s, dt) {
     if (m.ty === 'q' && m.fa !== undefined) v.face = PI / 2 - m.fa;   // 방패거북: 규칙이 정한 방패 쪽을 본다
     if (isCh(m) && m.fa !== undefined) { const q = PI / 2 - m.fa - v.face; v.face += Math.atan2(Math.sin(q), Math.cos(q)) * Math.min(1, dt * 9); }
     v.g.rotation.y = v.face;
-    const alt = monHeight40(m, v, dt, now); v.g.position.y += alt; if (v.g.monModel) v.g.monModel.ground.position.y = -alt; if (v.elRing) v.elRing.position.y = .06 - alt; if (m.big) v.g.scale.setScalar(1.4); if (m.evo) Fx86.body(m, v);
+    const alt = monHeight40(m, v, dt, now); v.g.position.y += alt; if (v.g.monModel) v.g.monModel.ground.position.y = -alt; if (v.elRing) v.elRing.position.y = .06 - alt; if (m.big) v.g.scale.setScalar(1.4); if (m.sf || m.evo) SumFx.body(m, v);
     v.ak = ak; v.hp = m.hp;
     if (LANEM) { const no = !same(s, m.tm, me) && m.uns >> (me & 1) & 1 && !s.over; if (no || !v.g.monModel) v.g.visible = !no; v.lab.style.visibility = no ? 'hidden' : ''; }   // 시야 밖의 적
     v.bar.style.width = (Math.max(0, m.hp) / m.mhp * 100).toFixed(0) + '%';
     if (m.hp > 0 && (m.psn || 0) > 0 && rnd() < dt * (2 + m.psn)) emit(wx, .9, wz, 'poison', 1, .5, 1.2);   // 중독
     if (m.hp > 0 && (m.crs || 0) > 0 && rnd() < dt * 5) emit(wx, 1.2, wz, 'dark', 1, .6, .5);   // 저주
     if (v.tl && m.life !== undefined) { const k = Math.max(0, m.life) / (m.life0 || m.life || 1); v.tlb.style.width = (k * 100).toFixed(1) + '%'; v.tlb.style.background = k > .3 ? '#b98cff' : '#ff9a6b'; }
-    v.labY = window.TOON_MLY?.[m.ty] || MLY[m.ty] || 1.45; v.labY = m.dig ? .9 : v.labY * (m.big ? 1.4 : m.evo ? Fx86.size(m) : 1) + alt;
+    v.labY = window.TOON_MLY?.[m.ty] || MLY[m.ty] || 1.45; v.labY = m.dig ? .9 : v.labY * (m.big ? 1.4 : m.sf || m.evo ? SumFx.size(m) : 1) + alt;
     if (m.ty === 'H' && rnd() < dt * 5) emit(wx, 1, wz, 'plain', 1, .5, 1, 0x9fffd0);
     if (v.g.userData.spin) v.g.userData.spin.rotation.y += dt * 3;
     v.wx = wx; v.wz = wz;
@@ -936,7 +937,7 @@ function syncTowers(s, mv) {
     const hp = Math.max(0, s && s.t[k] ? s.t[k].hp : t.mhp), mhp = s && s.t[k] ? s.t[k].mhp : t.mhp;   // 최대 체력은 야영지에서 늘어난다
     t.alive.visible = hp > 0; t.ruin.visible = hp <= 0; t.cr.rotation.y += .02;
     const txt = String(Math.ceil(hp * CFG.num.hp)); if (txt !== t.last) { t.n.textContent = txt; t.bar.style.width = (hp / mhp * 100).toFixed(1) + '%'; t.last = txt; }
-    t.show = hp > 0; Set104.tower(t, s, k);
+    t.show = hp > 0; Set104.tower(t, s, k); Tow.sync(t, s, k);
     t.ring.visible = !!(s && mv && !mySide(t.tm) && !s.co && hp > 0 && dist(mv, t) < TOWER_RANGE + 90);
   });
 }
@@ -1839,7 +1840,9 @@ function onEvFx(e) {
 // 새 스킬 사건 (시안 16): 되감기·자리 바꾸기·봉인·얼음·흡수·튕김·갈라짐
 function sxFx(e) {
   if (e.w === 'fu') return Fx80.hit(e);
+  if (e.w === 'ev3') return Fx115.hit(e);
   if (e.w === 'ev') return Fx86.hit(e);
+  if (Tow.sx(e) || SumFx.sx(e)) return;
   if (eventFx28(e)) return;
   if (skillHit27(e)) return;
   if (aimSx(e) || sxFx40(e) || sxFx44(e) || sxFx46(e) || sxFx52(e) || sxFx56(e) || sxFx64(e) || sxFx69(e) || sxFx76(e) || sxFx78(e) || Chief.sx(e) || sxLp(e) || sxBa(e)) return;
@@ -1998,7 +2001,7 @@ function syncSpecial(s, now, dt) {
     ice.visible = !!(h && p && p.frz > 0); if (ice.visible) { ice.position.set(X(h.x), .9, Z(h.y)); ice.scale.set(1.3, 1.9, 1.3); }
     if (!h || !p) continue;
     if (p.sil > 0 && rnd() < .5) emit(X(h.x), 2.3, Z(h.y), 'plain', 1, .3, .5, 0xb48cff);
-    syncHero27(h, p, now, dt);
+    syncHero27(h, p, now, dt); Lens.draw(i, h, p, now, dt);
     const rw = inScene(rwM[i] || (rwM[i] = (() => { const m = new T3.Mesh(G.ring, fmat(0x8affd0, .8)); m.rotation.x = -PI / 2; return m; })()));
     rw.visible = !!p.rw; if (p.rw) { rw.position.set(X(p.rw.x), .1, Z(p.rw.y)); rw.scale.setScalar(.6 + .4 * Math.max(0, p.rw.t) / SK.rewind.t); if (rnd() < .3) emit(X(p.rw.x), .5, Z(p.rw.y), 'plain', 1, .3, .8, 0x8affd0); }
   }

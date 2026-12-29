@@ -393,12 +393,13 @@ const BossFx = (() => {
   function ev(e) {
     if (e.k !== 'bo' || !B) return;
     const me = Game.me, k = ZK[e.z], x = X(e.x || 0), z = Z(e.y || 0);
+    if (iceOn && IceFx.fx(e)) return;
     if (Boss71.ev(e, k, BACT[e.c])) return;
-    if (e.w === 'go') { say('시작!', '#ffcf6b', 1); shake = Math.max(shake, .6); Boss71.shock(0, 0, 7, hot(), .6); sfx('explosion', .8); }
+    if (e.w === 'go') { say('시작!', '#ffcf6b', 1); shake = Math.max(shake, .6); Boss71.shock(B.g.position.x, B.g.position.z, 7, hot(), .6); sfx('explosion', .8); }
     else if (e.w === 'cast') {
       sfx('charge-up', e.n ? .5 : .8);
       if (!e.n && BACT[e.c] === 'rage') shake = Math.max(shake, .5);   // 공격마다 방법을 글로 띄우지 않는다 (2026-12-24 사용자): 바닥 예고와 몸짓으로만 알린다
-    } else if (e.w === 'hit' && IceFx.ev(e, k)) { hitT = .3; hitA = { iSpear: '', iSpike: 'spike', iHole: 'hole', iSnow: 'snow' }[k]; }
+    } else if (e.w === 'hit' && IceFx.ev(e, k)) { hitT = .3; hitA = { iSpear: '', iSpike: 'spike', iHole: 'hole', iSnow: 'snow', iVan: 'share' }[k] || ''; }
     else if (e.w === 'hit') {
       const [ps, sk, vol, tm] = HITS[k] || ['sweep', .45, 0]; hitT = ps ? tm || .35 : 0; if (ps) hitA = ps; shake = Math.max(shake, sk); sfx('hit-heavy', 1); if (vol) sfx('explosion', vol);
       if (!Boss71.old(e, k) && e.r) Boss71.shock(x, z, e.r / U, HOT, .3);
@@ -406,25 +407,27 @@ const BossFx = (() => {
       hitT = .35; hitA = 'mark'; sfx(e.ok ? 'sword-hit' : 'explosion', 1); shake = Math.max(shake, e.ok ? .3 : .6);
       pillar(x, z, e.ok ? 0xffd166 : hot(), .9, .4); Boss71.boom(x, z, 2.4, e.ok ? 0xffd166 : hot());
     } else if (e.w === 'block') { const h = heroAt(e.b); float(h.x, h.y, '막았다!', 'gold', '', 4.4); stars(X(h.x), 1.1, Z(h.y), 12, [0xffd166, 0xffffff], 4, 3, .5); }
-    else if (e.w === 'tired') { say('지쳤다!', '#8ffff0', 2); sfx('confirm', 1); stars(0, 4.4, 0, 14, [0xffe14a, 0xffffff], 3, 2, .6); }
-    else if (e.w === 'armor') { sfx('charge-up', 1); Boss71.shock(0, 0, 3.4, TEAL, .5); }
-    else if (e.w === 'strip') { say(e.b === me ? '갑옷을 벗겼다!' : '친구가 갑옷을 벗겼다!', '#8ffff0', 1.4); sfx('confirm', 1); Boss71.shock(0, 0, 4.4, TEAL, .5); stars(0, 2.6, 0, 18, [TEAL, 0xffffff], 5, 3, .6); }
+    else if (e.w === 'tired') { say('지쳤다!', '#8ffff0', 2); sfx('confirm', 1); stars(B.g.position.x, 4.4, B.g.position.z, 14, [0xffe14a, 0xffffff], 3, 2, .6); }
+    else if (e.w === 'armor') { sfx('charge-up', 1); Boss71.shock(B.g.position.x, B.g.position.z, 3.4, TEAL, .5); }
+    else if (e.w === 'strip') { say(e.b === me ? '갑옷을 벗겼다!' : '친구가 갑옷을 벗겼다!', '#8ffff0', 1.4); sfx('confirm', 1); Boss71.shock(B.g.position.x, B.g.position.z, 4.4, TEAL, .5); stars(B.g.position.x, 2.6, B.g.position.z, 18, [TEAL, 0xffffff], 5, 3, .6); }
     else if (e.w === 'share') { hitT = .35; hitA = 'share'; sfx(e.ok ? 'sword-hit' : 'explosion', 1); shake = Math.max(shake, e.ok ? .35 : .6); pillar(x, z, e.ok ? 0xffd166 : hot(), 1.6, .5); Boss71.boom(x, z, CFG.boss.share.r / U, e.ok ? 0xffd166 : hot()); if (e.ok) float(e.x, e.y, '함께 막았다!', 'gold', '', 3); }
     else if (e.w === 'cut') { say(e.b === me ? '친구가 사슬을 끊어 줬어요!' : '사슬을 끊었다!', '#ffe3a0', 1.6); sfx('confirm', 1); Boss71.shock(x, z, 2.6, YEL, .4); stars(x, 1.2, z, 18, [YEL, 0xffffff], 5, 3, .6); float(e.x, e.y, '끊었다!', 'gold', '', 3.4); }
-    else if (e.w === 'rest') { say(nm() + '가 숨을 고른다 · 카드를 골라요', '#ffe3a0', 2.6); sfx('confirm', 1); Boss71.shock(0, 0, 6, 0xffe3a0, .6); }
-    else if (e.w === 'phase') { say(e.y + '단계', '#ffcf6b', 1.8); shake = Math.max(shake, .6); Boss71.shock(0, 0, 8, hot(), .7); emit(0, 3.4, 0, iceOn ? 'ice' : 'fire', 26, 6, 5, iceOn ? 0xd6f0ff : 0xffb02e); sfx('explosion', .8); }
+    else if (e.w === 'rest') { say(nm() + '가 숨을 고른다 · 카드를 골라요', '#ffe3a0', 2.6); sfx('confirm', 1); Boss71.shock(B.g.position.x, B.g.position.z, 6, 0xffe3a0, .6); }
+    else if (e.w === 'phase') { say(e.y + '단계', '#ffcf6b', 1.8); shake = Math.max(shake, .6); Boss71.shock(B.g.position.x, B.g.position.z, 8, hot(), .7); emit(B.g.position.x, 3.4, B.g.position.z, iceOn ? 'ice' : 'fire', 26, 6, 5, iceOn ? 0xd6f0ff : 0xffb02e); sfx('explosion', .8); }
     else if (e.w === 'rev') { say(e.b === me ? '친구가 살려 줬어요!' : e.a === me ? '친구를 살렸다!' : '일어났다!', '#a9ff9a', 1.6); sfx('confirm', 1); pillar(x, z, 0x9dff8a, .9, .6); stars(x, 1, z, 14, [0x9dff8a, 0xffffff], 4, 3, .6); }
     else if (e.w === 'unanti') { const h = heroAt(e.b); float(h.x, h.y, '안티 벗겨짐', '', '', 4.4); if (e.b === me) say('안티가 벗겨졌다!', '#3fe8d0', 1.4); Boss71.shock(X(h.x), Z(h.y), 2, TEAL, .4); stars(X(h.x), 1.1, Z(h.y), 12, [TEAL, 0xffffff], 4, 3, .5); }
     else if (e.w === 'free') { say(e.b === me ? (e.a === me ? '풀렸다!' : '친구가 풀어 줬어요!') : e.a === me ? '친구도 풀어 줬다!' : '친구가 풀렸다!', '#8ffff0', 1.5); sfx('confirm', 1); Boss71.shock(x, z, 2.4, TEAL, .4); stars(x, 1, z, 14, [TEAL, 0xffffff], 4, 3, .5); }
     else if (e.w === 'res' && (k === 'bAsh' || k === 'bChain' || k === 'bFlip')) { const h = heroAt(e.b); float(h.x, h.y, e.ok ? '안 걸렸다!' : k === 'bAsh' ? '느려짐' : k === 'bFlip' ? '거꾸로!' : '묶임', e.ok ? 'gold' : '', '', 4.4); if (e.b === me) say(e.ok ? '안티로 넘겼다!' : k === 'bAsh' ? '느려졌다!' : k === 'bFlip' ? '거꾸로 움직여요!' : '묶였다!', e.ok ? '#ffe3a0' : '#5cb0ff', 2.2); if (e.b === me && !e.ok) keepT = performance.now() + 200; }
     else if (e.w === 'res') { if (e.ok && k !== 'bJudge') { const h = heroAt(e.b); float(h.x, h.y, '성공!', 'gold', '', 4.4); if (e.b === me) sfx('confirm', .7); } }
-    else if (e.w === 'dead') { sfx('explosion', 1); shake = Math.max(shake, .9); for (let i = 0; i < 3; i++) Boss71.shock(0, 0, 5 + i * 3, i % 2 ? 0xffd166 : hot(), .5 + i * .2); burst(0, 2.4, 0, hot(), 7, .5); emit(0, 2.5, 0, iceOn ? 'ice' : 'fire', 40, 7, 6, iceOn ? 0xd6f0ff : 0xffb02e); say(nm() + '를 쓰러뜨렸다!', '#ffcf6b', 1.6); }
+    else if (e.w === 'dead') { sfx('explosion', 1); shake = Math.max(shake, .9); for (let i = 0; i < 3; i++) Boss71.shock(B.g.position.x, B.g.position.z, 5 + i * 3, i % 2 ? 0xffd166 : hot(), .5 + i * .2); burst(B.g.position.x, 2.4, B.g.position.z, hot(), 7, .5); emit(B.g.position.x, 2.5, B.g.position.z, iceOn ? 'ice' : 'fire', 40, 7, 6, iceOn ? 0xd6f0ff : 0xffb02e); say(nm() + '를 쓰러뜨렸다!', '#ffcf6b', 1.6); }
   }
 
   // ---- 카메라: 세로·가로 모두 아래쪽에서 보스를 바라본다 (손님도 같은 방향) ----
+  let wide = 0;
   function camera(s, dt) {
-    const h = HV[Game.me], por = VW < VH, d = por ? NOKEY ? 31 : 29 : 21, k = fresh ? 1 : Math.min(1, dt * 5); fresh = false;
-    cx += (X(h.x) * (por ? .62 : .45) - cx) * k; cz += (Z(h.y) * (por ? .5 : .3) + Math.max(0, Z(h.y) - 8.5) * (por ? .8 : 1.15) - cz) * k; camX = cx; camZ = cz;
+    const h = HV[Game.me], por = VW < VH, tw = iceOn && s.zn.some(z => z.k === 'iTwin') ? 1 : 0, d = iceOn ? (por ? 36.5 : 23.5) * (1 + .16 * (wide += (tw - wide) * (fresh ? 1 : Math.min(1, dt * 3)))) : por ? NOKEY ? 31 : 29 : 21, k = fresh ? 1 : Math.min(1, dt * 5); fresh = false;
+    if (iceOn) { const g = B.g.position, q = 1 - .65 * wide; cx += ((X(h.x) * .42 + g.x * .38) * q - cx) * k * .6; cz += ((por ? (Z(h.y) * .36 + g.z * .44) * q - 1.3 : (Z(h.y) * .55 + g.z * .25) * q) - cz) * k * .6; camX = cx; camZ = cz; }   // 얼음공주는 돌아다녀서 공주와 나를 함께 담는다. 분신 셋이 나오면 넓게 본다 (시안 116)
+    else { cx += (X(h.x) * (por ? .62 : .45) - cx) * k; cz += (Z(h.y) * (por ? .5 : .3) + Math.max(0, Z(h.y) - 8.5) * (por ? .8 : 1.15) - cz) * k; camX = cx; camZ = cz; }
     const q = shake * .7, j = () => (rnd() - .5) * q;
     cam.position.set(cx + j(), d * .8 + j(), cz + d * .62 + (por ? 1.2 : .6)); cam.lookAt(cx, 0, cz + (por ? 1.6 : -1.1));
   }

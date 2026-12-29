@@ -2,7 +2,9 @@
 // 판정은 rules.js의 "스킬 진화"(EVF·stepEvo), 수치는 CFG.evo. 색은 원래 이펙트를 이어받고 하얀 번쩍임과 깜박임은 쓰지 않는다. 덧붙은 탄의 움직임은 태어난 자리에서 화면이 스스로 센다 (두 폰이 같다)
 const Fx86 = (() => {
 if (!T3) return { hit() {}, sync() {}, sound() {}, clear() {}, body() {}, size() { return 1; } };
-const { tn, BX, CY, eo, cl, keep, flameG } = Fx44.kit, C = { mbolt: 0xa77bff, arrows: 0xffc94a, snipe: 0xff7a5a, boomer: 0xffc04a, smash: 0xffa63a, whirl: 0x5fd0ff, finish: 0xff6a6a, drop: 0xff7a2a, strike: 0xffd83a, hammer: 0xd9a25a };
+const { tn, BX, CY, eo, cl, keep, flameG } = Fx44.kit, C = { mbolt: 0xa77bff, arrows: 0xffc94a, snipe: 0xff7a5a, boomer: 0xffc04a, smash: 0xffa63a, whirl: 0x5fd0ff, finish: 0xff6a6a, drop: 0xff7a2a, strike: 0xffd83a, hammer: 0xd9a25a,
+  homing: 0x7dfcff, split: 0xffe066, buck: 0xffd28a, tZap: 0x83deff, recoil: 0xffd890, fstar: 0xffe9a0, iorb: 0x9a5cff, magma: 0xff6a1a, rush: 0xffcf8a, stab: 0xc98aff, thrust: 0xa8e0ff, flip: 0xffd27a, counter: 0xffb86a,
+  bolt: 0x83deff, stars: 0x8f4dff, pillar: 0xc9a46a, tnt: 0xff7a3a, ball: 0x7b6bff, fwork: 0xff8a3a, twist: 0x9fe8d8 };
 const solid = (g, c, o = 1) => new T3.Mesh(g, fmat(c, o)), PV = new Map(), LV = new Map(), FV = new Map(), CR = new Map();
 const moon = () => keep('evMoon', () => { const s = new T3.Shape(); s.absarc(0, 0, 1, .25, PI - .25, false); s.absarc(0, -.42, 1.02, PI - .62, .62, true); s.closePath(); return new T3.ShapeGeometry(s, 18); });   // 초승달: 칼바람과 넓어진 베기
 const dart = () => keep('evDart', () => new T3.ConeGeometry(.2, 1, 6).rotateX(PI / 2)), rock = () => keep('evRock', () => new T3.DodecahedronGeometry(.5, 0));
@@ -15,13 +17,15 @@ function sweep(x, z, f, r, g, c, life) {   // 바닥을 쓸고 지나가는 초�
 function hit(e) {
   const x = X(e.x), z = Z(e.y), r = e.r / U, f = Math.atan2(e.dx, e.dy);
   if (e.t === 'wide') { const c = C[SKI[e.id]]; sweep(x, z, f, r, e.g, c, .3); if (!e.g) ringFx(x, z, r, c, .32); }
+  else if (e.t === 'swing' && e.far) { ringFx(x, z, r, 0xffc04a, .3); bits(x, z, 0xffc04a, 4, r * .8, .7, .2, .35); }   // 멀리서 쏘는 대장: 맞은 자리에서 둘레로
+  else if (e.t === 'pop') { shock(x, z, r, 0xffa63a, .45); bits(x, z, [0xd9b56a, 0x8a6238], 9, r, 1.6, .4, .6); }   // 허수아비가 쓰러지며 터짐
   else if (e.t === 'swing') sweep(x, z, f, r, 1.7, 0xffc04a, .32);
 }
-const sound = e => snd('move', { v: e.t === 'wide' ? .4 : .5, gap: 90, x: e.x, y: e.y });
+const sound = e => e.t === 'pop' ? snd('blast', { v: .55, gap: 90, x: e.x, y: e.y }) : snd('move', { v: e.t === 'wide' ? .4 : .5, gap: 90, x: e.x, y: e.y });
 function land(F, x, z) {   // 작은 것이 떨어진 순간
   const r = F.r / U, c = C[F.sk]; shock(x, z, r, c, .4); snd('blast', { v: .45, gap: 90, x: F.x, y: F.y });
-  if (F.sk === 'strike') { const m = solid(zig(), 0xffe676), n = solid(zig(), 0xffb92e), g = new T3.Group(); n.scale.set(1.35, 1.03, 1); n.position.z = -.03; g.add(n, m); g.position.set(x, 0, z); g.rotation.y = Math.atan2(cam.position.x - x, cam.position.z - z); addFx(g, .3, (f, k) => { m.material.opacity = n.material.opacity = 1 - k * k; }); }
-  bits(x, z, F.sk === 'hammer' ? [0xb98a55, 0x7d6147] : [c, 0x5a4038], 6, r, 1.3, .36, .5);
+  if (F.sk === 'strike' || F.sk === 'bolt') { const b = F.sk === 'bolt', m = solid(zig(), b ? 0xcdf3ff : 0xffe676), n = solid(zig(), b ? 0x4aa8ff : 0xffb92e), g = new T3.Group(); n.scale.set(1.35, 1.03, 1); n.position.z = -.03; g.add(n, m); g.position.set(x, 0, z); g.rotation.y = Math.atan2(cam.position.x - x, cam.position.z - z); addFx(g, .3, (f, k) => { m.material.opacity = n.material.opacity = 1 - k * k; }); }
+  bits(x, z, F.sk === 'hammer' || F.sk === 'pillar' ? [0xb98a55, 0x7d6147] : ['stars', 'bolt', 'twist', 'ball'].includes(F.sk) ? c : [c, 0x5a4038], 6, r, 1.3, .36, .5);
 }
 const drop = (M, on) => { for (const [id, v] of M) if (v.on !== on) { release27(v.g); M.delete(id); } };
 function sync(s, now, dt) {
@@ -51,11 +55,11 @@ function sync(s, now, dt) {
   if (CR.size) { const live = new Set(s.m.map(m => m.id)); for (const id of CR.keys()) if (!live.has(id)) CR.delete(id); }
 }
 // 진화한 소환수: 큰 몸, 대장은 왕관과 발밑 테두리 하나
-const size = m => m.evo > 1 ? 1.5 : 1.3;
+const size = m => m.ty === 'F' ? m.evo > 1 ? 1.2 : 1.1 : m.evo > 1 ? 1.5 : 1.3;   // 매는 날개가 넓어 조금만 커진다 (화면을 가리지 않게)
 function body(m, v) {
   v.g.scale.setScalar(size(m)); if (m.evo < 2) return; let g = CR.get(m.id); if (g && g.parent === v.g) return;
-  g = new T3.Group(); const h = (window.TOON_MLY || {})[m.ty] || MLY[m.ty] || 1.45, c = new T3.Group(); c.add(tn(CY(.27, .24, .17, 10), 0xffc93a, 0, 0, 0, .05)); for (let i = 0; i < 5; i++) { const a = i / 5 * PI * 2; c.add(tn(keep('evTip', () => new T3.ConeGeometry(.085, .22, 5)), 0xffd95a, Math.cos(a) * .22, .18, Math.sin(a) * .22, .035)); } c.position.y = h * .93;
-  const o = solid(G.ring, 0xffc93a, .8); o.rotation.x = -PI / 2; o.position.y = .07; o.scale.setScalar(.75); g.add(c, o); v.g.add(g); CR.set(m.id, g);
+  g = new T3.Group(); const h = m.ty === 'M' ? MLY.M - .75 : m.ty === 'X' ? 2.35 : (window.TOON_MLY || {})[m.ty] || MLY[m.ty] || 1.45, c = new T3.Group(); c.add(tn(CY(.27, .24, .17, 10), 0xffc93a, 0, 0, 0, .05)); for (let i = 0; i < 5; i++) { const a = i / 5 * PI * 2; c.add(tn(keep('evTip', () => new T3.ConeGeometry(.085, .22, 5)), 0xffd95a, Math.cos(a) * .22, .18, Math.sin(a) * .22, .035)); } c.position.y = h * .93; if (m.ty === 'F') { c.position.set(0, h * .93, .5); c.scale.setScalar(.8); }
+  const o = solid(G.ring, 0xffc93a, .8); o.rotation.x = -PI / 2; o.position.y = .07; o.scale.setScalar(.75); g.add(c); if (m.ty !== 'F') g.add(o); v.g.add(g); CR.set(m.id, g);
 }
 function clear() { for (const M of [PV, LV, FV]) { for (const v of M.values()) release27(v.g); M.clear(); } CR.clear(); }
 return { hit, sync, sound, clear, body, size };
@@ -64,9 +68,9 @@ return { hit, sync, sound, clear, body, size };
 // 야영지: 스킬 칸 아래에 무엇으로 진화하는지 적고, 3·5단계가 되는 순간 2초 동안 알린다 (누르는 것을 막지 않는다)
 const Evo = (() => {
   const box = document.createElement('div'); box.id = 'evo'; box.hidden = true; document.body.append(box); let was = null, tm = 0;
-  const row = (sl, one) => { const f = EVF[sl.id], L = CFG.evo.lv; if (f && one) { const k = sl.lv < L[0] ? 0 : 1, on = sl.lv >= L[1]; return '<span class="cp-ev"><em class="' + (on ? 'y2' : '') + '">' + (on ? '★ ' : L[k] + '단계: ') + EVT[f][k] + '</em></span>'; } return f ? '<span class="cp-ev">' + EVT[f].map((t, k) => sl.lv >= L[k] ? '<em class="' + (k ? 'y2' : 'y') + '">★ ' + t + '</em>' : k && sl.lv < L[0] ? '' : '<i>' + L[k] + '단계: ' + t + '</i>').filter(Boolean).join('<br>') + '</span>' : ''; };
+  const row = (sl, one) => { const f = EVF[sl.id], L = CFG.evo.lv; if (f && one) { const k = sl.lv < L[0] ? 0 : 1, on = sl.lv >= L[1]; return '<span class="cp-ev"><em class="' + (on ? 'y2' : '') + '">' + (on ? '★ ' : L[k] + '단계: ') + evTxt(sl.id, k) + '</em></span>'; } return f ? '<span class="cp-ev">' + [0, 1].map(k => [evTxt(sl.id, k), k]).map(([t, k]) => sl.lv >= L[k] ? '<em class="' + (k ? 'y2' : 'y') + '">★ ' + t + '</em>' : k && sl.lv < L[0] ? '' : '<i>' + L[k] + '단계: ' + t + '</i>').filter(Boolean).join('<br>') + '</span>' : ''; };
   function show(sl, st) {
-    box.style.setProperty('--g', st > 1 ? '#ffc93a' : '#7fd4ff'); box.innerHTML = '<div><div class="i bk-' + tabOf(sl.id) + '">' + icon(sl.id) + '</div><div><b>' + slName(sl) + ' ' + CFG.evo.lv[st - 1] + '단계 진화!</b><span>' + EVT[EVF[sl.id]][st - 1] + '</span></div></div>'; box.hidden = false; clearTimeout(tm); tm = setTimeout(() => { box.hidden = true; }, 2000);
+    box.style.setProperty('--g', st > 1 ? '#ffc93a' : '#7fd4ff'); box.innerHTML = '<div><div class="i bk-' + tabOf(sl.id) + '">' + icon(sl.id) + '</div><div><b>' + slName(sl) + ' ' + CFG.evo.lv[st - 1] + '단계 진화!</b><span>' + evTxt(sl.id, st - 1) + '</span></div></div>'; box.hidden = false; clearTimeout(tm); tm = setTimeout(() => { box.hidden = true; }, 2000);
     const p = Game.s.p[Game.me]; snd('card'); if (T3) shock(X(p.x), Z(p.y), 1.9, st > 1 ? 0xffc93a : 0x7fd4ff, .6);
   }
   function watch(s, on) {   // 매 장면. 손님은 방장의 답이 온 뒤에 알게 된다

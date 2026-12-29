@@ -1,7 +1,7 @@
 // ---------- 블렌더 모델 묶음 (시안 104): 원정 둥지·틈 경기장 · 타워 벽·대포·금·무너짐 · 스킬 물건. 모습만 바꾸고 판정은 없다 ----------
 // 모델은 models/set/nest·rift·tower-wave·tower-lane·items.glb 와 floor-a(보라)·floor-b(파랑).webp. 못 받으면 부르는 쪽의 예전 모양이 나온다. 만드는 스크립트는 시안공유/시안104-블렌더셋/만들기
 const Set104 = (() => {
-  const off = { nest: () => null, arena: () => null, make: () => null, geo: () => null, tower() { }, tick() { }, load() { }, begin() { }, has: () => false }; if (!T3 || !window.GLTF || /[?&](nomodel|no104)/.test(location.search)) return off;
+  const off = { nest: () => null, arena: () => null, make: () => null, geo: () => null, tower() { }, part: () => null, tick() { }, load() { }, begin() { }, has: () => false }; if (!T3 || !window.GLTF || /[?&](nomodel|no104)/.test(location.search)) return off;
   const T = T3, F = 'models/set/', Q = '?v=' + (window.GAMEV || 0), TAU = PI * 2, B = {}, wait = {}, lerp = (a, b, k) => a + (b - a) * k;
   const LIT = new T.MeshLambertMaterial({ color: 0xe6e6e6, vertexColors: true, flatShading: true, side: T.DoubleSide }), FLAT = new T.MeshBasicMaterial({ vertexColors: true, side: T.DoubleSide }), STONE = new T.MeshBasicMaterial({ color: 0xddcbb8, vertexColors: true, side: T.DoubleSide }), CRACK = new T.MeshBasicMaterial({ color: 0x8c7a70, vertexColors: true, side: T.DoubleSide }), DIM = LIT.clone(), tms = {}; DIM.color.set(0xc9c9c9);
   const team = c => tms[c] || (tms[c] = new T.MeshLambertMaterial({ color: c, vertexColors: true, flatShading: true, side: T.DoubleSide }));
@@ -70,5 +70,6 @@ const Set104 = (() => {
     balloon(c) { return G2(it('balloon_t', team(c)), it('balloon')); }
   };
   const make = (n, a) => { load('items'); return B.items ? MAKE[n](a) : null; }, geo = n => { load('items'); return B.items ? B.items[n] : null; };
-  return { load, nest, tick, arena, tower, make, geo, LIT, has: f => !!B[f], begin: () => load('items') };   // begin: 판을 시작할 때 스킬 물건을 미리 받는다
+  const part = (f, n) => { load(f); return B[f] && B[f][n] ? mk(f, n, STONE) : null; };   // 구운 색 그대로 쓰는 조각 (tow.js)
+  return { load, nest, tick, arena, tower, make, geo, part, LIT, has: f => !!B[f], begin: () => load('items') };   // begin: 판을 시작할 때 스킬 물건을 미리 받는다
 })();

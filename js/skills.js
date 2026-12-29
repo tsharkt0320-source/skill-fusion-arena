@@ -31,8 +31,8 @@ const SKILL_CARDS = {
   turret: { n: '마력 포탑', tab: 'sum', act: '포탑을 세워 두고 대신 쏘게 한다',
     mana: 25, cd: 20, d: 4, kind: 'turret', hp: 40, life: 15, rng: 450, rec: 0.15, desc: '15초 동안 가까운 적을 쏘는 포탑',
     fx: [['ring', 1.25, 1.2, 0xb98cff, .4], ['emit', 1.25, .4, 'light', 10, 2, 3], ['banner'], ['summon', 1.25, 0xb98cff]], ult: null },
-  tele: { n: '순간이동', tab: 'uti', act: '앞으로 순간 이동해 자리를 옮긴다',
-    mana: 20, cd: 11, kind: 'tele', dist: 280, wind: 0.02, desc: '누르는 즉시 앞으로 280 이동',
+  tele: { n: '순간이동', tab: 'uti', act: '앞으로 순간 이동하고, 한 번 더 누르면 떠난 자리로 돌아온다',
+    mana: 20, cd: 11, kind: 'tele', dist: 280, wind: 0.02, back: 3, desc: '누르는 즉시 앞으로 280 이동. 3초 안에 한 번 더 누르면 떠난 자리로 돌아감',
     fx: [['emit', null, .8, 'dark', 8, 1.5, 1], ['banner'], ['ghosts', 4, .3, .045], ['leave', 0x9a7ad8, 2.6, .25, 10, 0xc9a0ff]], ult: null },
   barrier: { n: '보호막', tab: 'def', act: '어느 쪽이든 피해를 일정량 대신 받는다',
     mana: 20, cd: 12, kind: 'barrier', amt: 20, t: 3, desc: '3초 동안 피해 20 흡수',
@@ -371,7 +371,10 @@ const SKILL_CARDS = {
     fx: [], ult: null },
   pPair: { n: '짝꿍 버튼', tab: 'pas', act: '옆 칸 스킬을 이어 써서 빨리 다시 쓴다', psv: 1,
     kind: 'aura', val: 0.2, t: 2, desc: '바로 옆 칸의 스킬을 2초 안에 이어 쓰면 뒤에 쓴 스킬의 쿨타임 -20% · 나만 받음',
-    fx: [], ult: null }
+    fx: [], ult: null },
+  lens: { n: '돋보기 광선', tab: 'atk', act: '화면을 누르고 있는 동안 햇빛을 모아 태운다', far: 1, nw: 1,
+    mana: 0, mps: 8, cd: 16, d: 5, kind: 'beam', rng: 320, r: 14, top: 3, ht: 3, tick: .5, turn: 72, wind: .3, desc: '버튼을 누른 뒤 화면을 누르고 있으면 나가고, 떼면 멈춤 (초당 마나 8). 같은 적을 이어 맞히면 3초에 걸쳐 피해가 세 배까지 오름. 쏘는 동안 걷지 못하고 조준은 천천히 따라감',
+    fx: [['banner']], ult: null }
 };
 // 영웅마다 한 번만 정하는 무기 모습 (2026-12-22 사용자). 무기 스킬(wpn)은 이 표대로 보인다. 새 영웅은 HERO에 한 줄 넣고, 없으면 같은 직업 것을 쓴다
 // n 무기 이름 · shot 모양(render.js: blade 칼날 · star 별 · arrow 화살) · c 색 · nm 그 스킬의 다른 이름

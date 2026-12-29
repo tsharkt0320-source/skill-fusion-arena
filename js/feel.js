@@ -140,7 +140,7 @@ function tryPress(k) {
   const v = s.p[Game.me], sl = v && v.sk[k]; if (!sl || SK[sl.id].cat === 'aura' || v.hp <= 0) return;
   let msg = '';
   if (v.sil > 0) msg = '봉인 중';
-  else if (sl.cd > 0.05 && !(SK[sl.id].kind === 'blink' && sl.ch > 0)) msg = '쿨타임 ' + (sl.cd < 1 ? sl.cd.toFixed(1) : Math.ceil(sl.cd)) + '초';
+  else if (sl.cd > 0.05 && !(SK[sl.id].kind === 'blink' && sl.ch > 0) && !(sl.id === 'tele' && v.tb > 0)) msg = '쿨타임 ' + (sl.cd < 1 ? sl.cd.toFixed(1) : Math.ceil(sl.cd)) + '초';
   else if ((v.mp || 0) < castMana(v, sl)) msg = '마나 부족';
   else msg = askMsg44(s, v, sl.id);
   if (msg) showPressFailure($(SLOT_IDS[k]), msg);
@@ -221,7 +221,7 @@ function hitFx(e, nf) {
 }
 
 // ---------- 사건 (render.js onEv 뒤) ----------
-const SX_SND = { rw: ['tele', .8], swap: ['tele', .8], sil: ['dark', .8], frz: ['ice', 1], wallHit: ['ice', .6, 80], wallOff: ['ice', .6, 80], air: ['move', .8, 80], trap: ['hit2', .8, 80], tired: ['hit2', .6, 80], ctr: ['hit2', 1],
+const SX_SND = { tback: ['tele', .9], tbhit: ['blast', .45, 160], tthit: ['blk', .35, 160], tCry: ['wv', 1.2], rw: ['tele', .8], swap: ['tele', .8], sil: ['dark', .8], frz: ['ice', 1], wallHit: ['ice', .6, 80], wallOff: ['ice', .6, 80], air: ['move', .8, 80], trap: ['hit2', .8, 80], tired: ['hit2', .6, 80], ctr: ['hit2', 1],
   pop: ['blast', .9, 60], bang: ['blast', .9, 60], ram: ['hit2', 1], ham: ['slash', .8, 60], bump: ['slash', .8, 60], hamUp: ['hit0', .8, 60], grow: ['hit0', .8, 60], brk: ['thit', .9, 80], bld: ['thit', .9, 80], mini: ['bolt', .3, 120],
   splash: ['ice', .7, 80], tblk: ['blk', .5, 120], shd: ['shield', .5, 80], dispelHit: ['dispel', .7, 80], antiAbsorb: ['blk', .8, 90],
   tri: ['zap', .9, 60], fwork: ['blast', .9, 60], fin46: ['slash', 1, 60], cut: ['slash', .8, 60], stab: ['slash', .9, 60], flip: ['slash', .9, 60], gate: ['thit', .9, 60], stomp: ['hit2', .8, 60], drum: ['earth', .8, 60],   // 시안 46
@@ -266,6 +266,8 @@ function feelEv(e, sh0, nf) {
       const q = SX_SND[e.w], h = e.x === undefined ? HV[e.b ?? e.a] : e;
       if (e.w === 'fu') Fx80.sound(e, snd);
       else if (e.w === 'ev') Fx86.sound(e);
+      else if (e.w === 'ev3') Fx115.sound(e);
+      else if (e.w === 'sf') { const q = [['wv', .35, 300], ['dark', .7, 200], ['dark', .6, 200], 0, 0, ['wv', .5, 120], ['blast', .22, 160], ['blast', .85, 90], ['slash', .3, 160], ['blast', .65, 90]][e.n]; if (q) snd(q[0], { v: q[1], gap: q[2], x: e.x, y: e.y }); }   // 소환 융합 (sumfuse.js)
       else if (e.w === 'hop') sfx('fire-crackle', .8, 80);
       else if (e.w === 'targetHit') { if (e.sk === 'tZap') snd('zap', { v: .8, gap: 60, ...(h ? { x: h.x, y: h.y } : {}) }); }
       else if (q) snd(q[0], { v: q[1], gap: q[2], ...(h && h.x !== undefined ? { x: h.x, y: h.y } : {}) });

@@ -107,23 +107,24 @@ function updateUI(v, s, dt) {
   PadE.sync(v); $('pad').classList.toggle('held', (v.lock || 0) > 0.05);
   for (let k = 0; k < 8; k++) {
 
-    const b = $(SLOTS[k]), sl = v.sk[k], D = sl && SK[sl.id], spinning = sl && (spinOn(v, sl.id) || (sl.id === 'rebuild' && v.brk) || again46(v, sl.id));   // 한 번 더 누르는 상태
+    const b = $(SLOTS[k]), sl = v.sk[k], D = sl && SK[sl.id], spinning = sl && (spinOn(v, sl.id) || (sl.id === 'rebuild' && v.brk) || again46(v, sl.id) || (sl.id === 'lens' && v.lz > 0));   // 한 번 더 누르는 상태
+    const back = sl && sl.id === 'tele' && v.tb > 0, lab = !sl ? '' : back ? '돌아가기' : sl.fu ? slName(sl) : skName(sl.id, v.cls, Game.myHero);   // 순간이동은 떠난 자리로 돌아갈 수 있는 동안 이름이 바뀐다
     const visible = !!D && !v.bs?.[BASE_SLOTS.indexOf(k)], aura = visible && D.cat === 'aura';
-    const mana = visible && !aura ? NM(castMana(v, sl)) : '';   // 버튼 글자는 이름과 마나만 (단계는 카드에 나온다)
+    const mana = visible && !aura ? sl.id === 'lens' ? NM(lensMp(sl)) + '/초' : NM(castMana(v, sl)) : '';   // 버튼 글자는 이름과 마나만 (단계는 카드에 나온다)
     const sig = visible ? [sl.id, isMy(sl.id) ? sl.fu + SK[sl.id].n : sl.fu || '', mana, !!spinning, evStage(s, sl)].join('|') : '-';   // 빈칸은 안 보인다
     if (Game.slotSig[k] !== sig) {
       Game.slotSig[k] = sig;
       b.hidden = !visible;
       if (visible) {
         b.className = aura ? 'sk aura' : spinning && bid(sl.id) === 'whirl' ? 'sk turning' : 'sk'; if (!spinning && aimed(sl.id)) b.classList.add('aimk'); b.style.borderColor = spinning ? '#ffc343' : CATC[D.cat];
-        b.innerHTML = '<span class="sk-name' + PadE.sm(sl.fu ? slName(sl) : skName(sl.id, v.cls, Game.myHero)) + '">' + (sl.fu ? slName(sl) : skName(sl.id, v.cls, Game.myHero)) + '</span>' + (sl.fu ? '<i class="fu-b" style="background:' + FU[fuE(sl)].c + '">' + (isMy(sl.id) ? MySk.eic(SK[sl.id].my.e) : icon(sl.fu)) + '</i>' : '') + (aura ? '' : '<span class="lv base-mana">' + mana + '</span>') + (aura ? '' : '<em>' + KEYS[k] + '</em>')  + '<span class="cdv" hidden></span>';
+        b.innerHTML = '<span class="sk-name' + PadE.sm(lab) + '">' + lab + '</span>' + (sl.fu ? '<i class="fu-b" style="background:' + (isMy(sl.id) ? FU[fuE(sl)].c : fuCol(sl.fu)) + '">' + (isMy(sl.id) ? MySk.eic(SK[sl.id].my.e) : icon(sl.fu)) + '</i>' : '') + (aura ? '' : '<span class="lv base-mana">' + mana + '</span>') + (aura ? '' : '<em>' + KEYS[k] + '</em>')  + '<span class="cdv" hidden></span>';
       }
       b.classList.toggle('ev1', visible && evStage(s, sl) === 1); b.classList.toggle('ev2', visible && evStage(s, sl) === 2);   // 스킬 진화: 별 하나·둘
       if (visible && bid(sl.id) === 'whirl') b.setAttribute('aria-pressed', String(!!spinning)); else b.removeAttribute('aria-pressed');
     }
     if (!visible || aura) continue;   // 오라는 누르지 않아도 늘 켜져 있다
     b.classList.toggle('nomp', (v.mp || 0) < castMana(v, sl));
-    drawCooldown(b, sl.cd, spinning ? 0.3 : skCd(v, sl));
+    drawCooldown(b, sl.id === 'tele' && v.tb > 0 ? 0 : sl.cd, spinning ? 0.3 : skCd(v, sl));
   }
   updateBaseButtons(v);
   // 카드: 고른 뒤 방장 답이 오기 전에는 숨긴다 (1초 지나도 그대로면 다시 보여 준다)
@@ -185,7 +186,7 @@ function frame(now) {
   if (s) {
     const views = getViews(), me = Game.me; side = me & 1 && !s.co ? -1 : 1;
     for (let i = 0; i < heroN(s); i++) { if (feelFrozen(i)) continue; syncHero(i, views[i], dt); heroAnim(i, views[i], dt); feelHero(i, views[i], dt); }   // 히트 스톱 동안은 영웅 그림을 멈춘다
-    sync79(s, dt); syncMinions(s, dt); syncTowers(s, views[me]); syncProj(s, now); Fx80.sync(s, now, dt); syncLp(s, now, dt); Chief.sync(s, dt, now); Fx86.sync(s, now, dt); syncZones(s, now, dt); syncSpecial(s, now, dt); syncField40(s, now, dt); syncBody40(s, now, dt); syncField44(s, now, dt); syncBody44(s, now, dt); syncField46(s, now, dt); syncBody46(s, now, dt); syncField52(s, now, dt); syncField64(s, now, dt); syncBody52(s, now, dt); syncBody65(s, now, dt); syncBody68(s, now, dt); syncBody69(s, now, dt); syncMsk56(s, now, dt); syncMsk76(s, now, dt); syncMsk78(s, now, dt);
+    sync79(s, dt); syncMinions(s, dt); syncTowers(s, views[me]); syncProj(s, now); Fx80.sync(s, now, dt); syncLp(s, now, dt); Chief.sync(s, dt, now); Fx86.sync(s, now, dt); Fx115.sync(s, now, dt); SumFx.sync(s); syncZones(s, now, dt); syncSpecial(s, now, dt); syncField40(s, now, dt); syncBody40(s, now, dt); syncField44(s, now, dt); syncBody44(s, now, dt); syncField46(s, now, dt); syncBody46(s, now, dt); syncField52(s, now, dt); syncField64(s, now, dt); syncBody52(s, now, dt); syncBody65(s, now, dt); syncBody68(s, now, dt); syncBody69(s, now, dt); syncMsk56(s, now, dt); syncMsk76(s, now, dt); syncMsk78(s, now, dt);
     { const f = s.tv && s.p[me].hp <= 0 && s.p[palTv(me)].hp > 0 ? palTv(me) : me; focusX = X(HV[f].x) + DragonFx.cx; focusZ = Z(HV[f].y) + DragonFx.cz; }   // 2대2에서 쓰러져 있는 동안은 친구를 지켜본다
     updateUI(views[me], s, dt); FuseUI.frame(s); PowUI.frame(s);
     Game.offX *= 0.85; Game.offY *= 0.85;
@@ -205,6 +206,7 @@ function frame(now) {
   duoFrame(s, dt, now);   // 함께 하는 웨이브: 작은 지도·친구 칸·방향 표시·살리기 고리 (duo.js)
   Past81.frame(s, dt); Run111.frame(s, dt); Lake111.frame(s, dt);   // 보스전 완벽한 순간 (past.js)
   DragonFx.frame(s, dt, now);   // 웨이브 30 큰 용 (dragon.js)
+  Ending.frame(s, dt, now);   // 검은 용의 어둠과 구멍, 결말 장면 (ending.js)
   if (typeof ItemE !== 'undefined') ItemE.frame(s, dt, now);   // 보물 상자·전환 버튼 (item.js)
   if (typeof ShopE !== 'undefined') ShopE.frame(s, dt);   // 라인전 돈·상점 (shop.js)
   Exped.frame(s, dt, now);   // 원정 웨이브: 둥지·틈 안 경기장·귀환 (exped.js)

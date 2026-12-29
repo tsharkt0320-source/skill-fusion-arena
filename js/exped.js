@@ -122,7 +122,7 @@ const Exped = (() => {
       if (e.w === 'open') { shake = .4; snd('dark'); snd('wv'); flashText('틈이 열렸어요', '#d08cff', '되살아나기 ' + e.r + '번'); }
       else if (e.w === 'down') { flashText('다시 일어나요', '#ffd166', '되살아나기 ' + e.r + '번 남음'); snd('die'); }
       else if (e.w === 'next') { snd('wc'); shock(0, 0, 6, 0xffd166, .6); }
-      else if (e.w === 'boss') { flashText(e.ty === 'Y' ? '붉은 불용' : { Q: '여왕벌', k: '땅굴 왕', w: '거미 여왕' }[e.ty], e.ty === 'Y' ? '#ff8a4a' : '#d08cff', e.n + ' / 4'); shake = Math.max(shake, .3); snd('wv'); }
+      else if (e.w === 'boss') { flashText(e.ty === 'Y' ? Game.s.rf && Game.s.rf.bk ? '검은 용' : '붉은 불용' : { Q: '여왕벌', k: '땅굴 왕', w: '거미 여왕' }[e.ty], e.ty === 'Y' && !(Game.s.rf && Game.s.rf.bk) ? '#ff8a4a' : '#d08cff', e.n + ' / 4'); shake = Math.max(shake, .3); snd('wv'); }
     } else if (e.k === 'du') {
       if (e.w === 'open') { flashText('거울 그림자', '#9fc8ff', '나와 똑같은 스킬을 쓰는 그림자예요'); snd('dark'); }
       else if (e.w === 'go') { flashText('시작!', '#fff'); snd('wv'); }

@@ -39,7 +39,7 @@ function showResult(s) {
   const cmp = s.bo ? Past81.card(s) : null;   // 지난번의 나와 비교 (past.js)
   const bt = el72('div', 'rs-b'), add = (n, c, f) => { const b = el72('button', c, n); b.onclick = f; bt.append(b); };
   if (!guest) add('한 판 더', 'lb-gold', restart); add('로비로', 'rs-g', () => showLobby());
-  box.append(el72('h2', win ? '' : 'lose', title)); if (cmp) box.append(Past81.stars98(s)); if (op) box.append(op); box.append(el72('p', 'rs-s', sub), vs); box.classList.toggle('cmp', !!cmp); if (cmp) box.append(cmp); if (guest) box.append(el72('p', 'rs-s', '방장이 한 판 더를 누르면 함께 스킬을 골라요')); box.lastChild.id = guest ? 'rsNote' : ''; box.append(bt);
+  box.append(el72('h2', win ? '' : 'lose', title)); if (cmp) box.append(Past81.stars98(s)); if (op) box.append(op); box.append(el72('p', 'rs-s', sub), vs); { const e = wave && Ending.note(s); if (e) vs.before(el72('p', 'rs-s rs-e', e)); } box.classList.toggle('cmp', !!cmp); if (cmp) box.append(cmp); if (guest) box.append(el72('p', 'rs-s', '방장이 한 판 더를 누르면 함께 스킬을 골라요')); box.lastChild.id = guest ? 'rsNote' : ''; box.append(bt);
   const rv = MySk.reveal(s); if (rv) vs.after(rv);   // 상대가 만든 스킬은 끝난 뒤에 공개 (my.js)
   $('banner').classList.add('res');
 }

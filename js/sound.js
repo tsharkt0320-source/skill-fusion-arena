@@ -49,7 +49,7 @@ for (const [k, l] of Object.entries({
   slash: 'smash whirl stab vamp thrust rush boomer counter finish flip backst',
   bolt: 'mbolt split bounce homing tBolt gravity stars orb ball',
   arrow: 'arrows buck spear snipe rain hook chain leap tStun rope wire recoil fstar',
-  fire: 'magma drop spread tnt siege ember fwork',
+  fire: 'magma drop spread tnt siege ember fwork lens',
   ice: 'freeze wall tide icetag cloud mire',
   zap: 'strike bolt tZap jam',
   dark: 'tCurse drain silence tBurn stealth shadow frog revw black veil cage',

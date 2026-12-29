@@ -45,6 +45,7 @@ function localInput() {
   if (Game.byPress) { inp.by = Game.byPress; Game.byPress = 0; }   // 상점에서 산 장비 (shop.js)
   if (Game.fuPress) { inp.fu = Game.fuPress; Game.fuPress = null; }   // 융합 화면에서 고른 [앞 칸, 뒤 칸] (fuse.js)
   Game.skPress = -1; Game.pkPress = 0; Game.rrPress = false;
+  Lens.input(inp);   // 돋보기 광선: 누르고 있는 동안 노리는 곳 (lens.js)
   return inp;
 }
 // 봇: 자기 미니언 조금 뒤에서 막타를 치고, 체력이 많으면 싸우러 온다. 카드는 아무거나 고른다
@@ -114,6 +115,7 @@ function teamBots(s, gap, ev) {
 // 한 칸(1/30초)마다: 방장은 판정, 손님은 입력 보내기 + 예측
 function tick() {
   const s = Game.role === 'guest' ? Game.s : mainS(); if (!s) return;
+  if (Ending.on) { if (Game.role === 'guest') Net.sendFast({ t: 'i', l: [], a: Game.in.a }); else sendSnap([]); return; }   // 결말 장면 (ending.js): 끝난 판은 그대로 두고 연결만 이어 둔다
   if (Gate.on && !s.over) {   // 함께 준비 (load.js): 모두 다 받을 때까지 규칙은 멈춘다
     if (Game.role === 'host' && seatWatch(s)) return;
     if (Game.role === 'guest') { if (performance.now() - Game.lastMsg > 10000 && !Game.reconnTimer) guestLost(); if (Game.reconnTimer) return; }
@@ -176,11 +178,11 @@ function restart() {
 }
 // 보스전은 쓰러지는 모습을 1.5초 보고 나서 결과를 띄운다 (손님은 끝난 상태를 계속 받으니 한 번만 예약)
 function overSoon(s) {
-  if (!s.co) return showOver();
+  if (!s.co && !(s.rf && s.winner === 0)) return showOver();   // 웨이브의 마지막 용도 잠깐 보고 나서 결말로
   if (!s.overT) s.overT = setTimeout(() => { s.overT = 0; if (Game.s === s && s.over) showOver(); }, 1500);
 }
 function showOver() {   // 그리기는 friend.js (시안 72 가)
-  const s = Game.s; if (!$('banner').hidden && $('bannerText').dataset.k === 'over') return; quitClose();
+  const s = Game.s; if (!$('banner').hidden && $('bannerText').dataset.k === 'over') return; if (Ending.go(s)) return; quitClose();
   showResult(s);
 }
 function banner(t, btns, k, sub) {

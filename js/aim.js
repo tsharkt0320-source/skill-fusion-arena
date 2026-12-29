@@ -103,8 +103,10 @@ addEventListener('contextmenu', e => { if (Game.s && e.target.tagName !== 'INPUT
 addEventListener('keydown', e => {
   if (e.target.tagName === 'INPUT' || !Game.s) return;
   if (typeof ItemE !== 'undefined' && (ItemE.key(e) || (typeof ShopE !== 'undefined' && ShopE.key(e)))) { e.preventDefault(); e.stopImmediatePropagation(); return; }
+  if (e.code === 'Escape' && Lens.key(e)) { e.stopImmediatePropagation(); return; }
   if (e.code === 'Escape' && aimD) { aimStop(false); e.stopImmediatePropagation(); return; }
   const k = typeof KEYMAP === 'undefined' ? undefined : KEYMAP[e.code]; if (k === undefined || (baseButtons.length && BASE_SLOTS.includes(k))) return;
+  if (Lens.key(e, k)) { aimStop(false); return; }
   if (!aimCan(k)) { if (!e.repeat) aimStop(false); return; }
   e.stopImmediatePropagation(); if (e.repeat) return; if (aimD && aimD.k === k) { aimStop(true); return; }
   aimStop(false); aimBegin({ k, key: e.code });

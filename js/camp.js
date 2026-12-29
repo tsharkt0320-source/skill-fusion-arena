@@ -6,7 +6,7 @@ const CP = { on: false, tab: 'sk', view: '', tip: 0, up: 0, hit: -1 }, UP2 = 110
 const cpBox = document.createElement('div'); cpBox.id = 'camp'; cpBox.hidden = true; document.body.append(cpBox);
 const upTxt = () => { const [a, b] = CFG.wave.camp.up, L = CFG.level; return '위력 +' + pct(L.pw * a) + '% · 쿨 −' + pct(1 - L.efCd ** b) + '% · 마나 −' + pct(1 - L.efMana ** b) + '%'; };   // UP 한 번에 오르는 것
 const cpSvg = d => '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="' + d + '"/></svg>';
-const CP_IC = { hero: cpSvg('M12 2a5 5 0 1 1 0 10 5 5 0 0 1 0-10zM3 22c0-6 4-9 9-9s9 3 9 9z'), gem: cpSvg('M6 3h12l4 6-10 12L2 9z'), tower: cpSvg('M5 2h3v3h2V2h4v3h2V2h3v7l-2 2v8h2v3H5v-3h2v-8L5 9z'), heart: cpSvg('M12 21C5 15 2 12 2 8a5 5 0 0 1 10-2 5 5 0 0 1 10 2c0 4-3 7-10 13z'),
+const CP_IC = { bm: cpSvg('M11 6a8 8 0 1 0 5 2l2-2-2-2-2 2a8 8 0 0 0-3 0zM17 2l1.500-1 .5 2 2 .5-1.500 1.500.5 2-2-1-1.500 1z'), th: cpSvg('M12 1l3 7 7-3-3 7 3 7-7-3-3 7-3-7-7 3 3-7-3-7 7 3z'), fl: cpSvg('M4 1h2.500v2H20l-4 5 4 5H6.500v10H4z'), hero: cpSvg('M12 2a5 5 0 1 1 0 10 5 5 0 0 1 0-10zM3 22c0-6 4-9 9-9s9 3 9 9z'), gem: cpSvg('M6 3h12l4 6-10 12L2 9z'), tower: cpSvg('M5 2h3v3h2V2h4v3h2V2h3v7l-2 2v8h2v3H5v-3h2v-8L5 9z'), heart: cpSvg('M12 21C5 15 2 12 2 8a5 5 0 0 1 10-2 5 5 0 0 1 10 2c0 4-3 7-10 13z'),
   fix: cpSvg('M22 6a6 6 0 0 1-8 6l-8 9-3-3 9-8a6 6 0 0 1 7-8l-3 4 2 2z'), wall: cpSvg('M12 1l9 3v7c0 6-4 10-9 12-5-2-9-6-9-12V4z'), gun: cpSvg('M2 9l14-5 3 8-14 4zM6 17a4 4 0 1 1 8 0 4 4 0 0 1-8 0z') };
 const cpRow = (c, ic, name, sub, bt, cls = '') => '<div class="cp-row' + cls + '"><span class="bk-ic bk-' + c + '">' + ic + '</span><div><b>' + name + '</b><span>' + sub + '</span></div>' + bt + '</div>';
 function cpGain(p, sl) {   // UP을 한 번 누르면 달라지는 것 (2026-12-28 사용자: 지금 수치는 적지 않는다)
@@ -14,14 +14,14 @@ function cpGain(p, sl) {   // UP을 한 번 누르면 달라지는 것 (2026-12-
   const D = SK[sl.id], t = Object.assign({}, sl); upBoth(t); const up = v => cpNum(NH(v(t)) - NH(v(sl))), K = x => lvScale(p.lv) * (1 + CFG.level.pw * x.pw), L = [];
   if (D.d > 0) L.push((tabOf(sl.id) === 'sum' ? '공격 +' : '피해 +') + up(x => dmg2(p, x))); else if (D.amt > 0) L.push('막기 +' + up(x => D.amt * K(x)));
   else L.push((lvT(sl.id) && PWN[pwType(sl.id)] || '효과 +') + pct(CFG.level.pw * (t.pw - sl.pw)) + '%');
-  const c = skCd(p, sl) - skCd(p, t), m = NM(manaOf(p, sl)) - NM(manaOf(p, t)); if (c > .04) L.push('쿨타임 −' + c.toFixed(1) + '초'); if (m > 0) L.push('마나 −' + m);
+  const c = skCd(p, sl) - skCd(p, t), m = D.kind === 'beam' ? NM(lensMp(sl)) - NM(lensMp(t)) : NM(manaOf(p, sl)) - NM(manaOf(p, t)); if (c > .04) L.push('쿨타임 −' + c.toFixed(1) + '초'); if (m > 0) L.push('마나 −' + m);
   return L.map(x => '<s>' + x + '</s>').join(' · ');
 }
 function cpDraw() {
   const s = Game.s, p = s.p[Game.me], g = s.wp[Game.me], duo = s.co && s.n > 1, rd = duo && p.rdy, T = s.t[0], D = CFG.wave.camp, L = CFG.level, n = p.spt, old = cpBox.querySelector('.cp-bd'), top = old && CP.drawn === CP.tab ? old.scrollTop : 0; CP.drawn = CP.tab;
   const up = (a, no, l = 'UP') => '<button class="cp-up" data-a="' + a + '"' + (no || rd || n < 1 ? ' disabled' : '') + '>' + l + '</button>', max = sl => sl.lv >= SK_MAX;
   let body, note = '';
-  if (CP.tab === 'sk') { body = p.sk.map((sl, k) => cpRow(tabOf(sl.id) + (aimed(sl.id) ? ' aimk' : ''), icon(sl.id) + (sl.fu ? '<u class="fu-b" style="background:' + FU[FU_OF[sl.fu]].c + '">' + icon(sl.fu) + '</u>' : ''), slName(sl) + ' <small>Lv ' + sl.lv + '/' + SK_MAX + '</small>', cpGain(p, sl) + Evo.row(sl, 1), up('p,' + k, max(sl), max(sl) ? '최고' : 'UP'), CP.hit === k ? ' hit' : '')).join(''); }
+  if (CP.tab === 'sk') { body = p.sk.map((sl, k) => cpRow(tabOf(sl.id) + (aimed(sl.id) ? ' aimk' : ''), icon(sl.id) + (sl.fu ? '<u class="fu-b" style="background:' + fuCol(sl.fu) + '">' + icon(sl.fu) + '</u>' : ''), slName(sl) + ' <small>Lv ' + sl.lv + '/' + SK_MAX + '</small>', cpGain(p, sl) + Evo.row(sl, 1), up('p,' + k, max(sl), max(sl) ? '최고' : 'UP'), CP.hit === k ? ' hit' : '')).join(''); }
   else if (CP.tab === 'me') body = baBody(p, up) + cpRow('atk', CP_IC.heart, '튼튼한 몸', '최대 체력 +' + NH(L.hpCard), up('h'));
   else if (CP.tab === 'el') {   // 여덟 가지를 모두 늘어놓는다: 찍은 것은 지금과 다음, 안 찍은 것은 첫 단계와 끝까지 찍었을 때
     const M = SO_LV.length, full = !soOpen(p); note = full ? '이번 판의 속성 ' + M + '번을 다 찍었어요' : '같은 속성을 또 찍으면 더 세져요 · 속성은 ' + (M - p.so.length) + '번 더';
@@ -31,13 +31,14 @@ function cpDraw() {
     const fl = CFG.fuse.n.wave - p.sk.filter(x => x.fu).length, no = rd ? '준비를 취소하면 할 수 있어요' : fl < 1 ? '이번 판의 융합 ' + CFG.fuse.n.wave + '번을 다 썼어요' : !fuPairs(p).length ? CFG.fuse.lv + '레벨 스킬이 둘 있으면 합칠 수 있어요' : n < 1 ? '강화 1번이 있어야 합칠 수 있어요' : '';
     note = no || '강화 1번으로 스킬 둘을 합쳐요 · ' + fl + '번 더'; body = '<div class="cp-fu">' + FuseUI.tab(p, no) + '</div>';
   }
-  else body = cpRow('uti', CP_IC.fix, '타워 고치기', cpNum(NH(T.hp)) + ' / ' + cpNum(NH(T.mhp)) + ' · 체력 +' + cpNum(NH(D.fix)), up('fix', T.hp >= T.mhp, T.hp >= T.mhp ? '가득' : 'UP')) + cpRow('uti', CP_IC.wall, '단단한 벽' + (T.wl ? ' <small>' + T.wl + '번</small>' : ''), '최대 체력 +' + NH(D.wall) + ', 체력도 +' + NH(D.wall), up('wall')) + cpRow('uti', CP_IC.gun, '빠른 대포' + (T.gun ? ' <small>' + T.gun + '번</small>' : ''), '타워가 ' + pct(D.gun) + '% 더 자주 쏴요', up('gun'));
+  else body = cpRow('uti', CP_IC.fix, '타워 고치기', cpNum(NH(T.hp)) + ' / ' + cpNum(NH(T.mhp)) + ' · 체력 +' + cpNum(NH(D.fix)), up('fix', T.hp >= T.mhp, T.hp >= T.mhp ? '가득' : 'UP')) + cpRow('uti', CP_IC.wall, '단단한 벽' + (T.wl ? ' <small>' + T.wl + '번</small>' : ''), '최대 체력 +' + NH(D.wall) + ', 체력도 +' + NH(D.wall), up('wall')) + cpRow('uti', CP_IC.gun, '빠른 대포' + (T.gun ? ' <small>' + T.gun + '번</small>' : ''), '타워가 ' + pct(D.gun) + '% 더 자주 쏴요', up('gun')) +
+    TWK.map((k, j) => { const v = twX(T, j), C = D.tw[k]; return cpRow('uti', CP_IC[k], ['터지는 대포', '가시 벽', '응원 깃발'][j] + ' <small>' + v + '/' + D.tw.max + '</small>', v >= D.tw.max ? '끝까지 올렸어요' : ['맞은 자리 둘레 피해 +', '타워를 때린 몬스터가 되받는 피해 +', '깃발 가까이서 마나가 차는 빠르기 +'][j] + pct(C.k) + '%', up(k, v >= D.tw.max, v >= D.tw.max ? '최고' : 'UP')); }).join('');
   const head = n ? '강화 <b>' + n + '번</b> 남았어요' : '강화를 다 썼어요', cell = PadE.cells().length >= p.sk.length ? PadE.cells() : PadE.plan(p.sk.map(x => x.id));
   const at = c => { const [x, y] = PadE.book(c); return 'right:calc(var(--safe-right) + ' + (x - 25) + 'px);bottom:calc(var(--safe-bottom) + ' + (y - 25) + 'px)'; };
   const pad = p.sk.map((sl, k) => '<button class="cp-k bk-' + tabOf(sl.id) + (aimed(sl.id) ? ' aimk' : '') + (CP.hit === k ? ' hit' : '') + '" data-k="' + k + '" style="' + at(cell[k].c) + '" aria-label="' + slName(sl) + ' ' + sl.lv + '단계' + (n && !max(sl) ? ', 눌러서 강화' : '') + '">' + icon(sl.id) + '<em>' + (max(sl) ? '최고' : 'Lv' + sl.lv) + '</em>' + (n && !rd && !max(sl) && CP.tab !== 'fu' ? '<i>+</i>' : '') + '</button>').join('') + BASE_SK.map((id, j) => '<span class="cp-k fix bk-fix" style="' + at(BASE_SLOTS[j]) + '">' + icon(id) + '</span>').join('');
   cpBox.classList.toggle('duo', !!duo);
   cpBox.innerHTML = '<div class="cp-top"><b>강화 타임!</b><span>레벨 ' + (g.lv0 < p.lv ? g.lv0 + ' → ' : '') + '<em>' + p.lv + '</em></span><button data-snd aria-label="설정">' + sym('gear') + '</button></div>' + duoCamp(s) +
-    '<section class="bk-book cp-pan"><div class="cp-lf' + (n ? '' : ' no') + '"><span>' + head + '</span>' + (note ? '<small>' + note + '</small>' : '') + '</div><div class="cp-bd">' + body + '</div></section>' +
+    '<section class="bk-book cp-pan">' + Ending.hint(s) + '<div class="cp-lf' + (n ? '' : ' no') + '"><span>' + head + '</span>' + (note ? '<small>' + note + '</small>' : '') + '</div><div class="cp-bd">' + body + '</div></section>' +
     '<nav class="bk-tabs">' + [['sk', '스킬', 'atk', icon('smash')], ['me', '영웅', 'def', CP_IC.hero], ['el', '속성', 'sum', CP_IC.gem], ['tw', '타워', 'uti', CP_IC.tower], ['fu', '융합', 'my', FUSVG]].map(([t, l, c, ic]) => '<button class="bk-' + c + '" data-tab="' + t + '" aria-pressed="' + (CP.tab === t) + '">' + ic + l + (t === 'fu' && n && !rd && fuPairs(p).length ? '<i>!</i>' : '') + '</button>').join('') + '</nav>' +
     '<div class="cp-tr"><button data-a="un"' + (rd || !g.undo.length ? ' disabled' : '') + '>되돌리기</button></div><img class="bk-hero" src="' + heroImg(Game.myHero) + '" alt="" draggable="false">' + pad +
     '<button class="cp-go' + (rd ? ' w' : '') + '" data-a="go">' + (duo ? (rd ? '준비했어요' : '준비') + '<small class="cp-wt"></small>' : '웨이브 ' + (s.wave + 1) + ' 시작') + '</button>';
@@ -68,7 +69,7 @@ function campDo(a) {   // 고른 것 하나 (fuse.js도 부른다)
   if (a[0] !== 'un') snd(['fix', 'wall', 'gun'].includes(a[0]) ? 'shield' : 'card'); if (a[0] === 'p') CP.hit = a[1];
   cpDraw();
 }
-const cpSig = s => s.co ? JSON.stringify([s.n, s.t[0].hp, s.t[0].mhp, s.t[0].gun, s.p.map((p, i) => [p.spt, p.rdy, p.mhp, p.so, p.bu, p.sk.map(x => [x.pw, x.ef, x.id, x.fu]), s.wp[i].fn, s.wp[i].undo.length, s.wp[i].act])]) : '';
+const cpSig = s => s.co ? JSON.stringify([s.n, s.t[0].hp, s.t[0].mhp, s.t[0].gun, s.t[0].ex, s.p.map((p, i) => [p.spt, p.rdy, p.mhp, p.so, p.bu, p.sk.map(x => [x.pw, x.ef, x.id, x.fu]), s.wp[i].fn, s.wp[i].undo.length, s.wp[i].act])]) : '';
 // 매 장면 (ui.js frame): 열고 닫기, 폰 세로에서 영웅이 보이는 자리
 function campFrame(s, dt) {
   const on = !!(s && s.camp && !s.over); Evo.watch(s, on);
