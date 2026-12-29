@@ -1,6 +1,6 @@
 // ---------- 웨이브 아이템 화면 (시안 105 가나가가, 2026-12-27 사용자): 보물 상자 · 전환 버튼(디스펠 위, 컴퓨터는 G) · 아이템 칸 여섯 · 쓰는 이펙트 ----------
 // 규칙은 rules.js의 "웨이브 아이템"(stepItem·itemUse·stepBar), 수치는 CFG.wave.item. 누르면 바로 쓰고, 꾹 누르면 설명이 나온다. 하나 쓰면 스킬 화면으로 돌아온다
-// 모델은 models/set/item-wave.glb, 그림은 img/it/*.webp (만드는 스크립트는 시안공유/시안105-아이템/만들기). 못 받으면 간단한 상자가 나온다. 자리는 pad.js의 아홉째 버튼
+// 모델은 models/set/item-wave.glb, 그림은 img/it/*.webp (만드는 스크립트는 시안공유/시안122-아이템새모습/만들기). 못 받으면 간단한 상자가 나온다. 자리는 pad.js의 아홉째 버튼
 const ItemE = (() => {
   const C = CFG.wave.item, pc = v => Math.round(v * 100) + '%', NM = { hp: '회복 물약', mp: '마나 물약', fix: '수리 상자', home: '귀환 두루마리', bar: '임시 빗장', time: '멈춤 모래시계', wing: '불사조 깃털', key: '수정 열쇠', seed: '성장 씨앗', vamp: '흡혈 사탕', pig: '돼지 저금통', ring: '태엽 반지', frost: '서리 화살촉', flare: '지원 신호탄', twin: '쌍둥이 문' };
   const TX = { hp: () => '체력 ' + pc(C.hp) + ' 회복', mp: () => '마나 ' + pc(C.mp) + ' 회복', fix: () => '타워 체력을 고쳐요', home: () => '타워 옆으로 바로 돌아가요', bar: () => '가까운 길을 ' + C.bar.t + '초 막아요. 우두머리는 못 막아요', time: () => '둘레 몬스터가 ' + C.time.t + '초 멈춰요. 우두머리는 느려지기만 해요', wing: () => '쓰러지면 저절로 다시 일어나요', key: () => (DARKM ? '가까운 둥지를 ' : '가까운 보라 문을 ') + C.key.t + '초 동안 부술 수 있어요',
@@ -52,18 +52,18 @@ body.itOn #s0,body.itOn #s1,body.itOn #s2,body.itOn #s3,body.itOn #s4,body.itOn 
   if (!T3) return { frame: draw, ev() { }, key, map() { }, get on() { return !!on; } };
 
   // ---- 땅 위의 상자와 빗장 ----
-  const T = T3, M = {}, LIT = new T.MeshLambertMaterial({ color: 0xd2d2d2, vertexColors: true, flatShading: true, side: T.DoubleSide }), FLAT = new T.MeshBasicMaterial({ vertexColors: true, side: T.DoubleSide }), root = new T.Group(), V = new Map(), bars = [], pops = []; let asked = 0, ready = 0, last = null, ht = null;
+  const T = T3, M = {}, TOY = c => new T.MeshStandardMaterial({ color: c, vertexColors: true, roughness: .55 }), LIT = TOY(0xd4d4d4), FLAT = new T.MeshBasicMaterial({ vertexColors: true, side: T.DoubleSide }), root = new T.Group(), V = new Map(), bars = [], pops = []; let asked = 0, ready = 0, last = null, ht = null;
   function load() {
     if (asked || !window.GLTF || /[?&]nomodel/.test(location.search)) return; asked = 1;
     new GLTF.GLTFLoader().loadAsync('models/set/item-wave.glb?v=' + (window.GAMEV || 0)).then(g => {
-      g.scene.updateMatrixWorld(true); g.scene.traverse(m => { if (!m.isMesh) return; const s = m.geometry, p = s.attributes.position, a = new Float32Array(p.count * 3), v = new T.Vector3(), q = new T.BufferGeometry(); for (let i = 0; i < p.count; i++) v.fromBufferAttribute(p, i).applyMatrix4(m.matrixWorld).toArray(a, i * 3); q.setAttribute('position', new T.BufferAttribute(a, 3)); q.setAttribute('color', s.attributes.color); q.setIndex(s.index); q.computeVertexNormals(); M[m.name] = q; }); ready = 1;
+      geos(g, M); ready = 1;
       for (const g of V.values()) root.remove(g); V.clear(); bars.splice(0).forEach(b => b && root.remove(b));   // 간단한 모양을 바꿔 그린다
     }).catch(e => console.warn('아이템 모델을 못 불러왔어요', e));
     new GLTF.GLTFLoader().loadAsync('models/set/item-wave2.glb?v=' + (window.GAMEV || 0)).then(g => { geos(g, M); for (const g of SD.values()) root.remove(g); SD.clear(); for (const g of DR.values()) root.remove(g); DR.clear(); }).catch(e => console.warn('새 아이템 모델을 못 불러왔어요', e));   // 시안 117
   }
   const SD = new Map(), DR = new Map(), MNM = { pig: 'l_pig', frost: 'l_frost' };
-  const geos = (g, M) => { g.scene.updateMatrixWorld(true); g.scene.traverse(m => { if (!m.isMesh) return; const s = m.geometry, p = s.attributes.position, a = new Float32Array(p.count * 3), v = new T.Vector3(), q = new T.BufferGeometry(); for (let i = 0; i < p.count; i++) v.fromBufferAttribute(p, i).applyMatrix4(m.matrixWorld).toArray(a, i * 3); q.setAttribute('position', new T.BufferAttribute(a, 3)); q.setAttribute('color', s.attributes.color); q.setIndex(s.index); q.computeVertexNormals(); M[m.name] = q; }); };
-  const one = n => { const o = new T.Mesh(M[n], /glow$/.test(n) ? FLAT : LIT); o.castShadow = !/glow$/.test(n); return o; }, old = {}, plain = (k, f, c) => new T.Mesh(old[k] || (old[k] = f()), new T.MeshLambertMaterial({ color: c, flatShading: true }));
+  const geos = (g, M) => { g.scene.updateMatrixWorld(true); g.scene.traverse(m => { if (!m.isMesh) return; const s = m.geometry, p = s.attributes.position, a = new Float32Array(p.count * 3), v = new T.Vector3(), q = new T.BufferGeometry(); for (let i = 0; i < p.count; i++) v.fromBufferAttribute(p, i).applyMatrix4(m.matrixWorld).toArray(a, i * 3); q.setAttribute('position', new T.BufferAttribute(a, 3)); q.setAttribute('color', s.attributes.color); q.setIndex(s.index); if (s.attributes.normal) q.setAttribute('normal', s.attributes.normal); else q.computeVertexNormals(); M[m.name] = q; }); };   // 매끈한 모델은 구운 법선을 그대로 쓴다 (시안 122)
+  const one = n => { const o = new T.Mesh(M[n], /glow$/.test(n) ? FLAT : LIT); o.castShadow = !/glow$/.test(n); return o; }, old = {}, plain = (k, f, c, sm) => new T.Mesh(old[k] || (old[k] = f()), new T.MeshLambertMaterial({ color: c, flatShading: !sm }));
   function thing(id) { const g = new T.Group(); const nm = MNM[id] || 'w_' + id; if (!M[nm]) { g.add(plain('b', () => new T.OctahedronGeometry(.42).translate(0, .5, 0), COL[id])); return g; } g.add(one(nm)); if (M[nm + 'glow']) g.add(one(nm + 'glow')); return g; }
   // ---- 심은 씨앗과 쌍둥이 문 (시안 117) ----
   const put = n => { const g = new T.Group(); if (M[n]) { g.add(one(n)); if (M[n + 'glow']) g.add(one(n + 'glow')); } else g.add(plain('b', () => new T.OctahedronGeometry(.42).translate(0, .5, 0), n[2] === 's' ? 0x62b84a : n === 'g_da' ? 0x5ab8ff : 0xff9a3a)); return g; };
@@ -72,7 +72,7 @@ body.itOn #s0,body.itOn #s1,body.itOn #s2,body.itOn #s3,body.itOn #s4,body.itOn 
     for (const q of L) {
       const n = seedN(s, q), rp = n >= C.seed.n; let g = SD.get(q.id); if (!g || g.userData.n !== n) { const o = g; if (g) root.remove(g); g = new T.Group(); const b = put('g_s' + Math.min(3, n)); g.add(b); if (rp) { const r = new T.Mesh(RG, RM), h = halo(0xffe08a, 3); h.position.y = 1.5; r.position.y = .05; g.add(r, h); } g.position.set(X(q.x), 0, Z(q.y)); g.userData = { n, b, t: 0 }; root.add(g); SD.set(q.id, g); if (o && rd) stars(X(q.x), .8, Z(q.y), rp ? 24 : 12, [0x9ae06a, 0xffe08a, 0xffffff], 4, 5, .7); }
       const u = g.userData; u.t += dt; const e = Math.min(1, u.t / .4), sk = !rp && q.h > 0 && s.m.some(m => m.tm === s.mt && dist(m, q) < C.seed.near + 25); u.b.scale.setScalar(1.25 * (.6 + .4 * e + .25 * Math.sin(e * PI))); u.b.rotation.z = sk ? Math.sin(now / 45) * .14 : Math.sin(now / 700 + q.id) * .04; u.b.position.y = rp ? Math.abs(Math.sin(now / 500)) * .08 : 0;
-      const w = rp ? 0 : q.h / C.seed.hp; if (u.w !== Math.round(w * 6)) { u.w = Math.round(w * 6); u.b.traverse(m => { if (m.isMesh && m.material !== FLAT) m.material = w > .08 ? (DRY[u.w] || (DRY[u.w] = new T.MeshLambertMaterial({ color: new T.Color(0xd2d2d2).lerp(new T.Color(0x8a6a4a), w), vertexColors: true, flatShading: true, side: T.DoubleSide }))) : LIT; }); }   // 밟힐수록 시든 색
+      const w = rp ? 0 : q.h / C.seed.hp; if (u.w !== Math.round(w * 6)) { u.w = Math.round(w * 6); u.b.traverse(m => { if (m.isMesh && m.material !== FLAT) m.material = w > .08 ? (DRY[u.w] || (DRY[u.w] = TOY(new T.Color(0xd4d4d4).lerp(new T.Color(0x8a6a4a), w)))) : LIT; }); }   // 밟힐수록 시든 색
     }
   }
   const DRY = {};
@@ -82,14 +82,14 @@ body.itOn #s0,body.itOn #s1,body.itOn #s2,body.itOn #s3,body.itOn #s4,body.itOn 
     for (const [k, n, x, y, w] of L) { let g = DR.get(k); if (!g) { g = put(n); g.position.set(X(x), 0, Z(y)); g.userData.t = 0; root.add(g); DR.set(k, g); } g.userData.t += dt; const e = Math.min(1, g.userData.t / .35); g.scale.set(1.15, 1.15 * (1 + 1.7 * (e - 1) ** 3 + .7 * (e - 1) ** 2), 1.15); g.rotation.y = Math.atan2(cam.position.x - g.position.x, cam.position.z - g.position.z) * .6; const m = g.children[1]; if (m) { m.visible = !!w || Math.sin(now / 260) > -.2; } }
   }
   function chest() {
-    const g = new T.Group(), l = new T.Group(); if (ready) { const m = one('lid'); m.position.set(0, -.5, .35); l.add(m); g.add(one('chest')); } else { const m = plain('l', () => new T.BoxGeometry(1.1, .3, .75).translate(0, .15, .35), 0xd89a3c); l.add(m); g.add(plain('c', () => new T.BoxGeometry(1.1, .5, .75).translate(0, .25, 0), 0x9a5a2a)); }
-    l.position.set(0, .5, -.35); g.add(l); g.userData.lid = l; if (ready) { const w = one('chestglow'); w.visible = false; g.add(w); g.userData.glow = w; } return g;
+    const g = new T.Group(), l = new T.Group(); if (ready) { const m = one('lid'); m.position.set(0, -.55, .38); l.add(m); g.add(one('chest')); } else { const m = plain('l', () => new T.BoxGeometry(1.1, .3, .75).translate(0, .15, .35), 0xd89a3c); l.add(m); g.add(plain('c', () => new T.BoxGeometry(1.1, .5, .75).translate(0, .25, 0), 0x9a5a2a)); }
+    l.position.set(0, ready ? .55 : .5, ready ? -.38 : -.35); g.add(l); g.userData.lid = l; if (ready) { const w = one('chestglow'); w.visible = false; g.add(w); g.userData.glow = w; } return g;
   }
   const halo = (c, s) => { ht = ht || canvasTex(64, 64, (x, w) => { const q = x.createRadialGradient(32, 32, 0, 32, 32, 32); q.addColorStop(0, '#fff'); q.addColorStop(.45, '#fff6'); q.addColorStop(1, '#fff0'); x.fillStyle = q; x.fillRect(0, 0, w, w); }, 1, 1); const p = new T.Sprite(new T.SpriteMaterial({ map: ht, color: c, transparent: true, opacity: .26, blending: T.AdditiveBlending, depthWrite: false })); p.scale.setScalar(s); return p; };
   const RG = new T.RingGeometry(.86, .98, 40).rotateX(-PI / 2), RM = new T.MeshBasicMaterial({ color: 0xffe08a, transparent: true, opacity: .9, depthWrite: false });
   function bar(k) {   // 길목을 막은 빗장: 가운데 큰 빗장과 길 폭을 가로지르는 통나무
     const g = new T.Group(), side = k < 2, a = barAt(k), d = gDir(k); if (ready) { const o = one('w_bar'); o.scale.setScalar(3.4); g.add(o); }
-    for (const [y, z] of [[.45, .1], [1.15, -.1]]) { const l = plain('g', () => new T.CylinderGeometry(.19, .19, 8.4, 8).rotateZ(PI / 2), y > 1 ? 0xa86a34 : 0x8a5428); l.position.set(0, y, z); l.castShadow = true; g.add(l); } for (const x of [-3.9, -1.9, 1.9, 3.9]) { const q = plain('p', () => new T.CylinderGeometry(.2, .26, 1.9, 7).translate(0, .95, 0), 0x6d7280); q.position.x = x; q.castShadow = true; g.add(q); }
+    for (const [y, z] of [[.45, .1], [1.15, -.1]]) { const l = plain('g', () => new T.CylinderGeometry(.19, .19, 8.4, 16).rotateZ(PI / 2), y > 1 ? 0xb87440 : 0x9a5c2e, 1); l.position.set(0, y, z); l.castShadow = true; g.add(l); } for (const x of [-3.9, -1.9, 1.9, 3.9]) { const q = plain('p', () => new T.CylinderGeometry(.2, .26, 1.9, 16).translate(0, .95, 0), 0x7f8cab, 1); q.position.x = x; q.castShadow = true; g.add(q); }
     g.position.set(X(W / 2 + d[0] * a), 0, Z(H / 2 + d[1] * a)); g.rotation.y = DARKM ? Math.atan2(d[0], d[1]) : side ? PI / 2 : 0; return g;
   }
   function frame(s, dt, now) {

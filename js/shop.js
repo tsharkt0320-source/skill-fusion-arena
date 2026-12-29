@@ -1,6 +1,6 @@
 // ---------- 라인전 막타 돈과 본진 상점 화면 (시안 105 가나가가, 2026-12-28 사용자): 동전 숫자 · 든 장비 · 본진 옆 노점 · 상점 창(컴퓨터는 B) ----------
 // 규칙은 rules.js의 "라인전 막타 돈과 본진 상점"(goldGet·shopBuy·shopNo), 수치는 CFG.shop. 창을 열어도 경기는 계속되고, 본진에서 멀어지면 저절로 닫힌다. 사기는 Game.byPress(장비 번호+1)
-// 노점과 동전 모델은 models/set/shop.glb, 그림은 img/it/. 못 받으면 노점만 안 보이고 상점은 그대로 된다. 만드는 스크립트는 시안공유/시안105-아이템/만들기
+// 노점과 동전 모델은 models/set/shop.glb, 그림은 img/it/. 못 받으면 노점만 안 보이고 상점은 그대로 된다. 만드는 스크립트는 시안공유/시안122-아이템새모습/만들기
 const ShopE = (() => {
   const C = CFG.shop, pc = v => Math.round(v * 100) + '%', IT = EQK.map(k => C.it[k]), ic = k => `<img src="img/it/${k}.webp?v=${window.GAMEV || 0}" alt="" draggable="false">`;
   const NM = ['사자 검', '태양 갑옷', '생명 목걸이', '번개 장갑', '태엽 반지', '마나 구슬', '바람 장화', '망원경', '유리 방패', '돼지 저금통', '대장 깃발', '지켜보는 부엉이', '서리 화살촉'], COL = ['#ffb26a', '#ffe08a', '#ff8a9a', '#ffd84a', '#d0a0ff', '#8fc8ff', '#a8f0c0', '#ffcf8a', '#a8e4ff', '#ffa8c8', '#8fb8ff', '#e0b070', '#9fe4ff'];
@@ -61,27 +61,27 @@ const ShopE = (() => {
   function key(e) { if (!live() || e.ctrlKey || e.metaKey || e.altKey) return false; for (const k in USE) if (e.code === 'Key' + USE[k] && me().eq[k]) { if (!e.repeat) gear(+k); return true; } if (e.code === 'KeyB') { if (!e.repeat) { snd('btn'); set(!on); } return true; } if (on && e.code === 'Escape') { set(0); return true; } return false; }
   // ---- 노점과 떠오르는 동전 ----
   const T = T3, root = T ? new T.Group() : null, pops = []; let asked = 0;
-  const OW = new Map(), GM = {}, LIT = T && new T.MeshLambertMaterial({ color: 0xd2d2d2, vertexColors: true, flatShading: true, side: T.DoubleSide }), FLG = T && new T.MeshBasicMaterial({ color: 0xe6e6e6, vertexColors: true, side: T.DoubleSide }), SEE = T && new T.MeshBasicMaterial({ color: 0xffe08a, transparent: true, opacity: .5, depthWrite: false });
-  function flag(red) { const g = GM[red ? 'l_flagr' : 'l_flag']; if (!g) return null; const o = new T.Group(); for (const z of [1, -1]) { const m = new T.Mesh(g, FLG); m.scale.z = z; m.castShadow = z > 0; o.add(m); } return o; }   // 앞뒤 어느 쪽에서나 왕관이 보이게 두 겹
+  const ST = [], OW = new Map(), GM = {}, TOY = c => new T.MeshStandardMaterial({ color: c, vertexColors: true, roughness: .55 }), LIT = T && TOY(0xd4d4d4), GLO = T && new T.MeshBasicMaterial({ vertexColors: true }), SEE = T && new T.MeshBasicMaterial({ color: 0xffe08a, transparent: true, opacity: .5, depthWrite: false });
+  function flag(red) { const g = GM[red ? 'l_flagr' : 'l_flag']; if (!g) return null; const o = new T.Group(), m = new T.Mesh(g, LIT); m.castShadow = true; o.add(m); return o; }   // 왕관은 모델의 앞뒤에 다 있다
   function owls(s, dt, now) {   // 앉아서 지켜보는 부엉이: 날아와 앉고, 끝나면 날아간다. 상대 것은 가까이에서만 보인다
     s.p.forEach((p, i) => {
       const w = p.ow, on = w && w[2] > s.time, k = on ? w[0] + '_' + w[1] : ''; let g = OW.get(i); if (g && g.userData.k !== k && !g.userData.off) g.userData.off = .01; if (g && g.userData.off && (on || g.userData.off > .7)) { root.remove(g); OW.delete(i); g = null; }
-      if (on && !g && GM.l_owl) { g = new T.Group(); const b = new T.Group(), m = new T.Mesh(GM.l_owl, LIT); m.castShadow = true; b.add(m); if (GM.l_owlglow) b.add(new T.Mesh(GM.l_owlglow, new T.MeshBasicMaterial({ vertexColors: true }))); b.scale.setScalar(1.25); const r = new T.Mesh(new T.RingGeometry(.93, 1, 48).rotateX(-PI / 2), SEE); r.scale.setScalar(1.1); r.position.y = .06; g.add(b, r); g.userData = { k, t: 0, off: 0, b }; g.position.set(X(w[0]), landY(X(w[0]), Z(w[1])), Z(w[1])); root.add(g); OW.set(i, g); }
+      if (on && !g && GM.l_owl) { g = new T.Group(); const b = new T.Group(), m = new T.Mesh(GM.l_owl, LIT); m.castShadow = true; b.add(m); if (GM.l_owlglow) b.add(new T.Mesh(GM.l_owlglow, GLO)); b.scale.setScalar(1.25); const r = new T.Mesh(new T.RingGeometry(.93, 1, 48).rotateX(-PI / 2), SEE); r.scale.setScalar(1.1); r.position.y = .06; g.add(b, r); g.userData = { k, t: 0, off: 0, b }; g.position.set(X(w[0]), landY(X(w[0]), Z(w[1])), Z(w[1])); root.add(g); OW.set(i, g); }
       if (!g) return; const u = g.userData, m = s.p[Game.me]; u.t += dt; if (u.off) u.off += dt; const e = 1 - Math.min(1, u.t / .5); u.b.position.y = e * e * 5 + (u.off ? u.off * u.off * 14 : 0); u.b.rotation.y = side117() + Math.sin(now / 900 + i) * .7; u.b.rotation.z = u.off || e ? Math.sin(now / 40) * .15 : 0; g.visible = mySide(i) || (w && dist(m, { x: w[0], y: w[1] }) < 330);
     });
   }
   const side117 = () => Math.atan2(cam.position.x - camX, cam.position.z - camZ);
+  const geos = (g, M) => { g.scene.updateMatrixWorld(true); g.scene.traverse(m => { if (!m.isMesh) return; const s = m.geometry, p = s.attributes.position, a = new Float32Array(p.count * 3), v = new T.Vector3(), q = new T.BufferGeometry(); for (let i = 0; i < p.count; i++) v.fromBufferAttribute(p, i).applyMatrix4(m.matrixWorld).toArray(a, i * 3); q.setAttribute('position', new T.BufferAttribute(a, 3)); q.setAttribute('color', s.attributes.color); q.setIndex(s.index); if (s.attributes.normal) q.setAttribute('normal', s.attributes.normal); else q.computeVertexNormals(); M[m.name] = q; }); };
   function load() {
     if (asked || !T || !window.GLTF || /[?&]nomodel/.test(location.search)) return; asked = 1;
     new GLTF.GLTFLoader().loadAsync('models/set/shop.glb?v=' + (window.GAMEV || 0)).then(g => {
-      const M = {}; g.scene.updateMatrixWorld(true); g.scene.traverse(m => { if (!m.isMesh) return; const s = m.geometry, p = s.attributes.position, a = new Float32Array(p.count * 3), v = new T.Vector3(), q = new T.BufferGeometry(); for (let i = 0; i < p.count; i++) v.fromBufferAttribute(p, i).applyMatrix4(m.matrixWorld).toArray(a, i * 3); q.setAttribute('position', new T.BufferAttribute(a, 3)); q.setAttribute('color', s.attributes.color); q.setIndex(s.index); q.computeVertexNormals(); M[m.name] = q; });
-      const mat = c => new T.MeshLambertMaterial({ color: c, vertexColors: true, flatShading: true, side: T.DoubleSide });
-      for (let i = 0; i < 2; i++) { const o = new T.Group(); for (const [n, c] of [['shop', 0xd2d2d2], ['shop_t', i ? 0xe0503c : 0x3f82e0]]) { const m = new T.Mesh(M[n], mat(c)); m.castShadow = true; o.add(m); } o.position.set(X(i ? W - 150 : 150), 0, Z(i ? H - 330 : 330)); o.scale.setScalar(1.35); o.rotation.y = .35 + (i ? PI : 0); root.add(o); }   // 지붕은 옆 타워와 같은 편 색
+      const M = {}; geos(g, M);
+      for (let i = 0; i < 2; i++) { const o = new T.Group(); for (const [n, c] of [['shop', 0xd4d4d4], ['shop_t', i ? 0xe0503c : 0x3f82e0]]) { const m = new T.Mesh(M[n], TOY(c)); m.castShadow = true; o.add(m); } if (M.shopglow) o.add(new T.Mesh(M.shopglow, GLO)); o.position.set(X(i ? W - 150 : 150), 0, Z(i ? H - 330 : 330)); o.scale.setScalar(1.35); o.rotation.y = .35 + (i ? PI : 0); root.add(o); ST.push(o); }   // 지붕은 옆 타워와 같은 편 색
     }).catch(e => console.warn('상점 모델을 못 불러왔어요', e));
-    new GLTF.GLTFLoader().loadAsync('models/set/item-lane2.glb?v=' + (window.GAMEV || 0)).then(g => { g.scene.updateMatrixWorld(true); g.scene.traverse(m => { if (!m.isMesh) return; const q = m.geometry.toNonIndexed(), p = m.geometry.attributes.position, ix = m.geometry.index, a = new Float32Array(ix.count * 3), v = new T.Vector3(); for (let i = 0; i < ix.count; i++) v.fromBufferAttribute(p, ix.getX(i)).applyMatrix4(m.matrixWorld).toArray(a, i * 3); q.setAttribute('position', new T.BufferAttribute(a, 3)); q.computeVertexNormals(); GM[m.name] = q; }); }).catch(e => console.warn('새 장비 모델을 못 불러왔어요', e));   // 시안 117: 부엉이와 대장 깃발
+    new GLTF.GLTFLoader().loadAsync('models/set/item-lane2.glb?v=' + (window.GAMEV || 0)).then(g => { geos(g, GM); }).catch(e => console.warn('새 장비 모델을 못 불러왔어요', e));   // 시안 117: 부엉이와 대장 깃발
   }
   function frame(s, dt, now = performance.now()) {
-    draw(); if (!T) return; const v = !!s && shopOn(s); if (v) owls(s, dt, now); else if (OW.size) { for (const g of OW.values()) root.remove(g); OW.clear(); } if (v) load(); if (v && root.parent !== scene) scene.add(root); else if (!v && root.parent) scene.remove(root);
+    draw(); if (!T) return; const v = !!s && shopOn(s); if (v) owls(s, dt, now); else if (OW.size) { for (const g of OW.values()) root.remove(g); OW.clear(); } if (v) load(); for (const o of ST) { const n = Math.hypot(o.position.x - camX, o.position.z - camZ) < 18; if (o.userData.n !== n) { o.userData.n = n; o.children.forEach(m => { m.castShadow = n && m.material !== GLO; }); } } if (v && root.parent !== scene) scene.add(root); else if (!v && root.parent) scene.remove(root);
     for (let i = pops.length - 1; i >= 0; i--) { const o = pops[i]; o.t += dt; if (o.t > 1.1 || !v) { o.d.remove(); pops.splice(i, 1); continue; } place(o.d, o.x, 1.5 + o.t * 1.3, o.z); o.d.style.opacity = Math.min(1, (1.1 - o.t) / .3); }
   }
   function ev(e) {
