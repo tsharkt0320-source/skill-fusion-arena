@@ -147,7 +147,7 @@ const lvScale = lv => 1 + (lv - 1) * HP_PER_LV / BASE_HP;
 const NH = v => Math.round(v * CF.num.hp), NM = v => Math.round(v * CF.num.mp);
 // 레벨마다 세지는 정도가 25% → 10%로 줄어든 만큼 상대도 낮춘다 (그 레벨에서 새 힘 / 예전 힘)
 const lvEase = lv => lvScale(lv) / (1 + (lv - 1) * CF.num.old), wvEase = w => lvEase(Math.min(MAX_LV, 1 + w * CF.wave.lvK));
-const PREFIX = 'sfa61-';                            // 버전이 다른 화면끼리는 서로 못 찾게 한다
+const PREFIX = 'sfa62-';                            // 버전이 다른 화면끼리는 서로 못 찾게 한다
 
 // 속성 8개. 상성: 불 → 얼음 → 대지 → 번개 → 바람 → 불 순환, 빛과 어둠은 서로에게 강하다
 const ELS = ['fire', 'ice', 'earth', 'thunder', 'wind', 'poison', 'light', 'dark'];
@@ -1669,7 +1669,7 @@ function stepMonsters(s, ev) {
         else if (tgt.ty && T.rng <= 100) hurtMinion(s, tgt, m.dmg, -1, ev);
         else if (T.rng > 100) { const a = dirTo(m, tgt), V = 380; s.pr.push({ id: s.nid++, o: s.mt, x: m.x + a[0] * 18, y: m.y + a[1] * 18, vx: a[0] * V, vy: a[1] * V, life: (T.rng + 60) / V, dmg: m.dmg * elMult(m.el, p.el), el: '', r: 9, sk: 'auto', mon: 1 }); }
         else if (luck(s, pi, ev)) {}   // 회피
-        else { m.tb = (m.tb || 0) + 1; if (m.tb > 2) m.tw = 1; const n0 = ev.length, hb = p.hp; hurtPlayer(s, pi, m.dmg * elMult(m.el, p.el), ev); if (m.ty === 'l') mobBite(p, pi, hb, ev, n0); mskFear(s, m, pi, ev); if (p.shield > 0) hurtMinion(s, m, m.dmg * 0.7 * 0.3 * VS_MINION, pi, ev); const th = auraV(p, 'aThorn'); if (th) hurtMinion(s, m, m.dmg * th * VS_MINION, pi, ev); }   // 방패 막기: 반사
+        else { m.tb = (m.tb || 0) + 1; if (m.tb > 2) m.tw = 1; const n0 = ev.length, hb = p.hp; hurtPlayer(s, pi, (m.ty === 'l' ? CF.wave.mob.bite / CF.num.hp : m.dmg) * elMult(m.el, p.el), ev); if (m.ty === 'l') mobBite(p, pi, hb, ev, n0); mskFear(s, m, pi, ev); if (p.shield > 0) hurtMinion(s, m, m.dmg * 0.7 * 0.3 * VS_MINION, pi, ev); const th = auraV(p, 'aThorn'); if (th) hurtMinion(s, m, m.dmg * th * VS_MINION, pi, ev); }   // 방패 막기: 반사
       }
     } else if (m.ty !== 'u') monGo(s, m, tp, dist(m, tp) || 0.01, v);   // 가운데 타워로 걸어간다
     m.x = Math.max(-400, Math.min(W + 400, m.x)); m.y = Math.max(-400, Math.min(H + 400, m.y));
