@@ -1,32 +1,73 @@
-// 동물 변신의 모습 (시안 129, v94. 20초·동물 스킬 셋). 규칙은 rules.js "변신". 모델은 models/set/morph.glb (블렌더, 몸·머리·턱·다리·꼬리·목도리 조각)이고 여기서 조각을 움직인다. 못 받으면 간단한 모양
+// 동물 변신의 모습 (시안 129, v94. 20초·동물 스킬 셋). 규칙은 rules.js "변신". 모델은 models/set/leopard·bear·hawk.glb (뼈대, 시안 134)이고 못 받으면 morph.glb·morph2.glb 조각, 여기서 조각을 움직인다. 못 받으면 간단한 모양
 const MorphE = (() => {
   const no = () => { }; if (!T3) return { ev: no, frame: no, clear: no };
   const T = T3, { tn, cl, eo, bk, keep } = Fx44.kit, TAU = PI * 2, C1 = ['', 0xffb52e, 0xff9a4a, 0xffe0a0], DK = ['', 0x3b1f2a, 0x4a2414, 0x4a2818];
   // ---- 모델 ----
   const GH = new T.MeshBasicMaterial({ vertexColors: true, color: 0x9a86c8, transparent: true, opacity: .42, depthWrite: false }); GH.userData.keep = 1;
+  // ---- 새 모델(models/set/leopard·bear·hawk·avatar.glb, 키로 나눈 크기): 뼈를 아래 조각들의 각도에 맞춘다. 못 받으면 예전 조각(morph·morph2.glb) ----
+  const AS = {}, AK = {}, FN = ['', 'leopard', 'bear', 'hawk', 'avatar'], US = [0, 2.05, 2.35, 2, 2.2], NG = new T.MeshBasicMaterial({ color: 0x9a86c8, transparent: true, opacity: .42, depthWrite: false }); NG.userData.keep = 1;
+  // 화신 조각 [이름, 뼈, 자리, 크기, 예전 조각의 범위(몸에 맞추는 자)]
+  const AP = [['a_chest', 'joint_body', [0, 0, 0], 1, [-.56, -.03, -.62, .56, 1.03, .63]], ['a_helm', 'joint_head', [0, 1.62, 0], .6, [-1.56, -.1, -1.07, 1.56, 1.16, 1.09]], ['a_shl', 'joint_shL', [.6, .95, 0], .37, [-.7, -.35, -.94, 1.18, 1.39, .94]], ['a_shr', 'joint_shR', [-.6, .95, 0], .37, [-1.18, -.35, -.94, .7, 1.39, .94]], ['a_arm', 'joint_armL', [1.2, .42, 0], .24, [-1.37, -.58, -1.3, 1.37, .6, 1.3]]];
+  function cut(r) {   // 화신: 뼈마다 조각을 떼어 제자리(뼈가 0)로
+    r.updateMatrixWorld(true); const v = new T.Vector3(), out = {}; let map = null;
+    r.traverse(m => {
+      if (!m.isSkinnedMesh) return; const s = m.geometry, si = s.attributes.skinIndex, sw = s.attributes.skinWeight, N = m.skeleton.bones, ix = s.index, gl = m.name === 'glow'; if (m.material.map) { map = m.material.map; map.colorSpace = T.NoColorSpace; map.needsUpdate = true; }
+      const bn = i => { let b = 0, w = -1; for (let k = 0; k < 4; k++) { const q = sw.getComponent(i, k); if (q > w) { w = q; b = si.getComponent(i, k); } } return N[b].name; };
+      for (const [n, b, o, k, B] of AP) {
+        const I = []; for (let i = 0; i < ix.count; i += 3) if (bn(ix.getX(i)) === b) I.push(ix.getX(i), ix.getX(i + 1), ix.getX(i + 2)); if (!I.length) continue;
+        const u = [...new Set(I)], at = new Map(u.map((q, i) => [q, i])), g = new T.BufferGeometry(), P = new Float32Array(u.length * 3); u.forEach((q, i) => { m.getVertexPosition(q, v); P[i * 3] = (v.x * US[4] - o[0]) / k; P[i * 3 + 1] = (v.y * US[4] - o[1]) / k; P[i * 3 + 2] = (v.z * US[4] - o[2]) / k; });
+        const pick = (a, c) => { const d = new Float32Array(u.length * c); u.forEach((q, i) => { for (let j = 0; j < c; j++) d[i * c + j] = a.getComponent(q, j); }); return new T.BufferAttribute(d, c); };
+        g.setAttribute('position', new T.BufferAttribute(P, 3)); if (s.attributes.normal) g.setAttribute('normal', pick(s.attributes.normal, 3)); if (s.attributes.uv) g.setAttribute('uv', pick(s.attributes.uv, 2)); if (s.attributes.color) g.setAttribute('color', pick(s.attributes.color, 3)); g.setIndex(I.map(q => at.get(q)));
+        g.boundingBox = new T.Box3(new T.Vector3(B[0], B[1], B[2]), new T.Vector3(B[3], B[4], B[5])); out[n + (gl ? 'glow' : '')] = g;
+      }
+    });
+    if (!AP.every(q => out[q[0]])) throw new Error('화신 조각이 모자라요'); Object.assign(M, out); M.map = map;
+  }
+  function ask(k) {
+    if (AK[k]) return; AK[k] = 1; if (!window.GLTF || /[?&]nomodel/.test(location.search)) return old();
+    new GLTF.GLTFLoader().load(`models/set/${FN[k]}.glb?v=100`, g => {
+      try {
+        if (k === 4) { cut(g.scene); return; }
+        const body = g.scene.getObjectByName('body'); if (!body || !body.isSkinnedMesh) throw new Error('몸이 없어요');
+        g.scene.traverse(o => { if (!o.isMesh) return; o.frustumCulled = false; if (o === body) { const t = o.material.map; if (t) { t.colorSpace = T.NoColorSpace; t.needsUpdate = true; } o.material = new T.MeshLambertMaterial({ color: 0xe4e4e4, map: t, vertexColors: !t, side: T.DoubleSide, shadowSide: T.FrontSide }); o.castShadow = true; } else o.material = o.name === 'glow' ? FLAT : LIT; o.material.userData.keep = 1; });
+        AS[k] = g.scene; for (let i = 0; i < SEATS; i++) if (V[i].g && V[i].mf === k) drop(i);
+      } catch (e) { console.warn('변신 모델이 이상해요', e); old(); }
+    }, undefined, e => { console.warn('변신 모델을 못 불러왔어요', FN[k], e); old(); });
+  }
+  const GN = {}, ng = t => GN[t ? t.uuid : 0] ||= Object.assign(NG.clone(), { map: t || null, userData: { keep: 1 } });   // 숨은 표범: 보랏빛으로 비친다
+  function load(s) { if (s && s.p) for (const p of s.p) for (const x of p && p.sk || []) { const c = SK[x.id]; if (c && c.mf) ask(c.mf); if (x.id === 'giant') ask(4); } }
+  const JN = [['body', 'rear'], ['head', 'head'], ['jaw', 'jaw'], ['foreL', 'fl'], ['foreR', 'fr'], ['hindL', 'hl'], ['hindR', 'hr'], ['wingL', 'wl'], ['wingR', 'wr'], ['tipL', 'vl'], ['tipR', 'vr'], ['legL', 'hl'], ['legR', 'hr']];
+  function skin(o, i) {
+    const m = GLTF.SkU.clone(AS[o.kind]), K = {}; m.scale.setScalar(US[o.kind]); o.g.add(m); m.traverse(q => { if (q.isBone) K[q.name.replace('joint_', '')] = q; else if (q.isSkinnedMesh) { (o.sks ||= []).push(q); if (q.name === 'clear') q.material = new T.MeshLambertMaterial({ color: teamCol(i), vertexColors: true, side: T.DoubleSide }); } });
+    const L = JN.filter(([a, b]) => K[a] && o[b]).map(([a, b]) => [K[a], o[b]]); o.tail.forEach((q, j) => { if (K['t' + j]) L.push([K['t' + j], q]); });
+    o.sync = run => {
+      for (const [b, q] of L) b.quaternion.copy(q.quaternion); if (K.body) K.body.position.y = o.rear.position.y / US[o.kind];
+      for (const s of ['L', 'R']) { if (K['paw' + s]) K['paw' + s].rotation.x = .55 * Math.max(0, -K['fore' + s].rotation.x) + .12 * run; if (K['foot' + s]) K['foot' + s].rotation.x = .5 * Math.max(0, K['hind' + s].rotation.x); }
+    };
+  }
   const M = {}, LIT = new T.MeshLambertMaterial({ color: 0xe8e8e8, vertexColors: true }), FLAT = new T.MeshBasicMaterial({ vertexColors: true }); LIT.userData.keep = FLAT.userData.keep = 1; let asked = 0;
-  function load() { if (asked || !window.GLTF) return; asked = 1; for (const f of ['morph', 'morph2']) new GLTF.GLTFLoader().loadAsync(`models/set/${f}.glb?v=` + (window.GAMEV || 0)).then(g => { g.scene.updateMatrixWorld(true); g.scene.traverse(m => { if (!m.isMesh) return; const s = m.geometry, p = s.attributes.position, a = new Float32Array(p.count * 3), v = new T.Vector3(), q = new T.BufferGeometry(); for (let i = 0; i < p.count; i++) v.fromBufferAttribute(p, i).applyMatrix4(m.matrixWorld).toArray(a, i * 3); q.setAttribute('position', new T.BufferAttribute(a, 3)); if (s.attributes.normal) q.setAttribute('normal', s.attributes.normal); q.setAttribute('color', s.attributes.color); q.setIndex(s.index); M[m.name] = q; }); for (let i = 0; i < SEATS; i++) if (V[i].g) drop(i); }).catch(e => console.warn('변신 모델을 못 불러왔어요', e)); }
+  function old() { if (asked || !window.GLTF) return; asked = 1; for (const f of ['morph', 'morph2']) new GLTF.GLTFLoader().loadAsync(`models/set/${f}.glb?v=` + (window.GAMEV || 0)).then(g => { g.scene.updateMatrixWorld(true); g.scene.traverse(m => { if (!m.isMesh) return; const s = m.geometry, p = s.attributes.position, a = new Float32Array(p.count * 3), v = new T.Vector3(), q = new T.BufferGeometry(); for (let i = 0; i < p.count; i++) v.fromBufferAttribute(p, i).applyMatrix4(m.matrixWorld).toArray(a, i * 3); q.setAttribute('position', new T.BufferAttribute(a, 3)); if (s.attributes.normal) q.setAttribute('normal', s.attributes.normal); q.setAttribute('color', s.attributes.color); q.setIndex(s.index); M[m.name] = q; }); for (let i = 0; i < SEATS; i++) if (V[i].g) drop(i); }).catch(e => console.warn('변신 모델을 못 불러왔어요', e)); }
   const P = ['', { k: 'l', sc: .98, hip: .98, head: [0, 1.36, .95], jaw: [0, -.06, .35], fx: .24, fz: .6, hx: .24, hz: -.68, top: 2.25 }, { k: 'b', sc: 1.02, hip: 1.05, head: [0, 1.5, 1.02], jaw: [0, -.18, .4], fx: .4, fz: .62, hx: .36, hz: -.66, top: 2.7 }, { k: 'h', sc: 1.12, hip: 1.2, head: [0, 1.36, .42], jaw: [0, 0, 0], fx: 0, fz: 0, hx: .13, hz: 0, top: 2.3 }];
-  function piece(n, mat = LIT) { const g = new T.Group(); if (M[n]) { const m = new T.Mesh(M[n], mat); m.castShadow = true; g.add(m); if (M[n + 'glow']) g.add(new T.Mesh(M[n + 'glow'], FLAT)); } return g; }
+  let NW = 0; function piece(n, mat = LIT) { const g = new T.Group(); if (!NW && M[n]) { const m = new T.Mesh(M[n], mat); m.castShadow = true; g.add(m); if (M[n + 'glow']) g.add(new T.Mesh(M[n + 'glow'], FLAT)); } return g; }
   function build(kind, i) {   // root > rear(뒷다리 엉덩이를 축으로 일어섬) > body·head·fore, 뒷다리는 땅에 남는다
-    const D = P[kind], k = D.k, g = new T.Group(), rear = new T.Group(), off = new T.Group(), o = { g, rear, off, D, kind }, at = (q, x, y, z, p = off) => { q.position.set(x, y, z); p.add(q); return q; }; g.scale.setScalar(D.sc);
+    NW = AS[kind] ? 1 : 0; const D = P[kind], k = D.k, g = new T.Group(), rear = new T.Group(), off = new T.Group(), o = { g, rear, off, D, kind }, at = (q, x, y, z, p = off) => { q.position.set(x, y, z); p.add(q); return q; }; g.scale.setScalar(D.sc);
     const sh = new T.Mesh(keep('mf0', () => new T.CircleGeometry(1, 24).rotateX(-PI / 2)), new T.MeshBasicMaterial({ color: 0x14280e, transparent: true, opacity: .3, depthWrite: false })); sh.position.y = .02; sh.scale.set(kind === 1 ? .62 : .95, 1, kind === 1 ? 1.25 : 1.35); g.add(sh);
     const rg = new T.Mesh(new T.RingGeometry(1.2, 1.36, 48), new T.MeshBasicMaterial({ color: teamCol(i), transparent: true, opacity: .85, depthWrite: false, side: T.DoubleSide })); rg.rotation.set(-PI / 2, 0, 0); rg.position.y = .045; o.ring = rg; scene.add(rg);   // 발밑 고리: 편 색, 남은 시간만큼
     o.sh = sh; if (kind === 3) { const mk = new T.Mesh(new T.RingGeometry(.94, 1, 48), new T.MeshBasicMaterial({ color: teamCol(i), transparent: true, opacity: .8, depthWrite: false, side: T.DoubleSide })); mk.rotation.x = -PI / 2; mk.scale.setScalar(SK.eagle.sk[0].r / U); mk.visible = false; o.mark = mk; scene.add(mk); sh.scale.set(.8, 1, .8); }   // 내려찍을 자리
     rear.position.set(0, D.hip, D.hz); off.position.set(0, -D.hip, -D.hz); rear.add(off); g.add(rear);
     if (kind === 3) {   // 매: 몸 하나에 머리·날개 두 마디씩·다리·목도리
-      const has = M.h_body, ball = (r, c) => { const q = new T.Group(); q.add(tn(new T.SphereGeometry(r, 12, 9), c, 0, 0, 0, .04)); return q; }, pc = (n, r, c) => has ? piece(n) : ball(r, c); at(pc('h_body', .38, 0x7a4526), 0, D.hip, 0); o.head = at(pc('h_head', .28, 0xfff4de), ...D.head); o.jaw = new T.Group(); if (has) o.scf = at(piece('h_scf', new T.MeshLambertMaterial({ color: teamCol(i), vertexColors: true })), 0, D.hip, 0);
+      const has = NW || M.h_body, ball = (r, c) => { const q = new T.Group(); q.add(tn(new T.SphereGeometry(r, 12, 9), c, 0, 0, 0, .04)); return q; }, pc = (n, r, c) => has ? piece(n) : ball(r, c); at(pc('h_body', .38, 0x7a4526), 0, D.hip, 0); o.head = at(pc('h_head', .28, 0xfff4de), ...D.head); o.jaw = new T.Group(); if (has) o.scf = at(piece('h_scf', new T.MeshLambertMaterial({ color: teamCol(i), vertexColors: true })), 0, D.hip, 0);
       o.wl = at(pc('h_wil', .2, 0xa9673a), .2, D.hip + .14, .12); o.wr = at(pc('h_wir', .2, 0xa9673a), -.2, D.hip + .14, .12); o.vl = at(pc('h_wol', .18, 0x4a2818), .72, .04, .03, o.wl); o.vr = at(pc('h_wor', .18, 0x4a2818), -.72, .04, .03, o.wr);
       o.hl = at(piece('h_leg'), .13, D.hip - .2, -.12); o.hr = at(piece('h_leg'), -.13, D.hip - .2, -.12); o.fl = new T.Group(); o.fr = new T.Group(); o.tail = [];
-    } else if (M[k + '_body']) {
+    } else if (NW || M[k + '_body']) {
       at(piece(k + '_body'), 0, 0, 0); o.head = at(piece(k + '_head'), ...D.head); o.jaw = at(piece(k + '_jaw'), ...D.jaw, o.head); o.scf = at(piece(k + '_scf', new T.MeshLambertMaterial({ color: teamCol(i), vertexColors: true })), 0, 0, 0);
       o.fl = at(piece(k + '_fore'), D.fx, D.hip, D.fz); o.fr = at(piece(k + '_fore'), -D.fx, D.hip, D.fz); o.hl = at(piece(k + '_hind'), D.hx, D.hip, D.hz, g); o.hr = at(piece(k + '_hind'), -D.hx, D.hip, D.hz, g); o.tail = [];
       if (kind === 1) { let p = off; [[0, 1.08, -1.1], [0, 0, -.45], [0, 0, -.45]].forEach((q, j) => { p = at(piece('l_t' + j), ...q, p); o.tail.push(p); }); }
     } else { const c = kind === 1 ? 0xf0a23a : 0x8a4f2c, b = tn(new T.SphereGeometry(1, 14, 10), c, 0, D.hip, 0, .05), h = tn(new T.SphereGeometry(1, 14, 10), c, 0, 0, .25, .05), leg = () => { const q = new T.Group(); q.add(tn(new T.CylinderGeometry(.14, .14, D.hip, 8).translate(0, -D.hip / 2, 0), c, 0, 0, 0, .04)); return q; }; b.scale.set(kind * .22 + .2, kind * .2 + .22, .95); h.scale.setScalar(kind * .05 + .4); off.add(b); o.head = at(new T.Group(), ...D.head); o.head.add(h); o.jaw = new T.Group(); o.fl = at(leg(), D.fx, D.hip, D.fz); o.fr = at(leg(), -D.fx, D.hip, D.fz); o.hl = at(leg(), D.hx, D.hip, D.hz, g); o.hr = at(leg(), -D.hx, D.hip, D.hz, g); o.tail = []; }
-    scene.add(g); return o;
+    if (NW) skin(o, i); scene.add(g); return o;
   }
   const V = seats(() => ({ mf: 0, g: null, kids: null, ph: 0, at: 9, side: 1, gap: 1.4, jt: 9, hurt: 0, px: 0, pz: 0, sp: 0, b: 0, face: 0, bt: 9, rt: 9, rL: .3, wt: 9, hid: 0, pot: null, hy: 0, ft: 9, dv: 9, fn: 9, gu: 9, air: 0 }));
-  function drop(i) { const v = V[i]; if (v.g) { const o = v.g; scene.remove(o.g, o.ring); o.ring.geometry.dispose(); o.ring.material.dispose(); if (o.mark) { scene.remove(o.mark); o.mark.geometry.dispose(); o.mark.material.dispose(); } v.g = null; } if (v.kids) { for (const [q, on] of v.kids) q.visible = on; v.kids = null; v.hg = null; } }
+  function drop(i) { const v = V[i]; if (v.g) { const o = v.g; scene.remove(o.g, o.ring); if (o.sks) for (const q of o.sks) { q.skeleton.dispose(); if (q.name === 'clear') q.material.dispose(); } o.ring.geometry.dispose(); o.ring.material.dispose(); if (o.mark) { scene.remove(o.mark); o.mark.geometry.dispose(); o.mark.material.dispose(); } v.g = null; } if (v.kids) { for (const [q, on] of v.kids) q.visible = on; v.kids = null; v.hg = null; } }
   function pot() {   // 꿀단지: 앞발로 안고 먹는다
     const g = new T.Group(), c = 0xc9793a; g.add(tn(new T.SphereGeometry(.3, 14, 10).scale(1, .92, 1), c, 0, 0, 0, .04), tn(new T.CylinderGeometry(.21, .24, .14, 14), 0xe39a52, 0, .27, 0, .035), tn(new T.CylinderGeometry(.17, .17, .05, 14), 0xffc22e, 0, .345, 0, .01)); const d = tn(new T.SphereGeometry(.09, 8, 6).scale(.8, 1.7, .8), 0xffc22e, .12, .2, .2, .012); g.add(d); return g;
   }
@@ -122,19 +163,19 @@ const MorphE = (() => {
   function frame(s, dt, now) {
     for (let i = FX.length; i--;) { const q = FX[i]; q.t += dt; const k = q.t / q.L; if (k >= 1) { kill(q); FX.splice(i, 1); } else q.up(k); }
     for (let i = 0; i < SEATS; i++) {
-      const v = V[i], p = s && s.p[i], h = HV[i], mf = p && h && p.hp > 0 && !(p.frog > 0) ? p.mf || 0 : 0; if (p && p.sk && p.sk.some(x => SK[x.id] && SK[x.id].mf)) load();
+      const v = V[i], p = s && s.p[i], h = HV[i], mf = p && h && p.hp > 0 && !(p.frog > 0) ? p.mf || 0 : 0; if (p && p.sk && p.sk.some(x => SK[x.id] && SK[x.id].mf)) load(s);
       if (mf !== v.mf) { const x = h ? X(h.x) : 0, z = h ? Z(h.y) : 0, was = v.mf; if (v.g) drop(i); v.mf = mf; if (h && h.g.visible) { swirl(x, z, mf || was, !mf); if (mf) { ringFx(x, z, mf === 2 ? 2.5 : 1.9, C1[mf], .45); emit(x, .5, z, 'plain', 16, 3.6, 2.6, mf === 1 ? 0xffc861 : mf === 3 ? 0xf3dfb8 : 0xc9a27a); if (mf === 2) { crack(x, z, 1.5); if (i === Game.me) shake = Math.max(shake, .18); } snd(mf === 1 ? 'slash' : mf === 3 ? 'arrow' : 'knock', { v: .9, x: h.x, y: h.y }); } else { emit(x, .9, z, 'plain', 14, 2.8, 2.4, 0xf2e2c4); snd('tele', { v: .5, x: h.x, y: h.y }); } } if (mf) { v.b = 0; v.at = 9; v.jt = 9; v.gap = 1.4; v.hy = 0; v.ft = v.dv = v.fn = v.gu = 9; } }
       if (!mf) continue; if (!v.g || v.g.kind !== mf) { if (v.g) drop(i); v.g = build(mf, i); }
       if (v.hg !== h.g) { v.hg = h.g; v.kids = h.g.children.map(q => [q, q.visible]); } for (const [q] of v.kids) q.visible = false;   // 영웅은 숨기고 자리와 방향만 빌린다
       const o = v.g, x = h.g.position.x, z = h.g.position.z, d = Math.hypot(x - v.px, z - v.pz) / Math.max(dt, .001); v.px = x; v.pz = z; v.sp += ((d > 30 ? 0 : d) - v.sp) * Math.min(1, dt * 12); v.ph += dt * v.sp * (mf === 1 ? 2.5 : 1.9); v.at += dt; v.b += dt; v.hurt = Math.max(0, v.hurt - dt); v.bt += dt; v.rt += dt; v.wt += dt; v.eat = mf === 2 && p.mh > 0;
       if (mf === 2 && v.rt < v.rL && rnd() < dt * 40) emit(x, .15, z, 'plain', 1, 1.6, 1.2, 0xcbb89a);
-      const hd = p.hide > 0; if (hd !== v.hid || v.gk !== v.g) { v.hid = hd; v.gk = v.g; v.g.g.traverse(q => { if (!q.isMesh || q === v.g.g.children[0]) return; if (!q.userData.m0) q.userData.m0 = q.material; q.material = hd ? GH : q.userData.m0; }); }
+      const hd = p.hide > 0; if (hd !== v.hid || v.gk !== v.g) { v.hid = hd; v.gk = v.g; v.g.g.traverse(q => { if (!q.isMesh || q === v.g.g.children[0]) return; if (!q.userData.m0) q.userData.m0 = q.material; q.material = hd ? q.name === 'body' ? q.userData.ng ||= ng(q.userData.m0.map) : GH : q.userData.m0; }); }
       if (v.eat) { if (!v.g.pot) { v.g.pot = pot(); v.g.pot.position.set(0, .5, 1.62); v.g.pot.rotation.x = .8; v.g.pot.scale.setScalar(1.45); v.g.off.add(v.g.pot); } } if (v.g.pot) v.g.pot.visible = v.eat;
       const j0 = v.jt; v.jt += dt; if (j0 < .22 && v.jt >= .22) { rake(x + S(h.face) * .3, .8, z + Math.cos(h.face) * .3, h.face, 1.3, 1, 1, .75); rake(x + S(h.face) * .3, .8, z + Math.cos(h.face) * .3, h.face, 1.3, 1, -1, .75); ringFx(x + S(h.face) * .8, z + Math.cos(h.face) * .8, 1.2, C1[1], .3); emit(x, .25, z, 'plain', 9, 3, 1.8, 0xd8cdb4); snd('slash', { x: h.x, y: h.y }); }
       const e = cl(v.b / .32), k = v.b < .32 ? bk(e) : 1, big = h.big || 1, sq = 1 + .28 * S(PI * cl(v.b / .4)); o.g.visible = o.ring.visible = h.g.visible; o.g.position.set(x, 0, z); o.g.rotation.y = h.g.rotation.y; const sc = o.D.sc * big * (.25 + .75 * k); o.g.scale.set(sc / Math.sqrt(sq), sc * sq, sc / Math.sqrt(sq));
       const n = Math.round(48 * cl(p.mfT / SK[MFID[mf]].t)); o.ring.position.set(x, .045, z); o.ring.rotation.z = PI / 2; o.ring.scale.setScalar((mf === 2 ? 1.2 : .95) * big); o.ring.geometry.setDrawRange(0, n * 6);
-      if (mf === 3) { v.air = p.mg > 0; v.ft += dt; v.dv += dt; v.fn += dt; v.gu += dt; if (v.air && rnd() < dt * 5) emit(x, v.hy + 1.2, z, 'plain', 1, .6, -.6, 0xf3dfb8); pose3(v, o, dt, now); h.labY = o.D.top * big + v.hy; h.lab.classList.toggle('mf', true); continue; }
-      pose(v, o, dt, now); h.labY = o.D.top * big + (v.jt < .3 ? .4 : 0); h.lab.classList.toggle('mf', true);
+      if (mf === 3) { v.air = p.mg > 0; v.ft += dt; v.dv += dt; v.fn += dt; v.gu += dt; if (v.air && rnd() < dt * 5) emit(x, v.hy + 1.2, z, 'plain', 1, .6, -.6, 0xf3dfb8); pose3(v, o, dt, now); if (o.sync) o.sync(0); h.labY = o.D.top * big + v.hy; h.lab.classList.toggle('mf', true); continue; }
+      pose(v, o, dt, now); if (o.sync) o.sync(cl(v.sp / 4)); h.labY = o.D.top * big + (v.jt < .3 ? .4 : 0); h.lab.classList.toggle('mf', true);
     }
     pad(s);
   }

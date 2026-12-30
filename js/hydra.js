@@ -15,13 +15,40 @@ const HydraE = (() => {
     const eyes = []; for (const q of [-1, 1]) { const e = new T.Mesh(ball(), basic(0xffd24a)), p = new T.Mesh(ball(), basic(0x1c2a18)); e.scale.set(.1, .12, .08); e.position.set(q * .27, .15, .24); p.scale.set(.034, .1, .04); p.position.set(q * .3, .15, .3); h.add(e, p); eyes.push(e, p); const c = tn(cone(), THORN, q * .2, .2, -.12, .04); c.scale.set(.2, .5, .2); c.rotation.set(-.75, 0, -q * .4); h.add(c); }
     for (let i = 0; i < 2; i++) { const c = tn(cone(), THORN, 0, .25 - i * .06, .06 - i * .26, .035); c.scale.set(.15, .32, .15); c.rotation.x = -.6; h.add(c); } h.userData = { jaw, eyes }; return h;
   }
+  // ---- 모델(models/mon/hydra.glb, 키 3칸 = 1): 목 뼈 셋을 아래 tick 의 곡선에 놓는다. 못 받으면 예전 공 모양 ----
+  let AS = null, asked = 0; const Q0 = {}, UP = V(0, .62, -.1);
+  function ask() {
+    if (asked++ || !window.GLTF || /[?&]nomodel/.test(location.search)) return;
+    new window.GLTF.GLTFLoader().load('models/mon/hydra.glb?v=99', r => {
+      const body = r.scene.getObjectByName('body'); if (!body || !body.isSkinnedMesh) return;
+      r.scene.traverse(o => { if (!o.isMesh) return; o.frustumCulled = false; if (o === body) { const t = o.material.map; if (t) { t.colorSpace = T.NoColorSpace; t.needsUpdate = true; } o.material = new T.MeshLambertMaterial({ color: 0xe4e4e4, map: t, vertexColors: !t, side: T.DoubleSide, shadowSide: T.FrontSide }); o.castShadow = true; } else o.material = o.name === 'clear' ? new T.MeshLambertMaterial({ color: 0xe4e4e4, vertexColors: true, transparent: true }) : new T.MeshBasicMaterial({ vertexColors: true }); });
+      AS = r.scene;
+    }, undefined, e => console.warn('히드라 모델을 못 불러왔어요', e));
+  }
+  function skin(g) {   // 예전 공을 감추고 뼈대에 붙인다
+    const M = window.GLTF.SkU.clone(AS), b = g.children[0], K = {}; let gl = null; for (const o of b.children) o.visible = false; M.scale.setScalar(3); b.add(M);
+    M.traverse(o => { if (o.isBone) K[o.name.slice(6)] = o; else if (o.name === 'glow') gl = o.material = o.material.clone(); });
+    const w = V(0, 0, 0), t = V(0, 0, 0), N = 'RCL';
+    const at = (e, k, o) => { const u = 1 - k, a = e.a, c = e.c, p = e.p; return o.set(u * u * a.x + 2 * u * k * c.x + k * k * p.x, u * u * a.y + 2 * u * k * c.y + k * k * p.y, u * u * a.z + 2 * u * k * c.z + k * k * (p.z - .22)); };
+    const dir = (e, k, o) => at(e, k + .04, o).sub(at(e, k - .04, w)).normalize();
+    for (const q of [-1, 0, 1]) if (!Q0[q]) { const e = { a: V(q * .42, 1 + (q ? 0 : .12), .12), p: V(q * .98, 2.3 + (q ? 0 : .55), .85), c: V(0, 0, 0) }; e.c.set(e.a.x * 1.7 + e.p.x * .25, (e.a.y + e.p.y) * .55 + .1, -.35); Q0[q] = [0, 1, 2, 3, 4, 5, 6].map(i => dir(e, (i + .3) / 7.2, V(0, 0, 0))); }
+    return (L, eye, t0, mv) => {
+      for (const e of L) {
+        const s = N[e.q + 1], h = K['head' + s]; for (let i = 0; i < 7; i++) { const o = K['n' + s + i], k = (i + .3) / 7.2; o.quaternion.setFromUnitVectors(Q0[e.q][i], dir(e, k, t)); at(e, k, o.position).sub(UP).divideScalar(3); }
+        h.position.copy(e.p).sub(UP).divideScalar(3); h.rotation.set(e.pitch, e.yaw, 0); h.scale.setScalar(1 + (e.g9 || 0)); K['jaw' + s].rotation.x = e.op * .75;
+      }
+      for (let i = 0; i < 5; i++) K['t' + i].rotation.y = .16 * Math.sin(t0 * 1.3 - i * .6);
+      for (const [k, ph] of [['FL', 0], ['BR', 0], ['FR', PI], ['BL', PI]]) { const f = mv ? Math.sin(t0 * 6 + ph) : 0; K['up' + k].rotation.x = -.4 * f; K['lo' + k].rotation.x = .35 * Math.max(0, f); }
+      if (gl) gl.color.setScalar(Math.min(1.5, .12 + .88 * eye));
+    };
+  }
   function mk(m) {
-    if (m.ty !== 'λ') return null; const g = new T.Group(), b = new T.Group(); g.add(b); const body = sph(SKIN, 0, .62, -.1, .92, .66, 1.05, .07); b.add(body, sph(BELLY, 0, .52, .32, .68, .5, .72, .03));
+    if (m.ty !== 'λ') return null; ask(); let sk = null; const g = new T.Group(), b = new T.Group(); g.add(b); const body = sph(SKIN, 0, .62, -.1, .92, .66, 1.05, .07); b.add(body, sph(BELLY, 0, .52, .32, .68, .5, .72, .03));
     for (let i = 0; i < 5; i++) { const k = i / 4, t = sph(i % 2 ? SKIN : DARK, Math.sin(k * 2.4) * .55, .34 - k * .12, -.95 - k * 1.05, .46 - k * .32, .34 - k * .2, .46 - k * .24); b.add(t); }   // 꼬리
     for (const [x, z] of [[-.8, .5], [.8, .5], [-.82, -.5], [.82, -.5]]) b.add(sph(DARK, x, .2, z, .27, .2, .36));
     for (let i = 0; i < 6; i++) { const a = i * TAU / 6, c = tn(cone(), THORN, Math.cos(a) * .48, 1.08, -.25 + Math.sin(a) * .5, .05); c.scale.set(.26, .5, .26); c.rotation.set(Math.sin(a) * .7, 0, -Math.cos(a) * .7); b.add(c); }
     const N = [-1, 0, 1].map(q => { const h = head(), L = Array.from({ length: 7 }, (_, i) => sph(i % 2 ? SKIN : DARK, 0, 0, 0, .33 - i * .024, .33 - i * .024, .33 - i * .024, .045)); b.add(h, ...L); return { q, h, L, a: V(q * .42, 1 + (q ? 0 : .12), .12), p: V(q, 2, .8), c: V(0, 0, 0), t: V(0, 0, 0), pitch: 0, yaw: 0 }; });
-    let t0 = m.id % 7, born = 0, spT = 0; g.userData.tick = (v, m, mv, dt) => {
+    let t0 = m.id % 7, born = 0, spT = 0, E9 = 1; g.userData.tick = (v, m, mv, dt) => {
       t0 += dt; born += dt; const la = m.la || '', n = sec(), S = SP.get(m.id) || [], gz = GZ.get(m.id), gt = gz && la === 'gaze' ? n - gz.t : -1, hw = la === 'spit' && HW.get(m.id), hk = hw ? Math.sin(cl((n - hw.t + hw.d) / (hw.d * .7)) * PI / 2) : 0;
       for (const e of N) {
         const q = e.q, sw = Math.sin(t0 * 1.7 + q * 1.9), sh = n - (S[q + 1] || -9); let x = q * .98 + sw * .1, y = 2.3 + (q ? 0 : .55) + Math.sin(t0 * 2.1 + q) * .09, z = .85, pit = .12, yaw = 0, open = .1, eye = 1;
@@ -30,10 +57,10 @@ const HydraE = (() => {
         let sw9 = 0; if (hw && n < hw.t + .1 && (hw.h < 0 || hw.h === q + 1)) { const k = hk * (hw.c && hw.h >= 0 ? 1.5 : 1); y += .5 * k; z -= .85 * k; pit = .12 - .75 * k; open = .15 + .3 * k; sw9 = .22 * k; } else if (la === 'spray') { const k = cl((n - (spT || (spT = n))) / .5) * (sh < .4 ? 0 : 1); y += .45 * k; z -= .6 * k; pit = -.5 * k; sw9 = .2 * k; } if (la !== 'spray') spT = 0;
         if (sh < .34 && la !== 'sleep') { const k = sh < .07 ? -sh / .07 : Math.sin(cl((sh - .07) / .27) * PI); z += .85 * k; y -= .3 * k; open = Math.max(open, .85 * (1 - sh / .34)); }
         const f = 1 - Math.exp(-dt * (sh < .34 ? 30 : sw9 ? 16 : 8)); e.g9 = (e.g9 || 0) + (sw9 - (e.g9 || 0)) * f; e.h.scale.setScalar(1 + e.g9); e.p.x += (x - e.p.x) * f; e.p.y += (y - e.p.y) * f; e.p.z += (z - e.p.z) * f; e.pitch += (pit - e.pitch) * f; e.yaw += (yaw - e.yaw) * f;
-        e.h.position.copy(e.p); e.h.rotation.set(e.pitch, e.yaw, 0); e.h.userData.jaw.rotation.x = open * .75; e.h.userData.eyes.forEach((o, i) => { o.scale.y = (i % 2 ? .1 : .12) * eye; o.scale.x = (i % 2 ? .034 : .1) * (.7 + .3 * eye); });
+        e.h.position.copy(e.p); e.h.rotation.set(e.pitch, e.yaw, 0); e.h.userData.jaw.rotation.x = (e.op = open) * .75; E9 = eye; e.h.userData.eyes.forEach((o, i) => { o.scale.y = (i % 2 ? .1 : .12) * eye; o.scale.x = (i % 2 ? .034 : .1) * (.7 + .3 * eye); });
         const mid = e.c.set(e.a.x * 1.7 + e.p.x * .25, (e.a.y + e.p.y) * .55 + .1, -.35 + (e.p.z - .85) * .5); e.L.forEach((o, i) => { const k = (i + .3) / 7.2, u = 1 - k; o.position.set(u * u * e.a.x + 2 * u * k * mid.x + k * k * e.p.x, u * u * e.a.y + 2 * u * k * mid.y + k * k * e.p.y, u * u * e.a.z + 2 * u * k * mid.z + k * k * (e.p.z - .22)); });
       }
-      const w = 1 + .025 * Math.sin(t0 * 2.4), k = Math.min(1, born / .3) * 1.12; b.scale.set(k / w + .001, k * w + .001, k / w + .001); b.position.y = mv ? Math.abs(Math.sin(t0 * 6)) * .05 : 0;
+      const w = 1 + .025 * Math.sin(t0 * 2.4), k = Math.min(1, born / .3) * 1.12; b.scale.set(k / w + .001, k * w + .001, k / w + .001); b.position.y = mv ? Math.abs(Math.sin(t0 * 6)) * .05 : 0; if (AS) (sk ||= skin(g))(N, E9, t0, mv);
     }; return g;
   }
 
@@ -74,5 +101,5 @@ const HydraE = (() => {
     else if (w === 'hyHit') { emit(x, 1, z, 'poison', e.im ? 2 : 7, 2.4, 2); if (!e.n) emit(x, 1, z, 'earth', e.c ? 12 : 4, e.c ? 5 : 3, 3); if (e.c) { stars(x, 1.4, z, 10, [0xff5a2a, 0xffc27a], 5, 5, .5); shake = Math.max(shake, .3); snd('maul', { v: .9, ...at }); } else snd('slash', { v: .4, gap: 70, ...at }); }
   }
   function clear() { for (const z of GZ.values()) { drop(z.g); drop(z.f); } GZ.clear(); for (const o of LK.values()) drop(o.g); LK.clear(); SP.clear(); HW.clear(); }
-  return { mk, shot, ev, frame, clear };
+  return { mk, shot, ev, frame, clear, load: ask };
 })();

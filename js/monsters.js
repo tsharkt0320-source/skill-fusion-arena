@@ -162,10 +162,10 @@
     // 시안 88 중간 보스 다섯
     5: ['dok', 3, 1.067, .4, .73], 6: ['mam', 3.1, 1.2, .4, .7], 7: ['jes', 3.6, 1, .5, .9], 8: ['box', 3.5, 1, .45, .8], 9: ['oct', 3.1, 1, .45, .76],
     // 시안 123 어둠지하 보스 넷 (δ = 둘째 뿔소, 어둠지하에서만 받는다)
-    0: ['ghost', 3.5, 1.6, 0, 1.1], 'α': ['crow', 2.9, .9, .4, 1], 'β': ['mirror', 3.6, 1.2, .4, 1.05], 'γ': ['rhino', 2.35, 1, .6, 1.15], 'δ': ['rhino2', 2.35, 1, .6, 1.15]
+    0: ['ghost', 3.5, 1.6, 0, 1.1], 'α': ['crow', 2.9, .9, .4, 1], 'β': ['mirror', 3.6, 1.2, .4, 1.05], 'γ': ['rhino', 2.35, 1, .6, 1.15], 'δ': ['rhino', 2.35, 1, .6, 1.15]
   };
   const CHF = '123456789', LANE = 'mrb', CAVE = '0αβγδ';
-  const LATE = 'dJifsthQkwxn' + CHF, SLIM = 'vyoDuqXFRφ' + CAVE + LANE + LATE;
+  const LATE = 'dJifsthQkwxneB' + CHF, SLIM = 'vyoDuqXFRφ' + CAVE + LANE + LATE;
   const assets = Object.create(null);
   const bodyMat = new T.MeshLambertMaterial({ color: 0xd0d0d0, vertexColors: true, side: T.DoubleSide, shadowSide: T.FrontSide });
   const glowMat = new T.MeshBasicMaterial({ vertexColors: true });
@@ -187,13 +187,14 @@
     const get = ty => {
       const [file, height, walk, stride, contact] = MODELS[ty];
       const warn = error => console.warn('몬스터 모델을 못 불러왔어요', file, error);
-      loader.load('models/mon/' + file + '.glb?v=' + ((ty > '4' && CHF.includes(ty)) ? 95 : 'Qkw'.includes(ty) ? 95 : '1234mrb'.includes(ty) ? 83 : LATE.includes(ty) ? 60 : 49), result => {
+      loader.load('models/mon/' + file + '.glb?v=' + (CAVE.includes(ty) ? 100 : '1234eB'.includes(ty) ? 99 : (ty > '4' && CHF.includes(ty)) ? 95 : 'Qkw'.includes(ty) ? 95 : 'mrb'.includes(ty) ? 83 : LATE.includes(ty) ? 60 : 49), result => {
         const clips = Object.fromEntries(result.animations.map(clip => [clip.name, clip]));
         const body = result.scene.getObjectByName('body'); if (ty === 'n') for (const k of ['walk', 'attack', 'hit', 'death']) clips[k] ||= clips.idle;   // 알은 가만히 있는 동작뿐
         if (!body?.isSkinnedMesh || !clips.idle || !clips.walk || !clips.attack || !clips.hit || !clips.death) {
           warn('body 또는 동작 누락');
           return;
         }
+        if (ty === 'δ') result.scene.traverse(o => { const a = o.isMesh && o !== body && o.geometry.attributes.color; if (!a) return; const q = o.geometry.attributes.color = a.clone(); for (let i = 0; i < a.count; i++) { q.setX(i, a.getZ(i)); q.setZ(i, a.getX(i)); } });   // 아우: 뿔과 빛의 주황을 파랑으로 맞바꾼다
         // COLOR_0의 화면 색을 그대로 쓴다. 몸 폭은 앞을 보는 자세에서 좌우(X)로 잰다.
         if (!body.geometry.boundingBox) body.geometry.computeBoundingBox();
         const bounds = body.geometry.boundingBox;
