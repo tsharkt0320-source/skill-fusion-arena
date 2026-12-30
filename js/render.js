@@ -614,7 +614,7 @@ function band27(radius, width, sweep, col, op, lit) {
 }
 function syncHero27(h, p, now, dt) {
   const x = X(h.x), z = Z(h.y), visible = h.g.visible && p.hp > 0;
-  phaseHero(h, visible && ghostInv(p), dt);
+  phaseHero(h, visible && ghostInv(p) && !(p.mg > 0), dt);
   const whirl = visible && p.spin;
   if (whirl && !h.whirlFx) {
     const g = new T3.Group();
@@ -695,7 +695,7 @@ function resetScene() {
   for (const f of fx) killFx(f); fx.length = 0;
   events28.length = 0; paths28.clear();
   for (const m of Object.values(batches28 || {})) m.count = 0;
-  reset34(); reset44(); reset46(); reset52(); reset56(); reset64(); reset65(); reset68(); reset69(); reset76(); reset78(); reset79(); Chief.clear(); OuterE.clear(); HydraE.clear(); CritE.clear(); MorphE.clear(); Fx80.clear(); Fx86.clear(); Fx115.clear(); Fx130.clear(); SumFx.clear(); aimClear();
+  reset34(); reset44(); reset46(); reset52(); reset56(); reset64(); reset65(); reset68(); reset69(); reset76(); reset78(); reset79(); Chief.clear(); OuterE.clear(); HydraE.clear(); CritE.clear(); MorphE.clear(), AvE.clear(); Fx80.clear(); Fx86.clear(); Fx115.clear(); Fx130.clear(); SumFx.clear(); aimClear();
   for (const f of floats) f.d.remove(); floats.length = 0;
   for (const p of PP) { p.life = 0; p.m.visible = false; } for (const p of SPR) { p.life = 0; p.s.visible = false; }
   TV.forEach(t => { t.lab.className = 'tlab' + (Game.s && !Game.s.co && !mySide(t.tm) ? ' foe' : ''); t.last = ''; });
@@ -984,6 +984,7 @@ function projMesh(q) {
   o.scale.setScalar(bid(q.sk) === 'magma' ? 2 : q.shard ? .55 : q.sk === 'gravity' ? 1.5 : 1.15); return o;
 }
 function basicShotMesh(kind) {
+  if (kind === BASIC_FEATHER) { const g = new T3.Group(), q = MorphE.feather(); q.scale.setScalar(1.35); q.rotation.z = .5; g.add(q); return g; }
   if (kind === BASIC_SOUL) return Fx91.soul();
   const shot = new T3.Group();
   if (kind === BASIC_ARROW) {
@@ -1774,7 +1775,7 @@ function syncZones(s, now, dt) {
 function onEv(e) {
   const sh0 = shake, nf = floats.length;
   onEvFx(e);
-  if (Game.s && rd) { faceEv(e); heroAnimEv(e); feelEv(e, sh0, nf); roundEv(e); supEv(e); Map89.ev(e); Lake111.ev(e); Chief.ev(e); Exped.ev(e); DarkE.ev(e); OuterE.ev(e); HydraE.ev(e); CritE.ev(e); MorphE.ev(e); ItemE.ev(e); ShopE.ev(e); BossFx.ev(e); DragonFx.ev(e); }   // roundEv: 아레나 금 간 땅 (round.js)
+  if (Game.s && rd) { faceEv(e); heroAnimEv(e); feelEv(e, sh0, nf); roundEv(e); supEv(e); Map89.ev(e); Lake111.ev(e); Chief.ev(e); Exped.ev(e); DarkE.ev(e); OuterE.ev(e); HydraE.ev(e); CritE.ev(e); MorphE.ev(e), AvE.ev(e); ItemE.ev(e); ShopE.ev(e); BossFx.ev(e); DragonFx.ev(e); }   // roundEv: 아레나 금 간 땅 (round.js)
 }
 function onEvFx(e) {
   const s = Game.s; if (!s || !rd) return;
@@ -1806,7 +1807,7 @@ function onEvFx(e) {
     case 'dm': if (e.b === me) float(e.x, e.y, NH(e.d) + (e.c ? '!' : ''), e.c ? 'cr crit' : e.d >= 20 ? 'cr' : 'hit', '', s.bo && Math.hypot(e.x - W / 2, e.y - H / 2) < 1 ? 3.8 : 1.6); break;   // 내가 몬스터에게 준 피해
     case 'tx': emit(X(e.x), 2, Z(e.y), 'plain', 30, 4, 3, 0xbfb6a6); shake = Math.max(shake, .6); if (!e.n) flashText(mySide(e.tm) || s.co ? '우리 타워가 부서졌어요' : '상대 타워 파괴!', mySide(e.tm) || s.co ? '#ff8a8a' : '#7be38f', s.co ? '' : mySide(e.tm) ? '다음 타워를 지켜요' : '다음 타워로!'); break;
     case 'cp': emit(X(e.x), .6, Z(e.y), 'plain', e.b ? 24 : 10, 2, 2, e.b ? 0xffd84a : 0x8fdc5a); break;
-    case 'boom': if (e.el < 0) { if (e.autoKind === BASIC_SOUL && e.a >= 0) Fx91.back(e); const c = e.autoKind === BASIC_SOUL ? 0x8ff0dc : e.autoKind === BASIC_ARROW ? 0xffd280 : e.autoKind === BASIC_BOLT ? 0xd79bff : 0xe8dcff; emit(X(e.x), 1, Z(e.y), 'plain', 5, 1.5, 1, c); stars(X(e.x), 1, Z(e.y), 3, c, 2.5, 1.5, .35); } else { impact(X(e.x), Z(e.y), e.big ? 1.1 : .7, ELS[e.el], 0); burst(X(e.x), 1, Z(e.y), ELC[ELS[e.el]], e.big ? 2.6 : 1.8, .2); stars(X(e.x), 1, Z(e.y), 6, [ELC[ELS[e.el]], 0xffffff], 4, 2.5, .45); } break;
+    case 'boom': if (e.el < 0) { if (e.autoKind === BASIC_SOUL && e.a >= 0) Fx91.back(e); const c = e.autoKind === BASIC_SOUL ? 0x8ff0dc : e.autoKind === BASIC_ARROW || e.autoKind === BASIC_FEATHER ? 0xffd280 : e.autoKind === BASIC_BOLT ? 0xd79bff : 0xe8dcff; emit(X(e.x), 1, Z(e.y), 'plain', 5, 1.5, 1, c); stars(X(e.x), 1, Z(e.y), 3, c, 2.5, 1.5, .35); } else { impact(X(e.x), Z(e.y), e.big ? 1.1 : .7, ELS[e.el], 0); burst(X(e.x), 1, Z(e.y), ELC[ELS[e.el]], e.big ? 2.6 : 1.8, .2); stars(X(e.x), 1, Z(e.y), 6, [ELC[ELS[e.el]], 0xffffff], 4, 2.5, .45); } break;
     case 'hm': emit(X(e.x), .7, Z(e.y), ELS[e.el] || 'plain', 5, 2, 2); stars(X(e.x), .9, Z(e.y), 3, [ELC[ELS[e.el]] || 0xffffff, 0xffffff], 2.5, 2, .38); if (e.w && performance.now() - affAt > 400) { affAt = performance.now(); float(e.x, e.y, e.w > 0 ? '효과 좋음!' : '효과 약함', e.w > 0 ? 'eff' : 'xp'); } break;
     case 'clash': {   // 탄끼리 부딪힘: 비기면 하얀 불꽃 '상쇄', 상성으로 이기면 이긴 속성 색 '상성 승리'
       const x = X(e.x), z = Z(e.y);

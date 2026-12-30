@@ -6,7 +6,7 @@ const HydraE = (() => {
   const ball = () => keep('hy1', () => new T.SphereGeometry(1, 14, 10)), cone = () => keep('hy2', () => new T.ConeGeometry(.5, 1, 7).translate(0, .5, 0)), rock = () => keep('hy3', () => new T.DodecahedronGeometry(1, 0)), disc = () => keep('hy4', () => new T.CircleGeometry(1, 40)), rim = () => keep('hy5', () => new T.RingGeometry(.975, 1, 64));
   const basic = (c, o = 1, top) => new T.MeshBasicMaterial({ color: c, transparent: o < 1 || !!top, opacity: o, side: T.DoubleSide, depthWrite: false, depthTest: !top }), sph = (c, x, y, z, a, b, d, l = .05) => { const m = tn(ball(), c, x, y, z, l); m.scale.set(a, b, d); return m; };
   const drop = g => { scene.remove(g); g.traverse(o => { if (o.isMesh && o.material && !o.material.userData.keep) o.material.dispose?.(); }); };
-  const SP = new Map(), GZ = new Map(), LK = new Map(), SKIN = 0x4f8f4a, BELLY = 0xc9d98a, THORN = 0xe0c46a, DARK = 0x2f5c3a;
+  const SP = new Map(), HW = new Map(), GZ = new Map(), LK = new Map(), SKIN = 0x4f8f4a, BELLY = 0xc9d98a, THORN = 0xe0c46a, DARK = 0x2f5c3a;
 
   if (window.TOON_MLY) window.TOON_MLY['λ'] = 3.5; else window.TOON_MLY = { 'λ': 3.5 };
   // ---- 몸: 앞은 +z. 목은 공을 이어 붙이고 매 장면 다시 놓는다 ----
@@ -21,14 +21,15 @@ const HydraE = (() => {
     for (const [x, z] of [[-.8, .5], [.8, .5], [-.82, -.5], [.82, -.5]]) b.add(sph(DARK, x, .2, z, .27, .2, .36));
     for (let i = 0; i < 6; i++) { const a = i * TAU / 6, c = tn(cone(), THORN, Math.cos(a) * .48, 1.08, -.25 + Math.sin(a) * .5, .05); c.scale.set(.26, .5, .26); c.rotation.set(Math.sin(a) * .7, 0, -Math.cos(a) * .7); b.add(c); }
     const N = [-1, 0, 1].map(q => { const h = head(), L = Array.from({ length: 7 }, (_, i) => sph(i % 2 ? SKIN : DARK, 0, 0, 0, .33 - i * .024, .33 - i * .024, .33 - i * .024, .045)); b.add(h, ...L); return { q, h, L, a: V(q * .42, 1 + (q ? 0 : .12), .12), p: V(q, 2, .8), c: V(0, 0, 0), t: V(0, 0, 0), pitch: 0, yaw: 0 }; });
-    let t0 = m.id % 7, born = 0; g.userData.tick = (v, m, mv, dt) => {
-      t0 += dt; born += dt; const la = m.la || '', n = sec(), S = SP.get(m.id) || [], gz = GZ.get(m.id), gt = gz && la === 'gaze' ? n - gz.t : -1;
+    let t0 = m.id % 7, born = 0, spT = 0; g.userData.tick = (v, m, mv, dt) => {
+      t0 += dt; born += dt; const la = m.la || '', n = sec(), S = SP.get(m.id) || [], gz = GZ.get(m.id), gt = gz && la === 'gaze' ? n - gz.t : -1, hw = la === 'spit' && HW.get(m.id), hk = hw ? Math.sin(cl((n - hw.t + hw.d) / (hw.d * .7)) * PI / 2) : 0;
       for (const e of N) {
         const q = e.q, sw = Math.sin(t0 * 1.7 + q * 1.9), sh = n - (S[q + 1] || -9); let x = q * .98 + sw * .1, y = 2.3 + (q ? 0 : .55) + Math.sin(t0 * 2.1 + q) * .09, z = .85, pit = .12, yaw = 0, open = .1, eye = 1;
         if (la === 'sleep') { x = q * .85; y = .52; z = 1.25 - Math.abs(q) * .25; pit = .1; eye = .12; } else if (la === 'tired') { x = q * .95; y = .8 + sw * .06; z = 1.45; pit = .5; eye = .45; open = .45; }
         else if (la === 'roar') { y += .5; z = .55; pit = -.6; open = .8; } else if (la === 'gaze') { const k = cl(gt / .5); x = q * (.98 - .2 * k); y += .5 * k; z = .6; pit = .2; eye = .15 + 1.5 * cl(gt / CFG.chief['λ'].hyd.gaze.see); } else if (la === 'spray') { yaw = q * .95; x = q * 1.25; y = 1.9 + (q ? 0 : .3); }
-        if (sh < .34 && la !== 'sleep') { const k = sh < .07 ? -sh / .07 : Math.sin(cl((sh - .07) / .27) * PI); z += .5 * k; y -= .16 * k; open = Math.max(open, .85 * (1 - sh / .34)); }
-        const f = 1 - Math.exp(-dt * (sh < .34 ? 30 : 8)); e.p.x += (x - e.p.x) * f; e.p.y += (y - e.p.y) * f; e.p.z += (z - e.p.z) * f; e.pitch += (pit - e.pitch) * f; e.yaw += (yaw - e.yaw) * f;
+        let sw9 = 0; if (hw && n < hw.t + .1 && (hw.h < 0 || hw.h === q + 1)) { const k = hk * (hw.c && hw.h >= 0 ? 1.5 : 1); y += .5 * k; z -= .85 * k; pit = .12 - .75 * k; open = .15 + .3 * k; sw9 = .22 * k; } else if (la === 'spray') { const k = cl((n - (spT || (spT = n))) / .5) * (sh < .4 ? 0 : 1); y += .45 * k; z -= .6 * k; pit = -.5 * k; sw9 = .2 * k; } if (la !== 'spray') spT = 0;
+        if (sh < .34 && la !== 'sleep') { const k = sh < .07 ? -sh / .07 : Math.sin(cl((sh - .07) / .27) * PI); z += .85 * k; y -= .3 * k; open = Math.max(open, .85 * (1 - sh / .34)); }
+        const f = 1 - Math.exp(-dt * (sh < .34 ? 30 : sw9 ? 16 : 8)); e.g9 = (e.g9 || 0) + (sw9 - (e.g9 || 0)) * f; e.h.scale.setScalar(1 + e.g9); e.p.x += (x - e.p.x) * f; e.p.y += (y - e.p.y) * f; e.p.z += (z - e.p.z) * f; e.pitch += (pit - e.pitch) * f; e.yaw += (yaw - e.yaw) * f;
         e.h.position.copy(e.p); e.h.rotation.set(e.pitch, e.yaw, 0); e.h.userData.jaw.rotation.x = open * .75; e.h.userData.eyes.forEach((o, i) => { o.scale.y = (i % 2 ? .1 : .12) * eye; o.scale.x = (i % 2 ? .034 : .1) * (.7 + .3 * eye); });
         const mid = e.c.set(e.a.x * 1.7 + e.p.x * .25, (e.a.y + e.p.y) * .55 + .1, -.35 + (e.p.z - .85) * .5); e.L.forEach((o, i) => { const k = (i + .3) / 7.2, u = 1 - k; o.position.set(u * u * e.a.x + 2 * u * k * mid.x + k * k * e.p.x, u * u * e.a.y + 2 * u * k * mid.y + k * k * e.p.y, u * u * e.a.z + 2 * u * k * mid.z + k * k * (e.p.z - .22)); });
       }
@@ -64,13 +65,14 @@ const HydraE = (() => {
   }
   function ev(e) {
     if (e.k !== 'dk') return; const x = X(e.x), z = Z(e.y), w = e.w, at = { x: e.x, y: e.y };
-    if (w === 'hySpit') { let S = SP.get(e.b); if (!S) SP.set(e.b, S = []); if (e.h > 2) S[0] = S[1] = S[2] = sec(); else S[e.h] = sec(); snd('slash', { v: .45, gap: 60, ...at }); }
+    if (w === 'hyOpen') { HW.set(e.b, { h: -1, t: sec() + e.t, d: e.t, c: e.c }); emit(x, 2, z, 'poison', 10, 3, 3); snd('last', { v: .6, ...at }); }
+    else if (w === 'hySpit') { if (e.t) HW.set(e.b, { h: (e.h + 1) % 3, t: sec() + e.t, d: Math.min(e.t, e.c ? .75 : .42), c: e.c }); else HW.delete(e.b); let S = SP.get(e.b); if (!S) SP.set(e.b, S = []); if (e.h > 2) S[0] = S[1] = S[2] = sec(); else S[e.h] = sec(); snd('slash', { v: .45, gap: 60, ...at }); }
     else if (w === 'hyAct') { shock(x, z, 3, e.a === 'gaze' ? 0xffd24a : 0x9be34a, .55); snd('summon', { v: .7, ...at });
       if (e.a === 'gaze') { const old = GZ.get(e.b); if (old) { drop(old.g); drop(old.f); } const g = eye(0xffc93a, 1), f = new T.Group(), a = new T.Mesh(rim(), basic(0xffd24a, .7)), b = new T.Mesh(disc(), basic(0xd8a92a, .17)); for (const q of [a, b]) { q.rotation.x = -PI / 2; q.position.y = q === a ? .06 : .05; q.renderOrder = 3; f.add(q); } scene.add(g, f); GZ.set(e.b, { t: sec(), g, f, a, b }); } }
     else if (w === 'hyLook') { let o = LK.get(e.j); if (!o) { o = { g: eye(0xffc93a), k: e.on ? 1 : 0 }; scene.add(o.g); LK.set(e.j, o); } o.on = e.on; }
     else if (w === 'hyStone') { const u = X(e.u), v = Z(e.v), g = new T.Group(); g.position.set(u, 0, v); for (let i = 0; i < 8; i++) { const a = i * TAU / 8, r = tn(rock(), i % 2 ? 0x9a9a8c : 0x7d8074, Math.cos(a) * .52, .22, Math.sin(a) * .52, .05); r.scale.set(.27, .3 + .16 * (i % 3), .27); r.rotation.y = a * 2; g.add(r); } addFx(g, e.t, f => { const k = Math.min(1, f.t / .12) * (1 - cl((f.t - e.t + .2) / .2)); g.scale.set(1, Math.max(.001, k), 1); }); emit(u, .8, v, 'earth', 12, 3, 3); shake = Math.max(shake, .2); snd('earth', { x: e.u, y: e.v }); }
     else if (w === 'hyHit') { emit(x, 1, z, 'poison', e.im ? 2 : 7, 2.4, 2); if (!e.n) emit(x, 1, z, 'earth', e.c ? 12 : 4, e.c ? 5 : 3, 3); if (e.c) { stars(x, 1.4, z, 10, [0xff5a2a, 0xffc27a], 5, 5, .5); shake = Math.max(shake, .3); snd('maul', { v: .9, ...at }); } else snd('slash', { v: .4, gap: 70, ...at }); }
   }
-  function clear() { for (const z of GZ.values()) { drop(z.g); drop(z.f); } GZ.clear(); for (const o of LK.values()) drop(o.g); LK.clear(); SP.clear(); }
+  function clear() { for (const z of GZ.values()) { drop(z.g); drop(z.f); } GZ.clear(); for (const o of LK.values()) drop(o.g); LK.clear(); SP.clear(); HW.clear(); }
   return { mk, shot, ev, frame, clear };
 })();

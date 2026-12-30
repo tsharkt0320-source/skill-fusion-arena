@@ -4,7 +4,7 @@
 // 스킬 카드 수치는 skills.js(SKILL_CARDS), 손맛(멈칫·흔들림 등)은 feel.js(FEEL)에 따로 한곳씩 있다.
 // 거리 단위: 1칸 = 40. 시간: 초. 비율: 0.1 = 10%
 const CFG = {
-  mf: { arch: 1.17, ori: 1.06, mage: 1.12, war: .94, tor: .9, nea: .95, wv: [.74, .87], ln: [1, .82] },   // 변신한 기본 공격 피해에 영웅마다 곱하는 값, wv는 웨이브(기본 공격을 따로 키우니 덜), ln은 라인전 [표범, 곰] (시안 129)
+  mf: { arch: 1.17, ori: 1.06, mage: 1.12, war: .94, tor: .9, nea: .95, wv: [.74, .87, .8], ln: [1, .82, .42], bs: .6 },   // 변신한 기본 공격 피해에 영웅마다 곱하는 값, wv는 웨이브(기본 공격을 따로 키우니 덜), ln은 라인전 [표범, 곰] (시안 129)
   // 맵: 모드별 [가로, 세로, 위쪽 끝, 아래쪽 끝]
   map: {
     size: { pvp: [1670, 1000, 4, 968], wave: [1360, 1540, 100, 1440], dark: [3320, 3520, 30, 3490], arena: [1200, 1200, 40, 1160], boss: [1200, 1200, 40, 1160] },
@@ -211,12 +211,13 @@ const CFG = {
     see: 1.35, inkT: 3.5, inkK: .4,
     0: { gap: 1.2, tired: 3.2, seq: ['attack', 'skill1', 'attack', 'skill2'], attack: { t: 1.75, d: 1.2, far: 340, slow: [.4, 1.6], H: [[1.1, 'aim', 60], [1.45, 'aim', 60]] }, skill1: { t: 1.9, d: 1.5, far: 210, H: [[1.25, 'cone', 220, 48]] }, skill2: { t: 2.5, d: 1.6, far: 340, H: [[2.05, 'self', 130]] } },   // 어둠지하의 보스 (까마귀 α는 공격하지 않는다)
     'β': { gap: 1.1, tired: 3.4, seq: ['attack', 'skill1', 'attack', 'skill2'], attack: { t: 1.7, d: 1.5, far: 175, H: [[1.05, 'cone', 170, 50]] }, skill1: { t: 2, d: 1.7, far: 330, run: 1, H: [[1.2, 'line', 270, 66, 0, 0]] }, skill2: { t: 2.6, d: 1.3, far: 330, H: [[1.35, 'line', 330, 44, -.42, 0], [1.35, 'line', 330, 44, 0, 0], [1.35, 'line', 330, 44, .42, 0]] } },
-    'γ': { gap: 1.4, tired: 2.6, seq: ['attack', 'attack', 'skill1'], attack: { t: 1.9, d: 1.6, far: 320, run: 1, H: [[1.15, 'line', 250, 74, 0, 0]] }, skill1: { t: 1.9, d: 1.5, far: 150, H: [[1.25, 'self', 118]] } },
+    'γ': { gore: { open: .8, every: .6, wind: .32, k: .6, v: 175, reach: 84 }, gap: 1.4, tired: 2.6, seq: ['attack', 'attack', 'skill1'], attack: { t: 1.9, d: 1.6, far: 320, run: 1, H: [[1.15, 'line', 250, 74, 0, 0]] }, skill1: { t: 1.9, d: 1.5, far: 150, H: [[1.25, 'self', 118]] } },
     1: { gap: 1.3, tired: 2.6, seq: ['attack', 'attack', 'skill1'], attack: { t: 1.7, d: 1.5, far: 330, H: [[1.1, 'aim', 68]] }, skill1: { t: 2, d: 1.8, far: 160, H: [[1.35, 'self', 130]] } },
     2: { gap: 1.1, tired: 2.4, seq: ['attack', 'skill1'], attack: { t: 1.6, d: 1.4, far: 330, H: [[1.05, 'aim', 62]] }, skill1: { t: 1.7, d: 1.7, far: 300, run: 1, H: [[1.1, 'line', 230, 74, 0, 0]] } },
     3: { gap: 1.3, tired: 2.8, seq: ['attack', 'skill1'], attack: { t: 1.7, d: 1.4, far: 330, H: [[1.1, 'aim', 66]] }, skill1: { t: 2.7, d: 1.3, far: 330, H: [[1.1, 'aim', 54], [1.65, 'aim', 54], [2.2, 'aim', 54]] } },
     4: { gap: 1.2, tired: 2.4, seq: ['attack', 'skill1'], attack: { t: 1.6, d: 1.3, far: 330, slow: [.4, 1.5], H: [[1.05, 'aim', 66]] }, skill1: { t: 1.9, d: 1.5, far: 210, H: [[1.25, 'cone', 220, 38]] } },
-    5: { gap: .9, tired: 2.6, seq: ['attack', 'skill1', 'attack', 'skill2'], attack: { t: 2, d: 1.5, far: 150, H: [[.92, 'fwd', 66, 56]] }, skill1: { t: 3.83, d: 1.4, far: 170, H: [[.71, 'fwd', 66, 44], [1.46, 'fwd', 66, 56], [2.58, 'fwd', 72, 104]] }, skill2: { t: 3.5, d: 1.6, far: 380, H: [[2.33, 'line', 400, 52, -.2, 0], [2.33, 'line', 400, 52, 0, 0], [2.33, 'line', 400, 52, .2, 0]] } },
+    5: { gap: .9, tired: 2.6, seq: ['attack', 'skill1', 'attack', 'skill2'], club: { k: 1.5, crit: 4, reach: 118, cos: .8, v: 150, lock: .42, lockC: .62, sum: 1.5 },   // 방망이: 예고 바닥이 없는 물리 (시안 131). lock초 전에 보는 쪽이 굳는다. H = [때, 크리티컬인지]
+      attack: { t: 2, d: 1.5, far: 150, phy: 1, H: [[.92, 0]] }, skill1: { t: 3.83, d: 1.4, far: 170, phy: 1, H: [[.71, 0], [1.46, 0], [2.58, 1]] }, skill2: { t: 3.5, d: 1.6, far: 380, H: [[2.33, 'line', 400, 52, -.2, 0], [2.33, 'line', 400, 52, 0, 0], [2.33, 'line', 400, 52, .2, 0]] } },
     6: { gap: 1.1, tired: 3, seq: ['attack', 'skill1', 'attack', 'skill2'], attack: { t: 2.08, d: 1.6, far: 150, H: [[.96, 'cone', 150, 50]] }, skill1: { t: 4.17, d: 1.2, far: 260, slow: [.45, 2.2], H: [[1.75, 'cone', 280, 42], [2.4, 'cone', 280, 42]] }, skill2: { t: 3, d: 1.7, far: 260, H: [[1.58, 'line', 280, 58, -.55, 0], [1.58, 'line', 280, 58, 0, 0], [1.58, 'line', 280, 58, .55, 0]] } },
     7: { gap: .8, tired: 2.4, seq: ['attack', 'skill1', 'attack', 'skill2'], attack: { t: 2.75, d: 1.3, far: 280, H: [[1.17, 'toss', 190, 80, 52], [1.58, 'toss', 220, 0, 52], [2, 'toss', 190, -80, 52]] }, skill1: { t: 3.75, d: 1.7, far: 380, run: 1, H: [[1.42, 'line', 360, 96, 0, 0]] }, skill2: { t: 3.5, d: 1.8, far: 130, H: [[2, 'self', 124]] } },
     8: { gap: 1, tired: 2.8, seq: ['attack', 'skill1', 'attack', 'skill2'], attack: { t: 2, d: 1.6, far: 160, H: [[1, 'fwd', 76, 66]] }, skill1: { t: 3.83, d: 1.1, far: 300, H: [[1.21, 'rain', 140, 44, 4], [1.79, 'rain', 180, 44, 5], [2.38, 'rain', 220, 44, 6]] }, skill2: { t: 4, d: 1.5, far: 150, H: [[1.08, 'self', 78], [1.83, 'self', 100], [2.92, 'self', 142]] } },
@@ -452,12 +453,12 @@ const CFG = {
 // 외곽 보스의 특수 공격과 분노 (시안 123, v94, 2026-12-30 사용자: 웨이브 외곽 보스는 잡기 힘들게). 규칙은 rules.js의 outStep·outWolf·outPup·outCrow
 // first 특수 공격이 시작되는 체력 · every 그 뒤 간격(초) · exp 경험치 배수 · ppl·pdm 사람 수마다 체력·피해 · hp·dmg 보스 자리 순서(골렘 늑대 거북 거미 유령 까마귀 기사 뿔소)의 배수 · mad 분노(at 체력 아래, gap 쉬는 틈, tired 지치는 시간, spd 걸음) · web 거미줄 느려짐 · fire 불길 피해
 // phys 물리 보스의 한 대 = [0] + [1] × 웨이브. 크리티컬(4배)이 그때 영웅 체력과 방어의 평균 20%쯤이 되게 잰 값 · shy 봇이 물리 공격을 피하는 확률(min 체력이 가득할 때, k 줄어들수록 더, see 알아채는 초, run 이 체력 아래면 물러남)
-CFG.wave.out = { first: .85, every: 15, exp: 1.35, ppl: [1, 1.1, 1.2, 1.3], pdm: [1, 1, 1.05, 1.1], hp: [1.2, 2.35, .8, 1.4, 1.2, 1.55, 3.8, 1.85], dmg: [.9, 1.15, .95, 1, 1.05, 2.3, 4.2, 1.7], mad: { at: .4, gap: .5, tired: .65, spd: 1.15 }, phys: [4.25, .5], shy: { min: .35, k: 1.3, see: .2, run: .3 }, web: .45, fire: .6 };
+CFG.wave.out = { first: .85, every: 15, exp: 1.35, ppl: [1, 1.1, 1.2, 1.3], pdm: [1, 1, 1.05, 1.1], hp: [1.2, 2.6, .8, 1.4, 1.2, 1.55, 3.8, 1.85], dmg: [.9, 1.15, .95, 1, 1.05, 2.3, 4.2, 1.7], mad: { at: .4, gap: .5, tired: .65, spd: 1.15 }, phys: [4.25, .5], shy: { min: .35, k: 1.3, see: .2, run: .3 }, web: .45, fire: .6 };
 CFG.wave.lair.hpk = [1, .55, 1.7, .9];   // 침략자의 소굴 넷 (어둠지하는 wave.dark.lair)
 // 보스마다의 특수 공격 special (t 길이 · d 피해 배수 · n 번 수 · tire 끝나고 더 지치는 초). 늑대의 claw: crit 물기 배수 · v 쫓는 빠르기 · reach 닿는 거리 · every 몇 번째마다 무는지 · claw·bite W 휘두르기 전, R 다음까지 · mad 분노할 때 틈 배수 · n 번 휘두르면 지침 · leap 못 따라잡으면 덮치는 초
 for (const [k, v] of Object.entries({
   '1': { special: { t: 10, d: 1.3, n: 3, r: 105, kid: .04, heal: .007, gap: 1.7, tire: 1.6 } },
-  '2': { claw: { crit: 4, v: 165, reach: 80, every: 4, clawW: .2, clawR: .3, biteW: .55, biteR: .5, mad: .75, n: 8, t: 7, leap: 2 }, special: { t: 5, d: 1.9, run: 1.7, open: 1.35, burn: 4.5 } },
+  '2': { claw: { crit: 4, v: 165, reach: 80, every: 4, open: .5, clawW: .3, clawR: .15, biteW: .75, biteR: .3, mad: .75, n: 8, t: 7, leap: 2 }, special: { t: 5, d: 1.9, run: 1.7, open: 1.35, burn: 4.5 } },
   '3': { special: { t: 6, d: 1.7, n: 3, tire: 1.4 } },
   '4': { special: { t: 7, d: 1.7, n: 3, web: 5, tire: .8 } },
   '0': { special: { t: 10, d: 1.3, find: .03, gap: 1.0, tire: 1.2 } },
@@ -472,7 +473,7 @@ CFG.mon['λ'] = { hp: 820, dmg: 11, rng: 330, cd: 1.5, spd: 70, r: 34, exp: 120,
 CFG.chief['λ'] = {
   gap: .5, tired: 2, seq: ['attack'], attack: { t: 1, d: 1, far: 1, H: [] },
   hyd: {
-    n: 6, mad: 9, every: .5, v: 330, r: 9, rng: 380, keep: [170, 250], crit: 4, p: .1, poi: .8, first: .85, again: 11,
+    n: 6, mad: 9, open: .8, critW: .35, every: .5, v: 330, r: 9, rng: 380, keep: [170, 250], crit: 4, p: .1, poi: .8, first: .85, again: 11,
     gaze: { see: 1.5, hold: .5, end: 2.3, rng: 330, cos: .35, stun: 1.4, bot: .75 }, spray: { wind: .8, t: 2.6, every: .3, gap: .95, swing: .42, tire: 2.4 }
   }
 };

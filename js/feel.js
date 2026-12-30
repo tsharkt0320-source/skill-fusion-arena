@@ -138,7 +138,7 @@ function castStart(e) {
 function tryPress(k) {
   const s = Game.s; if (!s || s.over) return;
   const v = s.p[Game.me], sl = v && v.sk[k]; if (!sl && !(v && v.mf > 0) || sl && SK[sl.id].cat === 'aura' || v.hp <= 0) return;
-  let msg = ''; if (v.mf > 0 && mfLock(v, k)) { const n = mfKeys(v).indexOf(k) + 1; if (!n || v['mc' + n] > .05) { const b = $(SLOT_IDS[k]); b.classList.remove('no'); void b.offsetWidth; b.classList.add('no'); snd('no', { gap: 150 }); } return; }
+  let msg = ''; if (v.mf > 0 && mfLock(v, k)) { const n = mfKeys(v).indexOf(k) + 1; if (!n || (v['mc' + n] > .05 && !(n === 1 && v.mg > 0))) { const b = $(SLOT_IDS[k]); b.classList.remove('no'); void b.offsetWidth; b.classList.add('no'); snd('no', { gap: 150 }); } return; }
   if (v.sil > 0) msg = '봉인 중';
   else if (sl.cd > 0.05 && !(SK[sl.id].kind === 'blink' && sl.ch > 0) && !(sl.id === 'tele' && v.tb > 0)) msg = '쿨타임 ' + (sl.cd < 1 ? sl.cd.toFixed(1) : Math.ceil(sl.cd)) + '초';
   else if ((v.mp || 0) < castMana(v, sl)) msg = '마나 부족';

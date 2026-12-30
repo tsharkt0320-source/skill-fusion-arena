@@ -42,17 +42,31 @@ const OuterE = (() => {
 
   // ---- 자세: [동작, 초]. 없으면 monsters.js가 하던 대로 ----
   function pose(d, k, t) {
+    if (k === 'gore') { const w = SW.get(d.mid), f = w ? sec() - w.t : 9, W = CFG.chief[d.ty].gore; if (t < W.open) return [d.attack, d.contact * .45 * cl(t / .3)]; if (f < W.wind + .22) return [d.attack, Math.max(0, d.contact - W.wind + f)]; const l = d.walk.getClip().duration; return [d.walk, t * 2.8 % l]; }
     const M = d.more, A = CFG.chief[d.ty], L = a => a.getClip().duration, loop = (a, v = 1) => a ? [a, t * v % L(a)] : null, once = (a, q = t) => a ? [a, Math.max(0, Math.min(q, L(a) - .001))] : null;
     if (NEW.includes(d.ty)) {
       if (k === 'sleep' || k === 'fly' || k === 'perch' || k === 'down') return loop(M[k] || d.idle); if (k === 'stun') return loop(M.tired); if (k === 'hide') return loop(M.sleep || d.idle);
       if (k === 'tired' && d.ty === 'γ' && M.crash && sec() - (CR.get(d.mid) || -9) < 1) return once(M.crash, sec() - CR.get(d.mid));
       if (k === 'special' && M.special) return d.ty === '0' ? (t < 2.2 ? once(M.special) : loop(d.idle)) : d.ty === 'β' ? once(M.special, t > 2.1 ? t - 1.5 : t) : d.ty === 'γ' ? once(M.special, t * .84) : once(M.special); return null;
     }
-    if (k === 'claw') { const w = SW.get(d.mid), f = w ? sec() - w.t : 9; if (w && w.c && f < .85) return once(M.skill1 || d.attack, 1.1 - A.claw.biteW + f); if (w && !w.c && f < .44) return once(d.attack, d.contact - .2 + f); return loop(d.walk, 2.3); }
+    if (k === 'claw') { const w = SW.get(d.mid), f = w ? sec() - w.t : 9, W = A.claw; if (t < W.open) return once(M.roar || d.attack, Math.min(t * 1.3, .6)); if (w && w.c && f < W.biteW + .3) return once(M.skill1 || d.attack, 1.1 - W.biteW + f); if (w && !w.c && f < W.clawW + .24) return once(d.attack, d.contact - W.clawW + f); return loop(d.walk, 2.3); }
     if (k !== 'special' || !A) return null; const ro = M.roar || d.attack;
     if (d.ty === '1') return t < .55 ? once(ro) : once(ro, .55 + .05 * Math.sin(t * 2.2));
     if (d.ty === '2') { const r = .5 + A.special.run; return t < .5 ? once(ro, t * 1.2) : t < r ? loop(d.walk, 2.6) : once(d.attack, t - r - .85 + d.contact); }
     if (d.ty === '3') return [d.idle, .2]; const f = sec() - (FELL.get(d.mid) || -9); return f < 1.4 ? once(d.attack, d.contact + f) : once(d.attack, t * .9);
+  }
+
+  // ---- 예고 없는 공격의 준비 몸짓: 몸 전체를 뒤로 젖히며 커졌다가(u 0~1) 때리는 순간 앞으로 숙인다. A = [젖히는 각, 커지는 폭, 물러나는 거리, 숙이는 각] ----
+  const WU = new Map(), BIG = { open: [.62, .2, .15, .1], claw: [.34, .08, .3, .34], bite: [-.24, .1, 1.7, .5], gore: [.5, .1, .65, .4], club: [.3, .12, .3, .3], crit: [.5, .34, .55, .45] }, wind = (id, k, d) => WU.set(id, { k, t: sec(), d });
+  function lean(m, v) {
+    const w = WU.get(m.id); if (!w) return; const f = sec() - w.t, A = BIG[w.k], g = v.g, gd = g.monModel && g.monModel.ground; let pit = 0, big = 0, back = 0;
+    if (f < w.d) { const k = Math.sin(cl(f / (w.d * .72)) * PI / 2); pit = -A[0] * k; big = A[1] * k; back = A[2] * k; } else { const q = f - w.d, k = cl(q / .07), r = 1 - cl((q - .1) / .22); pit = (-A[0] + (A[0] + A[3]) * k) * r; big = A[1] * (1 - k); back = (A[2] - (A[2] + (w.k === 'bite' ? .8 : .35)) * k) * r; }
+    const end = f > w.d + .32 || !(m.hp > 0); if (end) { WU.delete(m.id); pit = big = back = 0; } const b = v.face || 0; g.rotation.order = 'YXZ'; g.rotation.x = pit; g.scale.setScalar(1 + big); g.position.x -= Math.sin(b) * back; g.position.z -= Math.cos(b) * back; if (gd) { gd.rotation.x = -pit; gd.scale.setScalar(1 / (1 + big)); }
+  }
+  // 도깨비 대장: 방망이마다 치켜드는 때는 동작이 시작된 때부터 센다
+  function clubWind(m, t) {
+    const C = CFG.chief[m.ty], A = C[m.la]; let w = SW.get(m.id); if (!A || !A.phy) { if (w) SW.delete(m.id); return 9; } if (!w || w.k !== m.la) SW.set(m.id, w = { k: m.la, t, n: 0 }); const f = t - w.t, h = A.H[w.n]; if (!h) return 9;
+    const d = h[1] ? 1 : .6, left = h[0] - f; if (left <= d) { w.n++; w.c = h[1]; w.e = w.t + h[0]; wind(m.id, h[1] ? 'crit' : 'club', Math.max(.1, left)); } return w.c && w.e > t ? w.e - t : 9;
   }
 
   // ---- 매 장면 ----
@@ -63,14 +77,15 @@ const OuterE = (() => {
     for (const m of s.m) {
       const v = MV.get(m.id); if (!v || !(m.hp > 0)) continue;
       if (m.ty === 'σ' || m.ty === 'φ') { const o = P.slice().sort((a, b) => dist(a, m) - dist(b, m))[0]; if (o) { v.face = Math.atan2(X(o.x) - X(v.x), Z(o.y) - Z(v.y)); v.g.rotation.y = v.face; } if (m.ty === 'σ') { const g = s.m.find(q => q.ty === '1' && q.la === 'special' && q.hp > 0), gv = g && MV.get(g.id); if (gv) for (let i = 0; i < 4 && mi < 12; i++) { const q = mote()[mi++], k = (i / 4 + t * .7) % 1; q.visible = true; q.position.set(X(v.x) + (X(gv.x) - X(v.x)) * k, .8 + Math.sin(k * PI) * 1.1, Z(v.y) + (Z(gv.y) - Z(v.y)) * k); } } continue; }
-      if (!TY.includes(m.ty)) continue; on.add(m.id); const e = ex(m), sp = m.la === 'special', wx = X(v.x), wz = Z(v.y); e.g.position.set(wx, 0, wz); let show = v.g.visible;
+      if (m.ty === '5') { const q = clubWind(m, t); if (q < 9 && rnd() < dt * 40) emit(X(v.x) + (rnd() - .5) * .8, 3.4 + rnd() * .6, Z(v.y) + (rnd() - .5) * .8, 'fire', 1, 1, 1.4); lean(m, v); }   // 세 번째 방망이: 치켜든 끝이 달아오른다
+      if (!TY.includes(m.ty)) continue; on.add(m.id); const e = ex(m), sp = m.la === 'special', wx = X(v.x), wz = Z(v.y); e.g.position.set(wx, 0, wz); let show = v.g.visible; lean(m, v);
       e.k = cl((e.k || 0) + (sp ? dt : -dt) * 4);
       if (m.ty === '1') { v.g.position.y -= .22 * e.k; e.rt.children.forEach(q => q.scale.set(.3 * e.k + .001, (1.25 + .2 * (q.userData.i % 3)) * e.k + .001, .3 * e.k + .001)); }
       if (m.ty === '3') { e.a = (e.a || 0) + dt * 19 * e.k; if (e.k > .02) v.g.rotation.y = v.face + (sp ? e.a : 0); v.g.scale.y = 1 - .2 * e.k; if (sp && rnd() < dt * 14) emit(wx, .3, wz, 'ice', 2, 3, 2); }
-      if (m.ty === '2') { const w = SW.get(m.id), f = w && w.c && m.la === 'claw' ? t - w.t : 9, B = CFG.chief[2].claw.biteW; e.c = cl((e.c || 0) + (f < B - .06 ? dt * 7 : -dt * 14)); v.g.scale.y = 1 - .34 * e.c; const b = v.face || 0; v.g.position.x -= Math.sin(b) * .45 * e.c; v.g.position.z -= Math.cos(b) * .45 * e.c; }   // 물기 전에 뒤로 웅크린다
+      if (m.ty === '2') { const w = SW.get(m.id), f = w && w.c && m.la === 'claw' ? t - w.t : 9, B = CFG.chief[2].claw.biteW; e.c = cl((e.c || 0) + (f < B - .06 ? dt * 7 : -dt * 14)); if (e.c > .01 || !WU.has(m.id)) v.g.scale.y = 1 - .42 * e.c; if (e.c > .3 && rnd() < dt * 26) emit(wx + Math.sin(v.face || 0) * .9, .7, wz + Math.cos(v.face || 0) * .9, 'fire', 1, 1.2, 1.6); }   // 물기 전에 뒤로 웅크린다
       if (m.ty === '4') { let hid = sp && !!m.hid; if (hid) { const z = s.zn.find(z => z.k === 'cSpot' && z.src === m.id), k = z ? zt(z, now) : 9; if (k < .28) { hid = false; v.g.position.set(X(z.x), k * 26, Z(z.y)); } } if (hid) v.g.visible = show = false; v.lab.style.visibility = hid || m.la === 'sleep' ? 'hidden' : ''; }
       if (m.ty === '0' && m.la === 'skill2' && v.g.monModel) { const q = v.g.monModel.current, k = q ? q.time : 9; if (k > .15 && k < .75 && !(DARKM && dkGot(mainS(), 3))) v.g.visible = show = false; }
-      const mad = m.hp < m.mhp * CFG.wave.out.mad.at && m.la !== 'sleep' && m.la !== 'down' && m.la !== 'hide' && show; e.mad.visible = mad; if (mad) { e.mad.material.opacity = .6 + .12 * Math.sin(t * 2.4); if (rnd() < dt * 5) emit(wx, .4, wz, 'fire', 1, 1.6, 3); }
+      const gore = m.la === 'gore'; if (gore && rnd() < dt * 14) emit(wx + Math.sin(v.face || 0) * .9, 1.2, wz + Math.cos(v.face || 0) * .9, 'plain', 1, 1.2, 1.6, 0xffffff); const mad = (gore || m.hp < m.mhp * CFG.wave.out.mad.at) && m.la !== 'sleep' && m.la !== 'down' && m.la !== 'hide' && show; e.mad.visible = mad; if (mad) { e.mad.material.opacity = .6 + .12 * Math.sin(t * 2.4); if (rnd() < dt * 5) emit(wx, .4, wz, 'fire', 1, 1.6, 3); }
       const h = HOLD.get(m.id); if (h) { if (!h.g) { h.g = tn(keep('ou7', () => new T.OctahedronGeometry(.3)), 0x6fe4ff, 0, 0, 0, .06); scene.add(h.g); } h.g.position.set(wx, (v.labY || 2.6) + .7 + .1 * Math.sin(t * 3), wz); h.g.rotation.y = t * 2; if ((h.t -= dt) <= 0) unhold(m.id); }
     }
     if (MO) for (let i = mi; i < 12; i++) MO[i].visible = false;
@@ -83,9 +98,18 @@ const OuterE = (() => {
   function ev(e) {
     if (e.k === 'sx' && e.w === 'chHit' && e.a === 'special' && e.ty === 'β') { const x = X(e.x), z = Z(e.y), l = e.r / U; beam(x, 1, z, x + e.dx * l, 1, z + e.dy * l, 0xbffff2, .34, .4); return; }
     if (e.k !== 'dk') return; const x = X(e.x), z = Z(e.y), w = e.w, at = { x: e.x, y: e.y };
-    if (w === 'sp') { shock(x, z, 3, { 1: 0x9ad25a, 2: 0xff8a3a, 3: 0x7ad0ff, 4: 0xb98cff, 0: 0xcfe4f4, 'α': 0xffd24a, 'β': 0x9ff5e6, 'γ': 0xff8a7a }[e.t] || 0xffffff, .55); snd('summon', { v: .7, ...at }); }
+    if (w === 'club') {   // 방망이가 땅을 친다. 크리티컬은 크고 붉다
+      const c = e.c, r = c ? 2.6 : 1.7; shock(x, z, r, c ? 0xff6a2a : 0xe8c890, c ? .5 : .32); emit(x, .3, z, 'earth', c ? 26 : 12, c ? 6 : 4, c ? 5 : 3.4); if (c) { stars(x, 1.1, z, 16, [0xffd75a, 0xff7a3a, 0xffffff], 6, 5, .55); emit(x, .5, z, 'fire', 14, 5, 4); }
+      const g = new T.Group(); g.position.set(x, .06, z); for (let i = 0; i < (c ? 9 : 6); i++) { const a = i * TAU / (c ? 9 : 6) + rnd() * .5, m = new T.Mesh(keep('ou12', () => { const s = new T.Shape(); s.moveTo(.12, 0); s.lineTo(.3, .07); s.lineTo(1, 0); s.lineTo(.3, -.07); s.closePath(); return new T.ShapeGeometry(s).rotateX(-PI / 2); }), new T.MeshBasicMaterial({ color: 0x3a2218, transparent: true, opacity: .85, depthWrite: false, side: T.DoubleSide })); m.rotation.y = a; m.scale.set(r * (.7 + rnd() * .5), 1, r); g.add(m); } addFx(g, c ? 1 : .6, (f, k) => g.children.forEach(m => { m.material.opacity = .85 * (1 - k * k); }));
+      shake = Math.max(shake, c ? .5 : .16); snd(c ? 'blast' : 'earth', { v: c ? 1 : .7, ...at });
+    }
+    else if (w === 'rear') { wind(e.b, 'open', e.t); SW.delete(e.b); emit(x, .3, z, 'fire', 12, 4, 3); snd('last', { v: .7, ...at }); }
+    else if (w === 'rage') { wind(e.b, 'open', e.t); SW.delete(e.b); shock(x, z, 3.2, 0xff4a2a, .5); emit(x, 1, z, 'fire', 18, 4, 4); shake = Math.max(shake, .2); snd('summon', { v: .9, ...at }); }
+    else if (w === 'gore') { SW.set(e.b, { t: sec(), c: 0 }); wind(e.b, 'gore', CFG.chief['γ'].gore.wind); emit(x, .2, z, 'plain', 5, 2.4, 1.4, 0xcbb89a); }
+    else if (w === 'butt') { const v = MV.get(e.b), bx = v ? X(v.x) : x, bz = v ? Z(v.y) : z; if (e.h) { shock(x, z, 1.4, 0xffb08a, .28); stars((x + bx) / 2, 1, (z + bz) / 2, 6, [0xffffff, 0xffc27a], 4, 3, .32); shake = Math.max(shake, .14); } snd('knock', { v: e.h ? .8 : .4, ...at }); }
+    else if (w === 'sp') { shock(x, z, 3, { 1: 0x9ad25a, 2: 0xff8a3a, 3: 0x7ad0ff, 4: 0xb98cff, 0: 0xcfe4f4, 'α': 0xffd24a, 'β': 0x9ff5e6, 'γ': 0xff8a7a }[e.t] || 0xffffff, .55); snd('summon', { v: .7, ...at }); }
     else if (w === 'bonk') { shock(x, z, 2.4, 0x7ad0ff, .35); emit(x, .5, z, 'ice', 12, 5, 4); shake = Math.max(shake, .2); snd('earth', at); }
-    else if (w === 'claw') { SW.set(e.b, { t: sec(), c: e.c }); if (e.c) snd('last', { v: .5, ...at }); }
+    else if (w === 'claw') { SW.set(e.b, { t: sec(), c: e.c }); wind(e.b, e.c ? 'bite' : 'claw', CFG.chief[2].claw[e.c ? 'biteW' : 'clawW']); if (e.c) snd('last', { v: .5, ...at }); }
     else if (w === 'rip') {   // 할퀸 자국 셋, 무는 것은 위아래로 맞물리는 큰 자국 둘
       const fc = Math.PI / 2 - e.f, c = e.c ? 0xff5a2a : 0xffc27a, g = new T.Group(); g.position.set(x, 1, z); g.rotation.y = fc; const own = [];
       const mark = (u, h, tilt, l, wd) => { const q = new T.Mesh(keep('ou10', () => { const s = new T.Shape(); s.moveTo(-1, 0); s.quadraticCurveTo(0, .34, 1, 0); s.quadraticCurveTo(0, .1, -1, 0); return new T.ShapeGeometry(s, 10); }), new T.MeshBasicMaterial({ color: c, transparent: true, opacity: .95, side: T.DoubleSide, depthTest: false })); q.position.set(u, h, .35); q.rotation.z = tilt; q.scale.set(l, wd, 1); q.renderOrder = 6; g.add(q); own.push([q, l]); };
@@ -104,6 +128,6 @@ const OuterE = (() => {
     else if (w === 'give') { for (const id of [...HOLD.keys()]) unhold(id); stars(x, 1.6, z, 16, [0x6fe4ff, 0xffffff], 4, 6, .6); snd('card', { v: .7, ...at }); }
     else if (w === 'blk') { const v = MV.get(e.b), d = v && v.g.monModel; if (d && d.more.block && sec() - (BLK.get(e.b) || -9) > .45) { BLK.set(e.b, sec()); d.once = d.more.block; d.onceAt = sec(); } }
   }
-  function clear() { for (const g of ZM.values()) drop(g); ZM.clear(); for (const e of XM.values()) drop(e.g); XM.clear(); for (const id of [...HOLD.keys()]) unhold(id); CR.clear(); FELL.clear(); SW.clear(); if (MO) for (const m of MO) m.visible = false; }
+  function clear() { for (const g of ZM.values()) drop(g); ZM.clear(); for (const e of XM.values()) drop(e.g); XM.clear(); for (const id of [...HOLD.keys()]) unhold(id); CR.clear(); FELL.clear(); SW.clear(); WU.clear(); if (MO) for (const m of MO) m.visible = false; }
   return { mk, pose, frame, ev, clear };
 })();

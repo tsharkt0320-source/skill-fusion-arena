@@ -46,7 +46,7 @@ const SND_BIG = new Set(['hit2', 'maul', 'tdie', 'die', 'win', 'blast']);   // �
 // 스킬 → 쓸 때 나는 소리. 여기 없으면 bolt. 새 스킬 카드를 만들면 여기에도 넣는다
 const SK_SND = {};
 for (const [k, l] of Object.entries({
-  slash: 'smash whirl stab vamp thrust rush boomer counter finish flip backst edge leo',
+  slash: 'smash whirl stab vamp thrust rush boomer counter finish flip backst edge leo eagle',
   bolt: 'mbolt split bounce homing tBolt gravity stars orb ball',
   arrow: 'arrows buck spear snipe rain hook chain leap tStun rope wire recoil fstar vital',
   fire: 'magma drop spread tnt siege ember fwork lens',
