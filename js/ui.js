@@ -64,7 +64,7 @@ function cardInfo(p, c) {
   if (c[0] === 'p' || c[0] === 'f') {
     const sl = p.sk[c[1]]; if (!sl) return { ty: '강화', n: '?', sub: '', col: '#888' }; const D = SK[sl.id], aura = D.cat === 'aura';
     if (Game.s.mode === 'wave' && !aura) return { ty: '강화', n: slName(sl), sub: 'Lv' + sl.lv + ' → ' + (sl.lv + 1) + ' · ' + upTxt(), col: '#7be38f' };
-    return { ty: c[0] === 'p' ? '강화 · 위력' : '강화 · 효율', n: slName(sl), sub: 'Lv' + sl.lv + ' → ' + (sl.lv + 1) + ' · ' + (c[0] === 'f' ? '마나 -' + pct(1 - CFG.level.efMana) + '% · 쿨 -' + pct(1 - CFG.level.efCd) + '%' : aura ? '효과 +' + pct(CFG.level.aura) + '%' : (lvT(sl.id) ? PWN[pwType(sl.id)] || '효과 +' : '피해·효과 +') + pct(CFG.level.pw) + '%'), col: c[0] === 'p' ? '#ffb347' : '#7fd8ff' };
+    return { ty: c[0] === 'p' ? '강화 · 위력' : '강화 · 효율', n: slName(sl), sub: 'Lv' + sl.lv + ' → ' + (sl.lv + 1) + ' · ' + (c[0] === 'f' ? '마나 -' + pct(1 - CFG.level.efMana) + '% · 쿨 -' + pct(1 - CFG.level.efCd) + '%' : aura ? '효과 +' + pct(CFG.level.aura) + '%' : (lvT(sl.id) ? PWN[pwType(sl.id)] || '효과 +' : '피해·효과 +') + pct(D.crt ? CFG.wave.ba.crUp[1] : CFG.level.pw) + '%'), col: c[0] === 'p' ? '#ffb347' : '#7fd8ff' };
   }
   if (c[0] === 's') { const k = c[1], n = p.bc ? p.bc[k] : 0, u = pct(CFG.boss.stat[BST[k]]); return { ty: '스탯' + (n ? ' · ' + (n + 1) + '번째' : ''), n: BSTN[k] + ' +' + u + '%', sub: BSTU[k], col: BSTC[k], ic: BSTI[k] }; }   // 보스전 쉬는 시간
   if (c[0] === 'v') return { ty: '패시브', n: SK[c[1]].n, sub: PSUB[c[1]] || SK[c[1]].desc, col: PSC[c[1]] || '#ffd166', ic: c[1] };
@@ -186,7 +186,7 @@ function frame(now) {
   if (s) {
     const views = getViews(), me = Game.me; side = me & 1 && !s.co ? -1 : 1;
     for (let i = 0; i < heroN(s); i++) { if (feelFrozen(i)) continue; syncHero(i, views[i], dt); heroAnim(i, views[i], dt); feelHero(i, views[i], dt); }   // 히트 스톱 동안은 영웅 그림을 멈춘다
-    sync79(s, dt); syncMinions(s, dt); syncTowers(s, views[me]); syncProj(s, now); Fx80.sync(s, now, dt); syncLp(s, now, dt); Chief.sync(s, dt, now); Fx86.sync(s, now, dt); Fx115.sync(s, now, dt); SumFx.sync(s); syncZones(s, now, dt); syncSpecial(s, now, dt); syncField40(s, now, dt); syncBody40(s, now, dt); syncField44(s, now, dt); syncBody44(s, now, dt); syncField46(s, now, dt); syncBody46(s, now, dt); syncField52(s, now, dt); syncField64(s, now, dt); syncBody52(s, now, dt); syncBody65(s, now, dt); syncBody68(s, now, dt); syncBody69(s, now, dt); syncMsk56(s, now, dt); syncMsk76(s, now, dt); syncMsk78(s, now, dt);
+    sync79(s, dt); syncMinions(s, dt); syncTowers(s, views[me]); syncProj(s, now); Fx80.sync(s, now, dt); syncLp(s, now, dt); Chief.sync(s, dt, now); Fx86.sync(s, now, dt); Fx115.sync(s, now, dt); Fx130.sync(s, now, dt); SumFx.sync(s); syncZones(s, now, dt); syncSpecial(s, now, dt); syncField40(s, now, dt); syncBody40(s, now, dt); syncField44(s, now, dt); syncBody44(s, now, dt); syncField46(s, now, dt); syncBody46(s, now, dt); syncField52(s, now, dt); syncField64(s, now, dt); syncBody52(s, now, dt); syncBody65(s, now, dt); syncBody68(s, now, dt); syncBody69(s, now, dt); syncMsk56(s, now, dt); syncMsk76(s, now, dt); syncMsk78(s, now, dt);
     { const f = s.tv && s.p[me].hp <= 0 && s.p[palTv(me)].hp > 0 ? palTv(me) : me; focusX = X(HV[f].x) + DragonFx.cx; focusZ = Z(HV[f].y) + DragonFx.cz; }   // 2대2에서 쓰러져 있는 동안은 친구를 지켜본다
     updateUI(views[me], s, dt); FuseUI.frame(s); PowUI.frame(s);
     Game.offX *= 0.85; Game.offY *= 0.85;
@@ -210,7 +210,7 @@ function frame(now) {
   if (typeof ItemE !== 'undefined') ItemE.frame(s, dt, now);   // 보물 상자·전환 버튼 (item.js)
   if (typeof ShopE !== 'undefined') ShopE.frame(s, dt);   // 라인전 돈·상점 (shop.js)
   Exped.frame(s, dt, now);   // 원정 웨이브: 둥지·틈 안 경기장·귀환 (exped.js)
-  DarkE.frame(s, dt, now);   // 웨이브: 어둠지하 (dark.js)
+  DarkE.frame(s, dt, now); OuterE.frame(s, dt, now); HydraE.frame(s, dt, now); if (typeof CritE !== 'undefined') CritE.frame(s, dt, now); if (typeof MorphE !== 'undefined') MorphE.frame(s, dt, now);   // 웨이브: 어둠지하 (dark.js)
   Map89.frame(s, dt, now);   // 새 맵: 별똥별·시야·소굴 (map89.js)
   supFrame(s, dt);   // 깜짝 규칙: 뜨거운 감자·선물 상자 (sup.js)
   campFrame(s, dt);   // 웨이브 야영지 정비 (camp.js)

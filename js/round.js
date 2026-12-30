@@ -142,12 +142,12 @@ function scClear() { while (CRK.length) scDrop(CRK.pop()); }
 // ===================== 스탯 판 (시안 55 다: 스킬 카드 여덟 장) =====================
 // 칸 [0 밀치기, 1 스턴, 2 범위, 3 세기, 4 쿨] (rules.js stCells). [−]는 이번 판에 찍은 것만. 방장·봇은 바로 statAct, 손님은 방장에게 보낸다
 const STC = [['밀치기', '#d9541e', '맞은 상대가 더 멀리 날아가요'], ['스턴', '#8a4fd0', '맞은 상대가 더 오래 못 움직여요'], ['범위', '#17876a', '스킬이 닿는 곳이 넓어져요'], ['세기', '#b06c00', '스킬 효과가 커져요'], ['쿨', '#2b74c9', '스킬을 더 자주 써요']];
-const PWN = { dist: '거리 +', amt: '흡수 +', life: '시간 +', t: '시간 +', heal: '회복 +', push: '밀치기 +', inv: '무적 +', mp: '태우는 마나 +', d: '피해 +' };
+const PWN = { dist: '거리 +', amt: '흡수 +', life: '시간 +', t: '시간 +', heal: '회복 +', push: '밀치기 +', inv: '무적 +', mp: '태우는 마나 +', d: '피해 +', ba: '기본 공격 +' };
 const PN = { open: false, base: null, sig: '', tm: null, bar: null, sec: '', fill: '', tip: '' };
 function auraTxt(id, n) {   // 레벨이 없으니 기본값 기준
   const v = SK[id].val * (1 + ARENA_ST.AURA * n), P = x => Math.round(x * 100);
   return ({ aPow: '피해 +' + P(v) + '%', aHp: '초당 +' + NH(v), aSpd: '이동 +' + P(v) + '%', aLeech: '흡혈 ' + P(v) + '%', aDef: '받는 피해 -' + P(v) + '%', aMana: '마나 +' + P(v) + '%',
-    aCd: '쿨 -' + P(v) + '%', aAtk: '공속 +' + P(v) + '%', aThorn: '되돌림 ' + P(v) + '%', aRes: '저항 ' + P(v) + '%', pThird: '피해 +' + NH(v), pRun: '피해 +' + NH(v), pMana: '최대 +' + P(v) + '%', pLegacy: '방패 ' + NH(v), pPair: '쿨 -' + P(v) + '%' })[id] || '+' + P(ARENA_ST.AURA * n) + '%';
+    aCd: '쿨 -' + P(v) + '%', aAtk: '공속 +' + P(v) + '%', aThorn: '되돌림 ' + P(v) + '%', aRes: '저항 ' + P(v) + '%', pThird: '피해 +' + NH(v), pRun: '피해 +' + NH(v), pMana: '최대 +' + P(v) + '%', pLegacy: '방패 ' + NH(v), pPair: '쿨 -' + P(v) + '%', pEye: '한 대마다 +' + (Math.round(v * 1000) / 10) + '%', pBlood: '회복 ' + (Math.round(v * 1000) / 10) + '%', pBig: '배수 +' + Math.round(v * 10) / 10 })[id] || '+' + P(ARENA_ST.AURA * n) + '%';
 }
 function cellTxt(id, j, n) {
   const S = ARENA_ST; if (!n) return '';
@@ -155,7 +155,7 @@ function cellTxt(id, j, n) {
   if (j === 1) return '+' + (n * S.STG).toFixed(2) + '초';
   if (j === 2) return '+' + Math.round(n * S.RNG * 100) + '% 넓게';
   if (j === 4) return '-' + Math.round(n * S.CD * 100) + '%';
-  const t = pwType(id); return t === 'aura' ? auraTxt(id, n) : (PWN[t] || '+') + Math.round(n * S.PW * 100) + '%';
+  const t = pwType(id); return t === 'aura' ? auraTxt(id, n) : (PWN[t] || '+') + Math.round(n * (t === 'ba' ? CFG.wave.ba.crUp[2] : S.PW) * 100) + '%';
 }
 // 카드 안에 이름과 나란히 적는 짧은 값
 const cellVal = (j, n) => { const S = ARENA_ST; return !n ? '' : j === 0 ? '+' + Math.round(n * S.KB * 100) + '%' : j === 1 ? '+' + (n * S.STG).toFixed(2) + '초' : j === 2 ? '+' + Math.round(n * S.RNG * 100) + '%' : j === 4 ? '-' + Math.round(n * S.CD * 100) + '%' : ''; };
@@ -177,7 +177,7 @@ function stpFrame(s) {
   const p = s.p[Game.me];
   if (!PN.open) {   // 판을 연 때의 내 점수 = [−] 한계·남은 점수 막대 길이 (방장은 rules.js st0와 같다)
     PN.open = true; PN.sig = ''; PN.tip = ''; $('stp').hidden = false;
-    PN.base = p.st0 || { spt: p.spt, pt: p.sk.map(x => x.pt.slice()), so: p.so.slice() };
+    PN.base = p.st0 || { acr: p.acr || 0, spt: p.spt, pt: p.sk.map(x => x.pt.slice()), so: p.so.slice() };
   }
   const o = s.tv ? { rdy: s.p.every((q, i) => i === Game.me || q.rdy || s.aw[i]) ? 1 : 0, sk: [], so: [] } : s.p[1 - Game.me], sig = JSON.stringify([p.sk.map(x => x.pt), p.spt, p.so, p.rdy, s.tv && s.p.map(q => q.rdy), o.rdy, o.rdy ? o.sk.map(x => x.pt) : 0, o.so, s.rw]);
   if (sig !== PN.sig) { PN.sig = sig; stpDraw(s, p, o); }
@@ -198,6 +198,8 @@ function stpDraw(s, p, o) {
       ELS.map((e, k) => '<button class="el' + (e === el ? ' on' : '') + '" aria-pressed="' + (e === el) + '" data-e="' + k + '" style="--ec:' + hex(ELC[e]) + '"' + disabled + '><i>' + ELI[e] + '</i>' + ELN[e] + '</button>').join('') + '</div>' +
       '<p class="ed">' + (el ? '<b>' + elSay(el) + '</b><small>' + elVs(el) + '</small>' : '<b>내 모든 공격에 붙는 힘이에요</b><small>누르면 설명이 나오고, 다시 바꿀 수 있어요</small>') + '</p></div>';
   h += '<div class="rows">';
+  { const n = p.acr || 0, canM = !lock && n > (B.acr || 0), canP = !lock && L > 0 && n < S.MAX, d = ' data-k="cr" data-j="3"', c = Math.round(crOf(p) * 100);
+    h += '<div class="cd bk-atk crh"><div class="cap"><span class="ic">' + icon('aCr') + '</span><b>내 영웅</b></div><div class="in"><div class="cell" style="--tc:#c2451c"><button class="pm m"' + d + ' data-d="-" aria-label="크리티컬 1점 빼기"' + (canM ? '' : ' disabled') + '>−</button><button class="lb"' + d + ' data-d="?" aria-label="크리티컬 확률 ' + c + '%, 뜻 보기"><span>크리티컬 <small>' + c + '%</small></span><span class="pp">' + Array.from({ length: S.MAX }, (_, i) => '<i' + (i < n ? ' class="on"' : '') + '></i>').join('') + '</span></button><button class="pm"' + d + ' data-d="+" aria-label="크리티컬 1점 더하기"' + (canP ? '' : ' disabled') + '>+</button></div></div></div>'; }
   p.sk.forEach((sl, k) => {
     const D = SK[sl.id];
     h += '<div class="cd bk-' + SKILL_CARDS[sl.id].tab + '"><div class="cap"><span class="ic">' + icon(sl.id) + '</span><b>' + esc(D.n) + '</b></div><div class="in">';
@@ -231,10 +233,11 @@ $('stpIn').addEventListener('click', e => {
   if (b.dataset.a === 'go' && !PN.base.so.length && !p.so.length) {   // 속성부터 고르게: 속성 칸을 흔들어 보여 준다
     const q = $('stpIn').querySelector('.stel'); q.classList.remove('shake'); void q.offsetWidth; q.classList.add('shake'); return;
   }
-  PN.tip = b.dataset.k !== undefined ? '<b>' + STC[+b.dataset.j][0] + '</b> ' + STC[+b.dataset.j][2] : '';
+  PN.tip = b.dataset.k === 'cr' ? '<b>크리티컬</b> 1점에 +' + pct(CFG.hero.crAr) + '%. 기본 공격이 가끔 ' + CFG.hero.crK + '배로 아파요' : b.dataset.k !== undefined ? '<b>' + STC[+b.dataset.j][0] + '</b> ' + STC[+b.dataset.j][2] : '';
   if (b.dataset.d === '?') { PN.sig = ''; return; }
   if (b.dataset.a) stDo([b.dataset.a]);
   else if (b.dataset.e !== undefined) stDo(['e', +b.dataset.e]);
+  else if (b.dataset.k === 'cr') stDo([b.dataset.d, 'cr']);
   else if (b.dataset.k !== undefined) stDo([b.dataset.d, +b.dataset.k, +b.dataset.j]);
   PN.sig = '';   // 방장·봇은 다음 장면에 바로 다시 그림
 });

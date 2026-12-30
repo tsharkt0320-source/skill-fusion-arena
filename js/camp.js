@@ -13,6 +13,7 @@ function cpGain(p, sl) {   // UP을 한 번 누르면 달라지는 것 (2026-12-
   if (sl.lv >= SK_MAX) return '끝까지 올렸어요'; if (isAura(sl.id)) return '효과 +' + pct(CFG.level.aura) + '%';
   const D = SK[sl.id], t = Object.assign({}, sl); upBoth(t); const up = v => cpNum(NH(v(t)) - NH(v(sl))), K = x => lvScale(p.lv) * (1 + CFG.level.pw * x.pw), L = [];
   if (D.d > 0) L.push((tabOf(sl.id) === 'sum' ? '공격 +' : '피해 +') + up(x => dmg2(p, x))); else if (D.amt > 0) L.push('막기 +' + up(x => D.amt * K(x)));
+  else if (D.crt) L.push('기본 공격 +' + pct(CFG.wave.ba.crUp[0] * (t.pw - sl.pw)) + '%');
   else L.push((lvT(sl.id) && PWN[pwType(sl.id)] || '효과 +') + pct(CFG.level.pw * (t.pw - sl.pw)) + '%');
   const c = skCd(p, sl) - skCd(p, t), m = D.kind === 'beam' ? NM(lensMp(sl)) - NM(lensMp(t)) : NM(manaOf(p, sl)) - NM(manaOf(p, t)); if (c > .04) L.push('쿨타임 −' + c.toFixed(1) + '초'); if (m > 0) L.push('마나 −' + m);
   return L.map(x => '<s>' + x + '</s>').join(' · ');

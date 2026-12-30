@@ -1,7 +1,7 @@
 // ---------- 소굴의 주인 넷(시안 89 나)과 중간 보스 다섯(시안 88)의 화면: 예고 · 맞는 순간 · 자세 · 자는 표시 · 혜택 ----------
 // 규칙은 rules.js의 stepChief·stepLair·chiefZone, 수치는 CFG.chief·CFG.wave.lair. 예고는 깜박이지 않고, 피하는 방법을 글로 띄우지 않는다
 // 밖에서 부르는 것: Chief.sync(ui.js 매 장면) · Chief.sx·Chief.ev(render.js) · Chief.clear · Chief.ex(몬스터) = 자세 · lairList(왼쪽 위 목록)
-const LAIR = [['이끼 골렘', '타워 최대 체력', 'tow', '#a9d86a'], ['불갈기 늑대', '내 피해', 'pow', '#ff9a5a'], ['수정 거북', '마나 차는 빠르기', 'mana', '#7ad0ff'], ['그늘 거미', '스킬 기다리는 시간', 'cd', '#c9a0ff'],
+const LAIR = [['이끼 골렘', '타워 최대 체력', 'tow', '#a9d86a'], ['불갈기 늑대', '내 피해', 'pow', '#ff9a5a'], ['수정 거북', '마나 차는 빠르기', 'mana', '#7ad0ff'], ['늪가시 히드라', '스킬 기다리는 시간', 'cd', '#9be36a'],
   ['안개 유령', '이동 속도', 'fog', '#d5e2f0'], ['보물 도둑 까마귀', '보물 상자', 'crow', '#ffd95a'], ['거울 기사', '받는 피해 줄기', 'mirr', '#8ff0dc'], ['쌍둥이 뿔소', '기본 공격 속도', 'twin', '#ff8fa8']];   // 뒤의 넷은 어둠지하
 const lairN = (i, v) => i === 5 ? '하나 더' : (i === 3 || i === 6 ? '-' : '+') + +(v * 100).toFixed(1) + '%';
 const lairList = (s, p) => s.mode === 'wave' && p.lb ? LAIR.map((l, i) => lairK(p, i) ? ['lb' + i, l[3], l[1] + ' ' + lairN(i, lairB(p, i))] : 0).filter(Boolean) : [];
@@ -33,7 +33,7 @@ const Chief = (() => {
     for (let i = ZZ.length; i--;) if (ZZ[i].on !== now) { const v = MV.get(ZZ[i].id); if (v) v.lab.style.visibility = ''; ZZ[i].d.remove(); ZZ.splice(i, 1); }
   }
   // 맞는 순간: 종류마다 색과 조각이 다르다
-  const COL = { 0: [0xc4d6ea, 0x8fa6c4, 'plain'], 'α': [0xffd24a, 0x3a2c58, 'dark'], 'β': [0x9ff5e6, 0xffffff, 'ice'], 'γ': [0xff8a7a, 0x7ab8ff, 'earth'], 1: [0x9ad06a, 0x7d8a5a, 'earth'], 2: [0xff8a3a, 0xffc24a, 'fire'], 3: [0x7ad0ff, 0xd8f4ff, 'ice'], 4: [0xb98cff, 0x5a3a8a, 'dark'], 5: [0x5a9cff, 0xbfe0ff, 'ice'], 6: [0xcfeaff, 0xffffff, 'ice'], 7: [0xff6aa0, 0xffd24a, 'plain'], 8: [0xffc83a, 0xfff0a0, 'earth'], 9: [0x8a6ad8, 0x2a2150, 'dark'] };
+  const COL = { 'λ': [0x9be36a, 0x5a7a2a, 'poison'], 0: [0xc4d6ea, 0x8fa6c4, 'plain'], 'α': [0xffd24a, 0x3a2c58, 'dark'], 'β': [0x9ff5e6, 0xffffff, 'ice'], 'γ': [0xff8a7a, 0x7ab8ff, 'earth'], 1: [0x9ad06a, 0x7d8a5a, 'earth'], 2: [0xff8a3a, 0xffc24a, 'fire'], 3: [0x7ad0ff, 0xd8f4ff, 'ice'], 4: [0xb98cff, 0x5a3a8a, 'dark'], 5: [0x5a9cff, 0xbfe0ff, 'ice'], 6: [0xcfeaff, 0xffffff, 'ice'], 7: [0xff6aa0, 0xffd24a, 'plain'], 8: [0xffc83a, 0xfff0a0, 'earth'], 9: [0x8a6ad8, 0x2a2150, 'dark'] };
   const bit = () => keep('chbit', () => new T3.DodecahedronGeometry(1, 0)), shard = () => keep('chsh', () => new T3.ConeGeometry(.5, 2, 5).translate(0, 1, 0)), tube = () => keep('chtu', () => new T3.CylinderGeometry(1, 1, 1, 10, 1, true).rotateZ(PI / 2).translate(.5, 0, 0));
   function bits(x, z, n, c, sp, up, sz) { for (let i = 0; i < n; i++) { const a = TAU * i / n + rnd() * .6, v = sp * (.6 + .6 * rnd()), vy = up * (.6 + .6 * rnd()), r = sz * (.6 + .7 * rnd()), m = tn(bit(), c[i % 2], 0, 0, 0, .04); addFx(m, .8, f => { const t = f.t; m.position.set(x + Math.cos(a) * v * t, Math.max(r * .4, .3 + vy * t - 8 * t * t), z + Math.sin(a) * v * t); m.rotation.set(t * 7 + i, t * 5, 0); m.scale.setScalar(Math.max(.01, r * (1 - cl((t - .5) / .3)))); }); } }
   function spikes(x, z, n, r, c, h) { for (let i = 0; i < n; i++) { const a = TAU * i / n + rnd() * .4, q = r * (.35 + .55 * rnd()), m = tn(shard(), c, 0, 0, 0, .04); m.position.set(x + Math.cos(a) * q, 0, z + Math.sin(a) * q); m.rotation.set(Math.sin(a) * .35, 0, -Math.cos(a) * .35); addFx(m, .75, f => { const t = f.t; m.scale.set(.34, h * Math.min(1, t / .09) * (1 - cl((t - .5) / .25)) + .001, .34); }); } }
@@ -59,6 +59,6 @@ const Chief = (() => {
   }
   function sync(s, dt, now) { if (cardT > 0 && (cardT -= dt) <= 0 && card) card.hidden = true; if (s.mode !== 'wave') return; zones(s, now); sleep(s, now); }
   function clear() { for (const v of ZM.values()) drop(v.g); ZM.clear(); for (const q of ZZ) q.d.remove(); ZZ.length = 0; if (card) card.hidden = true; cardT = 0; }
-  const ex = m => '1234567890αβγ'.includes(m.ty) && m.la ? 'c:' + m.la : '';
+  const ex = m => '1234567890αβγλ'.includes(m.ty) && m.la ? 'c:' + m.la : '';
   return { sync, sx, ev, clear, ex, note };
 })();

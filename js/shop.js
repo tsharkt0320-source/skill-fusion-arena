@@ -3,9 +3,9 @@
 // 노점과 동전 모델은 models/set/shop.glb, 그림은 img/it/. 못 받으면 노점만 안 보이고 상점은 그대로 된다. 만드는 스크립트는 시안공유/시안122-아이템새모습/만들기
 const ShopE = (() => {
   const C = CFG.shop, pc = v => Math.round(v * 100) + '%', IT = EQK.map(k => C.it[k]), ic = k => `<img src="img/it/${k}.webp?v=${window.GAMEV || 0}" alt="" draggable="false">`;
-  const NM = ['사자 검', '태양 갑옷', '생명 목걸이', '번개 장갑', '태엽 반지', '마나 구슬', '바람 장화', '망원경', '유리 방패', '돼지 저금통', '대장 깃발', '지켜보는 부엉이', '서리 화살촉'], COL = ['#ffb26a', '#ffe08a', '#ff8a9a', '#ffd84a', '#d0a0ff', '#8fc8ff', '#a8f0c0', '#ffcf8a', '#a8e4ff', '#ffa8c8', '#8fb8ff', '#e0b070', '#9fe4ff'];
+  const NM = ['사자 검', '태양 갑옷', '생명 목걸이', '번개 장갑', '태엽 반지', '마나 구슬', '바람 장화', '망원경', '유리 방패', '돼지 저금통', '대장 깃발', '지켜보는 부엉이', '서리 화살촉', '날 선 숫돌', '붉은 송곳니'], COL = ['#ffb26a', '#ffe08a', '#ff8a9a', '#ffd84a', '#d0a0ff', '#8fc8ff', '#a8f0c0', '#ffcf8a', '#a8e4ff', '#ffa8c8', '#8fb8ff', '#e0b070', '#9fe4ff', '#ffd66a', '#ff9a8a'];
   const TX = [v => '공격력 +' + pc(v), v => '받는 피해 -' + pc(v), v => '최대 체력 +' + pc(v), v => '기본 공격 속도 +' + pc(v), v => '스킬 쿨타임 -' + pc(v), v => '최대 마나 +' + pc(v), v => '이동 속도 +' + pc(v), v => '볼 수 있는 거리 +' + pc(v),
-    v => v + '초마다 상대 스킬 한 번을 막아요', v => C.pigT + '초마다 누르면 돈 ' + v, () => '가끔 커다란 대장 기사가 앞장서요', () => '누르면 ' + C.owlT + '초 동안 앉아서 둘레를 보여 줘요', v => '기본 공격이 ' + pc(v) + ' 확률로 느려지게 해요'], USE = { 9: 'G', 11: 'V' };   // USE: 누르는 장비와 컴퓨터 글쇠
+    v => v + '초마다 상대 스킬 한 번을 막아요', v => C.pigT + '초마다 누르면 돈 ' + v, () => '가끔 커다란 대장 기사가 앞장서요', () => '누르면 ' + C.owlT + '초 동안 앉아서 둘레를 보여 줘요', v => '기본 공격이 ' + pc(v) + ' 확률로 느려지게 해요', v => '크리티컬 확률 +' + pc(v), v => '크리티컬이 ' + CFG.hero.crK + '배에서 ' + Math.round((CFG.hero.crK + v) * 10) / 10 + '배로'], USE = { 9: 'G', 11: 'V' };   // USE: 누르는 장비와 컴퓨터 글쇠
   const NTH = ['', '한 번', '두 번', '세 번', '네 번'], KND = ['', '한', '두', '세', '네'], WHY = { max: '끝까지 샀어요', kind: '장비는 ' + KND[C.kinds] + ' 가지까지예요', gold: '돈이 모자라요', far: '본진에서 살 수 있어요' };
   document.head.append(Object.assign(document.createElement('style'), { textContent: `
 #gdBar{position:fixed;z-index:24;display:flex;align-items:center;gap:5px;pointer-events:none;font:400 18px/1 Jua,"Noto Sans KR",sans-serif}#gdBar[hidden],#shBtn[hidden],#shBox[hidden]{display:none}
@@ -34,7 +34,7 @@ const ShopE = (() => {
     const q = $('pals'), Q = por && q && q.offsetParent !== null ? q.getBoundingClientRect() : null, x = Math.max(8, Math.round(A.left || M.left)), y = Math.round(Math.max(n ? A.bottom : por ? M.bottom : Math.max(8, A.top), Q ? Q.bottom : 0) + 8); bar.style.left = btn.style.left = x + 'px'; bar.style.top = y + 'px'; btn.style.top = y + (Object.keys(GB).length ? 54 : 40) + 'px';
     if (!on) return; const P = PadE.P, pl = innerWidth - Math.max(...P.b.map(b => b[0])) - P.d / 2, pt = innerHeight - Math.max(...P.b.map(b => b[1])) - P.d / 2, S = box.style;
     if (por) { S.left = S.right = '6px'; S.width = ''; S.maxWidth = '460px'; S.setProperty('--n', 5); S.margin = '0 auto'; const h = box.offsetHeight; S.top = Math.max(6, Math.min(132, pt - h - 8)) + 'px'; }
-    else { const big = innerHeight > 520, L = big ? Math.max(8, Math.min((innerWidth - 440) / 2, pl - 448)) : Math.max(130, Math.min(186, pl - 408)); S.right = S.margin = ''; S.left = L + 'px'; const w = Math.min(big ? 440 : 480, pl - L - 8); S.width = w + 'px'; S.setProperty('--n', !big && w > 425 ? 7 : 5); const h = box.offsetHeight; S.top = Math.max(6, big ? Math.min(130, innerHeight - h - 8) : Math.min(40, innerHeight - h - 6)) + 'px'; }
+    else { const big = innerHeight > 520, L = big ? Math.max(8, Math.min((innerWidth - 440) / 2, pl - 448)) : Math.max(130, Math.min(186, pl - 408)); S.right = S.margin = ''; S.left = L + 'px'; const w = Math.min(big ? 440 : 480, pl - L - 8); S.width = w + 'px'; S.setProperty('--n', !big && w > 425 ? 8 : 5); const h = box.offsetHeight; S.top = Math.max(6, big ? Math.min(130, innerHeight - h - 8) : Math.min(40, innerHeight - h - 6)) + 'px'; }
   }
   function draw() {
     const show = live(); if (bar.hidden === show) { bar.hidden = !show; at = 0; } if (!show) { btn.hidden = box.hidden = true; on = 0; return; }

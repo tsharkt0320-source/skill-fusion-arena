@@ -3,7 +3,7 @@ const BossMap = (() => {
   const T = window.THREE, F = 'models/boss/', time = { value: 0 }, hole = { value: new Float32Array(20) }; let st = 0, D = null, host = null, wt = null, tt = null; const L = {};
   function load() {
     if (st || !window.GLTF || /[?&]nomodel/.test(location.search)) return; st = 1;
-    const q = '?v=55', th = CFG.boss.map, gl = n => new GLTF.GLTFLoader().loadAsync(F + n + '.glb' + q), tx = n => new T.TextureLoader().loadAsync(F + n + '.webp' + q).then(t => { t.anisotropy = 4; return t; });
+    const q = '?v=55', th = CFG.boss.map, gl = n => new GLTF.GLTFLoader().loadAsync(F + n + '.glb' + (n.startsWith('arena') ? '?v=94' : q)), tx = n => new T.TextureLoader().loadAsync(F + n + '.webp' + q).then(t => { t.anisotropy = 4; return t; });
     Promise.all([gl('arena-' + th), gl('wall'), tx('floor-' + th), tx('lava'), tx('wall-color'), tx('wall-glow'), gl('tide'), tx('tide-color'), tx('tide-glow')]).then(([a, w, floor, lava, wc, wg, td, tc, tg]) => {
       lava.wrapS = lava.wrapT = T.RepeatWrapping; for (const x of [wc, wg, tc, tg]) { x.flipY = false; x.needsUpdate = true; } D = { a, floor, lava, wc, wg, tc, tg, geo: null, tgeo: null }; wt = tt = null;
       const flatG = (sc, nm) => { sc.updateMatrixWorld(true); const m = sc.getObjectByName(nm), g = m.geometry.clone(), p = g.attributes.position, v = new T.Vector3(), P = new Float32Array(p.count * 3); for (let i = 0; i < p.count; i++) { v.fromBufferAttribute(p, i).applyMatrix4(m.matrixWorld).toArray(P, i * 3); } g.setAttribute('position', new T.BufferAttribute(P, 3)); return g; }; D.geo = flatG(w.scene, 'wall'); D.tgeo = flatG(td.scene, 'tide');

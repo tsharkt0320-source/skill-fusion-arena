@@ -137,8 +137,8 @@ function castStart(e) {
 }
 function tryPress(k) {
   const s = Game.s; if (!s || s.over) return;
-  const v = s.p[Game.me], sl = v && v.sk[k]; if (!sl || SK[sl.id].cat === 'aura' || v.hp <= 0) return;
-  let msg = '';
+  const v = s.p[Game.me], sl = v && v.sk[k]; if (!sl && !(v && v.mf > 0) || sl && SK[sl.id].cat === 'aura' || v.hp <= 0) return;
+  let msg = ''; if (v.mf > 0 && mfLock(v, k)) { const n = mfKeys(v).indexOf(k) + 1; if (!n || v['mc' + n] > .05) { const b = $(SLOT_IDS[k]); b.classList.remove('no'); void b.offsetWidth; b.classList.add('no'); snd('no', { gap: 150 }); } return; }
   if (v.sil > 0) msg = '봉인 중';
   else if (sl.cd > 0.05 && !(SK[sl.id].kind === 'blink' && sl.ch > 0) && !(sl.id === 'tele' && v.tb > 0)) msg = '쿨타임 ' + (sl.cd < 1 ? sl.cd.toFixed(1) : Math.ceil(sl.cd)) + '초';
   else if ((v.mp || 0) < castMana(v, sl)) msg = '마나 부족';
@@ -237,7 +237,7 @@ function feelEv(e, sh0, nf) {
       if (!e.burn) hitFx(e, nf);
       else if (s.mode === 'arena' && !LAKEM) { const p = s.p[e.b]; if (p && Math.hypot(p.x - W / 2, p.y - H / 2) > s.safe) sfx('fire-crackle', 0.9, 220); }
       break;
-    case 'sw': {
+    case 'sw': { if (Game.s && Game.s.p[e.a] && Game.s.p[e.a].mf > 0) break;
       const h = HV[e.a], at = h ? { x: h.x, y: h.y } : {};   // 기본 공격은 자주 나니 스킬보다 작게
       if (e.autoKind) { snd(e.autoKind === BASIC_ARROW ? 'arrow' : 'bolt', { v: .4, gap: 60, ...at }); break; }
       snd('slash', { v: .5, gap: 60, ...at });
@@ -266,7 +266,7 @@ function feelEv(e, sh0, nf) {
       const q = SX_SND[e.w], h = e.x === undefined ? HV[e.b ?? e.a] : e;
       if (e.w === 'fu') Fx80.sound(e, snd);
       else if (e.w === 'ev') Fx86.sound(e);
-      else if (e.w === 'ev3') Fx115.sound(e);
+      else if (e.w === 'ev3') Fx115.sound(e); else if (e.w === 'ev4') Fx130.sound(e);
       else if (e.w === 'sf') { const q = [['wv', .35, 300], ['dark', .7, 200], ['dark', .6, 200], 0, 0, ['wv', .5, 120], ['blast', .22, 160], ['blast', .85, 90], ['slash', .3, 160], ['blast', .65, 90]][e.n]; if (q) snd(q[0], { v: q[1], gap: q[2], x: e.x, y: e.y }); }   // 소환 융합 (sumfuse.js)
       else if (e.w === 'hop') sfx('fire-crackle', .8, 80);
       else if (e.w === 'targetHit') { if (e.sk === 'tZap') snd('zap', { v: .8, gap: 60, ...(h ? { x: h.x, y: h.y } : {}) }); }

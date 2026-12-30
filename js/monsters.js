@@ -155,15 +155,17 @@
     t: ['toad', 1.75, .9, .55, .22],
     h: ['cham', 1.45, .9, .6, .14],
     // 시안 78: 우두머리 셋과 알·새끼 거미
-    Q: ['queen', 2.75, .4, .8, .16], k: ['mole', 2.9, 1.1, .4, .18], w: ['spider', 2.7, .8, .75, .16], x: ['spider', .85, .8, .75, .16], n: ['egg', 1.15, 1.2, 0, .08],
+    Q: ['queen', 2.75, .4, .8, .16], k: ['mole', 2.9, 1.1, .4, .18], w: ['spider', 2.7, .8, .75, .16], x: ['spiderling', .85, .8, .75, .16], n: ['egg', 1.15, 1.2, 0, .08],
     // 시안 106: 라인전 꼬마 기사 셋(LANE, 라인전에서만 받는다. 빨강 편은 그림의 파랑만 바꾼다)과 소굴의 주인 넷
     m: ['minm', 1.95, .6, .36, .10], r: ['minr', 1.85, .6, .36, .10], b: ['minb', 2.6, .6, .36, .10],
     1: ['lord1', 3.1, 1.333, .40, 1.1], 2: ['lord2', 2.5, .867, .68, 1.07], 3: ['lord3', 2.8, 1.133, .41, 1.1], 4: ['lord4', 2.6, .667, .44, 1.03],
     // 시안 88 중간 보스 다섯
-    5: ['dok', 3, 1.067, .4, .73], 6: ['mam', 3.1, 1.2, .4, .7], 7: ['jes', 3.6, 1, .5, .9], 8: ['box', 3.5, 1, .45, .8], 9: ['oct', 3.1, 1, .45, .76]
+    5: ['dok', 3, 1.067, .4, .73], 6: ['mam', 3.1, 1.2, .4, .7], 7: ['jes', 3.6, 1, .5, .9], 8: ['box', 3.5, 1, .45, .8], 9: ['oct', 3.1, 1, .45, .76],
+    // 시안 123 어둠지하 보스 넷 (δ = 둘째 뿔소, 어둠지하에서만 받는다)
+    0: ['ghost', 3.5, 1.6, 0, 1.1], 'α': ['crow', 2.9, .9, .4, 1], 'β': ['mirror', 3.6, 1.2, .4, 1.05], 'γ': ['rhino', 2.35, 1, .6, 1.15], 'δ': ['rhino2', 2.35, 1, .6, 1.15]
   };
-  const CHF = '123456789', LANE = 'mrb';
-  const LATE = 'dJifsthQkwxn' + CHF, SLIM = 'vyoDuqXFR' + LANE + LATE;
+  const CHF = '123456789', LANE = 'mrb', CAVE = '0αβγδ';
+  const LATE = 'dJifsthQkwxn' + CHF, SLIM = 'vyoDuqXFRφ' + CAVE + LANE + LATE;
   const assets = Object.create(null);
   const bodyMat = new T.MeshLambertMaterial({ color: 0xd0d0d0, vertexColors: true, side: T.DoubleSide, shadowSide: T.FrontSide });
   const glowMat = new T.MeshBasicMaterial({ vertexColors: true });
@@ -172,7 +174,7 @@
   const teamGeo = new T.RingGeometry(.94, 1, 28).rotateX(-PI / 2);
   const teamMat = TEAM.map(color => basic(color));
   const gltf = window.GLTF;
-  let lane = null, common = null;
+  let lane = null, common = null, cave = null;
   // 빨강 편: 그림에서 파란 천만 빨갛게 (은색 쇠와 금색은 그대로)
   const redMap = t => {
     const c = document.createElement('canvas'), w = c.width = t.image.width, h = c.height = t.image.height, x = c.getContext('2d'); x.drawImage(t.image, 0, 0); const d = x.getImageData(0, 0, w, h), p = d.data;
@@ -185,7 +187,7 @@
     const get = ty => {
       const [file, height, walk, stride, contact] = MODELS[ty];
       const warn = error => console.warn('몬스터 모델을 못 불러왔어요', file, error);
-      loader.load('models/mon/' + file + '.glb?v=' + ((ty > '4' && CHF.includes(ty)) ? 79 : '1234mrb'.includes(ty) ? 83 : LATE.includes(ty) ? 60 : 49), result => {
+      loader.load('models/mon/' + file + '.glb?v=' + ((ty > '4' && CHF.includes(ty)) ? 95 : 'Qkw'.includes(ty) ? 95 : '1234mrb'.includes(ty) ? 83 : LATE.includes(ty) ? 60 : 49), result => {
         const clips = Object.fromEntries(result.animations.map(clip => [clip.name, clip]));
         const body = result.scene.getObjectByName('body'); if (ty === 'n') for (const k of ['walk', 'attack', 'hit', 'death']) clips[k] ||= clips.idle;   // 알은 가만히 있는 동작뿐
         if (!body?.isSkinnedMesh || !clips.idle || !clips.walk || !clips.attack || !clips.hit || !clips.death) {
@@ -199,14 +201,15 @@
           if (!o.isMesh) return;
           if (o === body && o.material.map) { const t = o.material.map; t.colorSpace = T.NoColorSpace; t.needsUpdate = true; o.material = new T.MeshLambertMaterial({ color: 0xe4e4e4, map: t, side: T.DoubleSide, shadowSide: T.FrontSide }); }
           else o.material = o === body ? bodyMat : o.name === 'clear' ? clearMat : glowMat;
-          o.castShadow = o === body && ('eBKGDqQkw' + CHF).includes(ty);
+          o.castShadow = o === body && ('eBKGDqQkw' + CHF + CAVE).includes(ty);
           o.frustumCulled = false;   // 움직이는 뼈를 포함한 범위는 모델 전체로 검사한다
         });
         assets[ty] = { scene: result.scene, clips, height, walk, stride, contact, width: bounds.max.x - bounds.min.x };
         if (LANE.includes(ty)) { const sc = gltf.SkU.clone(result.scene), q = sc.getObjectByName('body'); q.material = q.material.clone(); q.material.map = redMap(q.material.map); assets[ty + 1] = { ...assets[ty], scene: sc }; if (ty === 'm') for (const k of ['', 1]) assets['R' + k] = { ...assets['m' + k], height: 3.7 }; }   // R: 대장 기사(시안 117)는 근접 기사를 두 배쯤 크게
       }, undefined, warn);
     };
-    common = () => { common = null; for (const ty in MODELS) if (!LATE.includes(ty) && !LANE.includes(ty)) get(ty); };   // 어느 모드에서나 쓰는 것 (소환수·숲 몬스터). 판에 들어갈 때 받는다
+    common = () => { common = null; for (const ty in MODELS) if (!LATE.includes(ty) && !LANE.includes(ty) && !CAVE.includes(ty)) get(ty); };
+    cave = () => { cave = null; for (const ty of CAVE) get(ty); };   // 어느 모드에서나 쓰는 것 (소환수·숲 몬스터). 판에 들어갈 때 받는다
     lane = () => { lane = null; for (const ty of LANE) get(ty); };
     late = () => { late = null; for (const ty of LATE) get(ty); };
   }
@@ -239,7 +242,7 @@
       ty: m.ty, pop: m.ty === 'J', contact: asset.contact, walkRate: asset.stride ? asset.walk / (asset.stride * height) : 0,
       cullRadius: height * 1.5 + .5, at: now, base: idle, baseTime: 0, current: null,
       once: null, onceAt: 0, lastHit: -Infinity, deathAt: 0, y0: 0, ex: '', exAt: 0,
-      more: Object.fromEntries(['tired', 'dig', 'up', 'skill1', 'skill2', 'roar'].filter(k => clips[k]).map(k => [k, mixer.clipAction(clips[k])]))
+      more: Object.fromEntries(['tired', 'dig', 'up', 'skill1', 'skill2', 'roar', 'special', 'sleep', 'fly', 'perch', 'block', 'crash', 'down', 'rise'].filter(k => clips[k]).map(k => [k, mixer.clipAction(clips[k])]))
     };
     return g;
   }
@@ -262,10 +265,11 @@
   function updateModel(g, speed, stopped, attack, hit, ex = '') {
     const d = g.monModel;
     // 따로 있는 동작: tired(지침, 되풀이) · dig(땅으로, 끝자세 유지) · up(튀어나오기)
+    if (d.ex === 'c:down' && ex !== 'c:down' && d.more.rise) { d.once = d.more.rise; d.onceAt = now; }
     if (d.ex === 'dig' && !ex && d.more.up) { d.once = d.more.up; d.onceAt = now; attack = false; }
     if (ex !== d.ex) { d.ex = ex; d.exAt = now; }
     if (ex.startsWith('c:')) {   // 소굴의 주인·중간 보스: 규칙이 정한 때에 맞춰 동작을 돌린다
-      const k = ex.slice(2), t = now - d.exAt, A = CFG.chief[d.ty][k]; d.once = null; d.at = now;
+      const k = ex.slice(2), t = now - d.exAt, A = CFG.chief[d.ty][k]; d.once = null; d.at = now; const Q = typeof OuterE !== 'undefined' && OuterE.pose(d, k, t); if (Q) return drawPose(g, Q[0], Q[1]);
       if (k === 'sleep') return drawPose(g, d.idle, now * .45 % d.idle.getClip().duration);
       if (k === 'roar') { const a = d.more.roar || d.attack, l = a.getClip().duration; return drawPose(g, a, d.more.roar ? Math.min(t * l / 1.1, l - .001) : Math.min(t, l - .001)); }
       if (k === 'tired') return drawPose(g, d.more.tired || d.idle, (t * (d.more.tired ? 1 : .4)) % (d.more.tired || d.idle).getClip().duration);
@@ -310,7 +314,7 @@
   }
 
   function startFrame(cam, ms) {
-    now = ms / 1000; if (common && Game.s) common(); if (late && Game.s && Game.s.mode === 'wave') late(); if (lane && Game.s && !['wave', 'boss', 'arena'].includes(Game.s.mode)) lane();
+    now = ms / 1000; if (common && Game.s) common(); if (late && Game.s && Game.s.mode === 'wave') late(); if (cave && DARKM && Game.s && Game.s.mode === 'wave') cave(); if (lane && Game.s && !['wave', 'boss', 'arena'].includes(Game.s.mode)) lane();
     // syncMinions는 카메라가 움직이기 전에 호출되므로 여유 있는 구로 검사한다.
     viewMatrix.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse);
     frustum.setFromProjectionMatrix(viewMatrix, cam.coordinateSystem);
@@ -324,7 +328,7 @@
   }
 
   function mkToonMon(m) {
-    const asset = (m.ty === 'R' || LANE.includes(m.ty)) && (m.tm === 1 || m.tm === 3) && assets[m.ty + 1] || assets[m.ty];
+    const asset = (m.ty === 'R' || LANE.includes(m.ty)) && (m.tm === 1 || m.tm === 3) && assets[m.ty + 1] || (m.ty === 'γ' && m.tw2 && assets['δ']) || assets[m.ty === 'φ' ? '0' : m.ty];
     if (asset) return makeModel(m, asset);
     const f = DEF[m.ty]; if (!f) return null;
     const key = m.ty + (/[mrbR]/.test(m.ty) ? m.tm : '');
@@ -337,6 +341,6 @@
   mkToonMon.despawn = despawn;
   mkToonMon.dispose = dispose;
   mkToonMon.clearDeaths = () => { while (corpses.length) dispose(corpses.pop()); };
-  mkToonMon.need = k => { const f = k === 'wave' ? late : k === 'lane' ? lane : k ? null : common; if (f) f(); };   // 시작 전에 받기 (load.js)
+  mkToonMon.need = k => { if (k === 'wave' && DARKM && cave) cave(); const f = k === 'wave' ? late : k === 'lane' ? lane : k ? null : common; if (f) f(); };   // 시작 전에 받기 (load.js)
   window.mkToonMon = mkToonMon;
 })();

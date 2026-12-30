@@ -16,8 +16,8 @@ const Dragon = (() => {
     tired: { ...LAND, y: -.75, p: .1, N: [.62, .55, .12, -.2], h: -.15, j: .35, f: .15, w: -.42, a: .02, v: 1.2, sq: 1, ny: .25, t: .12 }
   };
   function load(n) {
-    return cache[n] || (cache[n] = (() => { const F = 'models/dragon/' + n, tx = k => new T.TextureLoader().loadAsync(`${F}-${k}.webp?v=50`).then(t => { t.flipY = false; t.anisotropy = 4; return t; });
-      return Promise.all([new GLTF.GLTFLoader().loadAsync(F + '.glb?v=50'), tx('color'), tx('glow')]); })());
+    return cache[n] || (cache[n] = (() => { const F = 'models/dragon/' + n, tx = k => new T.TextureLoader().loadAsync(`${F}-${k}.webp?v=95`).then(t => { t.flipY = false; t.anisotropy = 4; return t; });
+      return Promise.all([new GLTF.GLTFLoader().loadAsync(F + '.glb?v=95'), tx('color'), tx('glow')]); })());
   }
   async function make(n, rimC) {
     const [g, color, lit] = await load(n), b = {}; let m; g.scene.traverse(o => { if (o.isSkinnedMesh) m = o; }); const rim = new T.Color(rimC).multiplyScalar(.5), mat = new T.MeshLambertMaterial({ color: 0xb0a8a8, map: color, emissive: 0xffffff, emissiveMap: lit, side: T.DoubleSide });

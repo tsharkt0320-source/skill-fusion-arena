@@ -330,6 +330,8 @@ function mkMinion(m) {
   if (m.ty === 'O' || m.ty === 'E' || m.ty === 'N') return Boss71.pup(m);   // 보스전 수정 기둥·알·새끼 괴수 (boss71.js)
   if (m.ty === 'M' || m.ty === 'A') return mkMach44(m);   // 미니타워·공성 전차 (fx44.js)
   if (m.ty === 'I') return FxLp.twin(m);   // 내 분신 (pow.js)
+  if (typeof HydraE !== 'undefined') { const t = HydraE.mk(m); if (t) return t; }   // 늪가시 히드라 (hydra.js)
+  if (typeof OuterE !== 'undefined') { const t = OuterE.mk(m); if (t) return t; }   // 외곽 보스의 새 모델과 새싹·가짜 (outer.js)
   if (typeof DarkE !== 'undefined' && DarkE.MK[m.ty]) return DarkE.MK[m.ty](m);   // 어둠지하의 보스 (dark.js)
   if (window.mkToonMon) { const t = mkToonMon(m); if (t) return t; }   // 툰 몬스터 (monsters.js)
   const g = new T3.Group(), c = m.ty === 'B' ? 0x6a2f8a : m.ty === 'e' ? 0xc0602a : m.ty === 'S' ? 0xe8e2cf : m.ty === 'P' ? 0xe8e2cf : m.ty === 'W' ? 0x8d96a0 : m.ty === 'G' ? 0x9a7448 : m.ty === 'H' ? 0x9fffd0 : teamCol(m.tm, !m.summon), dark = m.ty === 'B' ? 0x3a1450 : m.ty === 'S' ? 0x9a937f : m.ty === 'P' ? 0x9a937f : m.ty === 'W' ? 0x4a5058 : m.ty === 'G' ? 0x5a4028 : m.ty === 'H' ? 0x3aa080 : m.tm ? 0xa3303d : 0x2c5aa8;
@@ -693,7 +695,7 @@ function resetScene() {
   for (const f of fx) killFx(f); fx.length = 0;
   events28.length = 0; paths28.clear();
   for (const m of Object.values(batches28 || {})) m.count = 0;
-  reset34(); reset44(); reset46(); reset52(); reset56(); reset64(); reset65(); reset68(); reset69(); reset76(); reset78(); reset79(); Chief.clear(); Fx80.clear(); Fx86.clear(); Fx115.clear(); SumFx.clear(); aimClear();
+  reset34(); reset44(); reset46(); reset52(); reset56(); reset64(); reset65(); reset68(); reset69(); reset76(); reset78(); reset79(); Chief.clear(); OuterE.clear(); HydraE.clear(); CritE.clear(); MorphE.clear(); Fx80.clear(); Fx86.clear(); Fx115.clear(); Fx130.clear(); SumFx.clear(); aimClear();
   for (const f of floats) f.d.remove(); floats.length = 0;
   for (const p of PP) { p.life = 0; p.m.visible = false; } for (const p of SPR) { p.life = 0; p.s.visible = false; }
   TV.forEach(t => { t.lab.className = 'tlab' + (Game.s && !Game.s.co && !mySide(t.tm) ? ' foe' : ''); t.last = ''; });
@@ -1011,7 +1013,7 @@ function syncProj(s, now) {
   for (const q of s.cpr && s.cpr.length ? s.pr.concat(s.cpr) : s.pr) {
     if (isSkill28(q.sk)) continue;
     let v = PV.get(q.id);
-    if (!v && q.shard > 70) { v = { g: Fx78.shot(q.shard) }; scene.add(v.g); PV.set(q.id, v); }   // 우두머리의 독침·돌·독
+    if (!v && q.shard > 70) { v = { g: q.shard > 91 ? HydraE.shot(q) : Fx78.shot(q.shard) }; scene.add(v.g); PV.set(q.id, v); }   // 우두머리의 독침·돌·독
     if (!v && q.autoKind) {
       v = { g: basicShotMesh(q.autoKind) };
       scene.add(v.g); PV.set(q.id, v);
@@ -1772,7 +1774,7 @@ function syncZones(s, now, dt) {
 function onEv(e) {
   const sh0 = shake, nf = floats.length;
   onEvFx(e);
-  if (Game.s && rd) { faceEv(e); heroAnimEv(e); feelEv(e, sh0, nf); roundEv(e); supEv(e); Map89.ev(e); Lake111.ev(e); Chief.ev(e); Exped.ev(e); DarkE.ev(e); ItemE.ev(e); ShopE.ev(e); BossFx.ev(e); DragonFx.ev(e); }   // roundEv: 아레나 금 간 땅 (round.js)
+  if (Game.s && rd) { faceEv(e); heroAnimEv(e); feelEv(e, sh0, nf); roundEv(e); supEv(e); Map89.ev(e); Lake111.ev(e); Chief.ev(e); Exped.ev(e); DarkE.ev(e); OuterE.ev(e); HydraE.ev(e); CritE.ev(e); MorphE.ev(e); ItemE.ev(e); ShopE.ev(e); BossFx.ev(e); DragonFx.ev(e); }   // roundEv: 아레나 금 간 땅 (round.js)
 }
 function onEvFx(e) {
   const s = Game.s; if (!s || !rd) return;
@@ -1792,7 +1794,7 @@ function onEvFx(e) {
     case 'lv': { const h = heroAt(e.b); float(h.x, h.y, '레벨 업! Lv ' + e.lv, 'gold', '', 3.2); ringFx(X(h.x), Z(h.y), 2, 0xffd166, .5); pillar(X(h.x), Z(h.y), 0xffd166, .9, .6); stars(X(h.x), .8, Z(h.y), 14, [0xffd166, 0xffffff], 3, 5, .5); emit(X(h.x), .3, Z(h.y), 'light', 12, 2, 4); if (e.b === me) Game.lvFlash = 1.2; break; }
     case 'mk': mk79(e); emit(X(e.x), .5, Z(e.y), 'plain', 8, 3, 3, teamCol(e.tm, 1)); burst(X(e.x), .7, Z(e.y), teamCol(e.tm, 1), 1.8, .2); stars(X(e.x), .7, Z(e.y), 6, [teamCol(e.tm, 1), 0xffffff], 3.5, 3, .45); break;   // 경험치 글자는 띄우지 않는다 (아래 경험치 줄로 본다)
     case 'sw': {
-      if (e.autoKind) break;
+      if (e.autoKind || s.p[e.a] && s.p[e.a].mf > 0) break;
       const h = heroAt(e.a), x1 = X(h.x), z1 = Z(h.y), x2 = X(e.tx), z2 = Z(e.ty), face = Math.atan2(x2 - x1, z2 - z1);
       if (HV[e.a]) HV[e.a].swing = .15;
       if (s.mode !== 'wave' || !buSt(s.p[e.a])) slashFx(x1, z1, face, .4, (s.tv ? mySide(e.a) : e.a === 0) ? 0x9cc4ff : 0xffb0b8, .7);   // 웨이브는 atk.js가 넓게 그린다
@@ -1842,6 +1844,7 @@ function onEvFx(e) {
 function sxFx(e) {
   if (e.w === 'fu') return Fx80.hit(e);
   if (e.w === 'ev3') return Fx115.hit(e);
+  if (e.w === 'ev4') return Fx130.hit(e);
   if (e.w === 'ev') return Fx86.hit(e);
   if (Tow.sx(e) || SumFx.sx(e)) return;
   if (eventFx28(e)) return;

@@ -46,18 +46,18 @@ const SND_BIG = new Set(['hit2', 'maul', 'tdie', 'die', 'win', 'blast']);   // �
 // 스킬 → 쓸 때 나는 소리. 여기 없으면 bolt. 새 스킬 카드를 만들면 여기에도 넣는다
 const SK_SND = {};
 for (const [k, l] of Object.entries({
-  slash: 'smash whirl stab vamp thrust rush boomer counter finish flip backst',
+  slash: 'smash whirl stab vamp thrust rush boomer counter finish flip backst edge leo',
   bolt: 'mbolt split bounce homing tBolt gravity stars orb ball',
-  arrow: 'arrows buck spear snipe rain hook chain leap tStun rope wire recoil fstar',
+  arrow: 'arrows buck spear snipe rain hook chain leap tStun rope wire recoil fstar vital',
   fire: 'magma drop spread tnt siege ember fwork lens',
   ice: 'freeze wall tide icetag cloud mire',
   zap: 'strike bolt tZap jam',
   dark: 'tCurse drain silence tBurn stealth shadow frog revw black veil cage',
-  summon: 'skel sprite wolf golem ward turret hawk dummy trap',
+  summon: 'skel sprite wolf golem ward turret hawk dummy trap zeal',
   shield: 'barrier guard mirror hold rebuild rooted ward gates bare duel',
   tele: 'tele blink2 swap rewind pass pal iorb',
   dispel: 'anti dispel',
-  maul: 'hammer maul heavy drum',
+  maul: 'hammer maul heavy drum bear',
   earth: 'fissure tremor giant pillar',
   move: 'sprint roll ghost twist shout'
 })) for (const id of l.split(' ')) SK_SND[id] = k;

@@ -176,7 +176,7 @@ const DarkE = (() => {
 
   // 되쏜 거울 조각
   const SHD = new Map(); function shards(s) {
-    const on = new Set(); for (const q of s.pr) if (q.shard > 89) { on.add(q.id); let g = SHD.get(q.id); if (!g) { g = new T.Group(); const a = new T.Mesh(new T.OctahedronGeometry(.3), new T.MeshBasicMaterial({ color: 0xe8fffb })), o = new T.Mesh(a.geometry, K.OUTM); a.scale.set(.42, .42, 1.6); o.scale.set(.66, .66, 1.85); const h = new T.Mesh(new T.PlaneGeometry(.55, 1.9), flatM(0x8ff0dc, .5)); h.rotation.x = -PI / 2; h.position.z = -.75; g.add(o, a, h); g.scale.setScalar(q.shard > 90 ? .72 : 1.05); scene.add(g); SHD.set(q.id, g); } g.position.set(X(q.x), 1.15, Z(q.y)); g.rotation.y = Math.atan2(q.vx, q.vy); }
+    const on = new Set(); for (const q of s.pr) if (q.shard > 89 && q.shard < 92) { on.add(q.id); let g = SHD.get(q.id); if (!g) { g = new T.Group(); const a = new T.Mesh(new T.OctahedronGeometry(.3), new T.MeshBasicMaterial({ color: 0xe8fffb })), o = new T.Mesh(a.geometry, K.OUTM); a.scale.set(.42, .42, 1.6); o.scale.set(.66, .66, 1.85); const h = new T.Mesh(new T.PlaneGeometry(.55, 1.9), flatM(0x8ff0dc, .5)); h.rotation.x = -PI / 2; h.position.z = -.75; g.add(o, a, h); g.scale.setScalar(q.shard > 90 ? .72 : 1.05); scene.add(g); SHD.set(q.id, g); } g.position.set(X(q.x), 1.15, Z(q.y)); g.rotation.y = Math.atan2(q.vx, q.vy); }
     for (const [id, g] of SHD) if (!on.has(id)) { emit(g.position.x, 1.1, g.position.z, 'light', 5, 3, 2, 0xbffff2); scene.remove(g); SHD.delete(id); }
   }
   Object.assign(window.TOON_MLY || {}, { 0: 3.75, 'α': 3.0, 'β': 4.0, 'γ': 2.9 });

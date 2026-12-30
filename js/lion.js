@@ -5,7 +5,7 @@ const Lion = (() => {
   // 보스전 스킬 책을 열 때 미리 받는다. 그림 두 장까지 다 와야 보여 준다 (까맣게 보이는 순간이 없게)
   function load() {
     if (st || !window.GLTF || /[?&]nomodel/.test(location.search)) return; st = 1;
-    const F = 'models/boss/rock', q = '?v=49', tx = n => new T.TextureLoader().loadAsync(F + '-' + n + '.webp' + q).then(t => { t.flipY = false; t.anisotropy = 4; return t; });
+    const F = 'models/boss/rock', q = '?v=94', tx = n => new T.TextureLoader().loadAsync(F + '-' + n + '.webp' + q).then(t => { t.flipY = false; t.anisotropy = 4; return t; });
     Promise.all([new GLTF.GLTFLoader().loadAsync(F + '.glb' + q), tx('color'), tx('glow')]).then(([g, color, lit]) => {
       const m = g.scene.getObjectByName('body'), b = {}, rim = new T.Color(0), amb = { value: .15 }, mat = new T.MeshLambertMaterial({ color: 0xaca6ae, map: color, emissive: 0xffffff, emissiveMap: lit });
       mat.onBeforeCompile = s => { s.uniforms.rim = { value: rim }; s.uniforms.amb = amb; s.fragmentShader = 'uniform vec3 rim; uniform float amb;\n' + s.fragmentShader.replace('#include <opaque_fragment>', 'outgoingLight += diffuseColor.rgb * amb + rim * pow(1. - abs(dot(normalize(vViewPosition), normalize(normal))), 3.);\n#include <opaque_fragment>'); };

@@ -1,7 +1,7 @@
 // ---------- 효과 아이콘 목록 (시안 102): 오라·패시브·힘·속성을 아이콘 하나씩으로. 같은 효과는 합치고, 누르면 설명이 나온다. 글자였던 화면 표시도 아이콘으로 ----------
 // 그림은 chipart.js의 CHIP. 밖에서 부르는 것: Chip.draw(나, s) 매 장면(ui.js) · Chip.wave(그림, 글) 위쪽 표시 · Chip.tip
 const Chip = (() => {
-  const OF = { aPow: 'pow', aHp: 'heal', aSpd: 'spd', aLeech: 'leech', aDef: 'def', aMana: 'mana', aCd: 'cd', aAtk: 'atk', aThorn: 'thorn', aRes: 'res', skel: 'sumt', pThird: 'third', pRun: 'run', pMana: 'full', pHeart: 'hpup', pLegacy: 'legacy', pPair: 'pair' };
+  const OF = { aPow: 'pow', aHp: 'heal', aSpd: 'spd', aLeech: 'leech', aDef: 'def', aMana: 'mana', aCd: 'cd', aAtk: 'atk', aThorn: 'thorn', aRes: 'res', skel: 'sumt', pThird: 'third', pRun: 'run', pMana: 'full', pHeart: 'hpup', pLegacy: 'legacy', pPair: 'pair', pEye: 'pEye', pBlood: 'pBlood', pBig: 'pBig' };
   // [이름, 설명]. v = 지금 모두 합친 세기
   const p = v => Math.round(v * 100) + '%', TX = {
     aPow: ['공격력', v => '주는 피해 +' + p(v)], aHp: ['체력 회복', v => '1초마다 체력 ' + NH(v) + ' 회복'], aSpd: ['이동 속도', v => '걷는 속도 +' + p(v)], aLeech: ['흡혈', v => '준 피해의 ' + p(v) + '만큼 회복'], aDef: ['방어', v => '받는 피해 -' + p(v)], aMana: ['마나', v => '마나가 ' + p(v) + ' 빨리 참'],
@@ -39,8 +39,9 @@ const Chip = (() => {
     for (const id of [...ids].sort((a, b) => Object.keys(TX).indexOf(a) - Object.keys(TX).indexOf(b))) {
       if (!TX[id]) continue; const w = src(id, v, s), q = aurasOf(v).find(x => x.id === id && x.u), val = id === 'skel' ? heroV(v, CFG.heroPs.ori.id) : auraV(v, id); let g = 1; if (q && w.length === 1) { const m = max[id] = Math.max(max[id] || 1, q.u - s.time); g = (q.u - s.time) / m; }
       add(OF[id], { g, fr: w.length && w.every(x => /친구/.test(x)), t: [TX[id][0], TX[id][1](val), w.join(' + ')] }); }
-    for (const id of psvOf(v)) { const D = SK[id].desc.replace(/ · 나만 받음.*/, ''), g = id === 'pThird' ? (v.t3n || 0) / 3 : id === 'pRun' ? Math.min(1, v.rn || 0) : id === 'pHeart' ? (v.hN || 0) / SK.pHeart.max : id === 'pLegacy' ? Math.min(1, v.lg.length / 4) : id === 'pMana' ? v.mp / v.mmp : 1; add(OF[id], { g, full: id === 'pRun' && v.rn >= 1, t: [SK[id].n, D, id === 'pHeart' ? '지금 ' + (v.hN || 0) + '번' : '나만 받는 패시브'] }); }
+    for (const id of psvOf(v)) { const D = SK[id].desc.replace(/ · 나만 받음.*/, ''), g = id === 'pThird' ? (v.t3n || 0) / 3 : id === 'pRun' ? Math.min(1, v.rn || 0) : id === 'pHeart' ? (v.hN || 0) / SK.pHeart.max : id === 'pLegacy' ? Math.min(1, v.lg.length / 4) : id === 'pMana' ? v.mp / v.mmp : id === 'pEye' ? (v.eyT > 0 ? v.eyN : 0) / SK.pEye.max : 1; add(OF[id], { g, full: id === 'pRun' && v.rn >= 1, t: [SK[id].n, D, id === 'pHeart' ? '지금 ' + (v.hN || 0) + '번' : '나만 받는 패시브'] }); }
     for (const [id] of statList(v)) if (id === 'aHp') add('hpup', { t: ['최대 체력', '최대 체력 +' + p(CFG.boss.stat.hp * v.bc[0]), '스탯 카드'] });
+    { const S = CFG.hero.st[v.cls] || {}, tag = v.mqT > 0 ? v.mq : v.eyT > 0 ? v.ey : undefined, c = crOf(v, tag); if (c > (S.cr || 0) + .001 || v.kn > 0) add('crit', { full: v.kn > 0, g: Math.min(1, c / CFG.hero.crMax), t: ['크리티컬 ' + p(c), '기본 공격이 ' + (v.kn > 0 ? '다음 ' + v.kn + '번은 반드시 ' : '가끔 ') + (Math.round(crM(v) * 10) / 10) + '배로 아파요. ' + p(CFG.hero.crMax) + '까지', '스킬에는 안 붙어요'] }); }
     if (s.mode === 'wave') for (const id of v.lp || []) add({ twin: 'twin', anti: 'anti2', pois: 'pois', slow: 'slow', stun: 'stun' }[id], { g: id === 'twin' && v.lpD > 0 ? 1 - Math.min(1, v.lpD / 12) : 1, t: [PW[id][0], PW[id][1](CFG.wave.pow), '우두머리의 힘'] });
     if (lairList(s, v).some(x => x[0] === 'lb0')) add('tower', { t: ['타워 체력', lairList(s, v).find(x => x[0] === 'lb0')[2], '소굴'] });
     for (const e of [...new Set(v.so)]) { const n = soN(v, e); add(e, { n, t: [ELN[e] + (n > 1 ? ' ' + n + '개' : ''), SOD[e][Math.min(2, n - 1)], '속성'] }); }

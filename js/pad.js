@@ -27,7 +27,7 @@ const PadE = (() => {
   }
   const spare = (L, n) => [0, 3, 1, 4, 2, 5].filter(c => !L.some(o => o && o.c === c)).slice(0, n);   // 스킬 책에서 빈칸을 보여 줄 칸
   function sync(v) {
-    const ids = v.sk.slice(0, 6).map(x => x && x.id), g = ids.map(kindOf).join() + v.sk.length; if (g === sig) return; sig = g; at = plan(ids, at);
+    const ids = v.sk.slice(0, 6).map(x => x && x.id); if (v.mf > 0) for (const k of mfKeys(v)) ids[k] = ids[k] || 'sprint'; const g = ids.map(kindOf).join() + v.sk.length; if (g === sig) return; sig = g; at = plan(ids, at);
     for (const c of KEY6) delete KEYMAP['Key' + c];
     at.forEach((o, k) => { Game.slotSig[k] = ''; if (!o) return; KEYS[k] = o.q; KEYMAP['Key' + o.q] = k; $(SLOTS[k]).setAttribute('aria-keyshortcuts', o.q); }); lay();
   }

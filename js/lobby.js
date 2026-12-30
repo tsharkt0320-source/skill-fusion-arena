@@ -36,7 +36,9 @@ tBurn:p(DR+'M8.500 15h7'),tZap:p('M3 3l6 6-2 3 6 2M13 14l7-4M13 14l3 6')+c(13,14
 anti:p('M12 2l9 5v10l-9 5-9-5V7z')+f('M12 7l4.500 2.500v5L12 17l-4.500-2.500v-5z'),dispel:f('M14 1c10 6 10 16 0 22 4-8 4-14 0-22z')+p('M2 7h11M5 12h10M2 17h11')};
 })();
 
-Object.assign(SKICON, {   // 시안 40 새 스킬
+Object.assign(SKICON, {   // 동물 변신 (morph.js)
+  leo: '<path d="M4 3.500l4.200 2.200a9 9 0 0 1 7.600 0L20 3.500l.6 6.300c.9 5.200-3.400 11-8.600 11S2.500 15 3.400 9.800z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M6.800 10.200l3.400 1.500-2.600 1zM17.200 10.200l-3.400 1.500 2.600 1zM10.600 14.300h2.800L12 16zM12 5.800a1 1 0 1 0 .01 0zM8.600 7.400a.8.8 0 1 0 .01 0zM15.400 7.400a.8.8 0 1 0 .01 0z" fill="currentColor"/><path d="M8.800 17.300q1.700 1.300 3.200-.5 1.500 1.800 3.200.5" fill="none" stroke="currentColor" stroke-width="1.500" stroke-linecap="round"/>',
+  bear: '<circle cx="5.600" cy="5.800" r="3" fill="currentColor"/><circle cx="18.400" cy="5.800" r="3" fill="currentColor"/><circle cx="12" cy="13" r="8.300" fill="none" stroke="currentColor" stroke-width="2.200"/><path d="M7.200 9.600l3 1.300M16.800 9.600l-3 1.300" stroke="currentColor" stroke-width="1.800" stroke-linecap="round"/><path d="M12 13.200c2.600 0 4 1.700 4 3.300s-1.600 2.700-4 2.700-4-1.100-4-2.700 1.400-3.300 4-3.300zm0 1.200c-1 0-1.500.5-1.500 1s.8 1 1.500 1 1.500-.5 1.500-1-.500-1-1.500-1z" fill="currentColor" fill-rule="evenodd"/>',   // 시안 40 새 스킬
   twist: '<path d="M3 4h18M5 9h14M8 14h9M10 18h5M12 22h1" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"/>',
   rain: '<path d="M6 2v8M3.500 7.500L6 10l2.500-2.500M13 5v8M10.500 10.500L13 13l2.500-2.500M19 2v8M16.500 7.500L19 10l2.500-2.500M4 20h16" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"/>',
   wall: '<path d="M2 21V9l3-4 3 4v12zM9 21V6l3-5 3 5v15zM16 21V9l3-4 3 4v12z" fill-rule="evenodd"/>',
@@ -80,6 +82,15 @@ Object.assign(SKICON, {
   ball: FI('M12 1a6.500 7.500 0 0 1 2 14.600l1 2.400H9l1-2.400A6.500 7.500 0 0 1 12 1z') + PA('M12 18c-3 2 3 3 0 5M2 6l2 1M2 12l2-.500M22 6l-2 1M22 12l-2-.500'), black: PA('M2 22L15 9M2 17v5h5') + FI('M16 1a6 6 0 0 1 4 10.500V14h-8v-2.500A6 6 0 0 1 16 1zM13.800 5.500a1.300 1.300 0 1 0 0 2.600 1.300 1.300 0 0 0 0-2.600zM18.200 5.500a1.300 1.300 0 1 0 0 2.600 1.300 1.300 0 0 0 0-2.600z')
 });
 }
+Object.assign(SKICON, {   // 크리티컬 (시안 127). aCr은 영웅 스탯
+  edge: '<path d="M20.500 2.500l-1.200 6L10 17.800 6.200 14l9.300-9.300z" fill="currentColor"/><path d="M4.500 12.500l7 7M7 17l-3.500 3.500" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/><path d="M4.500 2l.9 2.600L8 5.500l-2.600.9L4.500 9l-.9-2.600L1 5.500l2.600-.9zM20 14l.7 2.300L23 17l-2.300.7L20 20l-.7-2.300L17 17l2.300-.7z" fill="currentColor"/>',
+  vital: '<path d="M12 1.500v5M12 17.500v5M1.500 12h5M17.500 12h5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/><path d="M12 4.800a7.200 7.200 0 1 1 0 14.400 7.200 7.200 0 0 1 0-14.400z" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/><path d="M12 8.200l3.200 3.800-3.200 3.800L8.800 12z" fill="currentColor"/>',
+  zeal: '<path d="M9 3.500L20.500 9 9 14.500l2-5.500z" fill="currentColor"/><path d="M2 7h4.500M1.500 11h4M11.500 20.500l3-3 3 3M11.500 16.800l3-3 3 3" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>',
+  pEye: '<path d="M1.500 12S5.500 5 12 5s10.500 7 10.500 7-4 7-10.500 7S1.500 12 1.500 12z" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/><path d="M12 8a4 4 0 1 1 0 8 4 4 0 0 1 0-8z" fill="currentColor"/>',
+  pBlood: '<path d="M10 2c4.800 6 7.500 9.200 7.500 12.700a7.500 7.500 0 0 1-15 0C2.500 11.200 5.200 8 10 2z" fill="currentColor"/><path d="M20 3v6M17 6h6" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>',
+  pBig: '<path d="M12 .8l2.600 5.500L20 3.500l-1.500 6 5 2.500-5 2.500 1.500 6-5.400-2.800L12 23.200l-2.600-5.500L4 20.500l1.500-6-5-2.500 5-2.500L4 3.500l5.400 2.800zM10.800 7l.5 6.500h1.400l.5-6.500zM12 14.800a1.300 1.300 0 1 0 0 2.600 1.300 1.300 0 0 0 0-2.600z" fill="currentColor" fill-rule="evenodd"/>',
+  aCr: '<path d="M12 1l2.300 6.200L20.500 5l-3 5.700 5.500 3.300-6.400 1 .6 6.500L12 17.300 6.800 21.500l.6-6.500L1 14l5.500-3.300-3-5.700 6.200 2.200z" fill="currentColor"/>'
+});
 const icon = id => '<svg viewBox="0 0 24 24" aria-hidden="true">' + (SKICON[bid(id)] || SKICON.aThorn) + '</svg>';
 const sym = n => '<svg aria-hidden="true"><use href="#i-' + n + '"/></svg>';
 
@@ -274,6 +285,11 @@ $('bRandom').onclick = () => {
   for (let k = 0; k < Pick.n; k++) if (!sel[k]) { const j = pool.findIndex(id => slotFor(id, k)); if (j >= 0) [sel[k]] = pool.splice(j, 1); }
   savePick(); drawPick();
 };
+const BASIC = ['edge', 'vital', 'zeal', 'drum', 'roll', 'backst', 'guard', 'sprint', 'barrier'], BASIC_AU = ['aAtk', 'pEye', 'pBlood', 'aLeech', 'aPow', 'aSpd', 'aDef'];   // 앞에서부터 담는다. 그 모드에 없는 스킬은 건너뛴다
+$('bBasic').onclick = () => {
+  const sel = Pick.sel, P0 = poolOf(pickMode(), pickCls()), L = BASIC.concat(BASIC_AU).filter(id => P0.includes(id) && !sel.includes(id) && !isUsed(id)); if (pickBoss() && !sel.some(id => id && isMove(id))) L.sort((a, b) => isMove(b) - isMove(a));
+  for (let k = 0; k < Pick.n; k++) if (!sel[k]) { const j = L.findIndex(id => slotFor(id, k)); if (j >= 0) [sel[k]] = L.splice(j, 1); } savePick(); drawPick();
+};
 const pickBoss = () => /^(boss|hostB|joinB)$/.test(Pick.mode);
 const isUsed = id => Pick.mode === 'swap' && Pick.used.some(u => u === id || myTwin(u, id));
 function pickSel(id) {
@@ -381,7 +397,7 @@ function drawPick() {
     else if (later) b.onclick = () => { if (Game.ph) { const h = $('pkDetail'); h.classList.remove('more'); h.innerHTML = '<p>처음엔 스킬 2개만 골라요. 나머지는 레벨업 카드로 채워요.</p>'; return; } const t = $('pkTip'); t.classList.remove('hey'); void t.offsetWidth; t.classList.add('hey'); };   // 자물쇠 칸(img/lock.svg, 시안 53 나)을 누르면 안내가 톡 튄다
     pd.append(b);
   });
-  $('bRandom').disabled = !remaining; $('bReset').disabled = remaining === sel.length;
+  $('bRandom').disabled = $('bBasic').disabled = !remaining; $('bReset').disabled = remaining === sel.length;
   const lock = swap && Game.s && Game.s.p[Game.me].rdy || !!Game.ph && !!Game.load; $('pickRoom').classList.toggle('lock', !!lock);
   const go = $('bGo'), host = /^host/.test(Pick.mode), join = /^join/.test(Pick.mode);
   go.innerHTML = remaining ? sel.length - remaining + ' / ' + sel.length : host ? '방 만들기' : sym(join ? 'door' : 'rt') + (join ? '입장' : '시작');

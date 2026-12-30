@@ -29,7 +29,7 @@ const sxBa = (() => {
   const line = (x, z, a, L, c, w) => { const x2 = x + Math.sin(a) * L, z2 = z + Math.cos(a) * L; streak(x, z, x2, z2, c, w, .28); beam(x, 1, z, x2, 1, z2, c, w * .35, .2); };
   return e => {
     if (!e.w || e.w.length !== 3 || e.w.slice(0, 2) !== 'ba' || !'012'.includes(e.w[2])) return false;
-    const big = +e.w[2], s = Game.s, p = s.p[e.a], h = heroAt(e.a), cls = p && p.cls, c = COL[cls] || 0xffffff, x = X(e.x), z = Z(e.y), hx = X(h.x), hz = Z(h.y), face = Math.atan2(e.dx, e.dy), r = e.r / U, mine = e.a === Game.me;
+    if (Game.s.p[e.a] && Game.s.p[e.a].mf > 0) return true; const big = +e.w[2], s = Game.s, p = s.p[e.a], h = heroAt(e.a), cls = p && p.cls, c = COL[cls] || 0xffffff, x = X(e.x), z = Z(e.y), hx = X(h.x), hz = Z(h.y), face = Math.atan2(e.dx, e.dy), r = e.r / U, mine = e.a === Game.me;
     const S = p && buSt(p) || CFG.wave.ba.st.arch, t = TURN[e.a] ^= 1;
     if (S.cos !== undefined) {
       if (HV[e.a]) HV[e.a].swing = .15; fan(hx, hz, face, cls === 'nea' && t ? r * .85 : r, cls === 'nea' && t ? 0xb58cff : c, big, big ? .34 : .2); if (cls === 'tor') { ringFx(x, z, .9, c, .28); emit(x, .15, z, 'plain', 5, 2, 1.5, 0xb8b0a4); }

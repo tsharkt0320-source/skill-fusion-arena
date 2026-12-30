@@ -9,7 +9,7 @@ const Boss71 = (() => {
   // ---- 블렌더에서 만든 것: 깨지는 바닥 판 두 장, 새끼 괴수, 새긴 돌 메달 그림 (못 받으면 아래의 간단한 모양으로 나온다) ----
   let D = null, cubG = null, RU = null, MK = null, st = 0; const time = { value: 0 };
   function load() {
-    if (st || !window.GLTF || /[?&]nomodel/.test(location.search)) return; st = 1; const F = 'models/boss/', q = '?v=58', gl = n => new GLTF.GLTFLoader().loadAsync(F + n + '.glb' + q);
+    if (st || !window.GLTF || /[?&]nomodel/.test(location.search)) return; st = 1; const F = 'models/boss/', q = '?v=94', gl = n => new GLTF.GLTFLoader().loadAsync(F + n + '.glb' + q);
     gl('crum').then(o => { const g = {}; o.scene.updateMatrixWorld(true); o.scene.traverse(m => { if (!m.isMesh) return; const b = (m.geometry.index ? m.geometry.toNonIndexed() : m.geometry.clone()).applyMatrix4(m.matrixWorld); b.setAttribute('ctr', b.attributes.uv); b.setAttribute('rnd', b.attributes.uv1); b.deleteAttribute('uv1'); b.computeVertexNormals(); g[m.name] = b; }); if (g.in && g.out) D = g; }).catch(e => console.warn('바닥 판을 못 불러왔어요', e));
     gl('cub').then(o => { cubG = o.scene; }).catch(e => console.warn('새끼 괴수를 못 불러왔어요', e));
     new T.TextureLoader().loadAsync(F + 'runes.webp' + q).then(t => { t.anisotropy = 4; RU = [0, 1, 2, 3, 4, 5].map(i => { const c = t.clone(); c.repeat.set(1 / 3, 1 / 2); c.offset.set(i % 3 / 3, i < 3 ? .5 : 0); c.needsUpdate = true; return c; }); }).catch(e => console.warn('무늬를 못 불러왔어요', e));

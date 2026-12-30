@@ -35,7 +35,7 @@ function aimNow() {   // 지금 경로원의 자리 { x, y, dx, dy, n }
 const aimOverX = () => { if (!aimD || aimD.key) return false; const r = xb.getBoundingClientRect(); return Math.hypot(aimD.x - r.x - r.width / 2, aimD.y - r.y - r.height / 2) < r.width / 2 + 10; };
 
 // ---- 누르기 · 끌기 · 떼기 ----
-function aimCan(k) { const s = Game.s, v = s && !s.over && s.p[Game.me], sl = v && v.sk[k]; return !!(sl && v.hp > 0 && aimed(sl.id) && !again46(v, sl.id)); }
+function aimCan(k) { const s = Game.s, v = s && !s.over && s.p[Game.me], sl = v && v.sk[k]; return !!(sl && v.hp > 0 && aimed(sl.id) && !again46(v, sl.id) && !(v.mf > 0)); }
 function aimBegin(o) {
   const v = Game.s.p[Game.me], sl = v.sk[o.k]; if (sl.cd > .8 || v.sil > .8 || (v.mp || 0) < castMana(v, sl)) { tryPress(o.k); return; }
   aimD = Object.assign(o, { id: sl.id, b: $(SLOTS[o.k]) }); aimD.b.classList.add('aiming'); if (o.key) cv.style.cursor = 'crosshair'; else xb.hidden = false; buzz(8);
