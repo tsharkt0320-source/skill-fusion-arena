@@ -667,7 +667,7 @@ body.on118>*:not(#cv):not(#endBox):not(.endSay),body.on118 #labs *{visibility:hi
 <div id="boot" role="status"><div class="logo"><i>스킬 퓨전</i>아레나</div><img alt=""><div class="bt"><div class="r"><span>게임 받는 중</span><b>0%</b></div><div class="ld-bar"><u></u></div></div></div>
 <script type="importmap">{ "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.module.min.js", "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.187.0/examples/jsm/" } }</script>
 <script>
-window.GAMEV = 102;   // 버전 번호. js 파일 주소 끝에 붙는다 (?v=)
+window.GAMEV = 103;   // 버전 번호. js 파일 주소 끝에 붙는다 (?v=)
 const Boot = (() => {
   const FILES = ['config', 'skills', 'darkmap', 'rules', 'num', 'net', 'game', 'load', 'input', 'render', 'map89', 'set104', 'tow', 'exped', 'fx40', 'fx44', 'fx46', 'fx52', 'fx56', 'fx64', 'fx65', 'fx67', 'fx68', 'fx69', 'fx76', 'fx78', 'chief', 'fx79', 'fx80', 'fx86', 'fx115', 'fx130', 'sumfuse', 'monsters', 'hero', 'feel', 'sound', 'aim', 'lens', 'lion', 'bossmap', 'boss71', 'ice', 'boss', 'round', 'fuse', 'camp', 'sup', 'duo', 'dragon', 'ending', 'dark', 'outer', 'hydra', 'my', 'lobby', 'pow', 'atk', 'hero91', 'past', 'stage', 'friend', 'chipart', 'chip', 'tutor', 'ui', 'pad', 'item', 'shop', 'crit', 'morph', 'avatar', 'full'], KBS = [79,53,42,656,1,13,26,15,17,146,15,12,6,22,18,28,47,16,17,9,9,3,3,2,17,15,10,13,22,11,7,10,9,28,26,25,17,17,8,9,10,57,28,61,22,8,13,9,14,20,22,71,21,15,21,48,9,6,3,12,16,22,10,14,15,29,16,28,21,12,39,7,7];   // KBS: 파일마다 크기(KB), node tools/load-size.js 가 고친다
   const box = document.getElementById('boot'), q = s => box.querySelector(s), W = new Map(), T = 'https://cdn.jsdelivr.net/npm/three@0.187.0/', A = T + 'examples/jsm/', js = f => 'js/' + f + '.js?v=' + GAMEV;

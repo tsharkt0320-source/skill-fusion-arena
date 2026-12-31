@@ -165,7 +165,7 @@
     0: ['ghost', 3.5, 1.6, 0, 1.1], 'α': ['crow', 2.9, .9, .4, 1], 'β': ['mirror', 3.6, 1.2, .4, 1.05], 'γ': ['rhino', 2.35, 1, .6, 1.15], 'δ': ['rhino', 2.35, 1, .6, 1.15]
   };
   const CHF = '123456789', LANE = 'mrb', CAVE = '0αβγδ';
-  const WAV = 'zacq', LATE = 'dJifsthQkwxneBD' + CHF, SLIM = 'vyoDuqXFRφ' + CAVE + LANE + LATE;
+  const WAV = 'zacqvyou', LATE = 'dJifsthQkwxneBD' + CHF, SLIM = 'vyoDuqXFRφ' + CAVE + LANE + LATE;
   const assets = Object.create(null);
   const bodyMat = new T.MeshLambertMaterial({ color: 0xd0d0d0, vertexColors: true, side: T.DoubleSide, shadowSide: T.FrontSide });
   const glowMat = new T.MeshBasicMaterial({ vertexColors: true });
@@ -187,7 +187,7 @@
     const get = ty => {
       const [file, height, walk, stride, contact] = MODELS[ty];
       const warn = error => console.warn('몬스터 모델을 못 불러왔어요', file, error);
-      loader.load('models/mon/' + file + '.glb?v=' + ('zacqdsth'.includes(ty) ? 102 : 'GWFSPKD'.includes(ty) ? 101 : CAVE.includes(ty) ? 100 : '1234eB'.includes(ty) ? 99 : (ty > '4' && CHF.includes(ty)) ? 95 : 'Qkw'.includes(ty) ? 95 : 'mrb'.includes(ty) ? 83 : LATE.includes(ty) ? 60 : 49), result => {
+      loader.load('models/mon/' + file + '.glb?v=' + ('vyouJijf'.includes(ty) ? 103 : 'zacqdsth'.includes(ty) ? 102 : 'GWFSPKD'.includes(ty) ? 101 : CAVE.includes(ty) ? 100 : '1234eB'.includes(ty) ? 99 : (ty > '4' && CHF.includes(ty)) ? 95 : 'Qkw'.includes(ty) ? 95 : 'mrb'.includes(ty) ? 83 : LATE.includes(ty) ? 60 : 49), result => {
         const clips = Object.fromEntries(result.animations.map(clip => [clip.name, clip]));
         const body = result.scene.getObjectByName('body'); if (ty === 'n') for (const k of ['walk', 'attack', 'hit', 'death']) clips[k] ||= clips.idle;   // 알은 가만히 있는 동작뿐
         if (!body?.isSkinnedMesh || !clips.idle || !clips.walk || !clips.attack || !clips.hit || !clips.death) {
