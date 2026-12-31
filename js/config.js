@@ -72,7 +72,7 @@ const CFG = {
     S: { hp: 30, dmg: 3, rng: 40, cd: 1, spd: 105, r: 12, exp: 0 },                          // 소환: 해골 병사
     P: { hp: 25, dmg: 4, rng: 400, cd: 1.2, spd: 100, r: 12, exp: 0 },                       // 소환: 해골 궁수 (2026-12-21 정령 궁수에서 바꿈)
     G: { hp: 90, dmg: 5, rng: 40, cd: 1.4, spd: 90, r: 18, exp: 0 },                        // 소환: 바위 골렘
-    H: { hp: 20, dmg: 0, rng: 0, cd: 1, spd: 115, r: 10, exp: 0, heal: 1 },                // 소환: 수호 정령 (싸우지 않고 주인을 고침)
+    H: { hp: 40, dmg: 0, rng: 0, cd: 3, spd: 215, r: 10, exp: 0, heal: 1 },                // 소환: 수호 정령 (싸우지 않고 둘레의 우리 편을 채운다. 수치는 SK.spirit)
     W: { hp: 15, dmg: 3, rng: 36, cd: 0.8, spd: 110, r: 11, exp: 0 },                       // 소환: 늑대
     I: { hp: 1, dmg: 0, rng: 60, cd: 0.8, spd: 150, r: 18, exp: 0 },                       // 소환: 내 분신 (시안 85, 수치는 wave.pow.twin)
     X: { hp: 120, dmg: 0, rng: 0, cd: 1, spd: 0, r: 18, exp: 0 },                           // 소환: 허수아비 (적을 끌어모음)
@@ -247,7 +247,7 @@ const CFG = {
       psn: { s: 4, d: 1.5 }, seal: { s: 3 }, rev: { s: 1.5 }, lift: { v: 0.5, s: 1 }, mana: { v: 15 }, swap: {}, bomb: { s: 2, r: 70, d: 9 }, echo: { s: 1, r: 70, k: 0.5 }, hide: { s: 3 }, post: { s: 3, r: 46, hp: 3 }, load: { s: 2 }, dark: { s: 2 } } },
   // 스킬 진화 (시안 86 나·가·가·나, 2026-12-25 사용자): 웨이브에서만. lv 바뀌는 단계 둘. 어떤 스킬이 어느 종류인지는 rules.js의 EVF
   // 피해는 모두 그 스킬 피해의 배수. shot 탄: d3 뚫고 가는 탄, d5 갈라진 탄 하나, len 거리(뚫기, 갈라짐), r 굵기, k 스킬마다 더 곱하는 값 · cut 베기: wide 넓이 배수, d5 칼바람, len·r · drop 떨어뜨리기: d3 작은 것, t 늦게 떨어지는 초, r 크기 배수, d5 불바닥 전체 피해, s 불타는 초, fr 불바닥 크기 배수 · sum 소환: hp·d 배수, sw 대장이 휘두르는 피해 배수, n 한 번에 맞는 수, r 그 범위
-  evo: { lv: [3, 5], shot: { d3: 0.2, d5: 0.3, len: [250, 210], r: [18, 16], k: { snipe: 0.3, homing: 0.35, buck: 0.5 } }, cut: { wide: 1.3, d5: 0.3, len: 300, r: 46, near: { r: 90, n: 3, k: 0.3 }, k: { rush: 0.45, flip: 0.45 } }, drop: { d3: 0.2, t: 0.5, r: 0.62, d5: 0.3, s: 3, fr: 0.85, min: 56, tri: 110, k: { tnt: 0.5 } }, sum: { hp: 1.5, d: 1.25, sw: 0.25, n: 4, r: 80, far: { every: 3, r: 60, n: 3, k: 0.6 }, pop: { r: 95, d: 12 } },
+  evo: { lv: [3, 5], shot: { d3: 0.2, d5: 0.3, len: [250, 210], r: [18, 16], k: { snipe: 0.3, homing: 0.35, buck: 0.5 } }, cut: { wide: 1.3, d5: 0.3, len: 300, r: 46, near: { r: 90, n: 3, k: 0.3 }, k: { rush: 0.45, flip: 0.45 } }, drop: { d3: 0.2, t: 0.5, r: 0.62, d5: 0.3, s: 3, fr: 0.85, min: 56, tri: 110, k: { tnt: 0.5 } }, sum: { hp: 1.5, d: 1.25, sp: 1.35, spEnd: 3, sw: 0.25, n: 4, r: 80, far: { every: 3, r: 60, n: 3, k: 0.6 }, pop: { r: 95, d: 12 } },
     lay: { wide: 1.3, d5: 0.3, n: { rain: 6, spread: 5, ember: 1.2, wire: 1, cloud: 6, fissure: 0.6, tremor: 3, tide: 1, lens: 4 }, k: { spread: 0.4, lens: 0.7 } }, bind: { hop: 0.5, d5: 0.3, base: 10, far: 220, fly: 0.32, r: 66, most: 3, k: { shout: 0.5, silence: 0.7 } },
     move: { d3: 0.2, t: 0.5, w: 40, step: 120, most: 5, d5: 0.3, stay: 2, r: 80, k: { blink2: 0.6, ghost: 0.6, sprint: 0.6 } }, save: { push: 80, r: 130, max: 30, pass: 10, wall: 5 }, body: { long: 1.3, add: 0.5, most: 4, r: 90, ring: 0.3 }, duel: { def: 0.2, d5: 0.6 } },   // lay.n: 스킬 한 번의 피해가 카드 피해의 몇 배인가(여러 군데서 터지면 나눈 값). bind.base: 피해 없는 스킬의 기준 피해
 

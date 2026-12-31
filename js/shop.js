@@ -74,14 +74,15 @@ const ShopE = (() => {
   const geos = (g, M) => { g.scene.updateMatrixWorld(true); g.scene.traverse(m => { if (!m.isMesh) return; const s = m.geometry, p = s.attributes.position, a = new Float32Array(p.count * 3), v = new T.Vector3(), q = new T.BufferGeometry(); for (let i = 0; i < p.count; i++) v.fromBufferAttribute(p, i).applyMatrix4(m.matrixWorld).toArray(a, i * 3); q.setAttribute('position', new T.BufferAttribute(a, 3)); q.setAttribute('color', s.attributes.color); q.setIndex(s.index); if (s.attributes.normal) q.setAttribute('normal', s.attributes.normal); else q.computeVertexNormals(); M[m.name] = q; }); };
   function load() {
     if (asked || !T || !window.GLTF || /[?&]nomodel/.test(location.search)) return; asked = 1;
-    new GLTF.GLTFLoader().loadAsync('models/set/shop.glb?v=' + (window.GAMEV || 0)).then(g => {
-      const M = {}; geos(g, M);
-      for (let i = 0; i < 2; i++) { const o = new T.Group(); for (const [n, c] of [['shop', 0xd4d4d4], ['shop_t', i ? 0xe0503c : 0x3f82e0]]) { const m = new T.Mesh(M[n], TOY(c)); m.castShadow = true; o.add(m); } if (M.shopglow) o.add(new T.Mesh(M.shopglow, GLO)); o.position.set(X(i ? W - 150 : 150), 0, Z(i ? H - 330 : 330)); o.scale.setScalar(1.35); o.rotation.y = .35 + (i ? PI : 0); root.add(o); ST.push(o); }   // 지붕은 옆 타워와 같은 편 색
+    const stall = f => { for (let i = 0; i < 2; i++) { const o = f(i); o.position.set(X(i ? W - 150 : 150), 0, Z(i ? H - 330 : 330)); o.scale.setScalar(1.35); o.rotation.y = .35 + (i ? PI : 0); root.add(o); ST.push(o); } };   // 지붕은 옆 타워와 같은 편 색
+    Bld138.get('shop').then(q => {   // 시안 138. 못 받으면 예전 노점
+      if (q) return stall(i => { const g = Bld138.grp(q, ['body', 'light']); g.add(...Bld138.grp(q, ['cloth'], i).children); return g; });
+      return new GLTF.GLTFLoader().loadAsync('models/set/shop.glb?v=' + (window.GAMEV || 0)).then(g => { const M = {}; geos(g, M); stall(i => { const o = new T.Group(); for (const [n, c] of [['shop', 0xd4d4d4], ['shop_t', i ? 0xe0503c : 0x3f82e0]]) { const m = new T.Mesh(M[n], TOY(c)); m.castShadow = true; o.add(m); } if (M.shopglow) o.add(new T.Mesh(M.shopglow, GLO)); return o; }); });
     }).catch(e => console.warn('상점 모델을 못 불러왔어요', e));
     new GLTF.GLTFLoader().loadAsync('models/set/item-lane2.glb?v=' + (window.GAMEV || 0)).then(g => { geos(g, GM); }).catch(e => console.warn('새 장비 모델을 못 불러왔어요', e));   // 시안 117: 부엉이와 대장 깃발
   }
   function frame(s, dt, now = performance.now()) {
-    draw(); if (!T) return; const v = !!s && shopOn(s); if (v) owls(s, dt, now); else if (OW.size) { for (const g of OW.values()) root.remove(g); OW.clear(); } if (v) load(); for (const o of ST) { const n = Math.hypot(o.position.x - camX, o.position.z - camZ) < 18; if (o.userData.n !== n) { o.userData.n = n; o.children.forEach(m => { m.castShadow = n && m.material !== GLO; }); } } if (v && root.parent !== scene) scene.add(root); else if (!v && root.parent) scene.remove(root);
+    draw(); if (!T) return; const v = !!s && shopOn(s); if (v) owls(s, dt, now); else if (OW.size) { for (const g of OW.values()) root.remove(g); OW.clear(); } if (v) load(); for (const o of ST) { const n = Math.hypot(o.position.x - camX, o.position.z - camZ) < 18; if (o.userData.n !== n) { o.userData.n = n; o.children.forEach(m => { m.castShadow = n && !m.material.isMeshBasicMaterial; }); } } if (v && root.parent !== scene) scene.add(root); else if (!v && root.parent) scene.remove(root);
     for (let i = pops.length - 1; i >= 0; i--) { const o = pops[i]; o.t += dt; if (o.t > 1.1 || !v) { o.d.remove(); pops.splice(i, 1); continue; } place(o.d, o.x, 1.5 + o.t * 1.3, o.z); o.d.style.opacity = Math.min(1, (1.1 - o.t) / .3); }
   }
   function ev(e) {
