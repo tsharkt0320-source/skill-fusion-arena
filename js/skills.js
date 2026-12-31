@@ -403,7 +403,10 @@ const SKILL_CARDS = {
     sk: [{ n: '돌진', cd: 6, r: 320, k: .7, w: 80, push: 130 }, { n: '내려치기', cd: 7, r: 150, k: 1.1, wind: .45, stun: .7 }, { n: '꿀', cd: 12, t: 2, k: .15 }], fx: [['banner']], ult: null },
   eagle: { n: '매 변신', tab: 'uti', act: '20초 동안 매가 되어 하늘로 날아오르고, 깃털과 돌풍을 날린다', nw: 1, ask: 1, mf: 3,
     mana: 35, cd: 20, kind: 'morph', t: 20, spd: .12, as: 1.25, at: 1.1, def: -.1, rng: 190, desc: '20초 동안 매. 멀리서 깃털로 공격하지만 받는 피해 +10%. 매 스킬 셋(날기·깃털·돌풍)을 씀. 디스펠에 안 풀림. 다시 누르면 돌아오고, 일찍 돌아오면 쿨타임도 짧음',
-    sk: [{ n: '날기', cd: 9, t: 2, spd: .4, r: 100, to: 130, k: 1.4 }, { n: '깃털', cd: 5, r: 235, cos: .8, k: 1.1, wind: .16 }, { n: '돌풍', cd: 8, r: 210, cos: .35, k: .5, push: 170 }], fx: [['banner']], ult: null }
+    sk: [{ n: '날기', cd: 9, t: 2, spd: .4, r: 100, to: 130, k: 1.4 }, { n: '깃털', cd: 5, r: 235, cos: .8, k: 1.1, wind: .16 }, { n: '돌풍', cd: 8, r: 210, cos: .35, k: .5, push: 170 }], fx: [['banner']], ult: null },
+  spirit: { n: '수호 정령', tab: 'sum', act: '둘레의 우리 편 체력과 마나를 채우는 정령을 부른다', nw: 1,
+    mana: 25, cd: 22, kind: 'summon', st: 'H', cnt: 1, hp: 40, life: 15, rec: .15, every: 3, r: 160, hv: .03, mv: .05, desc: '정령이 15초 동안 따라다니며 3초마다 4칸 안 우리 편의 체력 3%, 마나 5%를 채움. 내 소환수는 체력만. 싸우지 않고, 맞으면 쓰러짐',
+    fx: [['ring', 1, 1.4, 0x7fe8b0, .45], ['banner'], ['summon', 1, 0x9fffd0]], ult: null }
 };
 // 영웅마다 한 번만 정하는 무기 모습 (2026-12-22 사용자). 무기 스킬(wpn)은 이 표대로 보인다. 새 영웅은 HERO에 한 줄 넣고, 없으면 같은 직업 것을 쓴다
 // n 무기 이름 · shot 모양(render.js: blade 칼날 · star 별 · arrow 화살) · c 색 · nm 그 스킬의 다른 이름

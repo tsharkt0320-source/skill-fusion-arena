@@ -147,7 +147,7 @@ const lvScale = lv => 1 + (lv - 1) * HP_PER_LV / BASE_HP;
 const NH = v => Math.round(v * CF.num.hp), NM = v => Math.round(v * CF.num.mp);
 // 레벨마다 세지는 정도가 25% → 10%로 줄어든 만큼 상대도 낮춘다 (그 레벨에서 새 힘 / 예전 힘)
 const lvEase = lv => lvScale(lv) / (1 + (lv - 1) * CF.num.old), wvEase = w => lvEase(Math.min(MAX_LV, 1 + w * CF.wave.lvK));
-const PREFIX = 'sfa63-';                            // 버전이 다른 화면끼리는 서로 못 찾게 한다
+const PREFIX = 'sfa64-';                            // 버전이 다른 화면끼리는 서로 못 찾게 한다
 
 // 속성 8개. 상성: 불 → 얼음 → 대지 → 번개 → 바람 → 불 순환, 빛과 어둠은 서로에게 강하다
 const ELS = ['fire', 'ice', 'earth', 'thunder', 'wind', 'poison', 'light', 'dark'];
@@ -1381,15 +1381,27 @@ function synBurst(s, m, ev) {   // 다: 사라질 때 하늘빛이 터진다
   for (const t of s.m) if (sumFoe(s, t, m.tm) && t.hp > 0 && dist(m, t) <= SYN.burstR + MT[t.ty].r) hurtMinion(s, t, d * VS_MINION, m.tm, ev);
 }
 let SUM_AGGRO, SUM_KEEP, SUM_MAX;   // 소환수: 주인 둘레 SUM_AGGRO 안 적과 싸움, 주인이 그 적에게서 SUM_KEEP 넘게 멀어지면 돌아옴, 한 번에 SUM_MAX개
+// ---------- 수호 정령 (시안 139) ---------- 싸우지 않고, every초마다 r 안 우리 편 영웅의 체력 hv·마나 mv(최대치의 몫)와 내 소환수의 체력을 채운다. 채울 것이 없으면 기다렸다가 다치면 바로 채운다
+// 주인을 따라다니고, 주인이 쓰러지면 살아 있는 친구를 따라간다. 진화(웨이브): 3단계 더 멀리, 5단계 사라질 때 크게 한 번
+const spiritR = m => SK.spirit.r * (m.evo ? CF.evo.sum.sp : 1);
+function spiritFill(s, m, k, ev) {
+  const D = SK.spirit, r = spiritR(m), L = []; let any = 0;
+  s.p.forEach((q, j) => { if (!(j === m.tm || mates(s, m.tm, j)) || q.hp <= 0 || dist(q, m) > r) return; if (q.hp < q.mhp - .5 || q.mp < q.mmp - .5) { any = 1; L.push(j); } });
+  const pets = s.m.filter(t => t.summon && t !== m && t.tm === m.tm && t.hp > 0 && t.hp < t.mhp - .5 && !isMach(t) && dist(t, m) <= r); if (!any && !pets.length) return false;
+  for (const j of L) { const q = s.p[j]; healP(q, q.mhp * D.hv * k); q.mp = Math.min(q.mmp, q.mp + q.mmp * D.mv * k); } for (const t of pets) t.hp = Math.min(t.mhp, t.hp + t.mhp * D.hv * k);
+  ev.push({ k: 'sx', w: 'spirit', a: m.tm, b: m.id, x: Math.round(m.x), y: Math.round(m.y), r: Math.round(r), l: L, n: k > 1 ? 1 : 0 }); return true;
+}
+function spiritEnd(s, m, ev) { if (m.ty !== 'H' || !(m.evo > 1) || m.evB) return; m.evB = 1; spiritFill(s, m, CF.evo.sum.spEnd, ev); }
+function stepSpirit(s, m, T, ev) {
+  const D = SK.spirit, own = s.p[m.tm], L = s.p.filter((q, j) => (j === m.tm || mates(s, m.tm, j)) && q.hp > 0); const a = own.hp > 0 ? own : L[0];
+  if (a) { const gx = a.x - (m.tm & 1 ? -1 : 1) * 62, gy = a.y + 4, d = Math.hypot(gx - m.x, gy - m.y); if (d > 14) { const v = Math.min(d, T.spd * (m.slow > 0 ? 1 - m.slowK : 1) * Math.min(1.6, .5 + d / 90) * DT); m.x += (gx - m.x) / d * v; m.y += (gy - m.y) / d * v; } }
+  if (m.cd <= 0) { if (spiritFill(s, m, 1, ev)) { m.ak ^= 1; m.cd = D.every; } else m.cd = .2; }
+  m.y = Math.max(LANE_T + T.r, Math.min(LANE_B - T.r, m.y)); m.x = Math.max(40, Math.min(W - 40, m.x));
+}
 function walk1(s, m, ev) {
   const T = m.ty === 'I' ? twinT(s.p[m.tm]) : MT[m.ty], own = s.p[m.tm], o = foeOf(s, m.tm, own.hp > 0 ? own : m);
   if (m.kt > 0) { m.x += m.kx * DT; m.y += m.ky * DT; m.kt -= DT; }
-  if (T.heal) {
-    const d = dist(m, own) || 0.01;
-    if (d > 50) { m.x += (own.x - m.x) / d * T.spd * DT; m.y += (own.y - m.y) / d * T.spd * DT; }
-    if (m.cd <= 0 && own.hp > 0 && own.hp < own.mhp && d < 220) { m.ak ^= 1; m.cd = T.cd; healP(own, m.dmg); ev.push({ k: 'wh', a: m.tm, x: Math.round(m.x), y: Math.round(m.y) }); }
-    m.y = Math.max(LANE_T + T.r, Math.min(LANE_B - T.r, m.y)); return;
-  }
+  if (T.heal) { stepSpirit(s, m, T, ev); return; }
   // 2026-12-16 사용자: 주인 둘레 SUM_AGGRO 안에 들어온 적과 싸우고, 싸우던 적은 주인이 그 적에게서 SUM_KEEP 안이면 계속 싸운다. 더 멀어지면 주인에게 돌아온다
   const an = own.hp > 0 ? own : m, oOk = o.hp > 0 && !hid(o) && !(s.peace && s.peace[m.tm]);
   const foe = t => sumFoe(s, t, m.tm) && spot(t) && t.ty !== 'F';   // 숲 캠프는 주인과 싸우는 중일 때만
@@ -1448,7 +1460,7 @@ function auraSummon(s, m, x0, y0, cd0) {
 }
 function summon1(s, m, ev) {
   {
-    m.life -= DT; if (m.life <= 0) { m.hp = 0; if (m.sf) sfGone(s, m, 0, ev); ev.push({ k: 'mk', x: Math.round(m.x), y: Math.round(m.y), b: -1, e: 0, tm: m.tm }); synBurst(s, m, ev); return; }
+    m.life -= DT; if (m.life <= 0) { spiritEnd(s, m, ev); m.hp = 0; if (m.sf) sfGone(s, m, 0, ev); ev.push({ k: 'mk', x: Math.round(m.x), y: Math.round(m.y), b: -1, e: 0, tm: m.tm }); synBurst(s, m, ev); return; }
     m.cd -= DT; if (m.stun > 0) return;
     if (m.ty === 'X') return;   // 허수아비는 서 있기만 한다
     if (m.ty === 'M') { stepMini(s, m, ev); return; }
@@ -4769,6 +4781,7 @@ function bot460(s, i, inp) {   // 봇: 때에 맞게 쓴다 (나머지는 하던
       case 'mire': go = near ? .04 : 0; break;
       case 'bare': go = d < 170 && hurt < .6 ? .04 : 0; break;
       case 'veil': go = hurt < .6 && near ? .05 : 0; break;
+      case 'spirit': go = s.m.some(m => m.ty === 'H' && m.tm === i && m.hp > 0) ? 0 : hurt < .8 && near || p.mp < p.mmp * .55 && near || s.p.some((q, j) => mates(s, i, j) && q.hp > 0 && q.hp < q.mhp * .65 && dist(p, q) < 200) ? .08 : 0; break;
       case 'drain': go = hurt < .75 && near ? .06 : 0; break;
       case 'edge': case 'zeal': case 'vital': go = !(p.kn > 0 && x.id === 'edge') && (o.hp > 0 && d <= basicRange(p) + 20 || foesIn(s, i, p.x, p.y, basicRange(p)).length) ? .12 : 0; break;
       case 'gates': case 'giant': go = near ? .03 : 0; break;
@@ -5777,7 +5790,7 @@ function stepSup(s, ev) {
 // ---------- 스킬 진화 (시안 86 나·가·가·나, 2026-12-25 사용자) ----------
 // 웨이브에서 스킬 칸이 3단계·5단계가 되면 종류마다 정해진 것이 덧붙는다. 원래 움직임·피해·색은 그대로 둔다. 화면은 fx86.js, 수치는 CFG.evo, 시험은 tools/evo-test.js
 // 새 스킬을 진화시키려면 EVF에 종류만 적는다: shot 날아가는 탄(뚫고 감 → 두 갈래) · cut 베기(넓게 → 칼바람) · drop 떨어뜨리기(작은 것 더 → 불바닥) · sum 소환(큰 몸 → 휘두르는 대장) · lay 깔기(넓어짐 → 끝날 때 터짐) · bind 묶기와 약화(옆 적에게 옮겨 감 → 풀릴 때 터짐)
-const EVF = { mbolt: 'shot', arrows: 'shot', snipe: 'shot', boomer: 'shot', smash: 'cut', whirl: 'cut', finish: 'cut', drop: 'drop', strike: 'drop', hammer: 'drop', skel: 'sum', wolf: 'sum', golem: 'sum',
+const EVF = { mbolt: 'shot', arrows: 'shot', snipe: 'shot', boomer: 'shot', smash: 'cut', whirl: 'cut', finish: 'cut', drop: 'drop', strike: 'drop', hammer: 'drop', skel: 'sum', wolf: 'sum', golem: 'sum', spirit: 'sum',
   // 1차·2차 (2026-12-28 사용자 "가가가"): 탄 8 · 베기 5 · 떨어뜨리기 7 · 소환 6
   homing: 'shot', split: 'shot', buck: 'shot', tZap: 'shot', recoil: 'shot', fstar: 'shot', iorb: 'shot', magma: 'shot', rush: 'cut', stab: 'cut', thrust: 'cut', flip: 'cut', counter: 'cut',
   bolt: 'drop', stars: 'drop', pillar: 'drop', tnt: 'drop', ball: 'drop', fwork: 'drop', twist: 'drop', sprite: 'sum', hawk: 'sum', turret: 'sum', rebuild: 'sum', dummy: 'sum', black: 'sum',
@@ -5787,7 +5800,7 @@ const EVF = { mbolt: 'shot', arrows: 'shot', snipe: 'shot', boomer: 'shot', smas
   tele: 'move', roll: 'move', blink2: 'move', ghost: 'move', sprint: 'move', leap: 'move', swap: 'move', barrier: 'save', guard: 'save', ward: 'save', mirror: 'save', drain: 'save', rewind: 'save', hold: 'save', pass: 'save', rooted: 'save', gates: 'save', pal: 'save', orb: 'save', veil: 'save', wall: 'save', giant: 'body', maul: 'body', drum: 'body', backst: 'body', shadow: 'body', duel: 'duel', };
 const EVT = { shot: ['맞은 적을 뚫고 뒤까지 가요', '뒤로 두 갈래 더 갈라져요'], cut: ['더 넓게 베요', '칼바람이 앞으로 나가요'], drop: ['작은 것이 한 번 더 떨어져요', '그 자리에 불바닥이 남아요'], sum: ['몸이 커져요', '대장이 크게 휘둘러 둘레를 쳐요'], lay: ['더 넓어져요', '끝날 때 그 자리에서 터져요'], bind: ['가까운 적 하나에게 옮겨 가요', '풀리는 순간 터져요'], move: ['지나간 길을 한 번 더 베어요', '떠난 자리에 잔상이 남아 끌고 터져요'], save: ['끝날 때 둘레의 적을 밀쳐요', '받은 공격을 모았다가 돌려줘요'], body: ['더 오래 가요', '쓰러뜨릴 때마다 더 길어져요'], duel: ['안에서 덜 아파요', '이기면 결투장이 터져요'] };
 // 종류의 글이 안 맞는 스킬만 따로 적는다
-const FAR5 = '세 번째마다 둘레도 맞아요', AGN = '그 자리에서 작게 한 번 더 터져요', BND = '몬스터도 1초 묶이고 옮겨 가요', EVX = { giant: [, '빛나는 갑옷을 입은 화신이 돼요. 스킬 피해를 안 받아요'], rush: ['지나가며 더 넓게 베요', '멈춘 자리에서 칼바람이 나가요'], flip: ['더 멀리 있는 적도 잡아요', '떨어진 자리에서 칼바람이 나가요'], counter: ['벨 때 둘레의 적도 다쳐요', '벤 자리에서 칼바람이 나가요'],
+const FAR5 = '세 번째마다 둘레도 맞아요', AGN = '그 자리에서 작게 한 번 더 터져요', BND = '몬스터도 1초 묶이고 옮겨 가요', EVX = { spirit: ['몸이 커지고 더 멀리까지 닿아요', '사라질 때 세 배로 한 번 더 채워요'], giant: [, '빛나는 갑옷을 입은 화신이 돼요. 스킬 피해를 안 받아요'], rush: ['지나가며 더 넓게 베요', '멈춘 자리에서 칼바람이 나가요'], flip: ['더 멀리 있는 적도 잡아요', '떨어진 자리에서 칼바람이 나가요'], counter: ['벨 때 둘레의 적도 다쳐요', '벤 자리에서 칼바람이 나가요'],
   bolt: [AGN, 0], stars: [AGN, 0], tnt: [AGN, 0], ball: [AGN, 0], fwork: [AGN, 0], pillar: ['마지막 기둥이 또 솟아요', '마지막 자리에 불바닥이 남아요'], twist: ['끝난 자리에서 한 번 더 휘몰아쳐요', '끝난 자리에 불바닥이 남아요'],
   sprite: [0, FAR5], hawk: [0, FAR5], turret: [0, FAR5], rebuild: [0, FAR5], dummy: ['몸이 커져 더 오래 버텨요', '쓰러질 때 크게 터져요'], black: ['일어난 해골의 몸이 커져요', '첫 해골이 대장이 돼요'],
   rain: [0, '비가 그치면 터져요'], ember: ['불이 더 커져요', '불이 꺼지는 자리마다 터져요'], wire: ['줄이 굵어져요', '줄이 사라질 때 세 곳이 터져요'], fissure: ['더 넓게 갈라져요', '갈라진 길이 사라질 때 터져요'], tremor: ['더 넓게 울려요', '마지막 울림 뒤에 터져요'], tide: ['물결이 넓어져요', '끝까지 간 자리에서 터져요'], lens: ['광선이 굵어져요', '2초 넘게 쏘고 떼면 터져요'],
@@ -5838,7 +5851,7 @@ function evSwing(s, m, tgt, ev) { const E = CF.evo.sum, a = dirTo(m, tgt); evHur
 const evThird = m => m.evo > 1 && (m.en = (m.en || 0) + 1) % CF.evo.sum.far.every === 0;
 function evFar(s, o, tgt, d, ev) { const E = CF.evo.sum.far; evHurt(s, o, foesIn(s, o, tgt.x, tgt.y, E.r).filter(t => t !== tgt).slice(0, E.n), d * E.k, ev); evSx(ev, 'swing', o, tgt.x, tgt.y, { r: E.r, dx: 1, dy: 0, far: 1 }); }
 // 허수아비 5단계: 쓰러질 때만 터진다 (시간이 다 되면 안 터진다. 소환 융합의 허수아비 힘과 같은 규칙)
-function evGone(s, m, ev) { if (m.ty !== 'X' || !(m.evo > 1) || m.evB) return; m.evB = 1; const E = CF.evo.sum.pop; (s.evB || (s.evB = [])).push({ o: m.tm, x: m.x, y: m.y, d: E.d * (m.evl || 1) }); evSx(ev, 'pop', m.tm, m.x, m.y, { r: E.r, dx: 1, dy: 0 }); }
+function evGone(s, m, ev) { spiritEnd(s, m, ev); if (m.ty !== 'X' || !(m.evo > 1) || m.evB) return; m.evB = 1; const E = CF.evo.sum.pop; (s.evB || (s.evB = [])).push({ o: m.tm, x: m.x, y: m.y, d: E.d * (m.evl || 1) }); evSx(ev, 'pop', m.tm, m.x, m.y, { r: E.r, dx: 1, dy: 0 }); }
 function stepEvo(s, ev) {
   if (!s.evH && !s.evP && !s.evL && !s.evF && !s.evD && !s.evB) return; const c0 = SRC, E = CF.evo; SRC = '';   // SRC를 비워 덧붙은 것이 다시 진화·융합을 부르지 않게
   if (s.evH) { const L = s.evH; s.evH = null; for (const F of L) { const p = s.p[F.i], g = Math.atan2(F.y - p.y, F.x - p.x), Q = E.shot; evBolt(s, 'thru', F.i, F.id, F.x, F.y, g, Q.len[0], Q.r[0], F.d * Q.d3, [F.t]); if (F.st > 1) for (const q of [-.55, .55]) evBolt(s, 'split', F.i, F.id, F.x, F.y, g + q, Q.len[1], Q.r[1], F.d * Q.d5, [F.t]); } }
@@ -6091,4 +6104,4 @@ function stepBase2(s, ev) {   // 둘째 번: 첫째에 쓰러졌으면 가까운
   }
 }
 
-if (typeof module !== 'undefined') module.exports = { stepMob, avLock, clubIn, outPhys, evTop, evTxt, EVX, mfKeys, mfLock, MFID, crOf, crM, crSp, tag46, GN, isDark: () => DARKM, sd20, dkFlow, lairC, dkShut, dkGot, dkOpen, dkRoom, dkMate, DK_ST, DK_TIER, DK_RANK, dkWarpOk, dkUse, rlOk, rlUsed, dkDragon, nestAt, gatePt, ringV, packBag, unpackBag, gearUse, gearOk, gearAt, seedN, seedB, glass, frost, spawnWave, itT, waveEnds, shareMaw, drCast, evTxt, pickTarget, hurtMinion, shareIce, iceMove, icePut, jailOn, ballAt, danceF, skAt, skDur, twinAt, vanAt, SF_A, SF_B, SF_T, SF_S, SF_M, sfOf, MV_F, MV_ALL, MV_T, fuOk, fuCol, fuTxt, TWK, stepLens, lensMp, endLens, arenaMap, mapNo, mapSet, iceHit, holeAt, lakeBot, packIce, unpackIce, stepArena, runLv, stepRun, recNew, recOn, recHit, myMd, evOf, crOf, luck, landBasicAttack, mskHit, hit, EQK, EQ_AU, eqV, eqN, shopOn, shopNear, shopK, shopNo, shopBuy, shopGo, shopPick, goldGet, sightOf, spd, wakeUp, ITK, itOn, bagN, bagAt, bagPut, bxDrop, itemRoll, itemUse, barAt, axOf, nestAt, gateShut, gateOpen, nestOpen, riftOpen, riftGate, duelOpen, duelMake, duelIn, duelView, stepDuel, shadeBot, packEx, unpackEx, soloFrom, teamBot, palTv, mates, same, foeL, foeI, stepRise, laneAt, friendAway, friendBack, campOpen, takeCard, ensureOffer, bossStars, heroPs, heroV, dmg2, hurtPlayer, baseHit, twOut, CLS, HERO_CLS, basicRange, BKEY, bossKind, onSnow, glide, isCh, stepChief, stepLair, lairOk, lairV, lairK, lairB, coneIn, laneU, laneH, laneLv, laneOk, sees, stepSight, markUns, hid, stepStar, packStar, unpackStar, starAway, heroStat, buSt, buN, buBig, buAtk, buCd, buW, buSpread, BU_K, LP_W, LPK, lpGive, lpHas, twinOf, stepPow, NH, NM, lvEase, wvEase, lvScale, gainExp, useBase,  EVF, EVT, evStage, evTxt, evGone, evAny, packEv, unpackEv, fsk, starN, orbOn, myNo, MY_NO, MY_ST, MY_ET, fuT, shootBall, MY_ID, MY_S, MY_E, MY_C, MY_KEYS, myCan, myLeft, myFix, myAuto, myName, myNum, mySet, isMy, myOk, myTwin, myCode, myRead, myPack, myTake, myMove, myTxt, bid, cleanSwap, swapDone, statAct, newSlot, skCd, FU, FUK, FU_OF, FU_FRONT, fuCd, fuName, fuPairs, fuse, cubAt, bossPush, rollP, crumI, glyphI, thornOn, facing, bossRest, bossNext, bossMon, isPsv, psvV, manaK, shareAuras, auraV, auraM, lvT, pwType, stepSup, GIFTS, supSet, supOf, supRoll, SUPS, SUPN, bossSeq, spinDir, aimed, aimTo, aimMax, aimR, refundK, packMsk, unpackMsk, drIn, packWv, unpackWv, friendLeft, soloFrom, heroN, genOffer, isNear, campAct, okIn, poolOf, askAim, hurtTower, hurtMinion, bossSafe, ringR, quakeR, spinA, inSafe, isMove, loadOk, packBo, unpackBo, foes, foeOf, bossOf, bossBot, bossIn, SKI, ZK, r2, botSpin, CFG: CF, cfgSet, useCfg, stepProj, packSx, unpackSx, KB_MUL, SKC, setMap, MAPS, mkTowers, frontTower, CAMPS, GATES, GATE_N, LANE_T, LANE_B, randLoad, cleanLoad, loadN, PRESS_N, isAura, aurasOf, SOD, soN, SO_LV, newState, stepMove, useSkill, useBase, stepWorld, pack, unpack, SK, ELS, DT, dist, towerPos, TOWER_X, H, W, pickOf, EXP_NEED, threatDir, rollSlot, WAVE_N, MT, SK2, LOAD_N, manaOf, SKILL_CARDS: SKC, TAB_CAT: SKT, ARENA_R0, KB, ARENA_ST, fillLoad, offerNew, FK, wallPush, flies, seen, shadowAt, spawnMonsters, statAct, statAuto, stCells, pwType, ELN };
+if (typeof module !== 'undefined') module.exports = { spiritR, spiritFill, stepMob, avLock, clubIn, outPhys, evTop, evTxt, EVX, mfKeys, mfLock, MFID, crOf, crM, crSp, tag46, GN, isDark: () => DARKM, sd20, dkFlow, lairC, dkShut, dkGot, dkOpen, dkRoom, dkMate, DK_ST, DK_TIER, DK_RANK, dkWarpOk, dkUse, rlOk, rlUsed, dkDragon, nestAt, gatePt, ringV, packBag, unpackBag, gearUse, gearOk, gearAt, seedN, seedB, glass, frost, spawnWave, itT, waveEnds, shareMaw, drCast, evTxt, pickTarget, hurtMinion, shareIce, iceMove, icePut, jailOn, ballAt, danceF, skAt, skDur, twinAt, vanAt, SF_A, SF_B, SF_T, SF_S, SF_M, sfOf, MV_F, MV_ALL, MV_T, fuOk, fuCol, fuTxt, TWK, stepLens, lensMp, endLens, arenaMap, mapNo, mapSet, iceHit, holeAt, lakeBot, packIce, unpackIce, stepArena, runLv, stepRun, recNew, recOn, recHit, myMd, evOf, crOf, luck, landBasicAttack, mskHit, hit, EQK, EQ_AU, eqV, eqN, shopOn, shopNear, shopK, shopNo, shopBuy, shopGo, shopPick, goldGet, sightOf, spd, wakeUp, ITK, itOn, bagN, bagAt, bagPut, bxDrop, itemRoll, itemUse, barAt, axOf, nestAt, gateShut, gateOpen, nestOpen, riftOpen, riftGate, duelOpen, duelMake, duelIn, duelView, stepDuel, shadeBot, packEx, unpackEx, soloFrom, teamBot, palTv, mates, same, foeL, foeI, stepRise, laneAt, friendAway, friendBack, campOpen, takeCard, ensureOffer, bossStars, heroPs, heroV, dmg2, hurtPlayer, baseHit, twOut, CLS, HERO_CLS, basicRange, BKEY, bossKind, onSnow, glide, isCh, stepChief, stepLair, lairOk, lairV, lairK, lairB, coneIn, laneU, laneH, laneLv, laneOk, sees, stepSight, markUns, hid, stepStar, packStar, unpackStar, starAway, heroStat, buSt, buN, buBig, buAtk, buCd, buW, buSpread, BU_K, LP_W, LPK, lpGive, lpHas, twinOf, stepPow, NH, NM, lvEase, wvEase, lvScale, gainExp, useBase,  EVF, EVT, evStage, evTxt, evGone, evAny, packEv, unpackEv, fsk, starN, orbOn, myNo, MY_NO, MY_ST, MY_ET, fuT, shootBall, MY_ID, MY_S, MY_E, MY_C, MY_KEYS, myCan, myLeft, myFix, myAuto, myName, myNum, mySet, isMy, myOk, myTwin, myCode, myRead, myPack, myTake, myMove, myTxt, bid, cleanSwap, swapDone, statAct, newSlot, skCd, FU, FUK, FU_OF, FU_FRONT, fuCd, fuName, fuPairs, fuse, cubAt, bossPush, rollP, crumI, glyphI, thornOn, facing, bossRest, bossNext, bossMon, isPsv, psvV, manaK, shareAuras, auraV, auraM, lvT, pwType, stepSup, GIFTS, supSet, supOf, supRoll, SUPS, SUPN, bossSeq, spinDir, aimed, aimTo, aimMax, aimR, refundK, packMsk, unpackMsk, drIn, packWv, unpackWv, friendLeft, soloFrom, heroN, genOffer, isNear, campAct, okIn, poolOf, askAim, hurtTower, hurtMinion, bossSafe, ringR, quakeR, spinA, inSafe, isMove, loadOk, packBo, unpackBo, foes, foeOf, bossOf, bossBot, bossIn, SKI, ZK, r2, botSpin, CFG: CF, cfgSet, useCfg, stepProj, packSx, unpackSx, KB_MUL, SKC, setMap, MAPS, mkTowers, frontTower, CAMPS, GATES, GATE_N, LANE_T, LANE_B, randLoad, cleanLoad, loadN, PRESS_N, isAura, aurasOf, SOD, soN, SO_LV, newState, stepMove, useSkill, useBase, stepWorld, pack, unpack, SK, ELS, DT, dist, towerPos, TOWER_X, H, W, pickOf, EXP_NEED, threatDir, rollSlot, WAVE_N, MT, SK2, LOAD_N, manaOf, SKILL_CARDS: SKC, TAB_CAT: SKT, ARENA_R0, KB, ARENA_ST, fillLoad, offerNew, FK, wallPush, flies, seen, shadowAt, spawnMonsters, statAct, statAuto, stCells, pwType, ELN };
