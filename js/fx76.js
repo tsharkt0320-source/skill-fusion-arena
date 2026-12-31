@@ -1,5 +1,5 @@
 // ---------- 시안 76: 새 웨이브 몬스터 6마리의 이펙트 (사용자 선택 가·나·가·가·가·가) ----------
-// 북치는 게 d 땅에 퍼지는 주황 물결 · 갈라지는 젤리 J 부풀어 펑 · 치유 해파리 f 초록 빛줄기 · 끈끈이 달팽이 s 이어진 파란 길 · 투석 두꺼비 t 큰 바위 · 숨는 카멜레온 h 빛나는 발자국
+// 북치는 게 d 빨라진 몬스터의 화살촉과 줄 · 갈라지는 젤리 J 부풀어 펑 · 치유 해파리 f 초록 빛줄기 · 끈끈이 달팽이 s 이어진 파란 길 · 투석 두꺼비 t 큰 바위 · 숨는 카멜레온 h 빛나는 발자국
 // 규칙은 rules.js의 STEP6·splitJelly·stepTrail·zone6, 수치는 CFG.wave.six. 달팽이 길은 화면의 달팽이가 지나간 자리로 그린다(따로 안 보낸다)
 // 밖에서 부르는 것: syncMsk76(칸마다, syncMsk56 뒤) · sxFx76 · reset76 · ex76(몬스터) = 힘을 모으는 자세
 const Fx76 = (() => {
@@ -41,6 +41,7 @@ function puff(x, y, z, r, c) { const m = new T3.Mesh(ballG(), surface27(c, .8));
 const DV = new Map(); let said = 0;
 function syncDrum(s, now) {
   for (const m of s.m) {
+    if (m.ty === 'l') continue;   // 꼬마 돌게는 수십 마리라 표시를 안 붙인다
     const v = MV.get(m.id); if (!v || !(m.dhs > s.time) || m.hp <= 0 || m.hid) continue; let d = DV.get(m.id);
     if (!d) {
       d = { g: new T3.Group(), c: [], l: [] }; for (let i = 0; i < 2; i++) { const q = flat(chevG(), 0xffb52e, .9, .34, .075); q.rotation.z = -PI / 2; d.c.push(q); d.g.add(q); }
@@ -132,10 +133,6 @@ function foot(x, z, face, sd) {   // 갓 찍힌 발자국은 청록으로 빛나
 function poof(x, z) { for (let i = 0; i < 10; i++) { const a = TAU * i / 10, m = new T3.Mesh(ballG(), surface27(0x8de0a0, .9)); addFx(m, .5, (f, k) => { const r = .4 + k * .85; m.position.set(x + Math.cos(a) * r, .55 + .35 * Math.sin(i * 2) + k * .2, z + Math.sin(a) * r); m.scale.setScalar(.15 * (1 - k) + .001); }); } }
 
 // ---- 한 번 터지는 것 ----
-function beat(x, z, r) {
-  const a = flat(G.ring, OR, .95, .3, .06), b = flat(G.thin, 0xffe27a, .9, .2, .07), c = flat(G.disc, OR, .22, .3, .045), g = new T3.Group(); g.add(a, b, c); g.position.set(x, 0, z);
-  addFx(g, .85, f => { const k = cl(f.t / .75), q = cl((f.t - .1) / .75); a.scale.setScalar(.3 + eo(k) * r); a.material.opacity = .95 * (1 - k); c.scale.setScalar(.3 + eo(k) * r); c.material.opacity = .22 * (1 - k); b.scale.setScalar(.2 + eo(q) * r * .8); b.material.opacity = f.t > .1 ? .9 * (1 - q) : 0; });
-}
 function pop(x, z) {   // 부풀기(.2초, monsters.js)가 끝나면 터진다
   const g = new T3.Group(), pud = flat(G.disc, 0x8a35c4, .75, .01, .03), fl = flat(G.ring, 0xf0b0ff, .9, .5, .06), D = Array.from({ length: 18 }, (_, i) => { const m = new T3.Mesh(ballG(), solid(0xb551e6)); m.userData.v = [TAU * i / 18 + rnd(), 2.6 * (.55 + .6 * rnd()), 4.6 * (.6 + .5 * rnd()), .06 + .09 * rnd()]; return m; }), Y = [0, 1].map(() => new T3.Mesh(rockG(), bas(0xffc62e)));
   g.add(pud, fl, ...D, ...Y); g.position.set(x, 0, z);
@@ -148,7 +145,7 @@ function pop(x, z) {   // 부풀기(.2초, monsters.js)가 끝나면 터진다
 function sx(e) {
   const x = X(e.x), z = Z(e.y), v = e.b !== undefined ? MV.get(e.b) : null;
   switch (e.w) {
-    case 'dBeat': beat(x, z, e.r / U); return true;
+    case 'dBeat': return true;   // 고리와 물결은 없앰 (2026-12-31 사용자). 소리만 나고, 빨라진 몬스터에 화살촉과 줄이 붙는다
     case 'jPop': later(() => { pop(x, z); shake = Math.max(shake, .08); }, .2); return true;
     case 'fHeal': { const now = performance.now(), h = HV6.get(e.b); if (h && h.t === e.t) h.end = now + 1150; else { if (h && h.g) drop(h.g); HV6.set(e.b, { t: e.t, t0: now, end: now + 1150 }); } return true; }
     case 'hShow': poof(v ? v.g.position.x : x, v ? v.g.position.z : z); float(e.x, e.y, '나타남!', 'gold', '', 2.1, false); return true;

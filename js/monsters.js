@@ -165,7 +165,7 @@
     0: ['ghost', 3.5, 1.6, 0, 1.1], 'α': ['crow', 2.9, .9, .4, 1], 'β': ['mirror', 3.6, 1.2, .4, 1.05], 'γ': ['rhino', 2.35, 1, .6, 1.15], 'δ': ['rhino', 2.35, 1, .6, 1.15]
   };
   const CHF = '123456789', LANE = 'mrb', CAVE = '0αβγδ';
-  const LATE = 'dJifsthQkwxneB' + CHF, SLIM = 'vyoDuqXFRφ' + CAVE + LANE + LATE;
+  const WAV = 'zacq', LATE = 'dJifsthQkwxneBD' + CHF, SLIM = 'vyoDuqXFRφ' + CAVE + LANE + LATE;
   const assets = Object.create(null);
   const bodyMat = new T.MeshLambertMaterial({ color: 0xd0d0d0, vertexColors: true, side: T.DoubleSide, shadowSide: T.FrontSide });
   const glowMat = new T.MeshBasicMaterial({ vertexColors: true });
@@ -187,7 +187,7 @@
     const get = ty => {
       const [file, height, walk, stride, contact] = MODELS[ty];
       const warn = error => console.warn('몬스터 모델을 못 불러왔어요', file, error);
-      loader.load('models/mon/' + file + '.glb?v=' + (CAVE.includes(ty) ? 100 : '1234eB'.includes(ty) ? 99 : (ty > '4' && CHF.includes(ty)) ? 95 : 'Qkw'.includes(ty) ? 95 : 'mrb'.includes(ty) ? 83 : LATE.includes(ty) ? 60 : 49), result => {
+      loader.load('models/mon/' + file + '.glb?v=' + ('zacqdsth'.includes(ty) ? 102 : 'GWFSPKD'.includes(ty) ? 101 : CAVE.includes(ty) ? 100 : '1234eB'.includes(ty) ? 99 : (ty > '4' && CHF.includes(ty)) ? 95 : 'Qkw'.includes(ty) ? 95 : 'mrb'.includes(ty) ? 83 : LATE.includes(ty) ? 60 : 49), result => {
         const clips = Object.fromEntries(result.animations.map(clip => [clip.name, clip]));
         const body = result.scene.getObjectByName('body'); if (ty === 'n') for (const k of ['walk', 'attack', 'hit', 'death']) clips[k] ||= clips.idle;   // 알은 가만히 있는 동작뿐
         if (!body?.isSkinnedMesh || !clips.idle || !clips.walk || !clips.attack || !clips.hit || !clips.death) {
@@ -209,10 +209,10 @@
         if (LANE.includes(ty)) { const sc = gltf.SkU.clone(result.scene), q = sc.getObjectByName('body'); q.material = q.material.clone(); q.material.map = redMap(q.material.map); assets[ty + 1] = { ...assets[ty], scene: sc }; if (ty === 'm') for (const k of ['', 1]) assets['R' + k] = { ...assets['m' + k], height: 3.7 }; }   // R: 대장 기사(시안 117)는 근접 기사를 두 배쯤 크게
       }, undefined, warn);
     };
-    common = () => { common = null; for (const ty in MODELS) if (!LATE.includes(ty) && !LANE.includes(ty) && !CAVE.includes(ty)) get(ty); };
+    common = () => { common = null; for (const ty in MODELS) if (!WAV.includes(ty) && !LATE.includes(ty) && !LANE.includes(ty) && !CAVE.includes(ty)) get(ty); };
     cave = () => { cave = null; for (const ty of CAVE) get(ty); };   // 어느 모드에서나 쓰는 것 (소환수·숲 몬스터). 판에 들어갈 때 받는다
     lane = () => { lane = null; for (const ty of LANE) get(ty); };
-    late = () => { late = null; for (const ty of LATE) get(ty); };
+    late = () => { late = null; for (const ty of WAV + LATE) get(ty); };
   }
 
   const frustum = new T.Frustum(), viewMatrix = new T.Matrix4(), sphere = new T.Sphere();

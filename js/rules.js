@@ -147,7 +147,7 @@ const lvScale = lv => 1 + (lv - 1) * HP_PER_LV / BASE_HP;
 const NH = v => Math.round(v * CF.num.hp), NM = v => Math.round(v * CF.num.mp);
 // 레벨마다 세지는 정도가 25% → 10%로 줄어든 만큼 상대도 낮춘다 (그 레벨에서 새 힘 / 예전 힘)
 const lvEase = lv => lvScale(lv) / (1 + (lv - 1) * CF.num.old), wvEase = w => lvEase(Math.min(MAX_LV, 1 + w * CF.wave.lvK));
-const PREFIX = 'sfa62-';                            // 버전이 다른 화면끼리는 서로 못 찾게 한다
+const PREFIX = 'sfa63-';                            // 버전이 다른 화면끼리는 서로 못 찾게 한다
 
 // 속성 8개. 상성: 불 → 얼음 → 대지 → 번개 → 바람 → 불 순환, 빛과 어둠은 서로에게 강하다
 const ELS = ['fire', 'ice', 'earth', 'thunder', 'wind', 'poison', 'light', 'dark'];
@@ -1522,21 +1522,22 @@ function stepMinions(s, ev) {
 }
 // ---- 몰려오는 떼 (시안 79, 수치는 CF.wave.mob) ----
 const sweepW = w => CF.wave.mob.on > 0 && w > 5 && w % 5 === 1;   // 야영지 바로 다음: 쓸어버리는 웨이브
-function planMob(s, w) {
+function planMob(s, w, less = 0) {   // less: 북치는 게 세트로 먼저 나온 돌게 수. 그만큼 꼬마 돌게를 덜 보낸다
   const M = CF.wave.mob, B = sweepW(w), L = B ? M.big.t : w === WAVE_N ? M.t.slice(0, 1) : M.t, n = Math.round(Math.min(M.max, M.n0 + w * M.nK) * (B ? M.big.n : 1) * (1 + (M.duo - 1) * ((s.n || 1) - 1)));
   const c = s.n > 2 ? Math.min(n, M.many) : n;   // 셋 이상이면 한 떼를 many마리로 묶고, 줄어든 만큼 한 마리가 튼튼하다 (폰이 느려지지 않게)
   if (!M.on) return; const X = CF.wave.mix, on = X.on && w < WAVE_N, keep = on ? B ? X.keepB : X.keep : 1, k = Math.round(c * keep), E = on ? mixPlan(s, w, Math.round(n * (1 - keep) / X.per * L.length)) : [], xp = Math.round((c - k) / M.exp);
-  L.forEach((t, i) => { const e = E.filter((_, j) => j % L.length === i), m = e.slice(0, X.most); s.mq.push({ at: s.time + t, n: k, w, hk: n / c, e: m, ek: m.length ? e.length / m.length : 1, xp }); });   // e 함께 올 몬스터 · ek 묶은 만큼 튼튼하게 · xp 줄인 돌게의 경험치
+  L.forEach((t, i) => { const e = E.filter((_, j) => j % L.length === i).flat(), m = e.slice(0, X.most); s.mq.push({ at: s.time + t, n: Math.max(2, k - Math.ceil(less / L.length)), w, hk: n / c, e: m, ek: m.length ? e.length / m.length : 1, xp }); });   // e 함께 올 몬스터 · ek 묶은 만큼 튼튼하게 · xp 줄인 돌게의 경험치
 }
 // 고루 섞기 (시안 132 나): 떼와 함께 올 몬스터 N마리를 고른다. 그 웨이브의 주인공이 lead만큼 먼저 차지하고, 나머지는 나온 적 있는 종류를 돌아가며 하나씩(cap까지). 꼬마박쥐는 셋이 한 자리
 const monFrom = () => CF.wave.mix.on ? { ...CF.wave.from, ...CF.wave.mix.from } : CF.wave.from;   // 몬스터가 처음 나오는 웨이브
 function mixPlan(s, w, N) {
-  const X = CF.wave.mix, F = monFrom(), pool = ['z', 'a', ...(w >= 2 ? ['c'] : []), ...Object.keys(F).filter(t => w >= F[t])], n = {}, out = [], up = w >= 20 ? 1 : 0, more = (s.n || 1) - 1;
-  const put = t => { if (X.cap[t] && (n[t] || 0) >= Math.round((X.cap[t] + up) * (1 + .5 * more))) return 0; n[t] = (n[t] || 0) + 1; out.push(...(t === 'v' ? ['v', 'v', 'v'] : [t])); return t === 'v' ? 2 : 1; };
+  const X = CF.wave.mix, F = monFrom(), pool = ['z', 'a', ...(w >= 2 ? ['c'] : []), ...Object.keys(F).filter(t => w >= F[t])], n = {}, out = [], sets = [], up = w >= 20 ? 1 : 0, more = (s.n || 1) - 1;
+  const put = t => { if (X.cap[t] && (n[t] || 0) >= Math.round((X.cap[t] + up) * (1 + .5 * more))) return 0; n[t] = (n[t] || 0) + 1; if (t === 'd') { sets.push(drumSet()); return CF.wave.six.d.set + 1; } out.push(...(t === 'v' ? ['v', 'v', 'v'] : [t])); return t === 'v' ? 2 : 1; };
   let left = N; for (let k = Math.round(N * X.lead); k > 0;) { const v = put(X.who[w - 1]); if (!v) break; k -= v; left -= v; }
-  for (let g = 0; left > 0 && g < 40; g++) for (const t of shuffle(pool.slice())) if (left > 0) left -= put(t);
-  return shuffle(out);
+  for (let g = 0; left > 0 && g < 40; g++) for (const t of shuffle(pool.slice())) if (left > 0 && !(t === 'z' && g < sets.length * CF.wave.six.d.set)) left -= put(t);   // 세트의 돌게가 돌게 차례를 대신한다
+  return [...sets, ...shuffle(out)];   // 세트가 맨 앞: 한 줄에 나란히 선다
 }
+const drumSet = () => { const n = CF.wave.six.d.set, L = Array(n).fill('z'); L.splice(n >> 1, 0, 'd'); return L; };   // 북치는 게 하나와 돌게들: 북치는 게가 가운데
 function mixPut(s, q, g, hz, sg) {
   const X = CF.wave.mix, hp = wvHp(s, q.w) * X.hp * q.ek * (1 + CF.wave.nest.tough * gateShut(s)), d = wvDm(q.w) * X.dmg, N = q.e.length;
   q.e.forEach((ty, j) => { const out = sg * (30 + Math.floor(j / 5) * 58 + Math.random() * 14), side = (j % 5 - 2) * 46 + Math.random() * 10, xp = Math.floor((j + 1) * q.xp / N) - Math.floor(j * q.xp / N);
@@ -1570,8 +1571,9 @@ function spawnMonsters(s, w) {
   const nA = w >= 2 ? Math.floor(n * 0.35) : 0, nC = w >= 3 ? Math.min(4, Math.floor(w / 3), MB.on ? Math.max(1, Math.floor(n * .2)) : 4) : 0;
   // 새 몬스터 (시안 40): 웨이브마다 나올 수 있는 것 중 두 종류(18부터 세 종류)를 골라 졸개 자리에 넣는다. 처음 나오는 웨이브에는 꼭 나온다
   const from = monFrom(), can = shuffle(Object.keys(from).filter(t => w >= from[t])).sort((a, b) => (from[b] === w) - (from[a] === w)); can.length = Math.min(can.length, Math.max(w >= 18 ? 3 : 2, can.filter(t => from[t] === w).length)); const big = w === 15 || w === WAVE_N;   // 처음 나오는 것이 셋이면 셋 다
-  let nz = n - nA - nC;
-  for (const t of can) { const c = Math.min(big ? 1 : Math.max(MB.on && from[t] === w ? 1 : 0, nz - 1), t === 'q' ? 1 + Math.floor(w / 14) : t === 'v' ? 1 + Math.floor(w / 12) : SIX_N[t] ? SIX_N[t](w) : 1 + Math.floor(w / 9)); nz -= c; for (let k = 0; k < c; k++) L.push(...(t === 'v' ? ['v', 'v', 'v'] : [t])); }
+  let nz = n - nA - nC, nd = 0;
+  for (const t of can) { const c = Math.min(big ? 1 : Math.max(MB.on && from[t] === w ? 1 : 0, nz - 1), t === 'q' ? 1 + Math.floor(w / 14) : t === 'v' ? 1 + Math.floor(w / 12) : SIX_N[t] ? SIX_N[t](w) : 1 + Math.floor(w / 9)); nz -= c; if (t === 'd') { nd = c; continue; } for (let k = 0; k < c; k++) L.push(...(t === 'v' ? ['v', 'v', 'v'] : [t])); }
+  const own = Math.min(nz, nd * CF.wave.six.d.set), add = nd * CF.wave.six.d.set - own; nz -= own;   // 북치는 게는 돌게들과 한 세트로 같은 문에서 나온다. 모자란 돌게(add)는 떼에서 옮겨 온다
   for (let k = 0; k < nz; k++) L.push('z');
   for (let k = 0; k < nC; k++) L.push('c');
   for (let k = 0; k < nA; k++) L.push('a');
@@ -1588,14 +1590,16 @@ function spawnMonsters(s, w) {
   s.wel = shuffle(ELS.slice()).slice(0, w >= 6 ? 2 : 1);   // 이번 웨이브 몬스터 속성
   const ng = gateN(w); G4 = shuffle(DARKM ? [0, 1] : [0, 1, 2, 3]).filter(k => !s.ns || s.ns[k] !== 2); s.gates = G4.slice(0, ng);   // 이번 웨이브가 나오는 문 (뒤로 갈수록 여러 곳)
   const n0 = s.m.length, gn = s.gates.length, tf = 1 + CF.wave.nest.tough * gateShut(s);   // 부순 문마다 남은 문의 몬스터가 단단해진다
-  L.forEach((ty, j) => {
+  const put = (ty, j, gi, far, side, xp = 1) => {
     const T = MT[ty], od = j < old.length, bk = (ty === 'Y' ? ez / hk : od ? MB.big.hp : 1) * WAVE_HP2 * (1 + (ty === 'Y' ? CF.wave.dragon.nHp : CF.wave.nHp) * more) * tf;
-    const g = GATES[s.gates[j % gn]], q = Math.floor(j / gn), hz = g[1] === H / 2, out = (hz ? Math.sign(g[0] - W / 2) : Math.sign(g[1] - H / 2)) * (Math.floor(q / 4) * 70 + (ty === 'a' ? 50 : 0)), side = ((q % 4) - 1.5) * 48;
+    const g = GATES[s.gates[gi % gn]], hz = g[1] === H / 2, out = (hz ? Math.sign(g[0] - W / 2) : Math.sign(g[1] - H / 2)) * far;
     s.m.push({ id: s.nid++, tm: s.mt, ty, x: g[0] + (hz ? out : side), y: g[1] + (hz ? side : out),
-      hp: T.hp * hk * bk, mhp: T.hp * hk * bk, dmg: T.dmg * dk * (CF.wave.mix.on && w < WAVE_N && !od && !'BDQkwYe56789'.includes(ty) ? CF.wave.mix.base : 1), exp: Math.round(T.exp * ek * CF.wave.exp * (more ? CF.wave.co.exp : 1) * (od ? .3 : 1)), old: od ? 1 : 0, cd: 0.5 + 0.2 * (j % 4), sp: (T.sp || 0) * 0.5, wind: 0, dig: ty === 'u' ? 1 : 0, fa: ty === 'q' ? Math.atan2(H / 2 - g[1], W / 2 - g[0]) : 0, big: 0, rest: 0, gnd: 0, el: ty === 'Y' ? 'fire' : 'BDQkw56789'.includes(ty) ? s.wel[0] : pickOf(s.wel),
+      hp: T.hp * hk * bk, mhp: T.hp * hk * bk, dmg: T.dmg * dk * (CF.wave.mix.on && w < WAVE_N && !od && !'BDQkwYe56789'.includes(ty) ? CF.wave.mix.base : 1), exp: Math.round(T.exp * ek * CF.wave.exp * (more ? CF.wave.co.exp : 1) * (od ? .3 : 1) * xp), old: od ? 1 : 0, cd: 0.5 + 0.2 * (j % 4), sp: (T.sp || 0) * 0.5, wind: 0, dig: ty === 'u' ? 1 : 0, fa: ty === 'q' ? Math.atan2(H / 2 - g[1], W / 2 - g[0]) : 0, big: 0, rest: 0, gnd: 0, el: ty === 'Y' ? 'fire' : 'BDQkw56789'.includes(ty) ? s.wel[0] : pickOf(s.wel),
       slow: 0, slowK: 0, stun: 0, burn: 0, burnD: 0, burnBy: -1, kt: 0, kx: 0, ky: 0 });
-  });
-  if (DARKM) dkLine(s, n0); planMob(s, w); if (sweep) return 4;
+  };
+  L.forEach((ty, j) => { const q = Math.floor(j / gn); put(ty, j, j, Math.floor(q / 4) * 70 + (ty === 'a' ? 50 : 0), ((q % 4) - 1.5) * 48); });
+  for (let i = 0, j = L.length, z = 0; i < nd; i++) drumSet().forEach((ty, k, D) => put(ty, j++, i, (Math.ceil(L.length / gn / 4) + Math.floor(i / gn)) * 70, (k - (D.length - 1) / 2) * 46, ty === 'z' && ++z > own ? 0 : 1));   // 떼에서 옮겨 온 돌게의 경험치는 떼가 이미 나눠 준다
+  if (DARKM) dkLine(s, n0); planMob(s, w, add); if (sweep) return 4;
   return L.includes('Y') ? 3 : L.some(t => 'BDQkw56789'.includes(t)) ? 2 : L.includes('e') ? 1 : 0;
 }
 // 특수 공격: 바닥 예고(zone)를 깔고 그동안 제자리. 기절시키면 취소된다
@@ -1647,6 +1651,7 @@ function stepMonsters(s, ev) {
     if (m.wind > 0) { m.wind -= DT; continue; }
     if (m.rest > 0) { m.rest -= DT; continue; }   // 벽에 박힌 벌, 지친 용
     if (mskBusy(s, m, p, ev)) continue;
+    if (m.ty === 'd') drumAura(s, m, ev, live);
     const v = T.spd * (m.hst > s.time ? CF.msk.e.fast : m.dhs > s.time ? CF.wave.six.d.fast : 1) * (m.slow > 0 ? 1 - m.slowK : 1), alive = p.hp > 0, dp = dist(m, p), bait = baitOf(s, m);
     if (m.ty === 'o') { stepBalloon(s, m, v, tp, ev); continue; }
     if (STEP6[m.ty]) { STEP6[m.ty](s, m, v, tp, ev, live, bait || (alive && !(p.hide > 0) ? p : null)); continue; }
@@ -1669,7 +1674,7 @@ function stepMonsters(s, ev) {
         else if (tgt.ty && T.rng <= 100) hurtMinion(s, tgt, m.dmg, -1, ev);
         else if (T.rng > 100) { const a = dirTo(m, tgt), V = 380; s.pr.push({ id: s.nid++, o: s.mt, x: m.x + a[0] * 18, y: m.y + a[1] * 18, vx: a[0] * V, vy: a[1] * V, life: (T.rng + 60) / V, dmg: m.dmg * elMult(m.el, p.el), el: '', r: 9, sk: 'auto', mon: 1 }); }
         else if (luck(s, pi, ev)) {}   // 회피
-        else { m.tb = (m.tb || 0) + 1; if (m.tb > 2) m.tw = 1; const n0 = ev.length, hb = p.hp; hurtPlayer(s, pi, (m.ty === 'l' ? CF.wave.mob.bite / CF.num.hp : m.dmg) * elMult(m.el, p.el), ev); if (m.ty === 'l') mobBite(p, pi, hb, ev, n0); mskFear(s, m, pi, ev); if (p.shield > 0) hurtMinion(s, m, m.dmg * 0.7 * 0.3 * VS_MINION, pi, ev); const th = auraV(p, 'aThorn'); if (th) hurtMinion(s, m, m.dmg * th * VS_MINION, pi, ev); }   // 방패 막기: 반사
+        else { m.tb = (m.tb || 0) + 1; if (m.tb > 2) m.tw = 1; const n0 = ev.length, hb = p.hp; hurtPlayer(s, pi, m.ty === 'd' ? CF.wave.six.d.hit / CF.num.hp : (m.ty === 'l' ? CF.wave.mob.bite / CF.num.hp : m.dmg) * elMult(m.el, p.el), ev); if (m.ty === 'l') mobBite(p, pi, hb, ev, n0); mskFear(s, m, pi, ev); if (p.shield > 0) hurtMinion(s, m, m.dmg * 0.7 * 0.3 * VS_MINION, pi, ev); const th = auraV(p, 'aThorn'); if (th) hurtMinion(s, m, m.dmg * th * VS_MINION, pi, ev); }   // 방패 막기: 반사
       }
     } else if (m.ty !== 'u') monGo(s, m, tp, dist(m, tp) || 0.01, v);   // 가운데 타워로 걸어간다
     m.x = Math.max(-400, Math.min(W + 400, m.x)); m.y = Math.max(-400, Math.min(H + 400, m.y));
@@ -1818,13 +1823,13 @@ const to6 = (s, m, t, stop, v) => { const d = dist(m, t) || .01; if (d <= stop) 
 function hitTw6(s, m, tp, v, ev) {   // 타워로 걸어가 때린다
   if (!to6(s, m, tp, TOWER_R + MT[m.ty].rng, v) || m.cd > 0) return false; m.cd = MT[m.ty].cd; m.ak ^= 1; hurtTower(s, tp, m.dmg, s.mt, ev, MT[m.ty].rng > 100 ? 0 : m); return true;
 }
+// 북치는 게: 걷고 싸우는 것은 돌게와 같다(stepMonsters). 북소리 오라로 둘레의 몬스터가 모두 빨라지고(소환수는 빼고), 저도 같이 빨라져 함께 간다
+function drumAura(s, m, ev, live) {
+  const C = CF.wave.six.d; if ((m.bt = (m.bt === undefined ? C.every / 2 : m.bt) - DT) > 0) return; m.bt = C.every; m.dhs = s.time + C.on; let n = 0;
+  for (const o of live) if (o !== m && o.hp > 0 && o.tm === m.tm && !o.summon && dist(o, m) <= C.r + MT[o.ty].r) { o.dhs = s.time + C.on; n++; }
+  if (n) { m.ak ^= 1; sx6(m, 'dBeat', ev, { r: C.r }); }
+}
 const STEP6 = {
-  d(s, m, v, tp, ev, live) {
-    const C = CF.wave.six.d, L = live.filter(o => o !== m && o.hp > 0 && o.tm === m.tm && !o.summon && o.ty !== 'd' && o.ty !== 'f'); if (!L.length) return void hitTw6(s, m, tp, v, ev);
-    to6(s, m, tp, Math.max(C.keep, Math.min(...L.map(o => dist(o, tp))) + C.back), v);
-    if ((m.bt = (m.bt === undefined ? C.every / 2 : m.bt) - DT) > 0) return; m.bt = C.every; m.ak ^= 1;
-    for (const o of L) if (dist(o, m) <= C.r + MT[o.ty].r) o.dhs = s.time + C.on; sx6(m, 'dBeat', ev, { r: C.r });
-  },
   f(s, m, v, tp, ev, live) {
     const C = CF.wave.six.f, L = live.filter(o => o !== m && o.hp > 0 && o.tm === m.tm && !o.summon && o.ty !== 'Y' && !(o.born > 0));
     let t = null, k = .97; for (const o of L) if (o.hp / o.mhp < k && dist(o, m) <= C.see) { k = o.hp / o.mhp; t = o; }

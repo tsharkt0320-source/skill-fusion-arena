@@ -4,7 +4,7 @@
 // 체력이 닳은 녀석은 작은 막대가 뜨고, 맞으면 움찔한다. 밖에서 부르는 것: sync79(칸마다) · mk79(보통 몬스터 처치 알림) · sx79(떼 알림) · crowd79 · reset79
 const Fx79 = (() => {
 if (!T3) return {};
-const MAX = 110, FR = 6, LOOK = [['z', .62, 'walk'], ['i', .62, 'walk'], ['x', .66, 'walk']], lookOf = w => w === 25 || w <= 10 ? 0 : w <= 20 ? 1 : 2, hd = { visible: false };
+const MAX = 110, FR = 6, LOOK = [['z', .68, 'walk'], ['i', .62, 'walk'], ['x', .66, 'walk']], lookOf = w => w === 25 || w <= 10 ? 0 : w <= 20 ? 1 : 2, hd = { visible: false };
 const mat = new T3.MeshLambertMaterial({ color: 0xe6e6e6, vertexColors: true, side: T3.DoubleSide }), shM = new T3.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: .26, depthWrite: false }), shG = new T3.CircleGeometry(1, 14).rotateX(-PI / 2);
 const baked = [], M4 = new T3.Object3D(), C = new T3.Color(); const barG = new T3.PlaneGeometry(1, 1), barM = new T3.MeshBasicMaterial({ transparent: true, depthTest: false }); let set = null, shadow = null, bars = null, look = -1;
 // 가까운 꼭짓점을 한 점으로 모으고 납작해진 삼각형을 버린다. 여섯 자세가 같은 짝을 쓴다
@@ -13,16 +13,22 @@ function pickT(P, g) {
   for (let i = 0; i < rep.length; i += 3) { const [a, b, c] = [rep[i], rep[i + 1], rep[i + 2]]; if (a !== b && b !== c && a !== c) out.push([a, i], [b, i + 1], [c, i + 2]); } return out;
 }
 function thin(P, N, K, L) { const p = P.slice(), n = N.slice(), k = K.slice(); P.length = N.length = K.length = 0; for (const [a, o] of L) for (let j = 0; j < 3; j++) { P.push(p[a * 3 + j]); N.push(n[o * 3 + j]); K.push(k[o * 3 + j]); } }
+// 색이 그림에 있는 모델은 세모마다 그림에서 색을 읽는다
+const PIC = new Map(); function pic(t) { let q = PIC.get(t); if (!q) { const i = t.image, c = document.createElement('canvas'); c.width = i.width; c.height = i.height; const x = c.getContext('2d', { willReadFrequently: true }); x.drawImage(i, 0, 0); PIC.set(t, q = { cs: t.colorSpace === T3.SRGBColorSpace ? T3.SRGBColorSpace : T3.LinearSRGBColorSpace, w: i.width, h: i.height, d: x.getImageData(0, 0, i.width, i.height).data }); } return q; }
+function tone(q, uv, a, b, c, out) {   // 세모의 세 꼭짓점 색: 이음매가 섞이지 않게 가운데 쪽으로 조금 당겨 읽는다
+  const u = (uv.getX(a) + uv.getX(b) + uv.getX(c)) / 3, v = (uv.getY(a) + uv.getY(b) + uv.getY(c)) / 3;
+  for (const j of [a, b, c]) { const x = Math.min(q.w - 1, Math.max(0, (uv.getX(j) * .6 + u * .4) * q.w | 0)), y = Math.min(q.h - 1, Math.max(0, (uv.getY(j) * .6 + v * .4) * q.h | 0)), i = (y * q.w + x) * 4; C.setRGB(q.d[i] / 255, q.d[i + 1] / 255, q.d[i + 2] / 255, q.cs); out.push(C.r, C.g, C.b); }
+}
 function bake(k) {   // 걷는 자세 여섯 장
   if (baked[k]) return baked[k]; const [ty, H] = LOOK[k], A = window.mkToonMon?.asset?.(ty); if (!A) return null;
   const root = window.GLTF.SkU.clone(A.scene), mx = new T3.AnimationMixer(root), clip = A.clips.walk, out = []; mx.clipAction(clip).play(); let keepT = null; const a = new T3.Vector3(), b = new T3.Vector3();
   for (let f = 0; f < FR; f++) {
     mx.setTime(clip.duration * f / FR); root.updateMatrixWorld(true); const P = [], N = [], K = [];
     root.traverse(o => {
-      if (!o.isMesh || o.name === 'clear' && k !== 1) return; const g = o.geometry, ps = g.attributes.position, ns = g.attributes.normal, cs = g.attributes.color, ix = g.index, n = ix ? ix.count : ps.count;
+      if (!o.isMesh || o.name === 'clear' && k !== 1) return; const g = o.geometry, ps = g.attributes.position, ns = g.attributes.normal, cs = g.attributes.color, ix = g.index, n = ix ? ix.count : ps.count, tx = !cs && g.attributes.uv && (o.material.map || o.material.emissiveMap), q = tx?.image?.width ? pic(tx) : null, at = i => ix ? ix.getX(i) : i;
       for (let i = 0; i < n; i++) {
-        const j = ix ? ix.getX(i) : i; a.fromBufferAttribute(ps, j); b.fromBufferAttribute(ns, j).add(a); if (o.isSkinnedMesh) { o.applyBoneTransform(j, a); o.applyBoneTransform(j, b); } a.applyMatrix4(o.matrixWorld); b.applyMatrix4(o.matrixWorld).sub(a).normalize();
-        P.push(a.x * H, a.y * H, a.z * H); N.push(b.x, b.y, b.z); K.push(cs ? cs.getX(j) : 1, cs ? cs.getY(j) : 1, cs ? cs.getZ(j) : 1);
+        const j = ix ? ix.getX(i) : i; a.fromBufferAttribute(ps, j); (ns ? b.fromBufferAttribute(ns, j) : b.set(0, 1, 0)).add(a); if (o.isSkinnedMesh) { o.applyBoneTransform(j, a); o.applyBoneTransform(j, b); } a.applyMatrix4(o.matrixWorld); b.applyMatrix4(o.matrixWorld).sub(a).normalize();
+        P.push(a.x * H, a.y * H, a.z * H); N.push(b.x, b.y, b.z); if (!q) K.push(cs ? cs.getX(j) : 1, cs ? cs.getY(j) : 1, cs ? cs.getZ(j) : 1); else if (i % 3 === 0) tone(q, g.attributes.uv, j, at(i + 1), at(i + 2), K);
       }
     });
     if (P.length > 9 * 2200) thin(P, N, K, keepT ||= pickT(P, H * .075));   // 삼각형이 많은 모델(새끼 거미 6,566개)은 성기게 줄인다
