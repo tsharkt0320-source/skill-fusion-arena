@@ -210,7 +210,7 @@ function frame(now) {
   if (typeof ItemE !== 'undefined') ItemE.frame(s, dt, now);   // 보물 상자·전환 버튼 (item.js)
   if (typeof ShopE !== 'undefined') ShopE.frame(s, dt);   // 라인전 돈·상점 (shop.js)
   Exped.frame(s, dt, now);   // 원정 웨이브: 둥지·틈 안 경기장·귀환 (exped.js)
-  DarkE.frame(s, dt, now); OuterE.frame(s, dt, now); HydraE.frame(s, dt, now); if (typeof CritE !== 'undefined') CritE.frame(s, dt, now), SpiritE.frame(s, dt, now); if (typeof MorphE !== 'undefined') MorphE.frame(s, dt, now), AvE.frame(s, dt, now);   // 웨이브: 어둠지하 (dark.js)
+  DarkE.frame(s, dt, now); OuterE.frame(s, dt, now); HydraE.frame(s, dt, now); if (typeof CritE !== 'undefined') CritE.frame(s, dt, now); if (typeof MorphE !== 'undefined') MorphE.frame(s, dt, now), AvE.frame(s, dt, now);   // 웨이브: 어둠지하 (dark.js)
   Map89.frame(s, dt, now);   // 새 맵: 별똥별·시야·소굴 (map89.js)
   supFrame(s, dt);   // 깜짝 규칙: 뜨거운 감자·선물 상자 (sup.js)
   campFrame(s, dt);   // 웨이브 야영지 정비 (camp.js)

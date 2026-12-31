@@ -53,7 +53,7 @@ for (const [k, l] of Object.entries({
   ice: 'freeze wall tide icetag cloud mire',
   zap: 'strike bolt tZap jam',
   dark: 'tCurse drain silence tBurn stealth shadow frog revw black veil cage',
-  summon: 'spirit skel sprite wolf golem ward turret hawk dummy trap zeal',
+  summon: 'skel sprite wolf golem ward turret hawk dummy trap zeal',
   shield: 'barrier guard mirror hold rebuild rooted ward gates bare duel',
   tele: 'tele blink2 swap rewind pass pal iorb',
   dispel: 'anti dispel',

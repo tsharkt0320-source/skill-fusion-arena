@@ -695,7 +695,7 @@ function resetScene() {
   for (const f of fx) killFx(f); fx.length = 0;
   events28.length = 0; paths28.clear();
   for (const m of Object.values(batches28 || {})) m.count = 0;
-  reset34(); reset44(); reset46(); reset52(); reset56(); reset64(); reset65(); reset68(); reset69(); reset76(); reset78(); reset79(); Chief.clear(); OuterE.clear(); HydraE.clear(); CritE.clear(); SpiritE.clear(); MorphE.clear(), AvE.clear(); Fx80.clear(); Fx86.clear(); Fx115.clear(); Fx130.clear(); SumFx.clear(); aimClear();
+  reset34(); reset44(); reset46(); reset52(); reset56(); reset64(); reset65(); reset68(); reset69(); reset76(); reset78(); reset79(); Chief.clear(); OuterE.clear(); HydraE.clear(); CritE.clear(); MorphE.clear(), AvE.clear(); Fx80.clear(); Fx86.clear(); Fx115.clear(); Fx130.clear(); SumFx.clear(); aimClear();
   for (const f of floats) f.d.remove(); floats.length = 0;
   for (const p of PP) { p.life = 0; p.m.visible = false; } for (const p of SPR) { p.life = 0; p.s.visible = false; }
   TV.forEach(t => { t.lab.className = 'tlab' + (Game.s && !Game.s.co && !mySide(t.tm) ? ' foe' : ''); t.last = ''; });
@@ -897,8 +897,7 @@ function syncMinions(s, dt) {
     if (m.ty === 'q' && m.fa !== undefined) v.face = PI / 2 - m.fa;   // 방패거북: 규칙이 정한 방패 쪽을 본다
     if (isCh(m) && m.fa !== undefined) { const q = PI / 2 - m.fa - v.face; v.face += Math.atan2(Math.sin(q), Math.cos(q)) * Math.min(1, dt * 9); }
     v.g.rotation.y = v.face;
-    const alt = m.ty === 'H' ? 0.75 + Math.sin(now / 420 + m.id) * .12 : monHeight40(m, v, dt, now);   // 수호 정령은 어깨 옆에 떠 있다
-    v.g.position.y += alt; if (v.g.monModel) v.g.monModel.ground.position.y = -alt; if (v.elRing) v.elRing.position.y = .06 - alt; if (m.big) v.g.scale.setScalar(1.4); if (m.sf || m.evo) SumFx.body(m, v);
+    const alt = monHeight40(m, v, dt, now); v.g.position.y += alt; if (v.g.monModel) v.g.monModel.ground.position.y = -alt; if (v.elRing) v.elRing.position.y = .06 - alt; if (m.big) v.g.scale.setScalar(1.4); if (m.sf || m.evo) SumFx.body(m, v);
     v.ak = ak; v.hp = m.hp;
     if (LANEM) { const no = !same(s, m.tm, me) && m.uns >> (me & 1) & 1 && !s.over; if (no || !v.g.monModel) v.g.visible = !no; v.lab.style.visibility = no ? 'hidden' : ''; }   // 시야 밖의 적
     v.bar.style.width = (Math.max(0, m.hp) / m.mhp * 100).toFixed(0) + '%';
@@ -906,6 +905,7 @@ function syncMinions(s, dt) {
     if (m.hp > 0 && (m.crs || 0) > 0 && rnd() < dt * 5) emit(wx, 1.2, wz, 'dark', 1, .6, .5);   // 저주
     if (v.tl && m.life !== undefined) { const k = Math.max(0, m.life) / (m.life0 || m.life || 1); v.tlb.style.width = (k * 100).toFixed(1) + '%'; v.tlb.style.background = k > .3 ? '#b98cff' : '#ff9a6b'; }
     v.labY = window.TOON_MLY?.[m.ty] || MLY[m.ty] || 1.45; v.labY = m.dig ? .9 : v.labY * (m.big ? 1.4 : m.sf || m.evo ? SumFx.size(m) : 1) + alt;
+    if (m.ty === 'H' && rnd() < dt * 5) emit(wx, 1, wz, 'plain', 1, .5, 1, 0x9fffd0);
     if (v.g.userData.spin) v.g.userData.spin.rotation.y += dt * 3;
     v.wx = wx; v.wz = wz;
     if (f & 1 && rnd() < dt * 5) emit(wx, .2, wz, 'ice', 1, .3, 1);
@@ -1775,7 +1775,7 @@ function syncZones(s, now, dt) {
 function onEv(e) {
   const sh0 = shake, nf = floats.length;
   onEvFx(e);
-  if (Game.s && rd) { faceEv(e); heroAnimEv(e); feelEv(e, sh0, nf); roundEv(e); supEv(e); Map89.ev(e); Lake111.ev(e); Chief.ev(e); Exped.ev(e); DarkE.ev(e); OuterE.ev(e); HydraE.ev(e); CritE.ev(e); SpiritE.ev(e); MorphE.ev(e), AvE.ev(e); ItemE.ev(e); ShopE.ev(e); BossFx.ev(e); DragonFx.ev(e); }   // roundEv: 아레나 금 간 땅 (round.js)
+  if (Game.s && rd) { faceEv(e); heroAnimEv(e); feelEv(e, sh0, nf); roundEv(e); supEv(e); Map89.ev(e); Lake111.ev(e); Chief.ev(e); Exped.ev(e); DarkE.ev(e); OuterE.ev(e); HydraE.ev(e); CritE.ev(e); MorphE.ev(e), AvE.ev(e); ItemE.ev(e); ShopE.ev(e); BossFx.ev(e); DragonFx.ev(e); }   // roundEv: 아레나 금 간 땅 (round.js)
 }
 function onEvFx(e) {
   const s = Game.s; if (!s || !rd) return;
